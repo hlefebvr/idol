@@ -27,6 +27,11 @@ private:
     unsigned int m_solution_index = 0;
     std::optional<std::vector<double>> m_primal_ray;
     std::optional<std::vector<double>> m_farkas;
+    // Set in save_infeasibility_information when the MIP probtype is flipped
+    // to LP to extract a ray / Farkas certificate: subsequent CPXgetstat may
+    // return 0, so cache the original MIP (status, reason) for get_status /
+    // get_reason. Reset on each hook_optimize.
+    std::optional<std::pair<SolutionStatus, SolutionReason>> m_status_override;
     std::unique_ptr<CplexCallbackI> m_cplex_callback;
     char cplex_var_type(int) const;
     static char cplex_ctr_type(int);

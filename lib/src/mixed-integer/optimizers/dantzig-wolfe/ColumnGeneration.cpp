@@ -366,7 +366,12 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
 
             auto ray = save_ray(model);
             if (!formulation.is_recession_direction(ray, i)) {
-                throw Exception("Pricing optimizer returned an invalid recession direction for sub-problem " + std::to_string(i) + ".");
+                // Numerical artefact rather than a user error: the pricing
+                // solver declared the MIP unbounded, but the ray it returned
+                // (likely from the LP relaxation) does not satisfy the
+                // recession-direction tolerance. Surface this as a numerical
+                // termination so B&B can prune the node and continue.
+                throw NumericalException("Pricing optimizer returned an invalid recession direction for sub-problem " + std::to_string(i) + ".");
             }
 
             if (m_parent.m_sub_problem_specifications[i].lower_multiplicity() <= tol_feasibility) {
@@ -396,7 +401,7 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
                 if (model.get_status() == Unbounded) {
                     ray = save_ray(model);
                     if (!formulation.is_recession_direction(ray, i)) {
-                        throw Exception("Pricing optimizer returned an invalid recession direction during raw-dual repricing for sub-problem " + std::to_string(i) + ".");
+                        throw NumericalException("Pricing optimizer returned an invalid recession direction during raw-dual repricing for sub-problem " + std::to_string(i) + ".");
                     }
                     reduced_cost = formulation.compute_ray_reduced_cost(i,
                                                                          m_master_dual_solution.value(),
@@ -407,7 +412,13 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
 
             if (model.get_status() == Unbounded) {
                 if (reduced_cost >= -ray_tolerance) {
-                    throw Exception("Raw-dual pricing is unbounded but its returned ray does not have negative directional reduced cost for sub-problem " + std::to_string(i) + ".");
+                    // The MIP pricing solver declared the sub-problem
+                    // unbounded but the ray it returned has effectively zero
+                    // directional reduced cost (e.g. CPLEX returning
+                    // CPXMIP_UNBOUNDED with a near-orthogonal LP-relaxation
+                    // ray). We cannot use the ray as an improving column.
+                    // Surface as a numerical failure so B&B prunes cleanly.
+                    throw NumericalException("Raw-dual pricing is unbounded but its returned ray does not have negative directional reduced cost for sub-problem " + std::to_string(i) + ".");
                 }
                 formulation.generate_ray(i, std::move(ray));
                 at_least_one_column_have_been_generated = true;

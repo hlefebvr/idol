@@ -136,17 +136,53 @@ before ever calling `CPXgetray`.
 
 ### Fix (implemented)
 
-`Cplex::save_infeasibility_information` now handles the MIP case by flipping
-the problem type to LP (`CPXchgprobtype(idol_CPXPROB_LP)`), re-solving as LP
-(primal simplex for `Unbounded`, dual simplex for `Infeasible`), extracting
-the ray / Farkas certificate on the LP state, and restoring
-`idol_CPXPROB_MILP`. CPLEX preserves per-variable integrality across the
-probtype flip, so the sub-problem keeps its MIP shape.
+Four coordinated changes make MIP pricing sub-problems with unbounded LP
+relaxations no longer crash:
+
+1. **CPLEX status mapping.** `CPXMIP_ABORT_RELAXATION_UNBOUNDED` (CPLEX's
+   "LP relaxation is unbounded" MIP abort code) now maps to
+   `{Unbounded, NotSpecified}` instead of `{Unknown, NotSpecified}`. That's
+   what unblocks the ray-extraction path downstream.
+2. **MIP → LP probtype flip for ray / Farkas.**
+   `Cplex::save_infeasibility_information` flips the problem type to LP
+   (`CPXchgprobtype(idol_CPXPROB_LP)`), re-solves as LP (primal simplex for
+   `Unbounded`, dual simplex for `Infeasible`), extracts the ray / Farkas
+   certificate on the LP state, and restores `idol_CPXPROB_MILP`. CPLEX
+   preserves per-variable integrality across the probtype flip.
+3. **Status override after the flip.** `CPXgetstat` returns 0 after flipping
+   back to MILP without running another MIP solve, which would otherwise
+   turn into `Unknown`. The wrapper caches the original MIP status/reason
+   before the flip (`m_status_override`) and `get_status` / `get_reason`
+   report the cached value until the next `hook_optimize` resets it.
+4. **Numerical ray tolerance.** When the pricing solver reports `Unbounded`
+   but the returned ray has effectively zero directional reduced cost (CPLEX
+   sometimes signals `CPXMIP_UNBOUNDED` with a near-orthogonal LP-relaxation
+   ray), the three ray-sanity checks in `enrich_master` now throw
+   `NumericalException` instead of plain `Exception`. The outer CG catch
+   downgrades the node to `Unknown / Numerical` and B&B prunes cleanly rather
+   than crashing the run.
 
 If `CPXgetray` / `CPXdualfarkas` still fails (ray numerically unavailable, or
 the LP relaxation of an infeasible MIP is itself feasible), the corresponding
 field is reset so the caller reports a clean missing-certificate state rather
 than a crash.
+
+### Verified on the 6 reported instances
+
+```
+job-shop-scheduling_abz5   Unknown/Numerical, 1 node, no crash
+job-shop-scheduling_ft06   Unknown/Numerical, 309 nodes, bound=54
+job-shop-scheduling_la25   Unknown/Numerical, 1 node
+job-shop-scheduling_la27   Unknown/TimeLimit, 7 nodes, bound=1373
+job-shop-scheduling_la35   Unknown/Numerical, 1 node
+job-shop-scheduling_orb08  Unknown/Numerical, 3 nodes, bound=920
+```
+
+None crashes. `ft06`, `la27`, and `orb08` additionally make B&P progress.
+The remaining `Unknown/Numerical` outcome signals a numerical limit of the
+pricing solver (near-zero recession ray) and the node is pruned cleanly;
+closing the gap on those instances is HF6 territory (better primal
+heuristics / more robust pricing).
 
 ---
 
@@ -451,11 +487,42 @@ The DEC file contains 178+ blocks; block 178 has no variables or constraints.
 GCG writes empty blocks in some decompositions (the block contributes only via
 the implicit convexity constraint / `PricingSetupVar`).
 
-### Fix (implemented, commit 892b332c)
+### Fix (implemented, commit 892b332c) — but warning spam regression
 
 `read_from_striplib.cpp`'s `read_decomposition` now emits a warning for empty
 blocks instead of throwing. Empty sub-problems are mathematically valid: their
 `PricingSetupVar` column (lb=1, ub=1) enforces the convexity row.
+
+**Regression:** `vcol_gcol30.txt` has 2 809 569 blocks (not 178 as originally
+estimated). The current fix emits **one warning line per empty block**, producing
+a 371 MB `.err` file with ~2.8 million lines. This floods the log, wastes disk,
+and can slow down any tool that reads the log file.
+
+**Required follow-up fix:** emit a single summary warning, not one per block:
+
+```cpp
+// DEC parser — before the loop
+unsigned int n_empty_blocks = 0;
+
+// Inside the loop, instead of warning per block:
+if (block_is_empty) {
+    ++n_empty_blocks;
+    continue;
+}
+
+// After the loop:
+if (n_empty_blocks > 0) {
+    std::cerr << "[DEC] Warning: " << n_empty_blocks
+              << " empty block(s) skipped (treated as trivial sub-problems).\n";
+}
+```
+
+Reproduce on:
+```
+/Users/henri/Research/Solvers/idol-benchmark/benchmarks/milp/striplib/instances/striplib_vcol_gcol30.txt.lp
+/Users/henri/Research/Solvers/idol-benchmark/benchmarks/milp/striplib/instances/striplib_vcol_gcol30.txt.dec
+```
+Expected after fix: exactly one warning line in stderr.
 
 ---
 
@@ -578,12 +645,60 @@ LP solution at a leaf node, which can take an exponential number of nodes.
 
 ---
 
+## HF7 — CG numerical instability warnings are repetitive but non-fatal
+
+### What was observed
+
+During the benchmark run, some bare B&P instances produced repeated stderr warnings:
+
+```
+Warning: Column generation seems to face numerical instability.
+Switching to numerical policy "clean up".
+Warning: Column generation seems to face numerical instability.
+Switching to numerical policy "no dual smoothing".
+Warning: Column generation seems to face numerical instability.
+Switching to numerical policy "failure".
+```
+
+The policy escalation sequence ("clean up" → "no dual smoothing" → "failure") repeats
+many times across the 3600 s budget — up to 74 cycles observed on one instance.
+The solver continues and eventually terminates normally (time limit or optimal).
+
+### Instances exhibiting this behaviour (bare config, campaign `bap_bde0974036f6`)
+
+```
+Task 69 — 74 instability cycles
+Task 70 — 3 instability cycles
+Task 72 — 1 instability cycle
+Task 148 — 1 instability cycle
+```
+
+(Task IDs are SLURM array indices; map to instance names via generation.txt on HPC.)
+
+### Note
+
+This is **not a crash** — the solver handles instability gracefully. However:
+
+1. **Diagnostic value**: repeated "failure" policy escalation across 74 cycles suggests
+   the numerical issue is not resolved by the existing policies. The dev team should
+   investigate which instances trigger this and whether it correlates with the
+   root-node CG stalls from HF2 (oscillation producing near-degenerate master LPs).
+
+2. **Performance impact**: each policy reset likely restarts or perturbs the master LP,
+   wasting iterations. These instances may be solvable with better stabilisation.
+
+3. **Log verbosity**: 74 × 3 = 222 warning lines per instance is acceptable,
+   but should not grow further. Consider rate-limiting the warning after N consecutive
+   escalations without progress.
+
+---
+
 ## Reproduction environment
 
 ```
 HPC:      isdm (LIRMM cluster, cpu-dedicated partition)
 CPLEX:    22.2.0  (libcplex2220.so, dynamically loaded)
-idol:     codex branch, SHA 56e013dc6f5d84450ae31e08357887a63909a204
+idol:     codex branch, SHA bde0974036f68ff3114bd34cc01d6057a7bcf1bb
 Config bare:        Presets::BranchAndPriceBare — MostInfeasible / BestBound,
                     no stabilisation, 1 thread
 Config recommended: Presets::BranchAndPrice   — same base + Wentges(ρ=0.4)
