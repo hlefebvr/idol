@@ -98,6 +98,9 @@ h4, h5, h6 {
     font-weight: normal;
     padding: 4px 8px; /* slight padding bump */
     font-size: .9em;
+    /* Keep the external-link icon on the same line as the label; otherwise
+       the SVG can wrap onto a new line when the nav is tight. */
+    white-space: nowrap;
 }
 
 #my-header .header-center a:hover {
