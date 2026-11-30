@@ -13,6 +13,8 @@
 
 No tutorial available for now.
 
-<span style="font-weight:500;">Robust Optimization</span> 
+<span style="font-weight:500;">Robust Optimization</span>
 
-No tutorial available for now.
+<div id="cards">
+\card{lib_robust_ccg_basics||robust||CCG: Basics||Model and solve two-stage robust MILPs with column-and-constraint generation.}
+</div>
