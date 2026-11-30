@@ -10,6 +10,7 @@
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/DantzigWolfeDecomposition.h"
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/stabilization/Wentges.h"
 #include "idol/mixed-integer/optimizers/callbacks/cutting-planes/CglCutCallback.h"
+#include "idol/mixed-integer/optimizers/callbacks/heuristics/IntegerMaster.h"
 
 namespace idol::Presets {
 
@@ -23,6 +24,9 @@ namespace idol::Presets {
  * - Cgl cutting planes at each node when idol is compiled with USE_CGL=ON
  *   (Cover, Flow Cover, Zero Half, MIR, Residual Capacity);
  *   gracefully omitted otherwise.
+ * - IntegerMaster primal heuristic (solves the master as a MIP over the
+ *   currently generated columns) fired every 10 nodes down to depth 30.
+ *   Each invocation is capped at 30 s to bound its share of the budget.
  *
  * For a configuration without stabilisation, see BranchAndPriceBare.
  */
@@ -39,7 +43,14 @@ inline BranchAndBound<NodeWithCGInfo> BranchAndPrice(
 
     auto branch_and_bound = BranchAndBound<NodeWithCGInfo>()
             .with_branching_rule(MostInfeasible())
-            .with_node_selection_rule(BestBound());
+            .with_node_selection_rule(BestBound())
+            .add_callback(
+                    Heuristics::IntegerMaster<NodeWithCGInfo>()
+                            .with_optimizer(t_pricing_optimizer)
+                            .with_frequency(10)
+                            .with_max_depth(30)
+                            .with_time_limit(30.)
+            );
 
 #ifdef IDOL_USE_CGL
     branch_and_bound.add_callback(CglCutCallback<NodeWithCGInfo>());
