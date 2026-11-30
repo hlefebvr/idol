@@ -144,7 +144,7 @@ No automatic push, publication or branch switching without maintainer approval.
     Acceptance: approved outline, consistent math, executable examples,
     references and precise limitations; no claims about unavailable features.
 
-[ ] 13 — Link to independent benchmark website (easy; external dependency)
+[x] 13 — Link to independent benchmark website (easy; external dependency)
     Add a link from homepage/navigation without changing card design when the
     independently maintained idol-benchmark GitHub Pages site is available.
     Verify URL and actual availability. Do not develop or run HPC campaigns,

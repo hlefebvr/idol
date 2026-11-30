@@ -128,6 +128,15 @@ idol_cl --version
 <div class="feature"><b>Flexible modeling</b><span class="feature-desc">Express bilevel and robust structure via annotations; let idol wire up the decomposition automatically.</span></div>
 </div>
 
+\section independent_benchmarks Independent Benchmarks
+
+An independently maintained benchmark campaign reports results of running
+idol on the [Striplib](https://striplib.or.rwth-aachen.de/start/) collection
+and other public instance libraries. The campaign is operated separately
+from idol development; see
+[henrilefebvre.com/idol-benchmark](https://henrilefebvre.com/idol-benchmark)
+for the current reports, protocol, and raw per-instance data.
+
 \section is_this_a_mip_solver Is this a MIP Solver?
 
 `idol` and `idol_cl` are not a MIP solvers in themselves. In fact, they typically need to call external
