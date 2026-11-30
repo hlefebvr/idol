@@ -17,4 +17,5 @@ No tutorial available for now.
 
 <div id="cards">
 \card{lib_robust_ccg_basics||robust||CCG: Basics||Model and solve two-stage robust MILPs with column-and-constraint generation.}
+\card{lib_robust_ccg_separation||robust||CCG: Separation||Choose a separation strategy and a bilevel backend; tune slack and dual bounds; use the big-M-free separator of Ayoub & Poss.}
 </div>
