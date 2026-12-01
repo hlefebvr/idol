@@ -125,7 +125,6 @@ jobs:
           fi
 
       - name: Run tests
-        continue-on-error: true
         run: ctest --test-dir ${{github.workspace}}/build -R '^wrapper\.${{ matrix.test }}\.(lp|milp|callbacks)$' --output-on-failure
 
       - name: Run strict basic free-solver tests

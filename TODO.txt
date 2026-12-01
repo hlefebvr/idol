@@ -123,7 +123,7 @@ PHASE 2 — CORRECTNESS BEFORE ALGORITHMIC EXTENSIONS (P0)
    master/direct LP and small integer enumeration; include negative objectives
    and non-optimal pricing termination. Use small local regression instances.
 
-10 [ ] Test every solver wrapper against common interface contracts.
+10 [x] Test every solver wrapper against common interface contracts.
    Reuse existing tests/mixed-integer/wrappers and tests/bilevel/wrappers.
    Share applicable tests, not assumptions that all solvers support every
    operation. Cover status/reason, bounds, dual/reduced-cost signs, Farkas/rays,

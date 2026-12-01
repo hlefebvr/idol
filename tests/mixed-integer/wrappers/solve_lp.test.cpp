@@ -156,6 +156,49 @@ TEST_CASE("LP: bounded model has a unique optimum", "[LP]") {
     CHECK(model.get_var_primal(y) == 2_a);
 }
 
+TEST_CASE("LP: one factory creates independent optimizer instances", "[LP]") {
+    Env env;
+    auto factory = OPTIMIZER();
+
+    Model first(env);
+    const auto x = first.add_var(1, 3, Continuous, 1, "x");
+    first.use(factory);
+
+    Model second(env);
+    const auto y = second.add_var(0, 2, Continuous, -1, "y");
+    second.use(factory);
+
+    first.optimize();
+    second.optimize();
+    CHECK(first.get_var_primal(x) == 1_a);
+    CHECK(first.get_best_obj() == 1_a);
+    CHECK(second.get_var_primal(y) == 2_a);
+    CHECK(second.get_best_obj() == -2_a);
+}
+
+TEST_CASE("LP: removals remain synchronized across repeated solves", "[LP]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0, 10, Continuous, -1, "x");
+    const auto y = model.add_var(0, 10, Continuous, -2, "y");
+    const auto capacity = model.add_ctr(x + y <= 5);
+    model.use(OPTIMIZER());
+
+    model.optimize();
+    CHECK(model.get_best_obj() == -10_a);
+    CHECK(model.get_var_primal(y) == 5_a);
+
+    model.remove(y);
+    model.optimize();
+    CHECK(model.get_best_obj() == -5_a);
+    CHECK(model.get_var_primal(x) == 5_a);
+
+    model.remove(capacity);
+    model.optimize();
+    CHECK(model.get_best_obj() == -10_a);
+    CHECK(model.get_var_primal(x) == 10_a);
+}
+
 TEST_CASE("LP: equality and mixed row types", "[LP]") {
     // x + 2y = 4, x + y >= 3, x - y <= 1, x,y >= 0.
     // These rows uniquely imply (x,y) = (2,1); min x+y = 3.
@@ -266,7 +309,10 @@ TEST_CASE("LP: infeasible status", "[LP]") {
     model.use(OPTIMIZER());
     model.optimize();
     CHECK(model.get_status() == Infeasible);
+    CHECK(model.get_reason() == Proved);
     CHECK(is_pos_inf(model.get_best_obj()));
+    CHECK(is_pos_inf(model.get_best_bound()));
+    CHECK_THROWS_WITH(save_primal(model), "Primal values not available.");
 }
 
 TEST_CASE("LP: unbounded status", "[LP]") {
@@ -278,7 +324,9 @@ TEST_CASE("LP: unbounded status", "[LP]") {
     model.use(OPTIMIZER().with_presolve(false));
     model.optimize();
     CHECK(model.get_status() == Unbounded);
+    CHECK(model.get_reason() == Proved);
     CHECK(is_neg_inf(model.get_best_obj()));
+    CHECK(is_neg_inf(model.get_best_bound()));
 }
 
 #ifdef WRAPPER_HAS_RAY
