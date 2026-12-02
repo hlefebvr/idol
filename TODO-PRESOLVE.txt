@@ -1,0 +1,414 @@
+TODO-PRESOLVE — Branch-and-bound presolve and postsolve
+=====================================================
+
+Instructions for Codex
+---------------------
+Work on the codex branch. Read AGENTS.md, SKILLS.md, TODO.txt and the relevant
+skills (especially mathematical correctness, interoperability, testing and
+write-tutorial, if installed). Inspect the current code before editing; the
+findings below are from an earlier source audit and must be rechecked.
+
+Implement the tasks in order. Prioritize mathematical correctness, explicit
+ownership, solver independence, readable code and existing idol conventions.
+Prefer small focused functions and meaningful names. Do not introduce a new
+optimizer abstraction, a generic optimizer decorator, or a symbolic algebra
+framework. BranchAndBound is the optimizer; it owns its presolve pipeline.
+Do not change unrelated algorithms, the public defaults, or the BranchAndPrice
+preset as part of this task. Do not alter the branch-and-price algorithm,
+branching rules, pricing logic, column generation, or column pool management.
+The only permitted change in Dantzig-Wolfe construction is the minimal generic
+propagation of model presolve metadata to derived models, if needed. No concrete
+presolver knowledge should enter Dantzig-Wolfe. If a deeper change there seems
+necessary, report the blocker instead of silently expanding the scope.
+
+Do not submit HPC jobs or modify idol-benchmark. Run relevant local tests and
+examples. Record decisions, remaining limitations and test results. Ask before
+making unrelated architectural changes or breaking public APIs beyond the
+presolve interface changes expressly agreed below.
+
+01 — Audit and fix the presolve lifecycle
+----------------------------------------
+Inspect AbstractPresolver, Presolve, the concrete presolvers, Model copy/clone
+and move semantics, BranchAndBound and its node updators, callback interfaces,
+solution getters, and the construction of Dantzig-Wolfe submodels.
+
+* BranchAndBound retains its original parent model. Its presolved model is a
+  separate model in the same Env, retaining existing Var/Ctr identities where
+  appropriate. Never overwrite the original model during presolve.
+* The current code has previously cloned working_model() at the start of
+  presolve, which may clone an outdated presolved model. Always start a fresh
+  presolve from the current original model when rebuilding.
+* A modification of the original model invalidates the presolved model and all
+  dependent state: relaxation models, node updators, solutions, transformation
+  history and metadata. Rebuild lazily at the next optimize() if invalidated.
+  Ensure no update path reads stale presolved coefficients or accesses objects
+  that have been eliminated. Preserve existing incremental update behavior
+  when presolve is not enabled. Do not rebuild on ordinary node bound changes,
+  pricing objective changes, or insertion of columns into derived models.
+* Repeated optimize() with no original change must be correct: reuse only
+  demonstrably valid presolve state, or regenerate from the original model.
+  Never apply old transformations twice or accumulate old counters.
+* Make presolve honor logging, termination requests and the global remaining
+  time budget. Account for presolve time in the total optimization time. Do not
+  report infeasibility or optimality on interruption alone. Reset per-run
+  statistics and runtime state. No unconditional output.
+
+02 — Presolver execution contract and scheduling
+-------------------------------------------------
+Replace the current boolean execution result with an explicit result, e.g.
+PresolveStatus::{Unchanged, Modified, Infeasible}. An infeasibility result must
+be justified in the original problem and terminate B&B without solving nodes.
+Represent interruption separately from infeasibility through the existing
+optimizer termination conventions. Do not claim a Farkas certificate merely
+because presolve detected infeasibility.
+
+The order of execution is exactly the order in which the user added presolvers.
+Provide a mechanism for a presolver to declare that it must not be repeated
+(e.g., a virtual repeat policy with a default of repeatable). Execute a
+nonrepeatable presolver on its first scheduled visit only. Do not force scaling
+before or after structural reductions: the user chooses the order. Repeated
+passes visit eligible presolvers in registration order until no modification,
+infeasibility, interruption, or a pass limit. A nonrepeatable presolver that
+modifies the model must still report Modified truthfully. Document the pass
+limit and do not confuse reaching it with infeasibility or convergence.
+
+Reject duplicate concrete presolver types in the same pipeline, with a clear
+exception. Ensure copies/clones of factories retain configuration but never
+share mutable per-run transformation state.
+
+03 — Generic typed, model-specific presolve information
+--------------------------------------------------------
+Implement extensible typed metadata in Model. Every presolver may declare its
+own nested Info type. Model must not know the list of concrete presolvers.
+Desired public access (names illustrative only where not already agreed):
+
+    model.has_presolve_info<Presolvers::StandardScaling>();
+    model.presolve_info<Presolvers::StandardScaling>().get_column_scale(x);
+
+The latter returns const typename PresolverT::Info&. Missing info must have a
+clear documented behavior (e.g. has_presolve_info before retrieval, and an
+exception for a missing entry). Within scaling Info, absent variable or row
+entries mean identity factor 1, provided the object belongs to the relevant
+coordinate space. Document how eliminated and newly created objects behave.
+
+Use a type-erased registry indexed by concrete presolver type, with typed
+insertion/access (e.g. std::type_index and shared_ptr<const void> or a similarly
+small safe implementation). Keep the type association checked by construction.
+The registry is model-specific, not an Env-wide annotation or property of Var.
+
+During presolve, let a presolver create/update its Info directly in the
+presolved model through a controlled mutable accessor. No separate publish_info
+hook and no redundant copy of per-run metadata. After presolve, derived models
+share read-only information through shared ownership. Restrict mutable access
+to the presolve construction phase; no mutable alias may remain in active
+subsolvers. Document ownership, lifetime, copying and thread safety. Const
+shared pointers alone do not make a mutable alias safe. Require user-defined
+Info to respect this contract (including any internally referenced data).
+
+Copy/clone/move models consistently. Provide a generic way to inherit the
+metadata when a derived model is constructed from scratch in the same Env.
+Inherit only when the derived model uses the corresponding coordinates. Do
+not attach a map to an unrelated model or silently overwrite an incompatible
+mapping. Model metadata remains valid for normal changes to a derived model
+that do not change coordinates (pricing cost updates, branching bounds, new
+master columns, etc.). Invalidation of the original B&B presolve snapshot is
+BranchAndBound's responsibility, not a blanket rule for all Model mutations.
+
+Cumulative typed information should describe the net transformations (e.g.
+column scaling by 8 then by 2 yields factor 16), as applicable. It is not a
+substitute for the ordered execution history in task 04. Document whether each
+Info entry describes an original object, a current object, or both. Include a
+small user-defined presolver with its own Info type in tests to show that no
+central registry change is needed.
+
+04 — Ordered reversible transformations (postsolve)
+----------------------------------------------------
+Each presolver is responsible for its own transformations and for recording
+sufficient information to map quantities between the spaces. BranchAndBound
+orchestrates generic operations, without branching on concrete presolver types.
+Use a minimal type-erased/polymorphic transformation interface and an ordered
+history of actual applied operations, including repeated passes. History entries
+must own the data needed for recovery, not depend on mutable cumulative Info
+or on transient model state. Avoid unnecessary copies of complete models.
+
+Forward operations run in actual execution order; reverse operations run in
+reverse execution order. Merely reversing registration order once is incorrect
+when passes interleave (e.g. scaling, fixing, scaling). Record operations at the
+appropriate granularity within each pass. The model-specific typed Info exposes
+useful metadata; the ordered history provides correct generic translation.
+
+Support or explicitly reject each relevant operation:
+* primal points and incumbent solutions (both directions);
+* dual multipliers, reduced costs, primal rays and Farkas certificates;
+* original-space linear user cuts and lazy constraints to working space;
+* submitted heuristic/incumbent solutions to working space;
+* any root-node solution information and public solution access affected by
+  presolve.
+
+Identity operations are permitted only when mathematically justified. Missing
+support must fail explicitly with a useful error rather than return a wrong
+quantity. For example, a reduction that eliminates a row cannot assume its
+dual is zero in every certificate. Check objective and bound conventions,
+solution status, infinity handling and point metadata. Never expose a scaled
+certificate as if it were in the original coordinates. Preserve existing
+restrictions on the availability of duals/reduced costs after branching.
+
+05 — Per-presolver protection
+-----------------------------
+Protection is configured on the individual presolver, NOT BranchAndBound.
+Use existing Annotation<bool> conventions, with default false, e.g.
+
+    Presolvers::StandardScaling()
+        .with_protected_variables(protected_variables)
+        .with_protected_constraints(protected_constraints)
+
+Every presolver defines and documents the protection semantics it supports.
+Protecting a variable from scaling must not disable bound tightening by a
+separate presolver. For StandardScaling, a protected variable is not column
+scaled. A protected constraint is not row scaled and its coefficients must
+not be changed by column scaling: skip column scaling of any variable with a
+nonzero coefficient in a protected row. Document that protecting a variable
+alone does not protect its incident rows from row scaling. For fixing and
+other reductions, preserve protected objects and specify any indirect effects.
+Do not advertise protection for unsupported constraint classes.
+
+06 — Repair existing structural presolvers
+-------------------------------------------
+* BoundRounding: handle infinite bounds, integer/binary domain intersections,
+  inconsistent bounds, numerical rounding and the explicit infeasibility
+  result. Use existing numerical utilities and tolerances.
+* OneRowBoundTightening: improve activity computation to track finite sums and
+  counts of infinite contributions; derive bounds from residual activities
+  when the target variable is the only infinite contributor. Handle both
+  inequality directions, equalities, signs, zero/small coefficients, safe
+  arithmetic and integrality. Avoid unsound rounding/cancellation. Replace or
+  justify arbitrary thresholds. Detect infeasibility when justified.
+* VariableFixing: record fixed values; substitute into constraints and the
+  objective, including the objective constant. Reconstruct removed variables
+  on primal recovery and map incoming cuts by substituting their fixed values
+  into the RHS. Handle submitted original points that disagree with fixed
+  values by rejecting them, not silently replacing them. Do not treat nearly
+  fixed variables as exactly fixed unless the numerical policy justifies it.
+  Ensure safe behavior for quadratic/SOS/other unsupported structures: support
+  correctly or skip/reject explicitly. Preserve decomposition annotations and
+  object identity where meaningful. Do not accidentally delete a protected
+  variable. Verify or explicitly reject dual/reduced-cost/certificate queries
+  when valid recovery cannot be implemented for a reduction.
+* Add simple checks for inconsistent bounds and empty infeasible rows; support
+  empty/redundant row and singleton row elimination only if their full relevant
+  mapping semantics are implemented or explicitly rejected. Do not add probing,
+  aggregation, doubleton substitution or decomposition-specific reductions in
+  this task. These are future work.
+
+07 — Implement row and continuous-column scaling
+------------------------------------------------
+Extend StandardScaling to support both row and column scaling. Keep existing
+row-only behavior available and preserve existing default behavior unless
+explicitly approved. Provide explicit configuration of row/column scaling
+(e.g. enable/disable each); document defaults and choice of scaling factors.
+Mark scaling nonrepeatable by default if appropriate; the user controls its
+position in the pipeline. If a configuration permits repetitions, accumulate
+factors and record each operation accurately.
+
+Use one unambiguous convention throughout implementation, documentation and
+Info: x = D z, scaled A = R A D, scaled b = R b, scaled c = D c (R and D positive
+diagonal). If get_row_scale returns a divisor s, R_ii = 1/s; document this
+explicitly. The column scale returned by get_column_scale is D_jj.
+
+* Only continuous variables may be column-scaled. Integer and binary variables
+  keep factor 1, even when a node optimizer solves their LP relaxation.
+* Scale matrix columns, objective coefficients, finite bounds and any relevant
+  expressions consistently. Preserve the objective constant. Do not silently
+  scale unsupported quadratic/SOS structures; skip or reject them clearly.
+* Use bounded power-of-two factors and safeguards against overflow, underflow,
+  unintended sparsity deletion and excessive coefficient/bound ranges. Review
+  existing exponent caps and use a defensible, documented numerical policy.
+  Do not blindly normalize tiny coefficients at the expense of the rest of the
+  model. Handle empty rows/columns, zeros and infinite bounds correctly.
+* Store cumulative row and column factors in StandardScaling::Info.
+* Recover x = D z, original dual pi = R^T pi_scaled, original reduced costs
+  r = D^{-1} r_scaled, primal ray d_x = D d_z. Translate row Farkas multipliers
+  consistently with the wrapper's certificate convention and check bound-side
+  information if relevant; explicitly reject unsupported certificate forms.
+* Translate incoming cuts a^T x <= b to a^T D z <= b (and similarly for >= and
+  equality); newly added cuts need not use the historical row scaling factors.
+  Translate heuristic points by z = D^{-1} x. Preserve senses and objective
+  values. Ensure numerical tolerances are interpreted in the correct space.
+* Scaling should preserve the block-angular sparsity pattern, integrality and
+  valid objective bounds. No branch-and-price algorithm changes are required.
+
+08 — End-to-end callback and public API integration
+---------------------------------------------------
+This task is not complete when the presolvers work in isolation. Ensure that
+all applicable BranchAndBound interfaces are consistent across presolve.
+
+Generic user-facing callbacks see the original model and original-coordinate
+primal points. A callback that calls original_model() must not receive a point
+in different coordinates. Public model solution access, incumbent reporting,
+solution pool indexing, best objective/bound and any supported root dual,
+reduced cost, ray or certificate getters must use original coordinates.
+
+Internal B&B strategies may operate in working coordinates. Audit both generic
+Callback and B&B-specific callback interfaces, including built-in callbacks.
+Do not double-transform internal cuts or points. Define the contract of each
+interface explicitly; any user-facing working-space access must be clearly
+named and documented. Preserve the meaning of existing internal strategy APIs.
+
+* Transform original-space user cuts and lazy cuts through the complete forward
+  history, including fixed variable substitution, scaling and senses. Add to
+  all relevant current/future node relaxations as required by the existing
+  callback semantics. Preserve global/local validity and lazy-cut behavior.
+  Invalidate/recheck candidates as required; never lose a lazy constraint on
+  reoptimization within the same solve. Do not mutate the original model just
+  to deliver a transformed cut. Handle cuts reduced to constant rows correctly.
+* Transform original-space heuristic/incumbent submissions through the full
+  forward history. Check bounds, integrality, original constraints and active
+  lazy constraints as applicable. Reject inconsistent points. Preserve the
+  original objective and correct incumbent bookkeeping; verify callbacks see
+  recovered original points after acceptance.
+* Verify an incumbent recovered from the working model against original-space
+  feasibility and integrality tolerances. Scaling can amplify residuals.
+  Do not claim Optimal with an invalid incumbent. Define a safe recovery or
+  rejection/termination policy and avoid silently pruning a valid search region
+  based on an invalid incumbent. Original-model checks complement rather than
+  replace lazy-constraint processing. Preserve objective/bound consistency.
+* Ensure callback cuts and submitted solutions work with multiple presolvers,
+  multiple passes, subsequent nodes and repeated optimize() calls.
+* Ensure time limits, parallel relaxations and resource propagation remain
+  correct. Do not leak mutable metadata or history across optimizer instances.
+
+09 — Propagate metadata to subsolvers and custom pricing
+--------------------------------------------------------
+B&B node optimizers receive the working model, not an automatically unscaled
+model. Specialized optimizers are allowed to consult the typed metadata or to
+have their relevant variables/constraints protected in individual presolvers.
+
+Ensure Model copying and explicit inheritance make metadata available in
+relaxations and in pricing models created by Dantzig-Wolfe. The latter must not
+interpret scaling or fixing information. If needed, add only a generic metadata
+inheritance call where derived models are constructed. Do not change pricing
+objective generation, decomposition mathematics or B&P algorithm logic. A
+pricing model may contain only a subset of original variables, or new ones;
+metadata is a snapshot of the ancestor transformation, not proof that every
+object is present in the pricing model. Document lookup semantics accordingly.
+
+Test using LambdaOptimizer as a real custom pricing optimizer on a decomposable
+model with a continuous variable that is actually scaled. Demonstrate that it
+can reconstruct its domain-specific quantities, solve the current pricing
+problem, and return a point in the pricing model's coordinates. Compare to a
+generic pricing optimizer and an unscaled reference. Check reduced-cost
+objective consistency, changing pricing objectives, branching bounds, and
+column reconstruction. Do not confuse original MILP objective coefficients
+with the current pricing objective. Test also the per-presolver protection
+alternative. No specialized pricing optimizer should be silently forced to
+accept transformed units without documentation.
+
+10 — Tests and regression validation
+-------------------------------------
+Add focused tests using existing Catch2 infrastructure and available solvers.
+Use at least one open-source solver where possible. No new testing framework.
+Cover all of the following with meaningful expected numerical results, not just
+no-crash assertions:
+
+[ ] Original model unchanged; object identities and annotations retained.
+[ ] Registration order, nonrepeatable scheduling, repeated pass history,
+    duplicate rejection, explicit infeasibility and pass/termination limits.
+[ ] Model metadata for a custom presolver, absent info, identity scale,
+    cumulative info, clone independence and read-only inheritance.
+[ ] Row/column scaling on/off; nontrivial continuous scales; integer and binary
+    unchanged; protected variables/rows and indirect row protection.
+[ ] Mixed signs, equality, finite/infinite bounds, sparse/tiny/large coefficients,
+    objective constants, and no unintended coefficient removal.
+[ ] Primal, objective, bounds, root duals, reduced costs, rays and Farkas mapping
+    for supported cases. Check KKT/residual or certificate validity in original
+    space, not necessarily equality of nonunique dual vectors. Unsupported
+    operations throw explicitly.
+[ ] Variable fixing with nonzero objective contribution and fixed variable
+    recovery; inconsistent submitted fixed values rejected.
+[ ] Mixed operations with an interleaved history where wrong order is observable.
+[ ] Original-model modification (bounds, objective, coefficients, add/remove
+    objects, type changes where supported), followed by reoptimization; compare
+    with a fresh optimizer on the modified problem. Also repeat without changes.
+[ ] Generic callback receives original values and model consistently.
+[ ] Add a user cut after scaling; verify it changes the relaxation as intended.
+[ ] Add a lazy cut after scaling; verify an invalid candidate is rejected and
+    the final original-space solution satisfies it. Test >= as well as <=.
+[ ] Add cuts involving both scaled and eliminated variables; check RHS shift.
+[ ] Submit a valid original-space incumbent after scaling; verify acceptance,
+    original objective, stored working coordinates and recovered public point.
+[ ] Submit infeasible or inconsistent incumbent and verify rejection.
+[ ] Cuts and incumbents with scaling and fixing together, across several nodes.
+[ ] Original feasibility tolerances: construct a case where scaled residuals
+    could otherwise hide an original-space violation.
+[ ] Logs disabled, time limit and termination behavior, repeated solve statistics.
+[ ] Multiple relaxations/threads (where supported), no shared mutable state.
+[ ] Composition with Dantzig-Wolfe and LambdaOptimizer as in task 09, including
+    metadata propagation, scaled and protected cases, and original objective.
+[ ] Existing branch-and-bound, B&P, callback and preset regressions still pass.
+
+Run relevant tests and examples. Record unavailable backends or cases that
+cannot be verified locally. Do not claim successful testing that did not occur.
+
+11 — Tutorial and documentation
+-------------------------------
+Add a detailed C++ library tutorial on presolve in branch-and-bound, using the
+existing Doxygen conventions and write-tutorial skill if available. Link it
+from the appropriate B&B presolve tutorial and from relevant LambdaOptimizer
+or pricing examples. Do not rewrite the main branch-and-price tutorial or
+wait for Vanderbeck branching. This is a focused presolve interoperability
+ tutorial, not a new general B&P course.
+
+Explain the mathematics of row and column scaling, why integer variables are
+not column-scaled, original vs working coordinates, the presolver order and
+repeat policy, the public callback contract, protection annotations and the
+extensible typed Info mechanism. Include complete compilable examples for
+adding cuts and submitting original-space incumbents after presolve.
+
+A dedicated section (or linked subpage) must explain exploiting presolve info
+when implementing a custom pricer using LambdaOptimizer. Use a small concrete
+decomposable example and a genuinely scaled continuous quantity with physical
+or algorithmic meaning (e.g. resource consumption). Show its unscaled and
+scaled formulations and the convention x = D z. Show actual supported API
+calls, not invented pseudocode presented as compiling code. In particular:
+
+* Obtain the current pricing Model from the LambdaOptimizer context.
+* Check has_presolve_info<Presolvers::StandardScaling>() and retrieve typed
+  information. Explain the missing-info case and identity factors.
+* Recover original variable units, bounds and relevant row coefficients/RHS
+  using the documented factors, where needed by the specialized algorithm.
+  For a row that was scaled by R_ii, A_ij = scaled_A_ij/(R_ii D_jj), provided
+  no additional transformation has changed that row. Explain this limitation.
+* Use CURRENT pricing costs, not the original MILP costs. If solving a pricing
+  problem in original units, c_pricing_original = D^{-1} c_pricing_scaled.
+  Account for the pricing objective constant as applicable. Explain why this
+  transformation preserves reduced costs/objective values.
+* Respect current branching bounds, additional pricing constraints and other
+  applicable transformations. Scaling metadata is not a complete inverse of
+  arbitrary model reductions. Explain how to protect variables or constraints
+  from incompatible reductions on each presolver separately.
+* Convert the solution back to the pricing model's coordinates before returning
+  it through LambdaOptimizer. Return correct status, objective and bounds.
+  Do not submit original-coordinate points directly to a scaled pricing model.
+* Demonstrate the protection alternative, with explicit per-presolver variable
+  and constraint annotations. Explain when it is simpler than using metadata.
+* Include a complete runnable example and compare against a generic pricer on
+  the same problem; report expected outcome. Verify it actually exercises the
+  scaling path and not merely identity factors. Reference relevant literature
+  where useful and explain enough math for a MILP-familiar PhD student.
+
+Update API docs and relevant existing examples to match actual behavior.
+Avoid promising that arbitrary presolve reductions are transparent to custom
+subsolvers. Explain their responsibilities and the difference between original
+user callbacks (automatically translated) and working-model suboptimizers.
+
+12 — Final acceptance and report
+--------------------------------
+Build the library and relevant examples; build Doxygen if available. Run the
+regression tests. Inspect the complete flow from original model through
+presolve, B&B and subsolver, and back through callbacks and solution queries.
+Report any unsupported transformations, numerical policies, public presolve
+API changes and unresolved issues. Explicitly confirm that the original model
+is unchanged, that cut and incumbent submission after scaling are covered by
+real tests, and that B&P algorithm logic and its preset have not been changed.
+Provide a list of files changed and commands executed. Do not push changes or
+start any unrelated TODO tasks.
