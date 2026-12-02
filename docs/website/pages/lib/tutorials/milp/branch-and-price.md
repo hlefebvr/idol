@@ -124,6 +124,10 @@ example are synthetic format fixtures, not redistributed strIPlib instances.
 
 \section lib_milp_branch_and_price_advanced More Advanced Topics
 
+When branch-and-bound presolve changes a pricing model's units, see
+\ref lib_milp_bnb_presolve_custom_pricing and the complete
+\ref example_mixed_integer_presolve_bap.
+
 \subsection lib_milp_branch_and_price_advanced_cg About Dantzig-Wolfe Decomposition
 
 - \subpage lib_milp_branch_and_price_cg_phaseI

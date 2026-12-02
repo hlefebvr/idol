@@ -14,6 +14,12 @@ foreach (OPTIMIZER ${IDOL_TEST_SOLVERS})
     set(basic_target test_bab_basic_${OPTIMIZER})
     idol_add_catch_executable(${basic_target} ../wrappers/basic.test.cpp)
     target_compile_definitions(${basic_target} PRIVATE OPTIMIZER=${OPTIMIZER})
+    if (OPTIMIZER STREQUAL "Gurobi" OR OPTIMIZER STREQUAL "Cplex")
+        target_compile_definitions(${basic_target} PRIVATE WRAPPER_HAS_RAY)
+    endif ()
+    if (OPTIMIZER STREQUAL "GLPK" OR OPTIMIZER STREQUAL "HiGHS" OR OPTIMIZER STREQUAL "Gurobi" OR OPTIMIZER STREQUAL "Cplex")
+        target_compile_definitions(${basic_target} PRIVATE WRAPPER_HAS_FARKAS)
+    endif ()
     idol_register_catch_test(bab.${OPTIMIZER}.node_info ${basic_target} "[node-info]"
             "branch-and-bound;${solver_labels}"
     )
@@ -23,6 +29,25 @@ foreach (OPTIMIZER ${IDOL_TEST_SOLVERS})
     idol_register_catch_test(bab.${OPTIMIZER}.strong_branching ${basic_target} "[strong-branching]"
             "branch-and-bound;milp;${solver_labels}"
     )
+    idol_register_catch_test(bab.${OPTIMIZER}.presolve ${basic_target} "[presolve]"
+            "branch-and-bound;presolve;${solver_labels}"
+    )
+    idol_register_catch_test(bab.${OPTIMIZER}.presolve_callback ${basic_target} "[presolve-callback]"
+            "branch-and-bound;presolve;callbacks;${solver_labels}"
+    )
+    idol_register_catch_test(bab.${OPTIMIZER}.presolve_dual ${basic_target} "[presolve-dual]"
+            "branch-and-bound;presolve;duals;${solver_labels}"
+    )
+    if (OPTIMIZER STREQUAL "Gurobi" OR OPTIMIZER STREQUAL "Cplex")
+        idol_register_catch_test(bab.${OPTIMIZER}.presolve_ray ${basic_target} "[presolve-ray]"
+                "branch-and-bound;presolve;ray;${solver_labels}"
+        )
+    endif ()
+    if (OPTIMIZER STREQUAL "GLPK" OR OPTIMIZER STREQUAL "HiGHS" OR OPTIMIZER STREQUAL "Gurobi" OR OPTIMIZER STREQUAL "Cplex")
+        idol_register_catch_test(bab.${OPTIMIZER}.presolve_farkas ${basic_target} "[presolve-farkas]"
+                "branch-and-bound;presolve;farkas;${solver_labels}"
+        )
+    endif ()
 
     set(knapsack_target test_bab_knapsack_${OPTIMIZER})
     idol_add_catch_executable(${knapsack_target} "knapsack.cpp;../../cartesian_product.h")

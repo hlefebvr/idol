@@ -815,7 +815,11 @@ Presolve techniques analyze the problem before starting the branch-and-bound sea
 For instance, it may tighten variable bounds, remove redundancies, or strengthen constraints.
 Presolve can significantly speed up the solution process.
 
-A presolve pass is added with `add_presolver`. Multiple presolvers compose by applying each in turn.
+A presolver is added with `add_presolver`. Presolvers run in registration order. Repeatable presolvers are revisited
+in that order until a pass makes no change or the default limit of 200 passes is reached. A nonrepeatable presolver,
+such as `StandardScaling`, runs only on its first scheduled visit. Reaching the pass limit is not an infeasibility
+proof. Each optimization starts from a fresh copy of the current original model; the original model and its object
+versions remain unchanged.
 
 ```cpp
 branch_and_bound.add_presolver(Presolvers::OneRowBoundTightening());
@@ -862,14 +866,116 @@ Then, depending on the sign of \f$a_{ik}\f$, the bound of \f$x_k\f$ is updated a
     \ell_k := \max \Big\{ \ell_k, \frac{b_i - \ell_{iS}}{a_{ik}} \Big\}.
 \f]
 
-This procedure is applied iteratively across all constraints, with safeguards to prevent infinite sequences of tiny reductions. 
-More specifically, 
-- a change is ignored if the improvement is smaller than \f$10^3 \cdot \varepsilon\f$, where \f$\varepsilon\f$ is the feasibility tolerance,
-- bounds with absolute values exceeding \f$10^8\f$ are also ignored.
+The residual activity is computed without the target variable. Consequently, a bound can still be derived when the
+target is the row's only infinite contributor. Feasibility and integrality tolerances control accepted improvements
+and safe rounding; no fixed coefficient or bound-magnitude threshold is used. Integer bounds are rounded outward by
+this presolver. `BoundRounding` remains useful after other presolvers that change integer domains.
 
-Only one round per constraint is applied per presolve pass. 
+\section lib_milp_bnb_presolve_scaling Row and Column Scaling
 
-> Note that this presolver does not round the bounds for integer variables. Use it in combination with the `Presolvers::BoundRounding` presolver when bound rounding is desired.
+`StandardScaling` keeps its historical row-scaling default. Column scaling is enabled explicitly.
+
+```cpp
+branch_and_bound.add_presolver(
+    Presolvers::StandardScaling()
+        .with_row_scaling(true)
+        .with_column_scaling(true));
+```
+
+The convention is
+
+\f[
+    x = D z, \qquad \widetilde A = R A D, \qquad
+    \widetilde b = Rb, \qquad \widetilde c = Dc,
+\f]
+
+where \f$R\f$ and \f$D\f$ are positive diagonal matrices. If `get_row_scale(c)` returns the row divisor
+\f$s_i\f$, then \f$R_{ii}=1/s_i\f$. `get_column_scale(x)` returns \f$D_{jj}\f$ directly. Factors are bounded
+powers of two. Finite bounds are divided by \f$D_{jj}\f$; infinite bounds and the objective constant are preserved.
+Only continuous variables are column-scaled, so integer and binary domains are unchanged. Column scaling explicitly
+rejects quadratic and SOS structures rather than silently changing only their linear parts.
+
+Primal solutions and rays are recovered with \f$x=Dz\f$. Row duals and row Farkas multipliers are recovered with
+\f$\pi=R^T\widetilde\pi\f$, while reduced costs use \f$r=D^{-1}\widetilde r\f$. A cut written in original
+coordinates, \f$a^Tx\le b\f$, becomes \f$a^TDz\le b\f$.
+
+\section lib_milp_bnb_presolve_fixing Variable Fixing
+
+`VariableFixing` substitutes a fixed value into every linear row and into the objective constant, then removes the
+working-model variable. Postsolve restores its value. Original-coordinate cuts substitute the value into their RHS,
+and a submitted point that disagrees with it is rejected. Quadratic and SOS models are rejected. A reduced cost for
+an eliminated variable is currently unavailable and throws explicitly; row duals and certificates remain in the
+unchanged row coordinate system.
+
+\section lib_milp_bnb_presolve_protection Per-presolver Protection
+
+Protection is configured independently on each presolver with `Annotation<bool>` objects whose default is `false`.
+
+```cpp
+Annotation<bool> protected_variables(env, "protected variables", false);
+Annotation<bool> protected_constraints(env, "protected constraints", false);
+x.set(protected_variables, true);
+capacity.set(protected_constraints, true);
+
+auto scaling = Presolvers::StandardScaling()
+    .with_column_scaling(true)
+    .with_protected_variables(protected_variables)
+    .with_protected_constraints(protected_constraints);
+```
+
+A protected scaling variable is not column-scaled. A protected row is not row-scaled, and every variable having a
+nonzero coefficient in that row is also excluded from column scaling. Protecting only a variable does not prevent
+row scaling of its incident rows. `VariableFixing` preserves protected variables. `BoundRounding` and
+`OneRowBoundTightening` preserve protected variables; the latter can also skip protected constraints.
+Constraint protection in these presolvers applies to linear constraints; it does not advertise protection semantics
+for quadratic or SOS constraints.
+
+\section lib_milp_bnb_presolve_coordinates Original and Working Coordinates
+
+The B&B engine owns a separate presolved model and an ordered history of the transformations actually applied,
+including interleaved repeated passes. Forward translations follow that order; postsolve uses the reverse order.
+Public `Model` solution access and generic `Callback` primal points use original coordinates. Generic callback cuts,
+lazy constraints, and submitted incumbents are translated to working coordinates. In contrast, B&B-specific internal
+strategy APIs such as `BranchAndBoundCallback::relaxation()` and `node()` expose the working relaxation and its node
+state. An incumbent recovered from the working model is checked against the original bounds, integrality, and rows
+before it is published.
+
+\section lib_milp_bnb_presolve_info Typed Presolve Information
+
+Presolvers can attach model-specific typed information without a central registry change:
+
+```cpp
+if (model.has_presolve_info<Presolvers::StandardScaling>()) {
+    const auto& info = model.presolve_info<Presolvers::StandardScaling>();
+    const double column_factor = info.get_column_scale(x); // D_jj
+    const double row_divisor = info.get_row_scale(capacity); // 1 / R_ii
+}
+```
+
+Missing information is detected with `has_presolve_info`; direct retrieval then throws. Missing scale entries mean
+identity factor 1 for objects in the relevant ancestor coordinate space. Copies and explicitly derived models in the
+same `Env` share immutable information. Only a presolver can publish mutable construction data, and no mutable alias
+is retained after publication. A user-defined `Info` type must follow the same immutability and lifetime contract.
+New variables or rows do not acquire historical factors automatically.
+
+\section lib_milp_bnb_presolve_custom_pricing Custom Pricing after Presolve
+
+A Dantzig--Wolfe pricing model inherits the ancestor's typed metadata generically. The decomposition does not
+interpret it. A specialized `LambdaOptimizer` must use the *current* pricing objective and return a point in the
+pricing model's coordinates. With \f$x=Dz\f$,
+
+\f[
+    c_{\mathrm{pricing},x}=D^{-1}c_{\mathrm{pricing},z}, \qquad z=D^{-1}x.
+\f]
+
+For a historically scaled row, \f$A_{ij}=\widetilde A_{ij}/(R_{ii}D_{jj})\f$ and
+\f$b_i=\widetilde b_i/R_{ii}\f$, provided no later structural transformation changed that row. Scaling metadata is
+not a complete inverse for arbitrary reductions: the pricer must still respect current branching bounds, added
+pricing rows, and its current objective constant. Protecting domain-specific variables or rows is often simpler.
+
+The complete \ref example_mixed_integer_presolve_bap compares a generic GLPK pricer, a metadata-aware
+`LambdaOptimizer`, and the protected-variable alternative. All three return objective `-16` and `production = 2`,
+while the unprotected specialized run observes a non-identity column factor.
 
 \page lib_milp_bnb_node_type Using Your Own Node Type
 

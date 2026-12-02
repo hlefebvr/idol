@@ -49,6 +49,8 @@ protected:
 
     [[nodiscard]] const Model& original_model() const;
 
+    [[nodiscard]] PrimalPoint original_primal_solution() const;
+
     [[nodiscard]] const Timer& time() const;
 
     [[nodiscard]] const SideEffectRegistry& side_effect_registry() const;
@@ -185,6 +187,8 @@ protected:
      */
     [[nodiscard]] const Model& original_model() const;
 
+    [[nodiscard]] PrimalPoint original_primal_solution() const;
+
     /**
      * Submits a new solution to the branch-and-bound tree algorithm.
      *
@@ -283,6 +287,12 @@ template<class NodeInfoT>
 const idol::Model &idol::BranchAndBoundCallback<NodeInfoT>::original_model() const {
     throw_if_no_interface();
     return m_interface->original_model();
+}
+
+template<class NodeInfoT>
+idol::PrimalPoint idol::BranchAndBoundCallback<NodeInfoT>::original_primal_solution() const {
+    throw_if_no_interface();
+    return m_interface->original_primal_solution();
 }
 
 template<class NodeInfoT>
@@ -391,6 +401,14 @@ const idol::Model &idol::BranchAndBoundCallbackI<NodeInfoT>::original_model() co
         throw Exception("original_model is not accessible in this context.");
     }
     return m_parent->parent();
+}
+
+template<class NodeInfoT>
+idol::PrimalPoint idol::BranchAndBoundCallbackI<NodeInfoT>::original_primal_solution() const {
+    if (!m_parent || !m_node) throw Exception("Original primal solution is not accessible in this context.");
+    auto result = m_node->info().primal_solution();
+    m_parent->recover_presolved_primal(result);
+    return result;
 }
 
 template<class NodeInfoT>

@@ -20,6 +20,11 @@ idol_add_catch_executable(test_bap_preset preset.cpp)
 idol_register_catch_test(bap.preset.GLPK test_bap_preset "[preset][GLPK]"
         "branch-and-price;preset;GLPK;free-solver"
 )
+
+idol_add_catch_executable(test_bap_presolve_interoperability presolve-interoperability.cpp)
+idol_register_catch_test(bap.GLPK.presolve_interoperability test_bap_presolve_interoperability ""
+        "branch-and-price;presolve;lambda-optimizer;GLPK;free-solver"
+)
 if ("HiGHS" IN_LIST IDOL_TEST_SOLVERS)
     idol_register_catch_test(bap.preset.HiGHS test_bap_preset "[preset][HiGHS]"
             "branch-and-price;preset;HiGHS;free-solver"

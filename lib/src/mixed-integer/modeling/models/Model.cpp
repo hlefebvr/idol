@@ -26,6 +26,7 @@ idol::Model::Model(idol::Model && t_src) noexcept
       m_qconstraints(std::move(t_src.m_qconstraints)),
       m_sosconstraints(std::move(t_src.m_sosconstraints)),
       m_optimizer_factory(std::move(t_src.m_optimizer_factory)),
+      m_presolve_info(std::move(t_src.m_presolve_info)),
       m_objective(std::move(t_src.m_objective)),
       m_rhs(std::move(t_src.m_rhs)),
       m_storage(t_src.m_storage),
@@ -388,6 +389,7 @@ idol::Model::Model(const Model& t_src) : Model(t_src.m_env) {
     reserve_sos_ctrs(t_src.sosctrs().size());
 
     m_storage = t_src.m_storage;
+    m_presolve_info = t_src.m_presolve_info;
     m_has_minor_representation = t_src.m_has_minor_representation;
     m_objective = t_src.m_objective;
     m_rhs = t_src.m_rhs;

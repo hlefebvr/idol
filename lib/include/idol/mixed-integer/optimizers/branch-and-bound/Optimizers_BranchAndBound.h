@@ -17,12 +17,14 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/callbacks/AbstractBranchAndBoundCallbackI.h"
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/mixed-integer/modeling/models/Model.h"
+#include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/logs/Factory.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/CutPool.h"
 
 #include <memory>
 #include <cassert>
 #include <fstream>
+#include <algorithm>
 
 #include "idol/general/utils/Queue.h"
 #include "idol/mixed-integer/optimizers/presolve/Presolve.h"
@@ -85,6 +87,7 @@ protected:
     void write(const std::string &t_name) override;
 
     void detect_integer_objective();
+    bool invalidate_presolved_state();
     void create_relaxations();
     Node<NodeInfoT> create_root_node();
     void explore(TreeNode& t_node, unsigned int t_relaxation_id, SetOfActiveNodes& t_active_nodes, unsigned int t_step);
@@ -97,6 +100,7 @@ protected:
     void prune_nodes_by_bound(SetOfActiveNodes& t_active_nodes);
     void update_lower_bound(const SetOfActiveNodes& t_active_nodes);
     bool is_valid(const TreeNode& t_node) const;
+    [[nodiscard]] bool is_original_feasible(const PrimalPoint& t_point) const;
 
     void log_node_after_solve(const Node<NodeInfoT>& t_node);
     void log_after_termination();
@@ -136,6 +140,9 @@ public:
     virtual void add_callback(BranchAndBoundCallback<NodeInfoT>* t_cb);
 
     virtual void add_presolver(const Presolvers::AbstractPresolver& t_presolver);
+
+    void recover_presolved_primal(PrimalPoint& t_point) const { m_presolve.recover_primal(t_point); }
+    void forward_presolved_primal(PrimalPoint& t_point) const { m_presolve.forward_primal(t_point); }
 
     void submit_heuristic_solution(NodeInfoT* t_info);
 
@@ -198,6 +205,7 @@ public:
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::remove(const idol::QCtr &t_ctr) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->remove(t_ctr);
     }
@@ -205,6 +213,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::remove(const idol::QCtr &t_ctr
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::add(const idol::QCtr &t_ctr) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->add(t_ctr);
     }
@@ -250,6 +259,24 @@ double idol::Optimizers::BranchAndBound<NodeInfoT>::get_best_obj() const {
 }
 
 template<class NodeInfoT>
+bool idol::Optimizers::BranchAndBound<NodeInfoT>::invalidate_presolved_state() {
+    if (m_presolve.empty()) {
+        return false;
+    }
+    m_presolved_model.reset();
+    m_relaxations.clear();
+    m_node_updators.clear();
+    m_presolve.clear_history();
+    m_incumbents.clear();
+    m_current_solution_index = 0;
+    set_status(Loaded);
+    set_reason(NotSpecified);
+    set_best_bound(-Inf);
+    set_best_obj(Inf);
+    return true;
+}
+
+template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::detect_integer_objective() {
     const auto& src_model = working_model();
     const auto& objective = src_model.get_obj_expr();
@@ -271,10 +298,13 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::detect_integer_objective() {
 
 template<class NodeInfoT>
 double idol::Optimizers::BranchAndBound<NodeInfoT>::get_var_reduced_cost(const idol::Var &t_var) const {
+    if (m_relaxations.empty()) throw Exception("Reduced cost not available.");
     if (m_n_solved_nodes > 1) {
         throw Exception("Reduced cost not available.");
     }
-    return m_relaxations.front()->get_var_reduced_cost(t_var);
+    if (m_presolve.eliminates(t_var))
+        throw Exception("Reduced costs of variables eliminated by presolve are not available.");
+    return m_presolve.recover_reduced_cost(t_var, m_relaxations.front()->get_var_reduced_cost(t_var));
 }
 
 template<class NodeInfoT>
@@ -317,6 +347,7 @@ unsigned int idol::Optimizers::BranchAndBound<NodeInfoT>::get_n_solutions() cons
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::update_obj() {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->set_obj_expr(working_model().get_obj_expr());
     }
@@ -324,6 +355,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::update_obj() {
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::update_rhs() {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->set_rhs_expr(working_model().get_rhs_expr());
     }
@@ -331,6 +363,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::update_rhs() {
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::update_obj_constant() {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->set_obj_const(working_model().get_obj_expr().affine().constant());
     }
@@ -338,6 +371,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::update_obj_constant() {
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::update_mat_coeff(const Ctr &t_ctr, const Var &t_var) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->set_mat_coeff(t_ctr, t_var, working_model().get_mat_coeff(t_ctr, t_var));
     }
@@ -345,6 +379,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::update_mat_coeff(const Ctr &t_
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::update_ctr_type(const Ctr &t_ctr) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->set_ctr_type(t_ctr, working_model().get_ctr_type(t_ctr));
     }
@@ -352,6 +387,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::update_ctr_type(const Ctr &t_c
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::update_ctr_rhs(const Ctr &t_ctr) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->set_ctr_rhs(t_ctr, working_model().get_ctr_rhs(t_ctr));
     }
@@ -359,6 +395,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::update_ctr_rhs(const Ctr &t_ct
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::update_var_type(const Var &t_var) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->set_var_type(t_var, working_model().get_var_type(t_var));
     }
@@ -366,6 +403,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::update_var_type(const Var &t_v
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::update_var_lb(const Var &t_var) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->set_var_lb(t_var, working_model().get_var_lb(t_var));
     }
@@ -373,6 +411,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::update_var_lb(const Var &t_var
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::update_var_ub(const Var &t_var) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->set_var_ub(t_var, working_model().get_var_ub(t_var));
     }
@@ -380,6 +419,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::update_var_ub(const Var &t_var
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::update_var_obj(const Var &t_var) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->set_var_obj(t_var, working_model().get_var_obj(t_var));
     }
@@ -387,26 +427,30 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::update_var_obj(const Var &t_va
 
 template<class NodeInfoT>
 double idol::Optimizers::BranchAndBound<NodeInfoT>::get_ctr_farkas(const Ctr &t_ctr) const {
+    if (m_relaxations.empty()) throw Exception("Farkas certificate not available.");
     if (m_n_solved_nodes > 1) {
         throw Exception("Accessing Farkas certificate for MIP is not available after the root node.");
     }
-    return m_relaxations.front()->get_ctr_farkas(t_ctr);
+    return m_presolve.recover_farkas(t_ctr, m_relaxations.front()->get_ctr_farkas(t_ctr));
 }
 
 template<class NodeInfoT>
 double idol::Optimizers::BranchAndBound<NodeInfoT>::get_ctr_dual(const Ctr &t_ctr) const {
+    if (m_relaxations.empty()) throw Exception("Dual values not available.");
     if (m_n_solved_nodes > 1) {
         throw Exception("Accessing dual values for MIP is not available after the root node.");
     }
-    return m_relaxations.front()->get_ctr_dual(t_ctr);
+    return m_presolve.recover_dual(t_ctr, m_relaxations.front()->get_ctr_dual(t_ctr));
 }
 
 template<class NodeInfoT>
 double idol::Optimizers::BranchAndBound<NodeInfoT>::get_var_ray(const Var &t_var) const {
+    if (m_relaxations.empty()) throw Exception("Ray not available.");
     if (m_n_solved_nodes > 1) {
         throw Exception("Ray not available.");
     }
-    return m_relaxations.front()->get_var_ray(t_var);
+    const double value = m_presolve.eliminates(t_var) ? 0. : m_relaxations.front()->get_var_ray(t_var);
+    return m_presolve.recover_primal_ray(t_var, value);
 }
 
 template<class NodeInfoT>
@@ -436,17 +480,29 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::submit_lower_bound(double t_lo
 template <class NodeInfoT>
 bool idol::Optimizers::BranchAndBound<NodeInfoT>::add_lazy_cut(const TempCtr& t_cut) {
     // TODO: add to lazy constraint pool
-    m_relaxations.front()->add_ctr(t_cut);
+    auto cut = t_cut;
+    m_presolve.forward_cut(cut);
+    m_relaxations.front()->add_ctr(std::move(cut));
     return true;
 }
 
 template <class NodeInfoT>
 bool idol::Optimizers::BranchAndBound<NodeInfoT>::add_user_cut(const TempCtr& t_cut) {
-    return m_user_cut_pool.add_cut(t_cut, *m_relaxations.front());
+    auto cut = t_cut;
+    m_presolve.forward_cut(cut);
+    return m_user_cut_pool.add_cut(cut, *m_relaxations.front());
 }
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::submit_heuristic_solution(NodeInfoT* t_info) {
+
+    if (!is_original_feasible(t_info->primal_solution())) {
+        delete t_info;
+        return;
+    }
+    t_info->primal_solution().set_objective_value(
+        evaluate(parent().get_obj_expr(), t_info->primal_solution()));
+    m_presolve.forward_primal(t_info->primal_solution());
 
     auto t_node = Node<NodeInfoT>::create_detached_node(t_info);
 
@@ -585,8 +641,21 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::hook_optimize() {
     }
 
     if (!m_presolve.empty()) {
-        m_presolved_model.reset(working_model().clone());
-        m_presolve.execute(*m_presolved_model);
+        m_presolved_model.reset(parent().clone());
+        const auto presolve_status = m_presolve.execute(*m_presolved_model, get_param_logs(), [this] {
+            return is_terminated() || get_remaining_time() <= 0;
+        });
+        if (presolve_status == Presolvers::Status::Infeasible) {
+            set_status(Infeasible);
+            set_reason(Proved);
+            set_best_bound(Inf);
+            return;
+        }
+        if (presolve_status == Presolvers::Status::Interrupted) {
+            set_status(Unknown);
+            set_reason(get_remaining_time() <= 0 ? TimeLimit : Interrupted);
+            return;
+        }
     }
 
     create_relaxations();
@@ -897,9 +966,62 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::analyze(const BranchAndBound::
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::set_as_incumbent(const BranchAndBound::TreeNode &t_node) {
 #pragma omp critical
-    m_incumbents.push(t_node);
+    auto* incumbent_info = t_node.info().clone();
+    m_presolve.recover_primal(incumbent_info->primal_solution());
+    if (!is_original_feasible(incumbent_info->primal_solution())) {
+        delete incumbent_info;
+        set_status(Unknown);
+        set_reason(Numerical);
+        terminate();
+        return;
+    }
+    m_incumbents.push(TreeNode::create_detached_node(incumbent_info));
     set_best_obj(t_node.info().best_obj());
     set_status(Feasible);
+}
+
+template<class NodeInfoT>
+bool idol::Optimizers::BranchAndBound<NodeInfoT>::is_original_feasible(const PrimalPoint& t_point) const {
+    const double tolerance = get_tol_feasibility();
+    for (const auto& var : parent().vars()) {
+        const double value = t_point.get(var);
+        if (value < parent().get_var_lb(var) - tolerance || value > parent().get_var_ub(var) + tolerance)
+            return false;
+        if (parent().get_var_type(var) != Continuous && !is_integer(value, get_tol_integer()))
+            return false;
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        const double activity = evaluate(parent().get_ctr_row(ctr), t_point);
+        const double rhs = parent().get_ctr_rhs(ctr);
+        switch (parent().get_ctr_type(ctr)) {
+            case LessOrEqual: if (activity > rhs + tolerance) return false; break;
+            case GreaterOrEqual: if (activity < rhs - tolerance) return false; break;
+            case Equal: if (!equals(activity, rhs, tolerance)) return false; break;
+        }
+    }
+    for (const auto& ctr : parent().qctrs()) {
+        const double activity = evaluate(parent().get_qctr_expr(ctr), t_point);
+        if (!idol::is(activity, parent().get_qctr_type(ctr), 0., tolerance)) return false;
+    }
+    for (const auto& ctr : parent().sosctrs()) {
+        std::vector<std::pair<double, bool>> entries;
+        const auto& variables = parent().get_sosctr_vars(ctr);
+        const auto& weights = parent().get_sosctr_weights(ctr);
+        entries.reserve(variables.size());
+        for (unsigned int i = 0; i < variables.size(); ++i)
+            entries.emplace_back(weights[i], !is_zero(t_point.get(variables[i]), tolerance));
+        std::ranges::sort(entries);
+        std::vector<unsigned int> nonzero;
+        for (unsigned int i = 0; i < entries.size(); ++i)
+            if (entries[i].second) nonzero.emplace_back(i);
+        if (parent().is_sos1(ctr)) {
+            if (nonzero.size() > 1) return false;
+        } else if (nonzero.size() > 2 ||
+                   (nonzero.size() == 2 && nonzero[1] != nonzero[0] + 1)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 template<class NodeInfoT>
@@ -988,6 +1110,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::backtrack(BranchAndBound::SetO
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::update() {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->update();
     }
@@ -995,6 +1118,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::update() {
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::remove(const Ctr &t_ctr) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->remove(t_ctr);
     }
@@ -1002,6 +1126,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::remove(const Ctr &t_ctr) {
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::remove(const Var &t_var) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->remove(t_var);
     }
@@ -1009,6 +1134,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::remove(const Var &t_var) {
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::add(const Ctr &t_ctr) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->add(t_ctr);
     }
@@ -1016,6 +1142,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::add(const Ctr &t_ctr) {
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::add(const Var &t_var) {
+    if (invalidate_presolved_state()) { return; }
     for (auto& relaxation : m_relaxations) {
         relaxation->add(t_var);
     }

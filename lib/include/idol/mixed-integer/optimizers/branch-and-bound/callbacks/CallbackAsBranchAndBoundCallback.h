@@ -53,7 +53,7 @@ public:
             }
 
             [[nodiscard]] PrimalPoint primal_solution() const override {
-                return m_parent.node().info().primal_solution();
+                return m_parent.original_primal_solution();
             }
 
             [[nodiscard]] const Timer &time() const override {

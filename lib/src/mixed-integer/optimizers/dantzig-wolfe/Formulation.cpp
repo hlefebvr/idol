@@ -20,6 +20,10 @@ idol::DantzigWolfe::Formulation::Formulation(const idol::Model &t_original_formu
     set_decomposition_by_var(t_original_formulation);
 
     initialize_sub_problems(n_sub_problems);
+    m_master.inherit_presolve_info(t_original_formulation);
+    for (auto& sub_problem : m_sub_problems) {
+        sub_problem.inherit_presolve_info(t_original_formulation);
+    }
     initialize_generation_patterns(n_sub_problems);
     initialize_pools(n_sub_problems);
     initialize_present_generators(n_sub_problems);

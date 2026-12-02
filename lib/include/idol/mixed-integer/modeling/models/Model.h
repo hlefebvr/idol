@@ -8,6 +8,9 @@
 #include <vector>
 #include <string>
 #include <functional>
+#include <memory>
+#include <typeindex>
+#include <unordered_map>
 
 #include "idol/general/utils/Vector.h"
 
@@ -35,6 +38,14 @@ namespace idol {
 
     class Model;
 
+    namespace Presolvers {
+        class AbstractPresolver;
+        class InfoAccess {
+            friend class AbstractPresolver;
+            InfoAccess() = default;
+        };
+    }
+
 }
 
 /**
@@ -60,6 +71,8 @@ private:
 
     std::unique_ptr<Optimizer> m_optimizer;
     std::unique_ptr<OptimizerFactory> m_optimizer_factory;
+
+    std::unordered_map<std::type_index, std::shared_ptr<const void>> m_presolve_info;
 
     void throw_if_no_optimizer() const { if (!m_optimizer) { throw Exception("No optimizer was found."); } }
 
@@ -151,6 +164,35 @@ public:
     [[nodiscard]] Model* clone() const;
 
     [[nodiscard]] Model copy() const;
+
+    template<class PresolverT>
+    [[nodiscard]] bool has_presolve_info() const {
+        return m_presolve_info.contains(std::type_index(typeid(PresolverT)));
+    }
+
+    template<class PresolverT>
+    [[nodiscard]] const typename PresolverT::Info& presolve_info() const {
+        const auto iterator = m_presolve_info.find(std::type_index(typeid(PresolverT)));
+        if (iterator == m_presolve_info.end()) {
+            throw Exception("No presolve information is available for the requested presolver type.");
+        }
+        return *static_cast<const typename PresolverT::Info*>(iterator->second.get());
+    }
+
+    template<class PresolverT>
+    void set_presolve_info(Presolvers::InfoAccess, std::shared_ptr<typename PresolverT::Info> t_info) {
+        m_presolve_info[std::type_index(typeid(PresolverT))] = std::move(t_info);
+    }
+
+    void inherit_presolve_info(const Model& t_source) {
+        if (&env() != &t_source.env()) {
+            throw Exception("Presolve information can only be inherited by a model in the same environment.");
+        }
+        if (!m_presolve_info.empty() && m_presolve_info != t_source.m_presolve_info) {
+            throw Exception("Cannot overwrite incompatible presolve information on a derived model.");
+        }
+        m_presolve_info = t_source.m_presolve_info;
+    }
 
     void reserve_vars(unsigned int t_size);
 
