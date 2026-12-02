@@ -30,6 +30,26 @@ namespace idol {
                 delete m_value;
             }
         }
+
+        // The user-declared move ctor above implicitly deletes both the copy
+        // and the move assignment operators; writing them out restores
+        // Optional<T> = Optional<T> semantics, which otherwise fail to
+        // compile. Cascading deletions through containers that embed an
+        // Optional<T> were previously the reason such containers had to
+        // declare themselves non-assignable explicitly.
+        Optional<T>& operator=(const Optional<T>& t_other) {
+            if (this == &t_other) {
+                return *this;
+            }
+            delete m_value;
+            m_value = t_other.m_value ? new T(*t_other.m_value) : nullptr;
+            return *this;
+        }
+
+        Optional<T>& operator=(Optional<T>&& t_other) noexcept {
+            std::swap(m_value, t_other.m_value);
+            return *this;
+        }
         
         bool has_value() const { return m_value; }
 

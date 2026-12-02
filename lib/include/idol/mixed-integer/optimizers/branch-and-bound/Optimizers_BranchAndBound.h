@@ -496,15 +496,21 @@ bool idol::Optimizers::BranchAndBound<NodeInfoT>::add_user_cut(const TempCtr& t_
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::submit_heuristic_solution(NodeInfoT* t_info) {
 
-    if (!is_original_feasible(t_info->primal_solution())) {
-        delete t_info;
+    // The pointer becomes owned by this function on entry. Wrapping in a
+    // unique_ptr guarantees it is released on every exit path, including
+    // the two calls below that can throw before ownership is transferred
+    // to Node::create_detached_node.
+    std::unique_ptr<NodeInfoT> info_guard(t_info);
+
+    if (!is_original_feasible(info_guard->primal_solution())) {
         return;
     }
-    t_info->primal_solution().set_objective_value(
-        evaluate(parent().get_obj_expr(), t_info->primal_solution()));
-    m_presolve.forward_primal(t_info->primal_solution());
+    info_guard->primal_solution().set_objective_value(
+        evaluate(parent().get_obj_expr(), info_guard->primal_solution()));
+    m_presolve.forward_primal(info_guard->primal_solution());
 
-    auto t_node = Node<NodeInfoT>::create_detached_node(t_info);
+    // create_detached_node takes ownership via shared_ptr.
+    auto t_node = Node<NodeInfoT>::create_detached_node(info_guard.release());
 
     if (t_node.info().best_obj() > get_best_obj()) {
         return;
@@ -517,11 +523,6 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::submit_heuristic_solution(Node
     }
 
     set_as_incumbent(t_node);
-    //log_node_after_solve(t_node);
-
-    //if (m_branching_rule->is_valid(t_node)) {
-        // New incumbent by submission
-    //}
 
 }
 

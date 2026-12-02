@@ -7,6 +7,7 @@
 
 #ifdef IDOL_USE_OSI
 
+#include <memory>
 #include <OsiSolverInterface.hpp>
 #include "idol/mixed-integer/modeling/models/Model.h"
 
@@ -26,8 +27,11 @@ class OsiIdolSolverInterface : public OsiSolverInterface {
     mutable double* m_row_range = nullptr;
     mutable double *m_row_lower = nullptr;
     mutable double *m_row_upper = nullptr;
-    mutable CoinPackedMatrix *m_matrix_by_row = nullptr;
-    mutable CoinPackedMatrix *m_matrix_by_col = nullptr;
+    // Single-object owning pointers (not arrays) — unique_ptr makes ownership
+    // explicit and avoids the previous delete[] / delete inconsistency between
+    // the destructor and loadProblem call sites.
+    mutable std::unique_ptr<CoinPackedMatrix> m_matrix_by_row;
+    mutable std::unique_ptr<CoinPackedMatrix> m_matrix_by_col;
     mutable double *m_col_solution = nullptr;
     mutable double *m_row_price = nullptr;
     mutable double* m_reduced_cost = nullptr;

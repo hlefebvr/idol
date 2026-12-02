@@ -7,6 +7,7 @@
 
 #include <list>
 #include <thread>
+#include <vector>
 
 #include "idol/mixed-integer/modeling/variables/Var.h"
 #include "idol/mixed-integer/modeling/variables/VarVersion.h"
@@ -35,10 +36,12 @@ namespace idol {
 
 template<unsigned int Start>
 class idol::impl::IdProvider {
+    // A vector-as-stack of recycled ids costs 4 bytes per entry and stays
+    // cache-local, versus ~24 bytes per entry with std::list.
     unsigned int m_max_id = Start;
-    std::list<unsigned int> m_free_ids;
+    std::vector<unsigned int> m_free_ids;
 public:
-    void free(unsigned int t_id) { m_free_ids.emplace_back(t_id); }
+    void free(unsigned int t_id) { m_free_ids.push_back(t_id); }
 
     unsigned int create() {
         if (m_free_ids.empty()) {

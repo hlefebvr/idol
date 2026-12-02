@@ -66,9 +66,11 @@ void idol::impl::MibSFromFile::solve() {
 
     Bilevel::write_to_file(m_model, m_description, filename);
 
-    if (m_osi_solver) {
-        delete static_cast<OsiSolverInterface*>(m_osi_solver);
-    }
+    // Null-before-delete so that if the subsequent `new` throws, the
+    // destructor does not try to delete a freed pointer.
+    auto* old_osi_solver = static_cast<OsiSolverInterface*>(m_osi_solver);
+    m_osi_solver = nullptr;
+    delete old_osi_solver;
     m_osi_solver = new OsiClpSolverInterface();
 
     auto* osi_solver = static_cast<OsiSolverInterface*>(m_osi_solver);

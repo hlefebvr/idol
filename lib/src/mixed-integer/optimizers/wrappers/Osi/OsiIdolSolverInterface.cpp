@@ -72,8 +72,7 @@ OsiIdolSolverInterface::~OsiIdolSolverInterface() {
     delete[] m_row_upper; m_row_upper = nullptr;
     delete[] m_row_lower; m_row_lower = nullptr;
     delete[] m_row_price; m_row_price = nullptr;
-    delete[] m_matrix_by_col; m_matrix_by_col = nullptr;
-    delete[] m_matrix_by_row; m_matrix_by_row = nullptr;
+    // m_matrix_by_col / m_matrix_by_row are std::unique_ptr; nothing to do here.
     delete[] m_col_lower; m_col_lower = nullptr;
     delete[] m_col_upper; m_col_upper = nullptr;
     delete[] m_col_obj; m_col_obj = nullptr;
@@ -314,7 +313,7 @@ const CoinPackedMatrix *OsiIdolSolverInterface::getMatrixByRow() const {
         const unsigned int n_rows = getNumRows();
         const unsigned int n_cols = getNumCols();
 
-        m_matrix_by_row = new CoinPackedMatrix(false, n_rows, n_cols);
+        m_matrix_by_row = std::make_unique<CoinPackedMatrix>(false, n_rows, n_cols);
 
         for (int i = 0 ; i < n_rows ; ++i) {
             const auto ctr = m_model->get_ctr_by_index(i);
@@ -330,7 +329,7 @@ const CoinPackedMatrix *OsiIdolSolverInterface::getMatrixByRow() const {
         }
 
     /* @MEM@ */ }
-    return m_matrix_by_row;
+    return m_matrix_by_row.get();
 }
 
 const CoinPackedMatrix *OsiIdolSolverInterface::getMatrixByCol() const {
@@ -341,7 +340,7 @@ const CoinPackedMatrix *OsiIdolSolverInterface::getMatrixByCol() const {
         const unsigned int n_rows = getNumRows();
         const unsigned int n_cols = getNumCols();
 
-        m_matrix_by_col = new CoinPackedMatrix(true, n_cols, n_rows);
+        m_matrix_by_col = std::make_unique<CoinPackedMatrix>(true, n_cols, n_rows);
 
         for (int i = 0 ; i < n_cols ; ++i) {
             const auto var = m_model->get_var_by_index(i);
@@ -358,7 +357,7 @@ const CoinPackedMatrix *OsiIdolSolverInterface::getMatrixByCol() const {
 
     /* @MEM@ */ }
 
-    return m_matrix_by_col;
+    return m_matrix_by_col.get();
 }
 
 double OsiIdolSolverInterface::getInfinity() const {
@@ -665,8 +664,8 @@ void OsiIdolSolverInterface::addRow(const CoinPackedVectorBase &vec, const doubl
     delete[] m_row_upper; m_row_upper = nullptr;
     delete[] m_row_activity; m_row_activity = nullptr;
     delete[] m_row_price; m_row_price = nullptr;
-    delete m_matrix_by_col; m_matrix_by_col = nullptr;
-    delete m_matrix_by_row; m_matrix_by_row = nullptr;
+    m_matrix_by_col.reset();
+    m_matrix_by_row.reset();
 
     std::cout << "WARNING: adding row relying on potentially wrong indices..." << std::endl;
 }

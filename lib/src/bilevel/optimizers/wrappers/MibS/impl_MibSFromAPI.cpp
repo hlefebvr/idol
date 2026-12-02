@@ -45,20 +45,36 @@ idol::impl::MibSFromAPI::MibSFromAPI(const idol::Model &t_model,
                        : m_model(t_model),
                          m_description(t_description),
                          m_callbacks(t_callbacks),
-                         m_use_native_feasibility_checker(!t_optimizer_factory),
-                         m_native_feasibility_checker(std::move(t_native_feasibility_checker)),
                          m_logs(t_logs),
-#ifdef IDOL_USE_MIBS
-                         m_mibs(new IdolMibSModel(m_model.env(), t_optimizer_factory)),
-                         m_osi_solver(new OsiClpSolverInterface())
-#else
-                         m_mibs(nullptr)
-#endif
+                         m_native_feasibility_checker(std::move(t_native_feasibility_checker)),
+                         m_use_native_feasibility_checker(!t_optimizer_factory),
+                         m_mibs(nullptr),
+                         m_broker(nullptr),
+                         m_osi_solver(nullptr)
 {
-
-    load_auxiliary_data();
-    load_problem_data();
-
+#ifdef IDOL_USE_MIBS
+    // Allocate the two owned objects sequentially inside the body, so that
+    // if the second `new` throws the first allocation is released. Using the
+    // init list would leak `m_mibs` on exception.
+    m_mibs = new IdolMibSModel(m_model.env(), t_optimizer_factory);
+    try {
+        m_osi_solver = new OsiClpSolverInterface();
+    } catch (...) {
+        delete static_cast<IdolMibSModel*>(m_mibs);
+        m_mibs = nullptr;
+        throw;
+    }
+    try {
+        load_auxiliary_data();
+        load_problem_data();
+    } catch (...) {
+        delete static_cast<OsiClpSolverInterface*>(m_osi_solver);
+        m_osi_solver = nullptr;
+        delete static_cast<IdolMibSModel*>(m_mibs);
+        m_mibs = nullptr;
+        throw;
+    }
+#endif
 }
 
 idol::impl::MibSFromAPI::~MibSFromAPI() {

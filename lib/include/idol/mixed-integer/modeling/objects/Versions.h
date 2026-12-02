@@ -25,7 +25,14 @@ namespace idol {
  */
 template<class T>
 class idol::Versions {
-    static const unsigned int s_buffer_size = 10;
+    // m_versions is sized to cover every Model id that has ever stored a
+    // version for this object. We grow it in amortised O(log N) steps rather
+    // than overshooting by a constant 10 each time, so an Env that spawns many
+    // short-lived Models does not multiply the per-object storage.
+    static unsigned int next_capacity(unsigned int t_current_size, unsigned int t_min_required) {
+        const unsigned int doubled = t_current_size == 0 ? 1 : 2 * t_current_size;
+        return doubled > t_min_required ? doubled : t_min_required;
+    }
 
     std::vector<Optional<T>> m_versions; /// Every versions are stored here, the index corresponds to the id of the model to which the version is associated
     std::vector<std::any> m_annotations;
@@ -56,7 +63,7 @@ public:
 
     template<class ValueT, class ...ArgsT> void set_annotation(unsigned int t_index, ArgsT&& ...t_args) {
         if (t_index >= m_annotations.size()) {
-            m_annotations.resize(t_index + s_buffer_size);
+            m_annotations.resize(next_capacity(m_annotations.size(), t_index + 1));
         }
         m_annotations[t_index] = ValueT(std::forward<ArgsT>(t_args)...);
     }
@@ -88,7 +95,7 @@ void idol::Versions<T>::create(const Model &t_model, unsigned int t_index, ArgsT
     const unsigned int index = t_model.id();
 
     if (m_versions.size() <= index) {
-        m_versions.resize(index + s_buffer_size);
+        m_versions.resize(next_capacity(m_versions.size(), index + 1));
     } else if (m_versions[index].has_value()) {
         throw Exception("Object already in model.");
     }
