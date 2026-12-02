@@ -7,6 +7,7 @@
 
 #include "AbstractPresolver.h"
 #include "idol/mixed-integer/modeling/annotations/Annotation.h"
+#include "idol/mixed-integer/modeling/constraints/Ctr.h"
 #include <optional>
 #include <unordered_map>
 
