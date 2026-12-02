@@ -8,6 +8,7 @@
 #include <cassert>
 #include <string>
 #include <optional>
+#include <atomic>
 
 #include "Timer.h"
 #include "idol/general/numericals.h"
@@ -26,6 +27,13 @@ namespace idol {
 
     class Optimizer;
     class OptimizerFactory;
+
+    enum class ModelEdit {
+        AddVar, AddCtr, AddQCtr, AddSOSCtr,
+        RemoveVar, RemoveCtr, RemoveQCtr, RemoveSOSCtr,
+        Objective, Rhs, ObjectiveConstant, Matrix,
+        CtrType, CtrRhs, VarType, VarLb, VarUb, VarObj
+    };
 }
 
 class idol::impl::Optimizer {
@@ -33,7 +41,7 @@ class idol::impl::Optimizer {
 
     const ::idol::Model& m_parent;
 
-    bool m_is_terminated = false;
+    std::atomic_bool m_is_terminated = false;
 
     unsigned int m_param_threads = 1;
     unsigned int m_param_iteration_limit = std::numeric_limits<unsigned int>::max();
@@ -122,6 +130,8 @@ public:
     virtual ~Optimizer() = default;
 
     [[nodiscard]] virtual std::string name() const = 0;
+
+    virtual void validate_edit(ModelEdit, const Var* = nullptr, const Ctr* = nullptr) const {}
 
     [[nodiscard]] virtual const ::idol::Model& parent() const { return m_parent; }
 
@@ -226,7 +236,7 @@ public:
 
     [[nodiscard]] double get_remaining_time() const;
 
-    [[nodiscard]] bool is_terminated() const { return m_is_terminated; }
+    [[nodiscard]] bool is_terminated() const { return m_is_terminated.load(); }
 
     virtual void terminate();
 

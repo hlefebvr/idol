@@ -446,6 +446,52 @@ TEST_CASE("Column generation reconstructs an original-space unbounded ray", "[ra
     CHECK(-ray < 0.);
 }
 
+TEST_CASE("Linking cuts and compatible bounds preserve Dantzig-Wolfe ray columns", "[ray][incremental]") {
+    Env env;
+    Annotation<unsigned int> decomposition(env, "decomposition", MasterId);
+    Var x(env, 0., Inf, Continuous, 1., "x");
+    Model model = make_one_block_model(env, decomposition, x);
+    model.add_ctr(x >= 1.);
+    model.use(DantzigWolfeDecomposition(decomposition)
+                  .with_master_optimizer(Gurobi::ContinuousRelaxation())
+                  .with_default_sub_problem_spec(DantzigWolfe::SubProblem().add_optimizer(Gurobi()))
+                  .with_infeasibility_strategy(DantzigWolfe::FarkasPricing()));
+
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    auto& formulation = model.optimizer().as<Optimizers::DantzigWolfeDecomposition>().formulation();
+    std::optional<Var> ray_alpha;
+    for (const auto& [alpha, generator] : formulation.present_generators(0)) {
+        if (generator.status() == Unbounded) { ray_alpha = alpha; }
+    }
+    REQUIRE(ray_alpha.has_value());
+
+    const auto cut = model.add_ctr(x >= 2.);
+    CHECK(model.get_status() == Loaded);
+    REQUIRE(formulation.master().has(*ray_alpha));
+    CHECK(formulation.master().get_mat_coeff(cut, *ray_alpha) == 1._a);
+
+    model.set_var_lb(x, 0.5);
+    REQUIRE(formulation.master().has(*ray_alpha));
+
+    Ctr unsupported_local_cut(env, x >= 0.75);
+    unsupported_local_cut.set(decomposition, 0);
+    CHECK_THROWS(model.add(unsupported_local_cut));
+    CHECK_FALSE(model.has(unsupported_local_cut));
+    CHECK(formulation.master().has(*ray_alpha));
+
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == 2._a);
+    CHECK(model.get_var_primal(x) == 2._a);
+    CHECK(formulation.master().has(*ray_alpha));
+
+    CHECK_THROWS(model.set_ctr_rhs(cut, 3.));
+    CHECK(model.get_ctr_rhs(cut) == 2._a);
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == 2._a);
+}
+
 TEST_CASE("Optional zero-point-mass blocks reject recession rays", "[ray][multiplicity]") {
     Env env;
     Annotation<unsigned int> decomposition(env, "decomposition", MasterId);

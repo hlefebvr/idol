@@ -6,6 +6,7 @@
 #define IDOL_OPTIMIZERS_GLPK_H
 
 #include <stack>
+#include <atomic>
 
 #include "idol/general/optimizers/OptimizerWithLazyUpdates.h"
 #include "headers/header_glpk.h"
@@ -26,6 +27,9 @@ class idol::Optimizers::GLPK  : public OptimizerWithLazyUpdates<int, int, int, i
     glp_iocp m_mip_parameters;
     bool m_solved_as_mip = false;
     bool m_rebuild_basis = false;
+    std::atomic_bool m_cancel_requested = false;
+
+    static void interruption_callback(glp_tree* t_tree, void* t_user);
 
     SolutionStatus m_solution_status = Loaded;
     SolutionReason m_solution_reason = NotSpecified;
@@ -84,6 +88,7 @@ public:
     explicit GLPK(const Model& t_model, bool t_continuous_relaxation);
 
     [[nodiscard]] std::string name() const override { return "GLPK"; }
+    void terminate() override;
 
     // Tolerances
     void set_tol_mip_relative_gap(double t_tol_mip_relative_gap) override;
@@ -122,6 +127,7 @@ public:
     GLPK_SYM_PTR(glp_delete_prob);
     GLPK_SYM_PTR(glp_simplex);
     GLPK_SYM_PTR(glp_intopt);
+    GLPK_SYM_PTR(glp_ios_terminate);
     GLPK_SYM_PTR(glp_add_rows);
     GLPK_SYM_PTR(glp_add_cols);
     GLPK_SYM_PTR(glp_set_row_bnds);

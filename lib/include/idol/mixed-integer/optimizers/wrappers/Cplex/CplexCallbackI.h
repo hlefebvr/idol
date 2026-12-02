@@ -24,7 +24,6 @@ class CplexCallbackI final : public CallbackI {
     double m_best_obj = Inf;
     double m_best_bound = -Inf;
     unsigned int m_node_count = 0;
-    volatile int m_terminate = 0;
     bool m_added_cut = false;
     std::exception_ptr m_exception;
     void call(CallbackEvent);

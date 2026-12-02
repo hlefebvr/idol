@@ -5,6 +5,7 @@
 #include "idol/bilevel/optimizers/BranchAndCut/BranchAndCut.h"
 #include "idol/robust/modeling/Description.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
+#include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 
 using namespace idol;
 
@@ -157,4 +158,38 @@ TEST_CASE("Copying a model preserves and isolates its formulation", "[basic][mod
     CHECK(original.get_var_ub(x) == 4.);
     CHECK(original.get_ctr_rhs(c) == 9.);
     CHECK(original.get_var_obj(x) == 2.);
+}
+
+TEST_CASE("Model edits hide results until reoptimization", "[basic][model-lifecycle]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., Inf, Continuous, 1., "x");
+    const auto minimum = model.add_ctr(x >= 1.);
+    model.use(GLPK());
+
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == 1.);
+
+    model.set_var_lb(x, 2.);
+    CHECK(model.get_status() == Loaded);
+    CHECK(model.get_reason() == NotSpecified);
+    CHECK(is_pos_inf(model.get_best_obj()));
+    CHECK(is_neg_inf(model.get_best_bound()));
+    CHECK(model.get_n_solutions() == 0);
+    CHECK_THROWS(model.get_var_primal(x));
+    CHECK_THROWS(model.get_var_reduced_cost(x));
+    CHECK_THROWS(model.get_var_ray(x));
+    CHECK_THROWS(model.get_ctr_dual(minimum));
+    CHECK_THROWS(model.get_ctr_farkas(minimum));
+
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == 2.);
+
+    model.add_ctr(x >= 3.);
+    CHECK(model.get_status() == Loaded);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == 3.);
 }

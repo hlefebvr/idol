@@ -71,10 +71,12 @@ private:
 
     std::unique_ptr<Optimizer> m_optimizer;
     std::unique_ptr<OptimizerFactory> m_optimizer_factory;
+    bool m_results_stale = true;
 
     std::unordered_map<std::type_index, std::shared_ptr<const void>> m_presolve_info;
 
     void throw_if_no_optimizer() const { if (!m_optimizer) { throw Exception("No optimizer was found."); } }
+    void throw_if_results_stale() const;
 
     Model(const Model& t_src);
 

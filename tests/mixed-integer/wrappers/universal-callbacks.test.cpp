@@ -247,6 +247,12 @@ TEST_CASE("Universal callback terminates optimization", "[Callbacks]") {
     Env env; auto [model, x, y] = make_model(env); auto state = std::make_shared<State>();
     auto optimizer = make_optimizer(); optimizer.add_callback(Factory(state, x, y, Action::Terminate));
     model.use(optimizer); model.optimize(); CHECK(state->acted);
+    if (model.get_status() != Optimal) {
+        CHECK(model.get_reason() == Interrupted);
+        CHECK((model.get_status() == Feasible || model.get_status() == Unknown));
+    }
+    model.optimize();
+    CHECK(model.get_status() == Optimal);
 }
 
 TEST_CASE("Universal callback submits a heuristic solution", "[Callbacks]") {

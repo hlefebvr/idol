@@ -33,6 +33,7 @@ private:
     // get_reason. Reset on each hook_optimize.
     std::optional<std::pair<SolutionStatus, SolutionReason>> m_status_override;
     std::unique_ptr<CplexCallbackI> m_cplex_callback;
+    volatile int m_terminate = 0;
     char cplex_var_type(int) const;
     static char cplex_ctr_type(int);
     static double cplex_numeric(double);
@@ -76,6 +77,7 @@ public:
     Cplex(const Model&, bool);
     ~Cplex() override;
     [[nodiscard]] std::string name() const override { return "Cplex"; }
+    void terminate() override;
     [[nodiscard]] bool lazy_cuts() const { return m_lazy_cut; }
     void set_lazy_cuts(bool);
     void add_callback(Callback*);

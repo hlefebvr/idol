@@ -26,6 +26,8 @@ public:
 
     [[nodiscard]] std::string name() const override { return "PADM"; }
 
+    void validate_edit(ModelEdit t_edit, const Var* = nullptr, const Ctr* = nullptr) const override;
+
     [[nodiscard]] double get_var_primal(const Var &t_var) const override;
 
     [[nodiscard]] double get_var_reduced_cost(const Var &t_var) const override;

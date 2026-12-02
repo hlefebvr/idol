@@ -614,6 +614,11 @@ void idol::Optimizers::Gurobi::hook_optimize() {
 
 }
 
+void idol::Optimizers::Gurobi::terminate() {
+    OptimizerWithLazyUpdates<int, int, int, int>::terminate();
+    if (m_model) get_dynamic_lib().GRBterminate(m_model);
+}
+
 void idol::Optimizers::Gurobi::hook_write(const std::string &t_name) {
     auto& lib = get_dynamic_lib();
     GUROBI_CATCH(

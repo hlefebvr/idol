@@ -14,13 +14,12 @@ void CplexCallbackI::call(CallbackEvent event) { m_event = event; for (auto& cb 
 
 void CplexCallbackI::register_callbacks() {
     auto& lib = Optimizers::Cplex::get_dynamic_lib();
-    m_terminate = 0;
     m_parent.check(lib.CPXsetintparam(m_parent.m_env, idol_CPXPARAM_MIP_Strategy_Search, idol_CPX_MIPSEARCH_TRADITIONAL));
     m_parent.check(lib.CPXsetusercutcallbackfunc(m_parent.m_env, user_cut, this));
     m_parent.check(lib.CPXsetlazyconstraintcallbackfunc(m_parent.m_env, lazy_cut, this));
     m_parent.check(lib.CPXsetheuristiccallbackfunc(m_parent.m_env, heuristic, this));
     m_parent.check(lib.CPXsetinfocallbackfunc(m_parent.m_env, info, this));
-    m_parent.check(lib.CPXsetterminate(m_parent.m_env, &m_terminate));
+    m_parent.check(lib.CPXsetterminate(m_parent.m_env, &m_parent.m_terminate));
 }
 void CplexCallbackI::rethrow_exception() { if (m_exception) std::rethrow_exception(m_exception); }
 
@@ -80,4 +79,4 @@ const idol::Timer& CplexCallbackI::time() const { return m_parent.time(); }
 double CplexCallbackI::best_obj() const { return m_best_obj; }
 double CplexCallbackI::best_bound() const { return m_best_bound; }
 unsigned int CplexCallbackI::node_count() const { return m_node_count; }
-void CplexCallbackI::terminate() { m_terminate = 1; }
+void CplexCallbackI::terminate() { m_parent.terminate(); }

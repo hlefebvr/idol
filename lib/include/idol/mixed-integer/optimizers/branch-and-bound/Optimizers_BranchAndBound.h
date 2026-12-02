@@ -168,6 +168,15 @@ public:
 
     [[nodiscard]] double root_node_best_obj() const { return m_root_node_best_obj; }
 
+    void validate_edit(ModelEdit t_edit, const Var* t_var = nullptr, const Ctr* t_ctr = nullptr) const override {
+        if (!m_presolve.empty()) { return; }
+        for (const auto& relaxation : m_relaxations) {
+            if (relaxation->has_optimizer()) {
+                relaxation->optimizer().validate_edit(t_edit, t_var, t_ctr);
+            }
+        }
+    }
+
     BranchingRule<NodeInfoT>& branching_rule() { return *m_branching_rule; }
 
     const BranchingRule<NodeInfoT>& branching_rule() const { return *m_branching_rule; }
@@ -618,6 +627,8 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::hook_before_optimize() {
     Algorithm::hook_before_optimize();
 
     // Reset solution
+    set_status(Loaded);
+    set_reason(NotSpecified);
     set_best_bound(std::max(-Inf, get_param_best_obj_stop()));
     set_best_obj(std::min(+Inf, get_param_best_bound_stop()));
     m_incumbents.clear();

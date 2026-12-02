@@ -60,6 +60,19 @@ TEST_CASE("LP: native-param presolve is tracked as explicit", "[LP]") {
 }
 #endif
 
+#ifdef OPTIMIZER_IS_GLPK
+TEST_CASE("LP: GLPK rejects unsupported asynchronous simplex interruption", "[LP]") {
+    Env env;
+    Model model(env);
+    model.add_var(0., 1., Continuous, 1.);
+    model.use(GLPK::ContinuousRelaxation());
+    CHECK_THROWS_WITH(model.optimizer().terminate(),
+                      "GLPK simplex does not support asynchronous interruption.");
+    model.optimize();
+    CHECK(model.get_status() == Optimal);
+}
+#endif
+
 #ifdef OPTIMIZER_IS_Cplex
 TEST_CASE("LP: Cplex infeasible-or-unbounded-info toggle preserves presolve", "[LP]") {
     Env env;

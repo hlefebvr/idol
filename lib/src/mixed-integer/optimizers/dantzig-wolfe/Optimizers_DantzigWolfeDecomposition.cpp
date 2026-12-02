@@ -80,6 +80,35 @@ std::string idol::Optimizers::DantzigWolfeDecomposition::name() const {
     return "Column Generation";
 }
 
+void idol::Optimizers::DantzigWolfeDecomposition::validate_edit(ModelEdit t_edit, const Var* t_var, const Ctr* t_ctr) const {
+    switch (t_edit) {
+        case ModelEdit::AddVar:
+            throw Exception("Adding a variable to an active Dantzig-Wolfe formulation is not supported.");
+        case ModelEdit::AddCtr:
+            if (t_ctr && t_ctr->get(m_formulation.decomposition()) != MasterId) {
+                throw Exception("Adding a subproblem constraint to an active Dantzig-Wolfe formulation is not supported.");
+            }
+            return;
+        case ModelEdit::RemoveVar:
+            if (t_var && t_var->get(m_formulation.decomposition()) != MasterId) {
+                throw Exception("Removing a decomposed variable from an active Dantzig-Wolfe formulation is not supported.");
+            }
+            return;
+        case ModelEdit::AddQCtr:
+        case ModelEdit::AddSOSCtr:
+        case ModelEdit::RemoveQCtr:
+        case ModelEdit::RemoveSOSCtr:
+        case ModelEdit::Rhs:
+        case ModelEdit::Matrix:
+        case ModelEdit::CtrType:
+        case ModelEdit::CtrRhs:
+        case ModelEdit::VarType:
+            throw Exception("This edit is not supported by an active Dantzig-Wolfe formulation.");
+        default:
+            return;
+    }
+}
+
 void idol::Optimizers::DantzigWolfeDecomposition::add(const idol::Var &t_var) {
     const auto& parent = this->parent();
     const auto lb = parent.get_var_lb(t_var);

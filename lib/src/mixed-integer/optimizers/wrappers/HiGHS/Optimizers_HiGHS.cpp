@@ -24,6 +24,16 @@ idol::Optimizers::HiGHS::HiGHS(const Model &t_model, bool t_continuous_relaxatio
     auto& lib = get_dynamic_lib();
     m_model = lib.Highs_create();
     lib.Highs_setBoolOptionValue(m_model, "output_flag", get_param_logs());
+    if (lib.Highs_setCallback && lib.Highs_startCallback) {
+        if (lib.Highs_setCallback(m_model, interruption_callback, this) != kHighsStatusOk ||
+            lib.Highs_startCallback(m_model, kHighsCallbackSimplexInterrupt) != kHighsStatusOk ||
+            lib.Highs_startCallback(m_model, kHighsCallbackIpmInterrupt) != kHighsStatusOk ||
+            lib.Highs_startCallback(m_model, kHighsCallbackMipInterrupt) != kHighsStatusOk) {
+            lib.Highs_destroy(m_model);
+            m_model = nullptr;
+            throw Exception("Could not register HiGHS interruption callbacks.");
+        }
+    }
 
 }
 
@@ -119,6 +129,21 @@ idol::Optimizers::HiGHS::DynamicLib::DynamicLib() {
     HIGHS_SYM_LOAD(Highs_setIntOptionValue);
     HIGHS_SYM_LOAD(Highs_destroy);
     HIGHS_SYM_LOAD(Highs_readModel);
+    Highs_setCallback = reinterpret_cast<Highs_setCallback_t>(dlsym(m_handle, "Highs_setCallback"));
+    Highs_startCallback = reinterpret_cast<Highs_startCallback_t>(dlsym(m_handle, "Highs_startCallback"));
+}
+
+void idol::Optimizers::HiGHS::interruption_callback(int, const char*,
+        const HighsCallbackDataOut*, HighsCallbackDataIn* t_input, void* t_user) {
+    if (static_cast<HiGHS*>(t_user)->m_cancel_requested.load()) t_input->user_interrupt = 1;
+}
+
+void idol::Optimizers::HiGHS::terminate() {
+    auto& lib = get_dynamic_lib();
+    if (!lib.Highs_setCallback || !lib.Highs_startCallback)
+        throw Exception("This HiGHS library does not support interruption callbacks.");
+    OptimizerWithLazyUpdates<int, int, int, int>::terminate();
+    m_cancel_requested = true;
 }
 
 idol::Optimizers::HiGHS::DynamicLib::~DynamicLib() {
@@ -412,6 +437,7 @@ void idol::Optimizers::HiGHS::hook_remove(const Ctr &t_ctr) {
 void idol::Optimizers::HiGHS::hook_optimize() {
 
     auto& lib = get_dynamic_lib();
+    m_cancel_requested = false;
 
     delete[] m_extreme_ray;
     m_extreme_ray = nullptr;
@@ -432,7 +458,7 @@ void idol::Optimizers::HiGHS::hook_optimize() {
 
     analyze_status(result);
 
-    if (m_solution_status == Unknown && m_solution_reason == Numerical) {
+    if (m_solution_status == Unknown && m_solution_reason == Numerical && !is_terminated()) {
         lib.Highs_clearSolver(m_model);
         result = lib.Highs_run(m_model);
         analyze_status(result);

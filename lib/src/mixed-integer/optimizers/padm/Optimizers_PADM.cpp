@@ -259,6 +259,13 @@ void idol::Optimizers::PADM::set_solution_index(unsigned int t_index) {
     }
 }
 
+void idol::Optimizers::PADM::validate_edit(ModelEdit t_edit, const Var*, const Ctr*) const {
+    if (t_edit == ModelEdit::VarType || t_edit == ModelEdit::VarLb || t_edit == ModelEdit::VarUb) {
+        return;
+    }
+    throw Exception("This edit is not supported by an active PADM formulation.");
+}
+
 void idol::Optimizers::PADM::update_obj() {
     throw Exception("Not implemented");
 }

@@ -26,6 +26,7 @@ idol::Model::Model(idol::Model && t_src) noexcept
       m_qconstraints(std::move(t_src.m_qconstraints)),
       m_sosconstraints(std::move(t_src.m_sosconstraints)),
       m_optimizer_factory(std::move(t_src.m_optimizer_factory)),
+      m_results_stale(t_src.m_results_stale),
       m_presolve_info(std::move(t_src.m_presolve_info)),
       m_objective(std::move(t_src.m_objective)),
       m_rhs(std::move(t_src.m_rhs)),
@@ -67,6 +68,7 @@ idol::Model::~Model() {
 void idol::Model::add(const Var &t_var, TempVar t_temp_var) {
 
     throw_if_unknown_object(t_temp_var.column());
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::AddVar, &t_var); }
 
     const unsigned int index = m_variables.size();
     const double lb = t_temp_var.lb();
@@ -87,6 +89,7 @@ void idol::Model::add(const Var &t_var, TempVar t_temp_var) {
     }
 
     // If there is an optimizer, we notify it
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().add(t_var);
     }
@@ -142,6 +145,8 @@ void idol::Model::add(const Var &t_var) {
 
 void idol::Model::remove(const Var &t_var) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::RemoveVar, &t_var); }
+
     for (const auto& sos : m_sosconstraints) {
         for (const auto& var : get_sosctr_vars(sos)) {
             if (var.id() == t_var.id()) {
@@ -152,6 +157,7 @@ void idol::Model::remove(const Var &t_var) {
 
     auto& version = m_env.version(*this, t_var);
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().remove(t_var);
     }
@@ -200,8 +206,11 @@ void idol::Model::remove(const Var &t_var) {
 
 void idol::Model::remove(const Ctr &t_ctr) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::RemoveCtr, nullptr, &t_ctr); }
+
     auto& version = m_env.version(*this, t_ctr);
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().remove(t_ctr);
     }
@@ -251,6 +260,7 @@ void idol::Model::remove(const Ctr &t_ctr) {
 void idol::Model::add(const Ctr &t_ctr, TempCtr t_temp_ctr) {
 
     throw_if_unknown_object(t_temp_ctr.lhs());
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::AddCtr, nullptr, &t_ctr); }
 
     const unsigned int index = m_constraints.size();
     const auto type = t_temp_ctr.type();
@@ -268,6 +278,7 @@ void idol::Model::add(const Ctr &t_ctr, TempCtr t_temp_ctr) {
         add_row_to_columns(t_ctr);
     }
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().add(t_ctr);
     }
@@ -461,7 +472,16 @@ idol::Model::Model(const Model& t_src) : Model(t_src.m_env) {
 }
 
 void idol::Model::optimize() {
+    m_results_stale = true;
     optimizer().optimize();
+    m_results_stale = false;
+}
+
+void idol::Model::throw_if_results_stale() const {
+    throw_if_no_optimizer();
+    if (m_results_stale) {
+        throw Exception("Results are unavailable until the current model is optimized.");
+    }
 }
 
 void idol::Model::write(const std::string& t_name) {
@@ -497,12 +517,14 @@ void idol::Model::update() {
 }
 
 void idol::Model::use(const OptimizerFactory &t_optimizer_factory) {
+    m_results_stale = true;
     m_optimizer.reset(t_optimizer_factory(*this));
     m_optimizer->build();
     m_optimizer_factory.reset(t_optimizer_factory.clone());
 }
 
 void idol::Model::unuse() {
+    m_results_stale = true;
     m_optimizer.reset();
     m_optimizer_factory.reset();
 }
@@ -512,34 +534,46 @@ bool idol::Model::has_optimizer() const {
 }
 
 idol::SolutionStatus idol::Model::get_status() const {
+    throw_if_no_optimizer();
+    if (m_results_stale) { return Loaded; }
     return optimizer().get_status();
 }
 
 idol::SolutionReason idol::Model::get_reason() const {
+    throw_if_no_optimizer();
+    if (m_results_stale) { return NotSpecified; }
     return optimizer().get_reason();
 }
 
 double idol::Model::get_best_obj() const {
+    throw_if_no_optimizer();
+    if (m_results_stale) { return Inf; }
     return optimizer().get_best_obj();
 }
 
 double idol::Model::get_var_primal(const Var &t_var) const {
+    throw_if_results_stale();
     return optimizer().get_var_primal(t_var);
 }
 
 double idol::Model::get_ctr_farkas(const Ctr &t_ctr) const {
+    throw_if_results_stale();
     return optimizer().get_ctr_farkas(t_ctr);
 }
 
 double idol::Model::get_ctr_dual(const Ctr &t_ctr) const {
+    throw_if_results_stale();
     return optimizer().get_ctr_dual(t_ctr);
 }
 
 double idol::Model::get_var_ray(const Var &t_var) const {
+    throw_if_results_stale();
     return optimizer().get_var_ray(t_var);
 }
 
 double idol::Model::get_best_bound() const {
+    throw_if_no_optimizer();
+    if (m_results_stale) { return -Inf; }
     return optimizer().get_best_bound();
 }
 
@@ -550,6 +584,7 @@ void idol::Model::set_obj_expr(const QuadExpr<Var> &t_objective) {
 void idol::Model::set_obj_expr(QuadExpr<Var> &&t_objective) {
 
     throw_if_unknown_object(t_objective.affine().linear());
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::Objective); }
 
     for (const auto& [var, val] : m_objective.affine().linear()) {
         auto& version = m_env.version(*this, var);
@@ -563,6 +598,7 @@ void idol::Model::set_obj_expr(QuadExpr<Var> &&t_objective) {
         version.set_obj(val);
     }
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update_obj();
     }
@@ -576,6 +612,7 @@ void idol::Model::set_rhs_expr(const idol::LinExpr<idol::Ctr> &t_rhs) {
 void idol::Model::set_rhs_expr(LinExpr<Ctr> &&t_rhs) {
 
     throw_if_unknown_object(t_rhs);
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::Rhs); }
 
     for (const auto& [ctr, val] : m_rhs) {
         auto& version = m_env.version(*this, ctr);
@@ -589,6 +626,7 @@ void idol::Model::set_rhs_expr(LinExpr<Ctr> &&t_rhs) {
         version.set_rhs(val);
     }
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update_rhs();
     }
@@ -597,8 +635,11 @@ void idol::Model::set_rhs_expr(LinExpr<Ctr> &&t_rhs) {
 
 void idol::Model::set_obj_const(double t_constant) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::ObjectiveConstant); }
+
     m_objective.affine().constant() = t_constant;
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update_obj_constant();
     }
@@ -606,6 +647,8 @@ void idol::Model::set_obj_const(double t_constant) {
 }
 
 void idol::Model::set_mat_coeff(const Ctr &t_ctr, const Var &t_var, double t_coeff) {
+
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::Matrix, &t_var, &t_ctr); }
 
     if (column_storage_matters()) {
         auto& column = m_env.version(*this, t_var).column();
@@ -617,6 +660,7 @@ void idol::Model::set_mat_coeff(const Ctr &t_ctr, const Var &t_var, double t_coe
         row.set(t_var, t_coeff);
     }
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update();
         optimizer().update_mat_coeff(t_ctr, t_var);
@@ -626,9 +670,12 @@ void idol::Model::set_mat_coeff(const Ctr &t_ctr, const Var &t_var, double t_coe
 
 void idol::Model::set_ctr_rhs(const Ctr &t_ctr, double t_rhs) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::CtrRhs, nullptr, &t_ctr); }
+
     m_env.version(*this, t_ctr).set_rhs(t_rhs);
     m_rhs.set(t_ctr, t_rhs);
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update_ctr_rhs(t_ctr);
     }
@@ -637,8 +684,11 @@ void idol::Model::set_ctr_rhs(const Ctr &t_ctr, double t_rhs) {
 
 void idol::Model::set_ctr_type(const Ctr &t_ctr, CtrType t_type) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::CtrType, nullptr, &t_ctr); }
+
     m_env.version(*this, t_ctr).set_type(t_type);
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update_ctr_type(t_ctr);
     }
@@ -650,6 +700,8 @@ void idol::Model::set_ctr_row(const Ctr &t_ctr, const LinExpr<Var> &t_row) {
 }
 
 void idol::Model::set_ctr_row(const Ctr &t_ctr, LinExpr<Var> &&t_row) {
+
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::Matrix, nullptr, &t_ctr); }
 
     std::list<Var> variables_to_update;
 
@@ -694,6 +746,7 @@ void idol::Model::set_ctr_row(const Ctr &t_ctr, LinExpr<Var> &&t_row) {
         version.set_row(std::move(t_row));
     }
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update();
         for (const auto& var : variables_to_update) {
@@ -704,8 +757,11 @@ void idol::Model::set_ctr_row(const Ctr &t_ctr, LinExpr<Var> &&t_row) {
 
 void idol::Model::set_var_type(const Var &t_var, VarType t_type) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::VarType, &t_var); }
+
     m_env.version(*this, t_var).set_type(t_type);
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update_var_type(t_var);
     }
@@ -714,8 +770,11 @@ void idol::Model::set_var_type(const Var &t_var, VarType t_type) {
 
 void idol::Model::set_var_lb(const Var &t_var, double t_lb) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::VarLb, &t_var); }
+
     m_env.version(*this, t_var).set_lb(t_lb);
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update_var_lb(t_var);
     }
@@ -724,8 +783,11 @@ void idol::Model::set_var_lb(const Var &t_var, double t_lb) {
 
 void idol::Model::set_var_ub(const Var &t_var, double t_ub) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::VarUb, &t_var); }
+
     m_env.version(*this, t_var).set_ub(t_ub);
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update_var_ub(t_var);
     }
@@ -734,9 +796,12 @@ void idol::Model::set_var_ub(const Var &t_var, double t_ub) {
 
 void idol::Model::set_var_obj(const Var &t_var, double t_obj) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::VarObj, &t_var); }
+
     m_env.version(*this, t_var).set_obj(t_obj);
     m_objective.affine().linear().set(t_var, t_obj);
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update_var_obj(t_var);
     }
@@ -748,6 +813,8 @@ void idol::Model::set_var_column(const Var &t_var, const LinExpr<Ctr> &t_column)
 }
 
 void idol::Model::set_var_column(const Var &t_var, LinExpr<Ctr> &&t_column) {
+
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::Matrix, &t_var); }
 
     std::list<Ctr> constraints_to_update;
 
@@ -795,6 +862,7 @@ void idol::Model::set_var_column(const Var &t_var, LinExpr<Ctr> &&t_column) {
         version.set_column(std::move(t_column));
     }
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().update();
         for (const auto& ctr : constraints_to_update) {
@@ -825,14 +893,18 @@ idol::Ctr idol::Model::add_ctr(TempCtr t_temp_ctr, std::string t_name) {
 }
 
 unsigned int idol::Model::get_n_solutions() const {
+    throw_if_no_optimizer();
+    if (m_results_stale) { return 0; }
     return optimizer().get_n_solutions();
 }
 
 unsigned int idol::Model::get_solution_index() const {
+    throw_if_results_stale();
     return optimizer().get_solution_index();
 }
 
 void idol::Model::set_solution_index(unsigned int t_index) {
+    throw_if_results_stale();
     optimizer().set_solution_index(t_index);
 }
 
@@ -857,6 +929,7 @@ void idol::Model::reserve_ctrs(unsigned int t_size) {
 }
 
 double idol::Model::get_var_reduced_cost(const idol::Var &t_var) const {
+    throw_if_results_stale();
     return optimizer().get_var_reduced_cost(t_var);
 }
 
@@ -1226,6 +1299,7 @@ void idol::Model::add(const idol::QCtr &t_ctr) {
 void idol::Model::add(const idol::QCtr &t_ctr, idol::TempQCtr t_temp_ctr) {
 
     throw_if_unknown_object(t_temp_ctr.expr());
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::AddQCtr); }
 
     const unsigned int index = m_qconstraints.size();
     const auto type = t_temp_ctr.type();
@@ -1234,6 +1308,7 @@ void idol::Model::add(const idol::QCtr &t_ctr, idol::TempQCtr t_temp_ctr) {
     m_env.create_version(*this, t_ctr, index, std::move(t_temp_ctr.expr()), type);
     m_qconstraints.emplace_back(t_ctr);
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().add(t_ctr);
     }
@@ -1246,8 +1321,11 @@ bool idol::Model::has(const idol::QCtr &t_ctr) const {
 
 void idol::Model::remove(const idol::QCtr &t_ctr) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::RemoveQCtr); }
+
     const auto index = m_env.version(*this, t_ctr).index();
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().remove(t_ctr);
     }
@@ -1295,6 +1373,8 @@ void idol::Model::add(const idol::SOSCtr &t_ctr,
                       const std::vector<Var>& t_vars,
                       const std::vector<double>& t_weights) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::AddSOSCtr); }
+
     const unsigned int index = m_sosconstraints.size();
 
     if (t_vars.size() <= 1) {
@@ -1315,6 +1395,7 @@ void idol::Model::add(const idol::SOSCtr &t_ctr,
     m_env.create_version(*this, t_ctr, index, t_is_sos1, t_vars, t_weights);
     m_sosconstraints.emplace_back(t_ctr);
 
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().add(t_ctr);
     }
@@ -1336,6 +1417,9 @@ void idol::Model::add(const idol::SOSCtr &t_ctr) {
 
 void idol::Model::remove(const idol::SOSCtr &t_ctr) {
 
+    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::RemoveSOSCtr); }
+
+    m_results_stale = true;
     if (has_optimizer()) {
         optimizer().remove(t_ctr);
     }

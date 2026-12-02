@@ -31,7 +31,21 @@ idol::Optimizers::GLPK::GLPK(const Model &t_model, bool t_continuous_relaxation)
     m_simplex_parameters.presolve = GLP_OFF;
 
     lib.glp_init_iocp(&m_mip_parameters);
+    m_mip_parameters.cb_func = interruption_callback;
+    m_mip_parameters.cb_info = this;
 
+}
+
+void idol::Optimizers::GLPK::interruption_callback(glp_tree* t_tree, void* t_user) {
+    if (static_cast<GLPK*>(t_user)->m_cancel_requested.load())
+        get_dynamic_lib().glp_ios_terminate(t_tree);
+}
+
+void idol::Optimizers::GLPK::terminate() {
+    if (m_continuous_relaxation || get_dynamic_lib().glp_get_num_int(m_model) == 0)
+        throw Exception("GLPK simplex does not support asynchronous interruption.");
+    OptimizerWithLazyUpdates<int, int, int, int>::terminate();
+    m_cancel_requested = true;
 }
 
 void idol::Optimizers::GLPK::set_tol_mip_relative_gap(double t_tol_mip_relative_gap) {
@@ -116,6 +130,7 @@ idol::Optimizers::GLPK::DynamicLib::DynamicLib() {
     GLPK_SYM_LOAD(glp_delete_prob);
     GLPK_SYM_LOAD(glp_simplex);
     GLPK_SYM_LOAD(glp_intopt);
+    GLPK_SYM_LOAD(glp_ios_terminate);
     GLPK_SYM_LOAD(glp_add_rows);
     GLPK_SYM_LOAD(glp_add_cols);
     GLPK_SYM_LOAD(glp_set_row_bnds);
@@ -462,6 +477,7 @@ void idol::Optimizers::GLPK::hook_remove(const Ctr &t_ctr) {
 void idol::Optimizers::GLPK::hook_optimize() {
 
     auto& lib = get_dynamic_lib();
+    m_cancel_requested = false;
     m_solved_as_mip = false;
     m_unbounded_ray.reset();
     m_farkas_certificate.reset();
@@ -499,6 +515,12 @@ void idol::Optimizers::GLPK::hook_optimize() {
     }
 
     if (lib.glp_get_num_int(m_model) > 0 && m_solution_status == Optimal) {
+
+        if (is_terminated()) {
+            m_solution_status = Unknown;
+            m_solution_reason = Interrupted;
+            return;
+        }
 
         m_mip_parameters.gmi_cuts = GLP_ON;
         m_mip_parameters.clq_cuts = GLP_ON;

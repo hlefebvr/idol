@@ -8,6 +8,7 @@
 #include "idol/general/optimizers/OptimizerWithLazyUpdates.h"
 #include "idol/mixed-integer/optimizers/wrappers/HiGHS/headers/header_c_api.h"
 #include <stack>
+#include <atomic>
 
 #include "headers/header_HighsInt.h"
 
@@ -23,6 +24,9 @@ class idol::Optimizers::HiGHS  : public OptimizerWithLazyUpdates<int, int, int, 
     bool m_continuous_relaxation;
 
     void* m_model;
+    std::atomic_bool m_cancel_requested = false;
+
+    static void interruption_callback(int, const char*, const HighsCallbackDataOut*, HighsCallbackDataIn*, void*);
 
     SolutionStatus m_solution_status = Loaded;
     SolutionReason m_solution_reason = NotSpecified;
@@ -79,6 +83,7 @@ public:
     ~HiGHS() override;
 
     [[nodiscard]] std::string name() const override { return "HiGHS"; }
+    void terminate() override;
 
     void set_tol_mip_relative_gap(double t_relative_gap_tolerance) override;
     void set_tol_mip_absolute_gap(double t_absolute_gap_tolerance) override;
@@ -144,6 +149,8 @@ public:
     HIGHS_SYM_PTR(Highs_setIntOptionValue);
     HIGHS_SYM_PTR(Highs_destroy);
     HIGHS_SYM_PTR(Highs_readModel);
+    HIGHS_SYM_PTR(Highs_setCallback);
+    HIGHS_SYM_PTR(Highs_startCallback);
 
     DynamicLib();
 

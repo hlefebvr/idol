@@ -55,6 +55,8 @@ public:
 
     std::string name() const override;
 
+    void validate_edit(ModelEdit t_edit, const Var* t_var = nullptr, const Ctr* t_ctr = nullptr) const override;
+
     [[nodiscard]] const DantzigWolfe::Formulation& formulation() const { return m_formulation; }
 
     DantzigWolfe::Formulation& formulation() { return m_formulation; }
