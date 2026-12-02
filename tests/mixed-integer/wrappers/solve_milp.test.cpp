@@ -237,7 +237,7 @@ TEST_CASE("MILP: unbounded status", "[MILP]") {
 }
 #endif
 
-TEST_CASE("MILP: thread limit round-trip", "[MILP]") {
+TEST_CASE("MILP: thread limit round-trip", "[MILP][thread-limit]") {
     // set_param_threads(k) + get_param_thread_limit() should report k back.
     Env env;
     Model model(env);

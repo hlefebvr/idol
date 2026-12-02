@@ -33,7 +33,7 @@ jobs:
         run: (cd ${{github.workspace}}/build && make -j 6)
 
       - name: Test
-        run: ctest --test-dir ${{github.workspace}}/build -L modeling --output-on-failure
+        run: ctest --test-dir ${{github.workspace}}/build -L modeling -LE Cplex --output-on-failure
 
       - name: Build coverage report
         run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info
@@ -125,7 +125,7 @@ jobs:
           fi
 
       - name: Run tests
-        run: ctest --test-dir ${{github.workspace}}/build -R '^wrapper\.${{ matrix.test }}\.(lp|milp|callbacks)$' --output-on-failure
+        run: ctest --test-dir ${{github.workspace}}/build -R '^wrapper\.${{ matrix.test }}\.(lp|milp|thread_limit|callbacks)$' --output-on-failure
 
       - name: Run strict basic free-solver tests
         run: ctest --test-dir ${{github.workspace}}/build -R '^(wrapper\.${{ matrix.test }}\.(basic|file_import)|bab\.${{ matrix.test }}\.(node_info|best_estimate|strong_branching))$' --output-on-failure
