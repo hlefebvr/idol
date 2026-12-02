@@ -966,8 +966,11 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::analyze(const BranchAndBound::
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::set_as_incumbent(const BranchAndBound::TreeNode &t_node) {
+    NodeInfoT* incumbent_info;
 #pragma omp critical
-    auto* incumbent_info = t_node.info().clone();
+    {
+        incumbent_info = t_node.info().clone();
+    }
     m_presolve.recover_primal(incumbent_info->primal_solution());
     if (!is_original_feasible(incumbent_info->primal_solution())) {
         delete incumbent_info;
