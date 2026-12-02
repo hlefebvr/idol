@@ -16,6 +16,6 @@ No tutorial available for now.
 <span style="font-weight:500;">Robust Optimization</span>
 
 <div id="cards">
-\card{lib_robust_ccg_basics||robust||CCG: Basics||Model and solve two-stage robust MILPs with column-and-constraint generation.}
-\card{lib_robust_ccg_separation||robust||CCG: Separation||Choose a separation strategy and a bilevel backend; tune slack and dual bounds; use the big-M-free separator of Ayoub & Poss.}
+\card{lib_robust_ccg_basics||ccg-thin||CCG (1/2): Robust Facility Location, End to End||Model a two-stage robust MILP and solve it with the column-and-constraint generation algorithm.}
+\card{lib_robust_ccg_separation||second||CCG (2/2): Solving the Adversarial Problem||Choose a separation strategy and a bilevel backend; tune slack and dual bounds; use the big-M-free separator of Ayoub & Poss.}
 </div>
