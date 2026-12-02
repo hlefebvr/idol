@@ -973,9 +973,10 @@ For a historically scaled row, \f$A_{ij}=\widetilde A_{ij}/(R_{ii}D_{jj})\f$ and
 not a complete inverse for arbitrary reductions: the pricer must still respect current branching bounds, added
 pricing rows, and its current objective constant. Protecting domain-specific variables or rows is often simpler.
 
-The complete \ref example_mixed_integer_presolve_bap compares a generic GLPK pricer, a metadata-aware
-`LambdaOptimizer`, and the protected-variable alternative. All three return objective `-16` and `production = 2`,
-while the unprotected specialized run observes a non-identity column factor.
+The complete \ref example_mixed_integer_presolve_bap demonstrates a presolve-aware custom pricer. Its
+`LambdaOptimizer` reads the current pricing model, uses `StandardScaling::Info` to reconstruct that pricing problem
+in original coordinates, solves it with CPLEX, and maps the solution back to the scaled coordinates expected by
+column generation. The toy production model has objective `-16` at `production = 2`.
 
 \page lib_milp_bnb_node_type Using Your Own Node Type
 

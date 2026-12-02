@@ -22,8 +22,10 @@ model.optimize();
 
 The preset uses `NodeWithCGInfo`,
 `MostInfeasible` branching, `BestBound` node selection, the existing
-`DantzigWolfeDecomposition` defaults, and `Wentges(.4)` stabilization. It does
-not install an integer-master heuristic or another callback. The returned
+`DantzigWolfeDecomposition` defaults, and `Wentges(.4)` stabilization. Before
+the search, it runs `OneRowBoundTightening` followed by `StandardScaling` with
+its default row-only scaling. It also installs the integer-master heuristic and,
+when CGL is available, a cutting-plane callback. The returned
 `BranchAndBound<NodeWithCGInfo>` remains configurable through its normal API:
 
 ```cpp
@@ -35,9 +37,9 @@ optimizer.with_time_limit(300.).with_logs(false);
 model.use(optimizer);
 ```
 
-\subsection lib_milp_branch_and_price_bare Explicit bare configuration
+\subsection lib_milp_branch_and_price_explicit Explicit configuration without stabilization
 
-For experiments requiring an explicitly selected bare configuration, compose
+For experiments requiring a configuration without stabilization, compose
 the existing factories directly. The following configuration uses no dual-price
 stabilization:
 

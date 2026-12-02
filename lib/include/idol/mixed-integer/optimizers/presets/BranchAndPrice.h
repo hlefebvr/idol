@@ -11,6 +11,8 @@
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/stabilization/Wentges.h"
 #include "idol/mixed-integer/optimizers/callbacks/cutting-planes/CglCutCallback.h"
 #include "idol/mixed-integer/optimizers/callbacks/heuristics/IntegerMaster.h"
+#include "idol/mixed-integer/optimizers/presolve/OneRowBoundTightening.h"
+#include "idol/mixed-integer/optimizers/presolve/StandardScaling.h"
 
 namespace idol::Presets {
 
@@ -20,6 +22,7 @@ namespace idol::Presets {
  * Uses:
  * - MostInfeasible branching
  * - BestBound node selection
+ * - OneRowBoundTightening followed by StandardScaling (row scaling by default)
  * - Dantzig-Wolfe column generation with Wentges dual-price smoothing (rho = 0.4)
  * - Cgl cutting planes at each node when idol is compiled with USE_CGL=ON
  *   (Cover, Flow Cover, Zero Half, MIR, Residual Capacity);
@@ -28,7 +31,6 @@ namespace idol::Presets {
  *   currently generated columns) fired every 10 nodes down to depth 30.
  *   Each invocation is capped at 30 s to bound its share of the budget.
  *
- * For a configuration without stabilisation, see BranchAndPriceBare.
  */
 inline BranchAndBound<NodeWithCGInfo> BranchAndPrice(
         Annotation<unsigned int> t_decomposition,
@@ -50,7 +52,9 @@ inline BranchAndBound<NodeWithCGInfo> BranchAndPrice(
                             .with_frequency(10)
                             .with_max_depth(30)
                             .with_time_limit(30.)
-            );
+            )
+            .add_presolver(Presolvers::OneRowBoundTightening())
+            .add_presolver(Presolvers::StandardScaling());
 
 #ifdef IDOL_USE_CGL
     branch_and_bound.add_callback(CglCutCallback<NodeWithCGInfo>());

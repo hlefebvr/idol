@@ -42,7 +42,9 @@ TEST_CASE("The branch-and-price preset matches its explicit configuration", "[pr
             .with_dual_price_smoothing_stabilization(DantzigWolfe::Wentges(.4));
     const auto branch_and_bound = BranchAndBound<NodeWithCGInfo>()
             .with_branching_rule(MostInfeasible())
-            .with_node_selection_rule(BestBound());
+            .with_node_selection_rule(BestBound())
+            .add_presolver(Presolvers::OneRowBoundTightening())
+            .add_presolver(Presolvers::StandardScaling());
     explicit_model.use(branch_and_bound + column_generation);
 
     preset_model.optimize();
