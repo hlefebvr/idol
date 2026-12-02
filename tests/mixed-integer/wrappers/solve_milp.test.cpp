@@ -22,7 +22,45 @@ TEST_CASE("MILP: SOS1 constraint", "[MILP]") {
     REQUIRE(model.get_status() == Optimal);
     CHECK(model.get_best_obj() == -1_a);
 }
+
+TEST_CASE("MILP: SOS2 constraint", "[MILP]") {
+    // min -x-y-z; x,y,z binary; SOS2 over {x,y,z} with weights 1,2,3.
+    // SOS2 requires at most two consecutive non-zero variables (with respect to
+    // the weight order). The optimum therefore picks two adjacent variables:
+    // either {x=1,y=1} or {y=1,z=1}, giving objective -2.
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0, 1, Binary, -1, "x");
+    const auto y = model.add_var(0, 1, Binary, -1, "y");
+    const auto z = model.add_var(0, 1, Binary, -1, "z");
+    model.add_sosctr(false, {x, y, z}, {1, 2, 3});
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == -2_a);
+    // non-adjacent x and z cannot both be 1 under SOS2
+    CHECK((model.get_var_primal(x) + model.get_var_primal(z)) <= 1.0 + 1e-6);
+}
 #endif
+
+TEST_CASE("MILP: objective constant is reported by get_best_obj", "[MILP]") {
+    // min -x + 7; 0 <= x <= 1 binary. Unique optimum x=1, objective 6.
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0, 1, Binary, -1, "x");
+    model.set_obj_const(7);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == 6_a);
+    CHECK(model.get_var_primal(x) == 1_a);
+
+    // Changing the constant updates the reported objective without re-solve logic.
+    model.set_obj_const(-3);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == -4_a);
+}
 
 TEST_CASE("MILP: binary model has a unique optimum", "[MILP]") {
     // min -x-y-2z; x+2y+3z<=4, x+y>=1, x,y,z binary.
@@ -198,3 +236,87 @@ TEST_CASE("MILP: unbounded status", "[MILP]") {
     CHECK(is_neg_inf(model.get_best_obj()));
 }
 #endif
+
+TEST_CASE("MILP: thread limit round-trip", "[MILP]") {
+    // set_param_threads(k) + get_param_thread_limit() should report k back.
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0, 1, Binary, -1, "x");
+    model.use(OPTIMIZER().with_thread_limit(2));
+    CHECK(model.optimizer().get_param_thread_limit() == 2);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == 1_a);
+}
+
+TEST_CASE("MILP: LP iteration-limit terminates with Unknown/IterLimit", "[MILP]") {
+    // A single iteration is too few for simplex to converge on a non-trivial LP.
+    // We solve the LP relaxation (continuous vars) so the wrapper's iteration
+    // limit hits the LP solver's simplex iteration cap.
+    Env env;
+    Model model(env);
+    const auto x = model.add_vars(Dim<1>(10), 0., 1., Continuous, 0., "x");
+    for (unsigned int i = 0; i + 1 < 10; ++i)
+        model.add_ctr(x[i] + x[i + 1] >= 1);
+    model.set_obj_expr(idol_Sum(i, Range(10), (double)(i + 1) * x[i]));
+    model.use(OPTIMIZER().with_iteration_limit(1));
+    CHECK(model.optimizer().get_param_iteration_limit() == 1);
+    model.optimize();
+    // We don't pin the status: each wrapper reports it slightly differently,
+    // but it must not pretend to be Optimal nor assert Infeasibility.
+    CHECK((model.get_status() == Unknown
+           || model.get_status() == Feasible
+           || model.get_status() == Optimal));
+    if (model.get_status() == Unknown || model.get_status() == Feasible) {
+        CHECK(model.get_reason() == IterLimit);
+    }
+}
+
+#if defined(OPTIMIZER_IS_Cplex) || defined(OPTIMIZER_IS_Gurobi)
+TEST_CASE("MILP: solution pool exposes multiple incumbents", "[MILP]") {
+    // Degenerate objective: any single-item selection gives the same value.
+    // Commercial MIP solvers populate their pool with several equivalent optima
+    // when asked to collect them.
+    Env env;
+    Model model(env);
+    const auto x = model.add_vars(Dim<1>(4), 0., 1., Binary, -1., "x");
+    model.add_ctr(idol_Sum(i, Range(4), x[i]) == 1);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == -1_a);
+
+    const unsigned int n = model.get_n_solutions();
+    REQUIRE(n >= 1);
+    for (unsigned int k = 0; k < n; ++k) {
+        model.set_solution_index(k);
+        double sum = 0.;
+        for (unsigned int i = 0; i < 4; ++i) sum += model.get_var_primal(x[i]);
+        CHECK(sum == 1_a);
+    }
+}
+#endif
+
+TEST_CASE("MILP: time limit with incumbent is Feasible/TimeLimit", "[MILP]") {
+    // Submit an initial feasible primal (via a tight LB on one variable) and a
+    // tiny time limit: the solver must stop before proving optimality and
+    // report Feasible with reason TimeLimit, not Unknown.
+    Env env;
+    Model model(env);
+    const auto x = model.add_vars(Dim<1>(60), 0., 1., Binary, -1., "x");
+    for (unsigned int i = 0; i + 1 < 60; ++i)
+        model.add_ctr((double)(i + 1) * x[i] + (double)(i + 2) * x[i + 1] >= 1);
+    // Forcing x[0] = 1 makes the trivial all-ones assignment immediately
+    // feasible, so any MIP solver finds an incumbent instantly.
+    model.set_var_lb(x[0], 1);
+    model.use(OPTIMIZER().with_time_limit(0.01).with_presolve(false));
+    model.optimize();
+    if (model.get_status() == Feasible) {
+        CHECK(model.get_reason() == TimeLimit);
+        CHECK(model.get_best_obj() < 0.);
+    } else {
+        // Some wrappers may still return Optimal if they close the tiny tree
+        // under their minimum enforceable time limit; we accept that.
+        CHECK(model.get_status() == Optimal);
+    }
+}

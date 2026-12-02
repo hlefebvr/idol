@@ -127,15 +127,10 @@ PHASE 2 — CORRECTNESS BEFORE ALGORITHMIC EXTENSIONS (P0)
    Reuse existing tests/mixed-integer/wrappers and tests/bilevel/wrappers.
    Share applicable tests, not assumptions that all solvers support every
    operation. Cover status/reason, bounds, dual/reduced-cost signs, Farkas/rays,
-   objective constants/sense, modifications, repeated solves and parameters.
-   Report unsupported capabilities and unavailable licenses separately from
-   failures. Audit CI's ignored wrapper failures; make real regressions visible.
-
-11 [ ] [+] Independent solution and certificate checks.
-   Start with primal feasibility/objective checks and LP dual/reduced-cost
-   consistency. Add ray/Farkas checks when conventions are established. Use
-   original model objects and configured tolerances; avoid relying on the
-   algorithm under test. Supply negative tests and a reusable public interface.
+   objective constants, modifications, repeated solves and parameters. All
+   models are minimization — no maximization contract tested. Report unsupported
+   capabilities and unavailable licenses separately from failures. Audit CI's
+   ignored wrapper failures; make real regressions visible.
 
 PHASE 3 — RATIONALIZE CORE INFRASTRUCTURE (P1)
 --------------------------------------------
