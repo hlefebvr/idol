@@ -42,6 +42,9 @@ private:
     void create_callback_if_not_exists();
     void save_infeasibility_information();
 protected:
+    [[nodiscard]] bool supports_quadratic_constraints() const override { return true; }
+    [[nodiscard]] bool supports_quadratic_objective() const override { return true; }
+    [[nodiscard]] bool supports_sos_constraints() const override { return true; }
     void hook_build() override;
     void hook_optimize() override;
     void hook_write(const std::string&) override;

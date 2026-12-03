@@ -40,6 +40,10 @@ class idol::Optimizers::Gurobi : public OptimizerWithLazyUpdates<int, int, int, 
 protected:
     static GRBenv* get_new_env();
 
+    [[nodiscard]] bool supports_quadratic_constraints() const override { return true; }
+    [[nodiscard]] bool supports_quadratic_objective() const override { return true; }
+    [[nodiscard]] bool supports_sos_constraints() const override { return true; }
+
     void hook_build() override;
     void hook_optimize() override;
     void hook_write(const std::string &t_name) override;

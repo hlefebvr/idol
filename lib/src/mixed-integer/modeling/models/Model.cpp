@@ -517,10 +517,23 @@ void idol::Model::update() {
 }
 
 void idol::Model::use(const OptimizerFactory &t_optimizer_factory) {
+    std::unique_ptr<OptimizerFactory> new_factory(t_optimizer_factory.clone());
+    std::unique_ptr<Optimizer> new_optimizer(t_optimizer_factory(*this));
+    auto old_optimizer = std::move(m_optimizer);
+    auto old_factory = std::move(m_optimizer_factory);
+    const bool old_results_stale = m_results_stale;
+
+    m_optimizer = std::move(new_optimizer);
     m_results_stale = true;
-    m_optimizer.reset(t_optimizer_factory(*this));
-    m_optimizer->build();
-    m_optimizer_factory.reset(t_optimizer_factory.clone());
+    try {
+        m_optimizer->build();
+    } catch (...) {
+        m_optimizer = std::move(old_optimizer);
+        m_optimizer_factory = std::move(old_factory);
+        m_results_stale = old_results_stale;
+        throw;
+    }
+    m_optimizer_factory = std::move(new_factory);
 }
 
 void idol::Model::unuse() {
@@ -583,8 +596,11 @@ void idol::Model::set_obj_expr(const QuadExpr<Var> &t_objective) {
 
 void idol::Model::set_obj_expr(QuadExpr<Var> &&t_objective) {
 
-    throw_if_unknown_object(t_objective.affine().linear());
-    if (has_optimizer()) { optimizer().validate_edit(ModelEdit::Objective); }
+    throw_if_unknown_object(t_objective);
+    if (has_optimizer()) {
+        optimizer().validate_edit(ModelEdit::Objective);
+        optimizer().validate_objective(t_objective);
+    }
 
     for (const auto& [var, val] : m_objective.affine().linear()) {
         auto& version = m_env.version(*this, var);
@@ -648,6 +664,9 @@ void idol::Model::set_obj_const(double t_constant) {
 
 void idol::Model::set_mat_coeff(const Ctr &t_ctr, const Var &t_var, double t_coeff) {
 
+    if (!has(t_ctr) || !has(t_var)) {
+        throw Exception("Cannot change a matrix coefficient for objects outside the model.");
+    }
     if (has_optimizer()) { optimizer().validate_edit(ModelEdit::Matrix, &t_var, &t_ctr); }
 
     if (column_storage_matters()) {
@@ -701,6 +720,7 @@ void idol::Model::set_ctr_row(const Ctr &t_ctr, const LinExpr<Var> &t_row) {
 
 void idol::Model::set_ctr_row(const Ctr &t_ctr, LinExpr<Var> &&t_row) {
 
+    throw_if_unknown_object(t_row);
     if (has_optimizer()) { optimizer().validate_edit(ModelEdit::Matrix, nullptr, &t_ctr); }
 
     std::list<Var> variables_to_update;
@@ -814,6 +834,7 @@ void idol::Model::set_var_column(const Var &t_var, const LinExpr<Ctr> &t_column)
 
 void idol::Model::set_var_column(const Var &t_var, LinExpr<Ctr> &&t_column) {
 
+    throw_if_unknown_object(t_column);
     if (has_optimizer()) { optimizer().validate_edit(ModelEdit::Matrix, &t_var); }
 
     std::list<Ctr> constraints_to_update;
@@ -858,7 +879,7 @@ void idol::Model::set_var_column(const Var &t_var, LinExpr<Ctr> &&t_column) {
     }
 
     // 5. finally, we set the column to the new value
-    if (row_storage_matters()) {
+    if (column_storage_matters()) {
         version.set_column(std::move(t_column));
     }
 

@@ -20,6 +20,7 @@ namespace idol {
     class Ctr;
     class QCtr;
     class SOSCtr;
+    template<class, class> class QuadExpr;
 
     namespace impl {
         class Optimizer;
@@ -132,6 +133,8 @@ public:
     [[nodiscard]] virtual std::string name() const = 0;
 
     virtual void validate_edit(ModelEdit, const Var* = nullptr, const Ctr* = nullptr) const {}
+
+    virtual void validate_objective(const QuadExpr<Var, double>&) const {}
 
     [[nodiscard]] virtual const ::idol::Model& parent() const { return m_parent; }
 

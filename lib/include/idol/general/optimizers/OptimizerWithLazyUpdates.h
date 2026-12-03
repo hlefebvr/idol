@@ -11,6 +11,7 @@
 
 #include <vector>
 #include <list>
+#include <iterator>
 #include <optional>
 
 namespace idol {
@@ -79,6 +80,10 @@ class idol::OptimizerWithLazyUpdates : public Optimizer {
     void lazy_update_rhs();
 protected:
     explicit OptimizerWithLazyUpdates(const Model& t_parent);
+
+    [[nodiscard]] virtual bool supports_quadratic_constraints() const { return false; }
+    [[nodiscard]] virtual bool supports_quadratic_objective() const { return false; }
+    [[nodiscard]] virtual bool supports_sos_constraints() const { return false; }
 
     void build() final;
     virtual void hook_build() = 0;
@@ -179,6 +184,23 @@ protected:
     void update_var_ub(const Var &t_var) override;
     void update_var_obj(const Var &t_var) override;
 public:
+    void validate_objective(const QuadExpr<Var>& t_objective) const override {
+        if (t_objective.has_quadratic() && !supports_quadratic_objective()) {
+            throw Exception("Quadratic objectives are not supported by this optimizer.");
+        }
+    }
+
+    void validate_edit(ModelEdit t_edit, const Var* = nullptr, const Ctr* = nullptr) const override {
+        if ((t_edit == ModelEdit::AddQCtr || t_edit == ModelEdit::RemoveQCtr) &&
+            !supports_quadratic_constraints()) {
+            throw Exception("Quadratic constraints are not supported by this optimizer.");
+        }
+        if ((t_edit == ModelEdit::AddSOSCtr || t_edit == ModelEdit::RemoveSOSCtr) &&
+            !supports_sos_constraints()) {
+            throw Exception("SOS constraints are not supported by this optimizer.");
+        }
+    }
+
     VarImplT& operator[](const Var& t_var) { return lazy(t_var).impl(); }
     const VarImplT& operator[](const Var& t_var) const { return lazy(t_var).impl(); }
 
@@ -245,6 +267,9 @@ template<class VarImplT, class CtrImplT, class QCtrImplT, class SOSCtrImplT>
 void idol::OptimizerWithLazyUpdates<VarImplT, CtrImplT, QCtrImplT, SOSCtrImplT>::build() {
 
     const auto& parent = this->parent();
+    validate_objective(parent.get_obj_expr());
+    if (parent.qctrs().size() > 0) { validate_edit(ModelEdit::AddQCtr); }
+    if (parent.sosctrs().size() > 0) { validate_edit(ModelEdit::AddSOSCtr); }
 
     m_variables.reserve(parent.vars().size());
     for (const auto& var : parent.vars()) {
@@ -397,15 +422,17 @@ void idol::OptimizerWithLazyUpdates<VarImplT, CtrImplT, QCtrImplT, SOSCtrImplT>:
 template<class VarImplT, class CtrImplT, class QCtrImplT, class SOSCtrImplT>
 void idol::OptimizerWithLazyUpdates<VarImplT, CtrImplT, QCtrImplT, SOSCtrImplT>::lazy_update(const Var &t_var) {
     const unsigned int index = parent().get_var_index(t_var);
+    if (m_variables[index].is_to_be_updated()) { return; }
     m_variables_to_update.emplace_back(index);
-    m_variables[index].set_as_to_be_updated(m_variables_to_update.begin());
+    m_variables[index].set_as_to_be_updated(std::prev(m_variables_to_update.end()));
 }
 
 template<class VarImplT, class CtrImplT, class QCtrImplT, class SOSCtrImplT>
 void idol::OptimizerWithLazyUpdates<VarImplT, CtrImplT, QCtrImplT, SOSCtrImplT>::lazy_update(const Ctr &t_ctr) {
     const unsigned int index = parent().get_ctr_index(t_ctr);
+    if (m_constraints[index].is_to_be_updated()) { return; }
     m_constraints_to_update.emplace_back(index);
-    m_constraints[index].set_as_to_be_updated(m_constraints_to_update.begin());
+    m_constraints[index].set_as_to_be_updated(std::prev(m_constraints_to_update.end()));
 }
 
 template<class VarImplT, class CtrImplT, class QCtrImplT, class SOSCtrImplT>

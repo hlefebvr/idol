@@ -14,6 +14,9 @@ foreach (OPTIMIZER ${IDOL_TEST_SOLVERS})
     set(basic_target test_bab_basic_${OPTIMIZER})
     idol_add_catch_executable(${basic_target} ../wrappers/basic.test.cpp)
     target_compile_definitions(${basic_target} PRIVATE OPTIMIZER=${OPTIMIZER})
+    if (OPTIMIZER STREQUAL "GLPK" OR OPTIMIZER STREQUAL "HiGHS")
+        target_compile_definitions(${basic_target} PRIVATE NODE_OPTIMIZER_REJECTS_QUADRATIC)
+    endif ()
     if (OPTIMIZER STREQUAL "Gurobi" OR OPTIMIZER STREQUAL "Cplex")
         target_compile_definitions(${basic_target} PRIVATE WRAPPER_HAS_RAY)
     endif ()
@@ -31,6 +34,9 @@ foreach (OPTIMIZER ${IDOL_TEST_SOLVERS})
     )
     idol_register_catch_test(bab.${OPTIMIZER}.presolve ${basic_target} "[presolve]"
             "branch-and-bound;presolve;${solver_labels}"
+    )
+    idol_register_catch_test(bab.${OPTIMIZER}.lifecycle ${basic_target} "[lifecycle]"
+            "branch-and-bound;lifecycle;${solver_labels}"
     )
     idol_register_catch_test(bab.${OPTIMIZER}.presolve_callback ${basic_target} "[presolve-callback]"
             "branch-and-bound;presolve;callbacks;${solver_labels}"

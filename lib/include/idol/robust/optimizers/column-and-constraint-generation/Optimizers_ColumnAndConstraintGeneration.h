@@ -53,6 +53,10 @@ public:
 
     [[nodiscard]] std::string name() const override;
 
+    void validate_edit(ModelEdit, const Var* = nullptr, const Ctr* = nullptr) const override {
+        throw Exception("Editing an active column-and-constraint generation formulation is not supported.");
+    }
+
     [[nodiscard]] double get_var_primal(const Var &t_var) const override;
     [[nodiscard]] double get_var_reduced_cost(const Var &t_var) const override;
     [[nodiscard]] double get_var_ray(const Var &t_var) const override;

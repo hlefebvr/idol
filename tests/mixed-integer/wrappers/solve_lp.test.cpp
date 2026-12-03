@@ -5,11 +5,105 @@
 #include "idol/mixed-integer/optimizers/wrappers/Cplex/Cplex.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
+#ifdef OPTIMIZER_IS_Gurobi
+#include "idol/mixed-integer/optimizers/wrappers/Gurobi/Optimizers_Gurobi.h"
+#endif
 #include "idol/mixed-integer/optimizers/wrappers/HiGHS/HiGHS.h"
 #include "idol/mixed-integer/optimizers/wrappers/Osi/Osi.h"
 
 using namespace Catch::literals;
 using namespace idol;
+
+TEST_CASE("LP: batched edits match a fresh model and hide stale results", "[LP][lifecycle]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 10., Continuous, 1., "x");
+    const auto minimum = model.add_ctr(x >= 4.);
+    model.use(OPTIMIZER());
+
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    REQUIRE(model.get_var_primal(x) == Catch::Approx(4.));
+
+    model.set_var_lb(x, 1.);
+    model.set_var_ub(x, 5.);
+    model.set_var_obj(x, 2.);
+    model.set_ctr_rhs(minimum, 6.);
+    model.set_mat_coeff(minimum, x, 2.);
+    model.set_obj_const(-3.);
+
+    CHECK(model.get_status() == Loaded);
+    CHECK(model.get_reason() == NotSpecified);
+    CHECK(model.get_n_solutions() == 0);
+    CHECK_THROWS(model.get_var_primal(x));
+    CHECK_THROWS(model.get_var_reduced_cost(x));
+    CHECK_THROWS(model.get_ctr_dual(minimum));
+
+    Env reference_env;
+    Model reference(reference_env);
+    const auto reference_x = reference.add_var(1., 5., Continuous, 2.);
+    reference.add_ctr(2. * reference_x >= 6.);
+    reference.set_obj_const(-3.);
+    reference.use(OPTIMIZER());
+
+    model.optimize();
+    reference.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    REQUIRE(reference.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == Catch::Approx(reference.get_var_primal(reference_x)));
+    CHECK(model.get_best_obj() == Catch::Approx(reference.get_best_obj()));
+    CHECK(model.get_best_bound() == Catch::Approx(reference.get_best_bound()));
+
+    const auto maximum = model.add_ctr(x <= 4.);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == Catch::Approx(3.));
+
+    model.remove(maximum);
+    model.set_ctr_rhs(minimum, 8.);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == Catch::Approx(4.));
+    CHECK(model.get_best_obj() == Catch::Approx(5.));
+}
+
+#if defined(OPTIMIZER_IS_GLPK) || defined(OPTIMIZER_IS_HiGHS)
+TEST_CASE("LP: unsupported initial quadratic model leaves no half-built optimizer", "[LP][lifecycle]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 4., Continuous, 0.);
+    model.set_obj_expr(x * x - 2. * x);
+
+    CHECK_THROWS(model.use(OPTIMIZER()));
+    CHECK_FALSE(model.has_optimizer());
+
+    model.set_obj_expr(x);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == Catch::Approx(0.));
+}
+
+TEST_CASE("LP: unsupported constraint additions leave the model solved", "[LP][lifecycle]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 10., Continuous, 1.);
+    const auto y = model.add_var(0., 10., Continuous, 1.);
+    model.add_ctr(x + y >= 1.);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+
+    const QCtr quadratic(env, TempQCtr(x * x - 1., LessOrEqual));
+    CHECK_THROWS(model.add(quadratic));
+    CHECK_FALSE(model.has(quadratic));
+    CHECK_THROWS(model.add_sosctr(true, {x, y}, {1., 2.}));
+    CHECK(model.sosctrs().size() == 0);
+    CHECK_THROWS(model.set_obj_expr(x * x + y));
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Catch::Approx(1.));
+}
+#endif
 
 TEST_CASE("LP: presolve configuration precedence", "[LP]") {
     Env env;
@@ -367,7 +461,32 @@ TEST_CASE("LP: convex quadratic objective", "[LP]") {
     REQUIRE(model.get_status() == Optimal);
     CHECK(model.get_var_primal(x) == 2_a);
     CHECK(model.get_best_obj() == -4_a);
+
+    model.set_obj_expr(x * x - 2 * x);
+    CHECK(model.get_status() == Loaded);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == 1_a);
+    CHECK(model.get_best_obj() == -1_a);
 }
+
+#ifdef OPTIMIZER_IS_Gurobi
+TEST_CASE("LP: failed optimizer replacement restores the previous solver", "[LP][lifecycle]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 4., Continuous, 0.);
+    model.set_obj_expr(x * x - 2. * x);
+    model.use(Gurobi());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+
+    CHECK_THROWS(model.use(GLPK()));
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == 1_a);
+    CHECK(model.get_best_obj() == -1_a);
+    CHECK(model.optimizer().is<Optimizers::Gurobi>());
+}
+#endif
 
 #ifdef WRAPPER_HAS_QUADRATIC_CONSTRAINT
 TEST_CASE("LP: convex quadratic constraint", "[LP]") {

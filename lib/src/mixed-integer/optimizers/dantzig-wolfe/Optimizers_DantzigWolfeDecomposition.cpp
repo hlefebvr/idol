@@ -35,6 +35,13 @@ void idol::Optimizers::DantzigWolfeDecomposition::set_master_optimizer_factory(c
     m_master_optimizer_factory.reset(t_factory.clone());
 }
 
+void idol::Optimizers::DantzigWolfeDecomposition::build() {
+    validate_objective(parent().get_obj_expr());
+    if (parent().qctrs().size() > 0 || parent().sosctrs().size() > 0) {
+        throw Exception("Quadratic and SOS constraints are not supported by Dantzig-Wolfe decomposition.");
+    }
+}
+
 void idol::Optimizers::DantzigWolfeDecomposition::hook_before_optimize() {
 
     Optimizer::hook_before_optimize();
@@ -80,6 +87,12 @@ std::string idol::Optimizers::DantzigWolfeDecomposition::name() const {
     return "Column Generation";
 }
 
+void idol::Optimizers::DantzigWolfeDecomposition::validate_objective(const QuadExpr<Var>& t_objective) const {
+    if (t_objective.has_quadratic()) {
+        throw Exception("Quadratic objectives are not supported by an active Dantzig-Wolfe formulation.");
+    }
+}
+
 void idol::Optimizers::DantzigWolfeDecomposition::validate_edit(ModelEdit t_edit, const Var* t_var, const Ctr* t_ctr) const {
     switch (t_edit) {
         case ModelEdit::AddVar:
@@ -92,6 +105,11 @@ void idol::Optimizers::DantzigWolfeDecomposition::validate_edit(ModelEdit t_edit
         case ModelEdit::RemoveVar:
             if (t_var && t_var->get(m_formulation.decomposition()) != MasterId) {
                 throw Exception("Removing a decomposed variable from an active Dantzig-Wolfe formulation is not supported.");
+            }
+            return;
+        case ModelEdit::VarObj:
+            if (t_var && t_var->get(m_formulation.decomposition()) != MasterId) {
+                throw Exception("Updating the objective of a decomposed variable is not supported by an active Dantzig-Wolfe formulation.");
             }
             return;
         case ModelEdit::AddQCtr:

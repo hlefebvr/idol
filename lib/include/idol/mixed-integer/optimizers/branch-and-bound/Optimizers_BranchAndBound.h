@@ -80,6 +80,8 @@ protected:
     void hook_before_optimize() override;
     void hook_optimize() override;
     void hook_after_optimize() override;
+
+    void validate_objective(const QuadExpr<Var, double>& t_objective) const override;
     void add(const Var &t_var) override;
     void add(const Ctr &t_ctr) override;
     void add(const QCtr &t_ctr) override;
@@ -274,6 +276,17 @@ double idol::Optimizers::BranchAndBound<NodeInfoT>::get_best_obj() const {
         return Algorithm::get_best_obj();
     }
     return m_incumbents.at(m_current_solution_index).info().best_obj();
+}
+
+template<class NodeInfoT>
+void idol::Optimizers::BranchAndBound<NodeInfoT>::validate_objective(
+        const QuadExpr<Var, double>& t_objective) const {
+    if (!m_presolve.empty()) { return; }
+    for (const auto& relaxation : m_relaxations) {
+        if (relaxation->has_optimizer()) {
+            relaxation->optimizer().validate_objective(t_objective);
+        }
+    }
 }
 
 template<class NodeInfoT>

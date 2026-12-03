@@ -490,6 +490,28 @@ TEST_CASE("Linking cuts and compatible bounds preserve Dantzig-Wolfe ray columns
     CHECK(model.get_ctr_rhs(cut) == 2._a);
     CHECK(model.get_status() == Optimal);
     CHECK(model.get_var_primal(x) == 2._a);
+
+    CHECK_THROWS(model.set_var_obj(x, 3.));
+    CHECK(model.get_var_obj(x) == 1._a);
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == 2._a);
+
+    CHECK_THROWS(model.set_obj_expr(x * x));
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == 2._a);
+}
+
+TEST_CASE("Dantzig-Wolfe rejects an unsupported initial quadratic objective", "[ray][lifecycle]") {
+    Env env;
+    Annotation<unsigned int> decomposition(env, "decomposition", MasterId);
+    Var x(env, 0., Inf, Continuous, 0., "x");
+    Model model = make_one_block_model(env, decomposition, x);
+    model.set_obj_expr(x * x);
+
+    CHECK_THROWS(model.use(DantzigWolfeDecomposition(decomposition)
+                               .with_master_optimizer(Gurobi::ContinuousRelaxation())
+                               .with_default_sub_problem_spec(DantzigWolfe::SubProblem().add_optimizer(Gurobi()))));
+    CHECK_FALSE(model.has_optimizer());
 }
 
 TEST_CASE("Optional zero-point-mass blocks reject recession rays", "[ray][multiplicity]") {

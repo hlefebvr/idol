@@ -114,6 +114,9 @@ public:
     void debug_print() const;
 
     static DynamicLib& get_dynamic_lib(bool t_throw_on_fail = true);
+    void validate_edit(ModelEdit, const Var* = nullptr, const Ctr* = nullptr) const override {
+        throw Exception("Editing an active JuMP optimizer is not supported.");
+    }
 protected:
     void hook_optimize() override;
 

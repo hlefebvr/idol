@@ -11,9 +11,10 @@ EXECUTION RULES
 Read AGENTS.md, SKILLS.md and the relevant skills before each task.
 Work in numerical order, one focused task at a time. Inspect the current
 implementation first: an item may already be partially implemented.
-[ ] = pending; [D] = design proposal / maintainer approval required;
+[ ] = pending or partially implemented; [x] = completed at the stated scope;
+[D] = design proposal / maintainer approval required;
 [A] = audit first, not permission for a wholesale rewrite;
-[+] = additional proposed task. All tasks are initially pending.
+[+] = additional proposed task. Read notes under each item for partial work.
 For [D], deliver a concrete proposal with public API examples, alternatives,
 mathematical invariants, migration impact and tests. Wait for approval before
 implementation. If blocked, record why; ask whether to proceed to independent
@@ -62,21 +63,22 @@ PHASE 1 — STRIPLIB, SOLUTION EXPORT AND PRESETS (P0)
    optimizer factories; preserve cloning, ownership, parameter propagation and
    normal customization. Choose a clear namespace, naming and override policy
    consistent with AGENTS.md. Do not change the behavior of existing factories.
-   Initial recommended B&P preset: existing default B&P configuration plus
-   Wentges(.4) stabilization, unless the maintainer approves another choice.
    Document the effective configuration, including defaults, and how users can
-   override it. Make the preset's effective configuration inspectable or otherwise
-   reproducibly identifiable at a given idol revision. Future revisions may
-   improve the recommended preset only with maintainer approval; document changes.
-   Keep bare B&P independently configurable with explicitly selected strategies
-   and no stabilization. Do not conflate this stable minimal configuration with
-   the evolving recommended preset. The external benchmark owns its fixed bare
-   configuration, temporary pre-preset configuration and historical comparisons.
+   override it. Keep BranchAndBound independently configurable; the separate
+   BranchAndPriceBare preset was removed by maintainer decision. Future preset
+   changes require maintainer approval and a documented effective configuration.
+   The external benchmark owns historical configuration comparisons.
    Acceptance: public API approved; preset composes existing components; small
-   deterministic tests show equivalence with the explicit initial configuration,
-   independent factory clones, backend substitution and customization; an example
-   and documentation describe both recommended and explicit bare B&P.
+   deterministic tests show equivalence with the explicit configuration,
+   independent factory clones, backend substitution and customization; examples
+   and documentation describe the recommended preset and direct factory composition.
    Do not implement benchmark runners, campaign configurations or HPC scripts.
+   Current preset (44ecc52c): MostInfeasible/BestBound, OneRowBoundTightening
+   then StandardScaling, Cgl cuts when available, IntegerMaster every 10 nodes,
+   a disableable 200-iteration/30-second root callback checkpoint, and adaptive
+   smoothing using Wentges's center rule. AdaptiveSmoothing may wrap Neame.
+   Focused local tests passed; the new preset's HPC performance is pending in
+   idol-benchmark (see TODO-CG-STALL.txt).
 
 PHASE 2 — CORRECTNESS BEFORE ALGORITHMIC EXTENSIONS (P0)
 -------------------------------------------------------
@@ -141,12 +143,14 @@ PHASE 3 — RATIONALIZE CORE INFRASTRUCTURE (P1)
    applicable, with and without optional backends; use a minimal external
    find_package(idol) example. Do not expose private build paths.
 
-13 [ ] [A] Audit memory management and propose improvements.
+13 [x] [A] Audit memory management and propose improvements.
    Review Env/object lifetimes, model copies/moves, factory cloning, callbacks,
    optimizer ownership, native resources, exception safety and column storage.
    Use ASan/UBSan and leak checks where available. Deliver findings by severity,
    evidence and proposed localized fixes; no blanket smart-pointer migration.
    Fix confirmed small defects separately; seek approval for ownership redesign.
+   Done in cb4b5480: MEMORY-AUDIT.md records findings and localized fixes.
+   Remaining findings in that report are follow-up work, not an unperformed audit.
 
 14 [ ] [D] Standardize incremental updates and state invalidation.
    Inventory supported model modifications per optimizer. Prefer incremental
@@ -155,27 +159,31 @@ PHASE 3 — RATIONALIZE CORE INFRASTRUCTURE (P1)
    Preserve valid columns, cuts and solver state; invalidate stale solutions and
    certificates. Define lifecycle contract and test batched changes, reoptimization,
    repeated solves and removal. Coordinate with 18 and 20.
+   Partial: OPTIMIZER-LIFECYCLE-PROPOSAL.md records the capability inventory.
+   The common result guard, wrapper edit preflight, lazy update coalescing, and
+   focused wrapper/B&B/Dantzig-Wolfe lifecycle tests are implemented locally.
+   Broader transformed-model invalidation remains coordinated with 18 and 20.
+   Keep this item pending.
 
 15 [ ] Improve graceful interruption of external solvers.
    Map termination requests to supported native mechanisms; verify that
    interruption is safe, resources are released and incumbent/bound information
    remains valid. Distinguish time limits from user interruption. Test repeated
    optimize after cancellation; coordinate with 05 and 07.
-
-16 [ ] [D] Improve structured algorithm statistics.
-   Review existing logs and algorithm-specific counters. Propose a minimal
-   reusable statistics interface without coupling logs to algorithm logic.
-   Distinguish cumulative vs per-solve statistics, define units and reset
-   semantics; support machine-readable statistics. Keep logs optional.
-
-17 [ ] Implement column generation statistics.
-   Depends on 16. Collect iterations, master/pricing time, pricing calls,
-   generated/accepted/reused/deleted columns, pool sizes, bound progress and
-   termination details as available. Avoid expensive instrumentation by default.
-   Check consistency on small local examples.
+   Partial: d46417cb added native/cooperative cancellation for Gurobi, CPLEX,
+   HiGHS and GLPK where their APIs allow it. INTERRUPTION-AUDIT.md records native
+   limits and missing deterministic cancellation/incumbent-bound validation.
+   Keep this item pending until those checks are resolved.
 
 PHASE 4 — COLUMN GENERATION / BRANCH-AND-PRICE ARCHITECTURE (P1)
 --------------------------------------------------------------
+
+22 [ ] Export Dantzig-Wolfe reformulation following Striplib format.
+   Reuse the format knowledge from 01. Verify what Striplib actually represents;
+   distinguish annotated original model/decomposition from a restricted master
+   or full reformulation. If the format cannot express the requested object,
+   propose a representation rather than inventing an incompatible format.
+   Test import/export round trips where mathematically meaningful.
 
 18 [ ] [D] Refactor column pool, column reuse and clean-up.
    Review DantzigWolfe Formulation, ColumnGeneration and SubProblem. Define
@@ -209,13 +217,6 @@ PHASE 4 — COLUMN GENERATION / BRANCH-AND-PRICE ARCHITECTURE (P1)
    rules. Test exhaustive small examples, branch disjunction validity, existing
    columns and newly generated columns, and full B&P on small local instances.
 
-22 [ ] Export Dantzig-Wolfe reformulation following Striplib format.
-   Reuse the format knowledge from 01. Verify what Striplib actually represents;
-   distinguish annotated original model/decomposition from a restricted master
-   or full reformulation. If the format cannot express the requested object,
-   propose a representation rather than inventing an incompatible format.
-   Test import/export round trips where mathematically meaningful.
-
 PHASE 5 — ALGORITHMIC IMPROVEMENTS (P2)
 -------------------------------------
 
@@ -237,6 +238,10 @@ PHASE 5 — ALGORITHMIC IMPROVEMENTS (P2)
    stabilized duals alone must not establish convergence incorrectly. Discuss
    interface changes if required. Test unstabilized equivalence on small cases
    and compare iteration counts/time on small local instances.
+   Neame and Wentges already exist. AdaptiveSmoothing wrapping either strategy
+   was added in 44ecc52c and is the current Dantzig-Wolfe default; this does
+   not complete the separate box-step and trust-region work. Its performance
+   awaits the independent HPC comparison in TODO-CG-STALL.txt.
 
 26 [ ] [D] Implement parallel pricing.
    Audit existing implementation for concurrency support. Assess Env and model
@@ -253,6 +258,9 @@ PHASE 5 — ALGORITHMIC IMPROVEMENTS (P2)
    Separate original-model, master and subproblem presolve. Propose suitable
    reductions and proof/test strategy before implementation. Do not copy code
    without checking license or apply generic presolve blindly to CG.
+   Branch-and-bound presolve and metadata propagation to custom pricing models
+   were implemented in 39dc1765/f69a5f12. This is not a CG-specific presolve
+   audit or permission to apply reductions inside the master/subproblems.
 
 PHASE 6 — SOLVER CAPABILITIES AND CLI (P2)
 ----------------------------------------

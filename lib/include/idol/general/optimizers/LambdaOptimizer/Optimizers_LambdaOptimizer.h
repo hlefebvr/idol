@@ -26,6 +26,8 @@ public:
 
     [[nodiscard]] std::string name() const override;
 
+    void validate_edit(ModelEdit t_edit, const Var* = nullptr, const Ctr* = nullptr) const override;
+
     void set_var_primal(const Var &t_var, double t_value);
 
     [[nodiscard]] double get_var_primal(const Var &t_var) const override;

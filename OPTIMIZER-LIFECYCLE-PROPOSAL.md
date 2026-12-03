@@ -1,8 +1,38 @@
 # Optimizer edit and state lifecycle (TODO 14 proposal)
 
-Status: approved; the common result guard and edit preflight have been implemented for the
-explicitly unsupported Dantzig--Wolfe and PADM edits. Other optimizer-specific
-capability checks remain to be inventoried.
+Status: approved. The common result guard, selected edit preflights, and focused
+reoptimization regressions are implemented. The capability boundaries and remaining
+limits below describe the current checkout; they do not grant new edit support.
+
+## Active edit capability inventory
+
+| Optimizer | Active edits maintained | Rejected before mutation | Remaining boundary |
+|---|---|---|---|
+| GLPK, HiGHS wrappers | Linear variable/row edits and objective, bound, RHS, type, and matrix updates through lazy native updates | Quadratic constraints, SOS constraints, and quadratic objectives | Backend-native errors can still occur during update; no universal preflight for solver-specific limits. |
+| Gurobi, CPLEX wrappers | The same linear edits, plus quadratic objectives and quadratic/SOS constraint additions/removals | Unsupported native operations are reported by the wrapper | Capability is conditional on the loaded native solver and model class. |
+| Osi wrapper | Existing linear variable/row operations through its native hooks | Quadratic constraints, SOS constraints, and quadratic objectives through the common lazy-wrapper check | Native Osi backend capabilities vary. |
+| JuMP/Coluna wrappers | No active model edits are advertised | All active edits; quadratic/SOS model classes also fail the common build preflight | Their update hooks are not implemented. |
+| BranchAndBound without presolve | Edits are forwarded to existing node relaxations; the next solve resets tree and incumbent state | An existing child relaxation's explicit preflight rejection | Before the first relaxation exists, a child-specific limitation may be discovered only at build/solve. |
+| BranchAndBound with presolve | Parent edits invalidate the presolved snapshot and dependent state; it is rebuilt once from the current parent on the next solve | Model-level validation and presolver-specific checks where available | The old child is intentionally not used to approve/reject edits to the new presolved model. |
+| DantzigWolfeDecomposition | Master linking-row add/remove, supported bound changes, direct-variable objective changes, linear objective replacement, and objective constant | New variables, new subproblem rows, structural coefficient/RHS/type changes, decomposed-variable objective changes, and quadratic objectives | Pool and column invalidation under broader structural edits belongs with TODO 18; unsupported edits remain rejected. |
+| PADM | Existing variable type and bound updates | Other active model edits | Broader reformulation maintenance needs a separate mathematical contract. |
+| LambdaOptimizer | Coefficient, bound, type, and objective notifications clear its stored result for the user callback to recompute | Adding or removing variables or constraints | Its callback is responsible for solving the edited model at the next optimize. |
+| Robust column-and-constraint generation | No active model edits are advertised | All active edits | Its modification hooks remain unimplemented; edits require a separate algorithmic contract. |
+| Bilevel reformulation optimizers | Existing implementations generally discard their derived model on a parent edit and rebuild lazily | Transformations that explicitly reject a model class | Full per-transformation edit and result-mapping validation remains separate from this core lifecycle pass. |
+
+The public `Model` result guard reports `Loaded`/`NotSpecified`, sentinel bounds,
+and unavailable point/certificate getters after an accepted edit. A rejected edit
+leaves the previously solved model and its results available. Replacing a complete
+row or column validates its referenced objects before mutation. Replacing a column
+updates the actual column representation in column-oriented storage. Repeated
+pending variable/row updates are coalesced in the lazy wrapper; matrix entries
+still use the existing immediate native update path.
+
+Attaching a wrapper now rejects an unsupported initial quadratic objective or
+quadratic/SOS constraint during build. Dantzig-Wolfe rejects those unsupported
+initial model classes too. If building a replacement optimizer fails, Model::use
+restores the previous optimizer, factory and result-availability state instead
+of leaving a half-built optimizer installed.
 
 ## Observed behavior
 

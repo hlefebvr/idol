@@ -281,6 +281,57 @@ TEST_CASE("BranchAndBound postsolves scaling and variable fixing", "[basic][solv
     CHECK(model.get_best_obj() == Catch::Approx(54.));
 }
 
+TEST_CASE("BranchAndBound clears old results and reuses an edited relaxation", "[basic][solver][branch-and-bound][lifecycle]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 10., Integer, 1., "x");
+    const auto minimum = model.add_ctr(2. * x >= 5.);
+    model.use(BranchAndBound<DefaultNodeInfo>()
+                  .with_node_optimizer(OPTIMIZER::ContinuousRelaxation())
+                  .with_node_selection_rule(BestBound())
+                  .with_branching_rule(MostInfeasible()));
+
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == Catch::Approx(3.));
+    CHECK(model.get_best_obj() == Catch::Approx(3.));
+
+    model.set_var_obj(x, 2.);
+    model.set_ctr_rhs(minimum, 7.);
+    CHECK(model.get_status() == Loaded);
+    CHECK(model.get_n_solutions() == 0);
+    CHECK_THROWS(model.get_var_primal(x));
+
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == Catch::Approx(4.));
+    CHECK(model.get_best_obj() == Catch::Approx(8.));
+    CHECK(model.get_best_bound() == Catch::Approx(8.));
+
+    model.set_mat_coeff(minimum, x, 1.);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == Catch::Approx(7.));
+    CHECK(model.get_best_obj() == Catch::Approx(14.));
+
+    Model reference(env);
+    const auto reference_x = reference.add_var(0., 10., Integer, 2.);
+    reference.add_ctr(reference_x >= 7.);
+    reference.use(OPTIMIZER());
+    reference.optimize();
+    REQUIRE(reference.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Catch::Approx(reference.get_best_obj()));
+
+#ifdef NODE_OPTIMIZER_REJECTS_QUADRATIC
+    const QCtr unsupported(env, TempQCtr(x * x - 1., LessOrEqual));
+    CHECK_THROWS(model.add(unsupported));
+    CHECK_FALSE(model.has(unsupported));
+    CHECK_THROWS(model.set_obj_expr(x * x));
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == Catch::Approx(7.));
+#endif
+}
+
 TEST_CASE("BranchAndBound callbacks use original coordinates after presolve", "[basic][solver][branch-and-bound][presolve-callback]") {
     Env env;
     Model model(env);

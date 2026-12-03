@@ -65,9 +65,12 @@ public:
 
     class ColumnGeneration;
 protected:
+    void build() override;
     void hook_before_optimize() override;
     void hook_optimize() override;
     void hook_after_optimize() override;
+
+    void validate_objective(const QuadExpr<Var>& t_objective) const override;
 
     void add(const Var &t_var) override;
     void add(const Ctr &t_ctr) override;

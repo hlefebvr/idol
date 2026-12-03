@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
 
 #include "idol/modeling.h"
 #include "idol/bilevel/modeling/Description.h"
@@ -6,8 +7,11 @@
 #include "idol/robust/modeling/Description.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
+#include "idol/general/optimizers/LambdaOptimizer/LambdaOptimizer.h"
+#include "idol/general/optimizers/LambdaOptimizer/LambdaContext.h"
 
 using namespace idol;
+using Catch::Approx;
 
 TEST_CASE("Environment keeps infeasible-or-unbounded information separate from the best-bound stop", "[basic][environment]") {
     Env env;
@@ -192,4 +196,86 @@ TEST_CASE("Model edits hide results until reoptimization", "[basic][model-lifecy
     model.optimize();
     REQUIRE(model.get_status() == Optimal);
     CHECK(model.get_var_primal(x) == 3.);
+}
+
+TEST_CASE("Column replacement uses the model's storage", "[basic][model-lifecycle]") {
+    for (const auto storage : {Model::RowOriented, Model::ColumnOriented, Model::Both}) {
+        Env env;
+        Model model(env, storage);
+        const auto x = model.add_var(0., 10., Continuous, 1., "x");
+        const auto minimum = model.add_ctr(x >= 4.);
+        model.use(GLPK());
+
+        model.optimize();
+        REQUIRE(model.get_status() == Optimal);
+        REQUIRE(model.get_var_primal(x) == Approx(4.));
+
+        LinExpr<Ctr> column;
+        column.set(minimum, 2.);
+        model.set_var_column(x, column);
+
+        CHECK(model.get_mat_coeff(minimum, x) == Approx(2.));
+        CHECK(model.get_status() == Loaded);
+        CHECK_THROWS(model.get_var_primal(x));
+
+        model.optimize();
+        REQUIRE(model.get_status() == Optimal);
+        CHECK(model.get_var_primal(x) == Approx(2.));
+        CHECK(model.get_best_obj() == Approx(2.));
+    }
+}
+
+TEST_CASE("Replacement rows and columns reject unknown objects before mutation", "[basic][model-lifecycle]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 10., Continuous, 1., "x");
+    const auto minimum = model.add_ctr(x >= 4.);
+    const Var unknown_var(env, 0., 10., Continuous, 0., "unknown_var");
+    const Ctr unknown_ctr(env, LessOrEqual, 0., "unknown_ctr");
+    model.use(GLPK());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+
+    LinExpr<Var> row;
+    row.set(unknown_var, 2.);
+    CHECK_THROWS(model.set_ctr_row(minimum, row));
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_mat_coeff(minimum, x) == Approx(1.));
+
+    LinExpr<Ctr> column;
+    column.set(unknown_ctr, 2.);
+    CHECK_THROWS(model.set_var_column(x, column));
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_mat_coeff(minimum, x) == Approx(1.));
+
+    CHECK_THROWS(model.set_mat_coeff(unknown_ctr, x, 2.));
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_mat_coeff(minimum, x) == Approx(1.));
+
+    CHECK_THROWS(model.set_obj_expr(unknown_var * unknown_var));
+    CHECK(model.get_status() == Optimal);
+
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == Approx(4.));
+}
+
+TEST_CASE("LambdaOptimizer rejects unsupported object edits before mutation", "[basic][model-lifecycle]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(1., 1., Continuous, 1.);
+    model.use(LambdaOptimizer([x](LambdaContext& context) {
+        context.set_status(Optimal);
+        context.set_best_obj(1.);
+        context.set_best_bound(1.);
+        context.set_var_primal(x, 1.);
+    }));
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+
+    const Var extra(env, 0., 1., Continuous, 0.);
+    CHECK_THROWS(model.add(extra));
+    CHECK_FALSE(model.has(extra));
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_var_primal(x) == Approx(1.));
 }
