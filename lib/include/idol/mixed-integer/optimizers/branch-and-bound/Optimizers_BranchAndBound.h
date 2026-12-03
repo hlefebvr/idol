@@ -25,6 +25,7 @@
 #include <cassert>
 #include <fstream>
 #include <algorithm>
+#include <utility>
 
 #include "idol/general/utils/Queue.h"
 #include "idol/mixed-integer/optimizers/presolve/Presolve.h"
@@ -66,6 +67,8 @@ class idol::Optimizers::BranchAndBound : public Algorithm {
     unsigned int m_n_created_nodes = 0;
     unsigned int m_n_solved_nodes = 0;
     unsigned int m_n_active_nodes = 0;
+    std::optional<std::pair<unsigned int, double>> m_root_checkpoint;
+    bool m_temporary_point = false;
     double m_root_node_best_bound = -Inf;
     double m_root_node_best_obj = +Inf;
 
@@ -132,6 +135,12 @@ public:
     [[nodiscard]] std::string name() const override { return "Branch-and-Bound"; }
 
     void solve(TreeNode& t_node, unsigned int t_relaxation_id, unsigned int t_step = 0);
+
+    void set_root_checkpoint(unsigned int t_iteration_limit, double t_time_limit) {
+        m_root_checkpoint = std::make_pair(t_iteration_limit, t_time_limit);
+    }
+
+    [[nodiscard]] bool is_temporary_point() const { return m_temporary_point; }
 
     virtual void set_subtree_depth(unsigned int t_depth) { m_steps.at(1) = t_depth; }
 
@@ -525,7 +534,16 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::submit_heuristic_solution(Node
         return;
     }
 
-    const auto registry = call_callbacks(IncumbentSolution, t_node, -1);
+    const bool temporary_point = m_temporary_point;
+    m_temporary_point = false;
+    SideEffectRegistry registry;
+    try {
+        registry = call_callbacks(IncumbentSolution, t_node, -1);
+    } catch (...) {
+        m_temporary_point = temporary_point;
+        throw;
+    }
+    m_temporary_point = temporary_point;
 
     if (registry.n_added_lazy_cuts > 0) {
         return;
@@ -638,6 +656,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::hook_before_optimize() {
     m_n_created_nodes = 0;
     m_n_solved_nodes = 0;
     m_n_active_nodes = 0;
+    m_temporary_point = false;
     m_current_solution_index = 0;
 
     m_root_node_best_bound = -Inf;
@@ -686,8 +705,12 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::hook_optimize() {
 
     explore(root_node, 0, active_nodes, 0);
 
-    if (active_nodes.empty()) {
+    if (active_nodes.empty() && !is_terminated()) {
         set_best_bound(get_best_obj());
+    }
+
+    if (is_terminated() && get_reason() == NotSpecified) {
+        set_reason(get_remaining_time() <= 0 ? TimeLimit : Interrupted);
     }
 
     m_node_updators[0]->clear();
@@ -754,6 +777,8 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::explore(
     do {
 
         solve(t_node, t_relaxation_id, t_step);
+
+        if (is_terminated()) { return; }
 
         analyze(t_node, t_relaxation_id, &explore_children_flag, &reoptimize_flag);
 
@@ -856,7 +881,79 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::solve(TreeNode& t_node,
     const unsigned int thread_limit = t_step == 0
                                       ? get_param_thread_limit()
                                       : std::max(1u, get_param_thread_limit() / m_n_threads);
-    with_nested_resource_limits(*this, optimizer, thread_limit, [&] { relaxation.optimize(); });
+    const auto optimize_relaxation = [&] {
+        with_nested_resource_limits(*this, optimizer, thread_limit, [&] { relaxation.optimize(); });
+    };
+
+    bool reached_checkpoint = false;
+    if (t_node.level() == 0 && m_root_checkpoint) {
+        const unsigned int user_iteration_limit = optimizer.get_param_iteration_limit();
+        const double user_time_limit = optimizer.get_param_time_limit();
+        const auto [checkpoint_iterations, checkpoint_time] = *m_root_checkpoint;
+        const bool artificial_iteration_limit = checkpoint_iterations < user_iteration_limit;
+        const bool artificial_time_limit = checkpoint_time < user_time_limit && checkpoint_time < get_remaining_time();
+
+        if (artificial_iteration_limit || artificial_time_limit) {
+            try {
+                optimizer.set_param_iteration_limit(std::min(user_iteration_limit, checkpoint_iterations));
+                optimizer.set_param_time_limit(std::min(user_time_limit, checkpoint_time));
+                optimize_relaxation();
+            } catch (...) {
+                optimizer.set_param_iteration_limit(user_iteration_limit);
+                optimizer.set_param_time_limit(user_time_limit);
+                throw;
+            }
+            optimizer.set_param_iteration_limit(user_iteration_limit);
+            optimizer.set_param_time_limit(user_time_limit);
+
+            reached_checkpoint = (artificial_iteration_limit && relaxation.get_reason() == IterLimit) ||
+                                 (artificial_time_limit && relaxation.get_reason() == TimeLimit);
+        } else {
+            optimize_relaxation();
+        }
+    } else {
+        optimize_relaxation();
+    }
+
+    if (reached_checkpoint && get_remaining_time() <= 0.) {
+        set_reason(TimeLimit);
+        terminate();
+        return;
+    }
+
+    if (reached_checkpoint) {
+        if (relaxation.get_n_solutions() > 0 &&
+            (relaxation.get_status() == Feasible || relaxation.get_status() == Optimal)) {
+            t_node.info().save(working_model(), relaxation);
+            m_temporary_point = true;
+            try {
+                if (is_valid(t_node)) {
+                    const auto effects = call_callbacks(IncumbentSolution, t_node, t_relaxation_id);
+                    if (effects.n_added_lazy_cuts == 0 && effects.n_added_user_cuts == 0) {
+                        set_as_incumbent(t_node);
+                    }
+                } else {
+                    call_callbacks(InvalidSolution, t_node, t_relaxation_id);
+                }
+            } catch (...) {
+                m_temporary_point = false;
+                throw;
+            }
+            m_temporary_point = false;
+
+            if (is_terminated()) { return; }
+            node_updator.prepare(t_node);
+        }
+
+        if (get_remaining_time() <= 0.) {
+            set_reason(TimeLimit);
+            terminate();
+            return;
+        }
+
+        optimizer.set_param_best_bound_stop(std::min(get_best_obj(), get_param_best_bound_stop()));
+        optimize_relaxation();
+    }
 
     t_node.info().save(working_model(), relaxation);
 

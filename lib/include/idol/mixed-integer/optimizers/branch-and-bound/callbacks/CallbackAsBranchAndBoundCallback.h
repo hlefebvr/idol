@@ -75,6 +75,10 @@ public:
             [[nodiscard]] unsigned node_count() const override {
                 return m_parent.node_count();
             }
+
+            [[nodiscard]] bool is_temporary_point() const override {
+                return m_parent.is_temporary_point();
+            }
         };
 
         Interface m_interface;

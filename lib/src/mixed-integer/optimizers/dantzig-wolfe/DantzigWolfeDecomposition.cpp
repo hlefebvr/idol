@@ -8,7 +8,7 @@
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/Formulation.h"
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/Optimizers_DantzigWolfeDecomposition.h"
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/infeasibility-strategies/FarkasPricing.h"
-#include "idol/mixed-integer/optimizers/dantzig-wolfe/stabilization/NoStabilization.h"
+#include "idol/mixed-integer/optimizers/dantzig-wolfe/stabilization/AdaptiveSmoothing.h"
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/logs/Info.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 
@@ -57,7 +57,7 @@ idol::Optimizer *idol::DantzigWolfeDecomposition::create(const Model &t_model) c
 
     std::unique_ptr<DantzigWolfe::DualPriceSmoothingStabilization> dual_price_smoothing;
     if (!m_dual_price_smoothing_stabilization) {
-        dual_price_smoothing = std::make_unique<DantzigWolfe::NoStabilization>();
+        dual_price_smoothing = std::make_unique<DantzigWolfe::AdaptiveSmoothing>();
     }
 
     std::unique_ptr<Logs::DantzigWolfe::Factory> default_logger_factory;

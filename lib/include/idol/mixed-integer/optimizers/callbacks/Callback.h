@@ -61,6 +61,8 @@ protected:
 
     [[nodiscard]] virtual unsigned int node_count() const = 0;
 
+    [[nodiscard]] virtual bool is_temporary_point() const { return false; }
+
     virtual void terminate() = 0;
 
     void execute(Callback& t_cb, CallbackEvent t_event);
@@ -102,6 +104,9 @@ protected:
     [[nodiscard]] virtual PrimalPoint primal_solution() const;
 
     [[nodiscard]] virtual unsigned int node_count() const;
+
+    /** True when branch-and-bound is calling back on an incomplete root relaxation. */
+    [[nodiscard]] virtual bool is_temporary_point() const;
 
     /**
      * Returns the current time

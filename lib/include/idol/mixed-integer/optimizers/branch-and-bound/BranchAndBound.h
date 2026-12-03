@@ -6,6 +6,7 @@
 #define IDOL_BRANCHANDBOUND_H
 
 #include <memory>
+#include <utility>
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "Optimizers_BranchAndBound.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/callbacks/BranchAndBoundCallbackFactory.h"
@@ -38,6 +39,7 @@ class idol::BranchAndBound : public OptimizerFactoryWithDefaultParameters<Branch
     std::list<std::unique_ptr<BranchAndBoundCallbackFactory<NodeT>>> m_callbacks;
 
     std::optional<unsigned int> m_subtree_depth;
+    std::optional<std::pair<unsigned int, double>> m_root_checkpoint;
     std::optional<unsigned int> m_log_frequency;
 protected:
     [[nodiscard]] Optimizer *create(const Model &t_model) const override;
@@ -175,6 +177,13 @@ public:
      */
     BranchAndBound<NodeT>& with_subtree_depth(unsigned int t_depth);
 
+    /** Run the root relaxation once with temporary limits, invoke callbacks on
+     * an available point, then solve it again with the original limits. */
+    BranchAndBound<NodeT>& with_root_checkpoint(unsigned int t_iteration_limit, double t_time_limit);
+
+    /** Disable a previously configured root checkpoint. */
+    BranchAndBound<NodeT>& without_root_checkpoint();
+
     BranchAndBound<NodeT>& with_logger(const Logs::BranchAndBound::Factory<NodeT>& t_log_factory);
 
     /**
@@ -280,6 +289,22 @@ idol::BranchAndBound<NodeT> &idol::BranchAndBound<NodeT>::with_subtree_depth(uns
 }
 
 template<class NodeT>
+idol::BranchAndBound<NodeT>& idol::BranchAndBound<NodeT>::with_root_checkpoint(unsigned int t_iteration_limit,
+                                                                               double t_time_limit) {
+    if (t_iteration_limit == 0 || t_time_limit <= 0.) {
+        throw Exception("Root checkpoint limits must be positive.");
+    }
+    m_root_checkpoint = std::make_pair(t_iteration_limit, t_time_limit);
+    return *this;
+}
+
+template<class NodeT>
+idol::BranchAndBound<NodeT>& idol::BranchAndBound<NodeT>::without_root_checkpoint() {
+    m_root_checkpoint.reset();
+    return *this;
+}
+
+template<class NodeT>
 template<class NodeSelectionRuleFactoryT>
 typename idol::BranchAndBound<NodeT>::template only_if_has_Strategy<idol::BranchAndBound<NodeT>&, NodeSelectionRuleFactoryT>
 idol::BranchAndBound<NodeT>::with_node_selection_rule(const NodeSelectionRuleFactoryT &t_node_selection_rule) {
@@ -338,6 +363,7 @@ idol::BranchAndBound<NodeT>::BranchAndBound(const BranchAndBound &t_rhs)
           m_branching_rule_factory(t_rhs.m_branching_rule_factory ? t_rhs.m_branching_rule_factory->clone() : nullptr),
           m_node_selection_rule_factory(t_rhs.m_node_selection_rule_factory ? t_rhs.m_node_selection_rule_factory->clone() : nullptr),
           m_subtree_depth(t_rhs.m_subtree_depth),
+          m_root_checkpoint(t_rhs.m_root_checkpoint),
           m_logger_factory(t_rhs.m_logger_factory ? t_rhs.m_logger_factory->clone() : nullptr),
           m_root_node_info(t_rhs.m_root_node_info ? t_rhs.m_root_node_info->clone() : nullptr) {
 
@@ -384,6 +410,10 @@ idol::Optimizer *idol::BranchAndBound<NodeT>::create(const Model &t_model) const
 
     if (m_subtree_depth) {
         result->set_subtree_depth(m_subtree_depth.value());
+    }
+
+    if (m_root_checkpoint) {
+        result->set_root_checkpoint(m_root_checkpoint->first, m_root_checkpoint->second);
     }
 
     for (auto& presolver : m_presolvers) {

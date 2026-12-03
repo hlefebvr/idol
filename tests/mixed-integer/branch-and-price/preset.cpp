@@ -38,11 +38,11 @@ TEST_CASE("The branch-and-price preset matches its explicit configuration", "[pr
 
     const auto column_generation = DantzigWolfeDecomposition(decomposition)
             .with_master_optimizer(GLPK::ContinuousRelaxation())
-            .with_default_sub_problem_spec(DantzigWolfe::SubProblem().add_optimizer(GLPK()))
-            .with_dual_price_smoothing_stabilization(DantzigWolfe::Wentges(.4));
+            .with_default_sub_problem_spec(DantzigWolfe::SubProblem().add_optimizer(GLPK()));
     const auto branch_and_bound = BranchAndBound<NodeWithCGInfo>()
             .with_branching_rule(MostInfeasible())
             .with_node_selection_rule(BestBound())
+            .with_root_checkpoint(200, 30.)
             .add_presolver(Presolvers::OneRowBoundTightening())
             .add_presolver(Presolvers::StandardScaling());
     explicit_model.use(branch_and_bound + column_generation);

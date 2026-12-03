@@ -22,11 +22,29 @@ model.optimize();
 
 The preset uses `NodeWithCGInfo`,
 `MostInfeasible` branching, `BestBound` node selection, the existing
-`DantzigWolfeDecomposition` defaults, and `Wentges(.4)` stabilization. Before
+`DantzigWolfeDecomposition` defaults, including adaptive smoothing with the
+Wentges rule. Before
 the search, it runs `OneRowBoundTightening` followed by `StandardScaling` with
 its default row-only scaling. It also installs the integer-master heuristic and,
-when CGL is available, a cutting-plane callback. The returned
-`BranchAndBound<NodeWithCGInfo>` remains configurable through its normal API:
+when CGL is available, a cutting-plane callback.
+
+At the root, branch-and-bound first gives column generation up to 200
+iterations or 30 seconds, without exceeding either user limit. If this
+temporary solve has a primal point, the
+usual callbacks receive it with `is_temporary_point() == true`. The solver
+then restores the original limits and solves the root before branching.
+Call `without_root_checkpoint()` on the returned factory to disable this step.
+
+Following [Pessoa et al. (2018)](https://doi.org/10.1287/ijoc.2017.0784),
+the smoothing factor starts at 0.5 and adjusts from exact pricing
+subgradients. When smoothed pricing finds no column, the pricing dual moves
+toward the raw master dual; only raw pricing can certify completion. When
+constructing `DantzigWolfeDecomposition` directly,
+`with_dual_price_smoothing_stabilization(...)` can select adaptive Neame or
+adaptive Wentges smoothing instead.
+
+The returned `BranchAndBound<NodeWithCGInfo>` remains configurable through its
+normal API:
 
 ```cpp
 auto optimizer = Presets::BranchAndPrice(

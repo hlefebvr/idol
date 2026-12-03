@@ -94,6 +94,10 @@ public:
 
     const GenerationPattern<Var>& generation_pattern(const Var& t_var) const;
 
+    const GenerationPattern<Var>& generation_pattern(unsigned int t_sub_problem_id) const {
+        return m_generation_patterns[t_sub_problem_id];
+    }
+
     double get_original_space_var_primal(const Var& t_var, const PrimalPoint& t_master_primal) const;
 
     PrimalPoint build_original_space_solution(const PrimalPoint& t_master_primal) const;

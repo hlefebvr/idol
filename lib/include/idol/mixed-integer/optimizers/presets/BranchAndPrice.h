@@ -22,8 +22,10 @@ namespace idol::Presets {
  * Uses:
  * - MostInfeasible branching
  * - BestBound node selection
+ * - One root callback checkpoint after 200 CG iterations or 30 seconds;
+ *   disable with without_root_checkpoint()
  * - OneRowBoundTightening followed by StandardScaling (row scaling by default)
- * - Dantzig-Wolfe column generation with Wentges dual-price smoothing (rho = 0.4)
+ * - Dantzig-Wolfe column generation with adaptive smoothing (Wentges rule)
  * - Cgl cutting planes at each node when idol is compiled with USE_CGL=ON
  *   (Cover, Flow Cover, Zero Half, MIR, Residual Capacity);
  *   gracefully omitted otherwise.
@@ -40,12 +42,12 @@ inline BranchAndBound<NodeWithCGInfo> BranchAndPrice(
     auto column_generation = DantzigWolfeDecomposition(std::move(t_decomposition))
             .with_master_optimizer(t_master_optimizer)
             .with_default_sub_problem_spec(
-                    DantzigWolfe::SubProblem().add_optimizer(t_pricing_optimizer))
-            .with_dual_price_smoothing_stabilization(DantzigWolfe::Wentges(.4));
+                    DantzigWolfe::SubProblem().add_optimizer(t_pricing_optimizer));
 
     auto branch_and_bound = BranchAndBound<NodeWithCGInfo>()
             .with_branching_rule(MostInfeasible())
             .with_node_selection_rule(BestBound())
+            .with_root_checkpoint(200, 30.)
             .add_callback(
                     Heuristics::IntegerMaster<NodeWithCGInfo>()
                             .with_optimizer(t_pricing_optimizer)

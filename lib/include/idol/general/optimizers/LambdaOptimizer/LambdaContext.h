@@ -30,6 +30,10 @@ namespace idol {
             m_optimizer.set_status(t_status);
         }
 
+        void set_reason(SolutionReason t_reason) const {
+            m_optimizer.set_reason(t_reason);
+        }
+
         void set_best_obj(double t_best_obj) const {
             m_optimizer.set_best_obj(t_best_obj);
         }

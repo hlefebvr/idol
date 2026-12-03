@@ -6,6 +6,7 @@
 #define IDOL_DUALPRICESMOOTHINGSTABILIZATION_H
 
 #include "idol/general/utils/Point.h"
+#include <optional>
 
 namespace idol::DantzigWolfe {
     class DualPriceSmoothingStabilization;
@@ -23,6 +24,22 @@ public:
 
         virtual void update_stability_center(const DualPoint& t_master_dual) = 0;
 
+        virtual void set_smoothing_factor(double t_factor) {
+            throw Exception("This smoothing strategy does not support an adaptive factor.");
+        }
+
+        [[nodiscard]] virtual std::optional<DualPoint> last_smoothing_center() const {
+            return std::nullopt;
+        }
+
+        virtual void observe_pricing_subgradient(const DualPoint& t_subgradient) {}
+
+        [[nodiscard]] virtual bool uses_pricing_subgradient() const { return false; }
+
+        virtual bool advance_after_mispricing() { return false; }
+
+        virtual void reset_mispricing() {}
+
         virtual DualPoint compute_smoothed_dual_solution(const DualPoint& t_master_dual) = 0;
 
         // Returns true iff the last call to compute_smoothed_dual_solution returned
@@ -33,6 +50,10 @@ public:
     };
 
     virtual Strategy* operator()() const = 0;
+
+    [[nodiscard]] virtual std::optional<double> initial_smoothing_factor() const {
+        return std::nullopt;
+    }
 
     [[nodiscard]] virtual DualPriceSmoothingStabilization* clone() const = 0;
 };

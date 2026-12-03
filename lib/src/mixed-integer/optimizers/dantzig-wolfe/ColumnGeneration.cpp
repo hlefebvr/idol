@@ -70,7 +70,12 @@ void idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::execute() {
 
             m_solve_dual_master = pool_clean_up();
 
-            m_solve_dual_master |= enrich_master();
+            const bool generated_columns = enrich_master();
+            if (generated_columns) {
+                m_parent.m_stabilization->reset_mispricing();
+                update_adaptive_stabilization();
+            }
+            m_solve_dual_master |= generated_columns;
             m_solve_dual_master &= !m_is_terminated;
 
         }
@@ -95,6 +100,85 @@ void idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::execute() {
 
     log_end();
 
+}
+
+void idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::update_adaptive_stabilization() {
+
+    if (!m_stabilization_was_called || m_current_iteration_is_using_farkas || m_is_terminated ||
+        !m_parent.m_stabilization->uses_pricing_subgradient()) {
+        return;
+    }
+
+    auto& formulation = m_parent.m_formulation;
+    const auto& master = formulation.master();
+    const auto& original = m_parent.parent();
+    const auto& pricing_dual = *m_pricing_dual_solution;
+    const double tolerance = m_parent.get_tol_optimality();
+
+    unsigned int n_direct_vars = 0;
+    for (const auto& var : original.vars()) {
+        n_direct_vars += master.has(var);
+    }
+    if (master.vars().size() != n_direct_vars + formulation.get_n_present_generators()) {
+        return;
+    }
+
+    for (unsigned int i = 0; i < formulation.n_sub_problems(); ++i) {
+        const auto& specification = m_parent.m_sub_problem_specifications[i];
+        if (specification.lower_multiplicity() != 1. || specification.upper_multiplicity() != 1. ||
+            formulation.sub_problem(i).get_status() != Optimal) {
+            return;
+        }
+    }
+
+    DualPoint subgradient;
+    for (const auto& ctr : master.ctrs()) {
+        const double rhs = master.get_ctr_rhs(ctr);
+        if (is_inf(rhs)) { return; }
+        subgradient.set(ctr, rhs);
+    }
+
+    for (const auto& var : original.vars()) {
+        if (!master.has(var)) {
+            continue;
+        }
+
+        double reduced_cost = master.get_var_obj(var);
+        for (const auto& [ctr, coefficient] : master.get_var_column(var)) {
+            reduced_cost -= pricing_dual.get(ctr) * coefficient;
+        }
+
+        const double lb = master.get_var_lb(var);
+        const double ub = master.get_var_ub(var);
+        double value = 0.;
+        if (reduced_cost > tolerance) {
+            if (is_neg_inf(lb)) { return; }
+            value = lb;
+        } else if (reduced_cost < -tolerance) {
+            if (is_pos_inf(ub)) { return; }
+            value = ub;
+        } else if (lb > 0.) {
+            value = lb;
+        } else if (ub < 0.) {
+            value = ub;
+        }
+
+        for (const auto& [ctr, coefficient] : master.get_var_column(var)) {
+            subgradient.set(ctr, subgradient.get(ctr) - coefficient * value);
+        }
+    }
+
+    for (unsigned int i = 0; i < formulation.n_sub_problems(); ++i) {
+        auto& sub_problem = formulation.sub_problem(i);
+        sub_problem.set_solution_index(0);
+        const auto generator = save_primal(sub_problem);
+        const auto column = formulation.generation_pattern(i).generate_linear(generator);
+        for (const auto& [ctr, coefficient] : column) {
+            subgradient.set(ctr, subgradient.get(ctr) - coefficient);
+        }
+    }
+
+    m_parent.m_stabilization->observe_pricing_subgradient(subgradient);
 }
 
 void idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::solve_dual_master() {
@@ -182,6 +266,7 @@ void idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::update_sub_p
     auto& formulation = m_parent.m_formulation;
     assert(m_master_dual_solution.has_value());
     m_current_pricing_uses_raw_dual = m_current_iteration_is_using_farkas || m_numerical_policy >= NoDualSmoothing || m_force_raw_pricing;
+    m_stabilization_was_called = !m_current_pricing_uses_raw_dual;
     if (m_current_pricing_uses_raw_dual) {
         m_pricing_dual_solution = m_master_dual_solution.value();
     } else {
@@ -479,7 +564,13 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
     if (!m_current_iteration_is_using_farkas &&
         !m_current_pricing_uses_raw_dual &&
         !at_least_one_column_have_been_generated) {
-        m_force_raw_pricing = true;
+        bool exact_pricing = true;
+        for (const auto& sub_problem : formulation.sub_problems()) {
+            exact_pricing &= sub_problem.get_status() == Optimal;
+        }
+        if (!exact_pricing || !m_parent.m_stabilization->advance_after_mispricing()) {
+            m_force_raw_pricing = true;
+        }
         return false;
     }
 

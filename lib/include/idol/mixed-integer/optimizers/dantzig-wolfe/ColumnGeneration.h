@@ -35,6 +35,7 @@ class idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration {
     bool m_is_terminated = false;
     bool m_current_iteration_is_using_farkas = false;
     bool m_current_pricing_uses_raw_dual = true;
+    bool m_stabilization_was_called = false;
     bool m_force_raw_pricing = false;
 
     // Without this periodic refresh, Wentges-style dual smoothing can keep
@@ -50,6 +51,7 @@ class idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration {
     void update_sub_problems();
     void solve_sub_problems_in_parallel();
     void analyze_sub_problems();
+    void update_adaptive_stabilization();
     bool enrich_master();
     bool check_numerical_stability();
     bool pool_clean_up();
