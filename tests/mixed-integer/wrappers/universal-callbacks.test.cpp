@@ -4,6 +4,7 @@
 #include "idol/mixed-integer/optimizers/callbacks/CallbackFactory.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
 #include "idol/mixed-integer/optimizers/wrappers/Cplex/Cplex.h"
+#include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/mixed-integer/optimizers/callbacks/cutting-planes/LazyCutCallback.h"
 #include "idol/mixed-integer/optimizers/callbacks/cutting-planes/UserCutCallback.h"
 
@@ -11,7 +12,7 @@ using namespace Catch::literals;
 using namespace idol;
 
 namespace {
-enum class Action { Observe, UserCut, Terminate };
+enum class Action { Observe, UserCut, Terminate, TerminateAtIncumbent };
 struct State { unsigned incumbent = 0, fractional = 0; bool read = false, acted = false; };
 struct HeuristicState { bool submitted = false, accepted = false; };
 
@@ -50,7 +51,11 @@ public:
 
     Callback* operator()() override {
         auto* model = separation->clone();
+#ifdef OPTIMIZER_IS_GLPK
+        model->use(OPTIMIZER());
+#else
         model->use(OPTIMIZER().with_max_n_solution_in_pool(2));
+#endif
         return new Strategy(model, generated_rhs, cut, type);
     }
 
@@ -70,7 +75,8 @@ public:
         if (state->acted) return;
         if (action == Action::UserCut && event == InvalidSolution) {
             add_user_cut(x <= 1); state->acted = true; // Valid because x is integer and 2x <= 3.
-        } else if (action == Action::Terminate) {
+        } else if (action == Action::Terminate ||
+                   (action == Action::TerminateAtIncumbent && event == IncumbentSolution)) {
             terminate(); state->acted = true;
         }
     }
@@ -112,7 +118,13 @@ public:
     CallbackFactory* clone() const override { return new HeuristicFactory(*this); }
 };
 
-auto make_optimizer() { return OPTIMIZER().with_lazy_cut(true).with_presolve(false); }
+auto make_optimizer() {
+#ifdef OPTIMIZER_IS_GLPK
+    return OPTIMIZER().with_presolve(false);
+#else
+    return OPTIMIZER().with_lazy_cut(true).with_presolve(false);
+#endif
+}
 std::tuple<Model, Var, Var> make_model(Env& env) {
     Model model(env); auto y = model.add_var(0, Inf, Integer, 2, "y"); auto z = model.add_var(0, Inf, Continuous, 1, "z");
     return {std::move(model), y, z};
@@ -255,9 +267,70 @@ TEST_CASE("Universal callback terminates optimization", "[Callbacks]") {
     CHECK(model.get_status() == Optimal);
 }
 
+#ifndef OPTIMIZER_IS_GLPK
+TEST_CASE("Termination at an incumbent leaves consistent results and can restart", "[Callbacks]") {
+    Env env;
+    auto [model, y, z] = make_model(env);
+    auto state = std::make_shared<State>();
+    auto optimizer = make_optimizer();
+    optimizer.add_callback(Factory(state, y, z, Action::TerminateAtIncumbent));
+    model.use(optimizer);
+    model.optimize();
+
+    REQUIRE(state->acted);
+    if (model.get_status() == Feasible) {
+        CHECK(model.get_reason() == Interrupted);
+        CHECK(model.get_best_bound() <= model.get_best_obj() + env.get_tol_feasibility());
+        CHECK(model.get_var_primal(y) >= 0.);
+    } else {
+        CHECK(model.get_status() == Optimal);
+    }
+
+    model.optimize();
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == 0.0_a);
+}
+#endif
+
 TEST_CASE("Universal callback submits a heuristic solution", "[Callbacks]") {
     Env env; auto [model, y, z] = make_model(env); auto state = std::make_shared<HeuristicState>(); auto optimizer = make_optimizer();
     add_benders_callback<LazyCutCallback>(optimizer, env, y, z);
     optimizer.add_callback(HeuristicFactory(state, {y, z}, {2, 1.4}, 5.4)); model.use(optimizer); model.optimize();
     CHECK(state->submitted); CHECK(model.get_status() == Optimal); CHECK(model.get_best_obj() == 5.4_a);
 }
+
+#ifdef OPTIMIZER_IS_GLPK
+TEST_CASE("GLPK runs lazy callbacks with default presolve setting", "[Callbacks]") {
+    Env env;
+    auto [model, y, z] = make_model(env);
+    GLPK optimizer;
+    add_benders_callback<LazyCutCallback>(optimizer, env, y, z);
+    model.use(optimizer);
+    model.optimize();
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == 5.4_a);
+}
+
+TEST_CASE("GLPK rejects explicit MIP presolve with callbacks", "[Callbacks]") {
+    Env env;
+    auto [model, y, z] = make_model(env);
+    auto optimizer = GLPK().with_presolve(true);
+    add_benders_callback<LazyCutCallback>(optimizer, env, y, z);
+    model.use(optimizer);
+    CHECK_THROWS_WITH(model.optimize(),
+                      "GLPK callbacks require MIP presolve disabled; it may finish before callbacks run.");
+}
+
+TEST_CASE("GLPK rejects an infeasible heuristic point without crossing the C callback boundary", "[Callbacks]") {
+    Env env;
+    auto [model, y, z] = make_model(env);
+    const auto state = std::make_shared<HeuristicState>();
+    auto optimizer = make_optimizer();
+    add_benders_callback<LazyCutCallback>(optimizer, env, y, z);
+    optimizer.add_callback(HeuristicFactory(state, {y, z}, {-1., 0.}, -2.));
+    model.use(optimizer);
+
+    CHECK_THROWS_WITH(model.optimize(), "GLPK heuristic solution violates a variable bound or integrality.");
+    CHECK(state->submitted == false);
+}
+#endif

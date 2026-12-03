@@ -1,4 +1,6 @@
 #include <catch2/catch_all.hpp>
+#include <chrono>
+#include <thread>
 
 #include "idol/modeling.h"
 #include "idol/mixed-integer/optimizers/wrappers/Cplex/Cplex.h"
@@ -9,6 +11,82 @@
 
 using namespace Catch::literals;
 using namespace idol;
+
+#if defined(OPTIMIZER_IS_Gurobi) || defined(OPTIMIZER_IS_Cplex)
+TEST_CASE("MILP: IIS explains integer infeasibility", "[MILP][iis]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Binary, 0.);
+    const auto half = model.add_ctr(x == 0.5);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Infeasible);
+
+    const auto iis = model.get_iis();
+    CHECK(iis.minimal);
+    REQUIRE(iis.constraints.size() == 1);
+    CHECK(iis.constraints.front().id() == half.id());
+}
+#endif
+
+#if defined(OPTIMIZER_IS_HiGHS) || defined(OPTIMIZER_IS_GLPK) || \
+    defined(OPTIMIZER_IS_Gurobi) || defined(OPTIMIZER_IS_Cplex)
+TEST_CASE("MILP: external cancellation reports interruption and permits another solve", "[MILP][interruption]") {
+    Env env;
+    Model model(env);
+    std::vector<Var> vars;
+    for (unsigned int j = 0; j < 220; ++j) {
+        vars.push_back(model.add_var(0., 1., Binary, -static_cast<double>((j * 17) % 31 + 1)));
+    }
+    for (unsigned int i = 0; i < 80; ++i) {
+        LinExpr<Var> row;
+        double total = 0.;
+        for (unsigned int j = 0; j < vars.size(); ++j) {
+            const double coefficient = static_cast<double>((i * 13 + j * 19) % 23 + 1);
+            row += coefficient * vars[j];
+            total += coefficient;
+        }
+        model.add_ctr(std::move(row) <= total * 0.51);
+    }
+
+    model.use(OPTIMIZER().with_time_limit(10.));
+    std::exception_ptr error;
+    std::thread worker([&] {
+        try { model.optimize(); }
+        catch (...) { error = std::current_exception(); }
+    });
+    std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    model.optimizer().terminate();
+    worker.join();
+    if (error) { std::rethrow_exception(error); }
+
+    REQUIRE((model.get_status() == Unknown || model.get_status() == Feasible));
+    CHECK(model.get_reason() == Interrupted);
+    if (model.get_status() == Feasible) {
+        CHECK(model.get_best_bound() <= model.get_best_obj() + env.get_tol_feasibility());
+        double objective = 0.;
+        for (const auto& var : vars) {
+            const double value = model.get_var_primal(var);
+            CHECK(value >= -env.get_tol_feasibility());
+            CHECK(value <= 1. + env.get_tol_feasibility());
+            CHECK(is_integer(value, env.get_tol_integer()));
+            objective += model.get_var_obj(var) * value;
+        }
+        CHECK(objective == Catch::Approx(model.get_best_obj()));
+        for (const auto& ctr : model.ctrs()) {
+            double activity = 0.;
+            for (const auto& [var, coefficient] : model.get_ctr_row(ctr)) {
+                activity += coefficient * model.get_var_primal(var);
+            }
+            CHECK(activity <= model.get_ctr_rhs(ctr) + env.get_tol_feasibility());
+        }
+    }
+
+    model.optimizer().set_param_time_limit(0.1);
+    model.optimize();
+    CHECK(model.get_reason() != Interrupted);
+}
+#endif
 
 #ifdef WRAPPER_HAS_SOS
 TEST_CASE("MILP: SOS1 constraint", "[MILP]") {

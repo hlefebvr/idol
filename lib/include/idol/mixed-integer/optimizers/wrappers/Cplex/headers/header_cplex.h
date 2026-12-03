@@ -102,6 +102,14 @@ typedef int (IDOL_CPXPUBLIC *idol_cpx_info_callback)(CPXCENVptr, void*, int, voi
 #define idol_CPXPROB_MIQP 7
 
 #define idol_CPX_CALLBACK_DEFAULT 0
+#define idol_CPX_STAT_CONFLICT_FEASIBLE 30
+#define idol_CPX_STAT_CONFLICT_MINIMAL 31
+#define idol_CPX_CONFLICT_POSSIBLE_MEMBER 0
+#define idol_CPX_CONFLICT_POSSIBLE_LB 1
+#define idol_CPX_CONFLICT_POSSIBLE_UB 2
+#define idol_CPX_CONFLICT_MEMBER 3
+#define idol_CPX_CONFLICT_LB 4
+#define idol_CPX_CONFLICT_UB 5
 #define idol_CPX_CALLBACK_FAIL 1
 #define idol_CPX_CALLBACK_SET 2
 #define idol_CPX_CALLBACK_ABORT_CUT_LOOP 3

@@ -73,6 +73,7 @@ Cplex::DynamicLib::DynamicLib() {
     CPLEX_LOAD(CPXsetheuristiccallbackfunc); CPLEX_LOAD(CPXsetinfocallbackfunc);
     CPLEX_LOAD(CPXgetcallbackinfo); CPLEX_LOAD(CPXgetcallbacknodex); CPLEX_LOAD(CPXcutcallbackadd);
     CPLEX_LOAD(CPXsetterminate);
+    CPLEX_LOAD(CPXrefineconflict); CPLEX_LOAD(CPXgetconflict);
 }
 
 Cplex::DynamicLib::~DynamicLib() { if (m_handle) dlclose(m_handle); }
@@ -194,6 +195,7 @@ void Cplex::hook_optimize() {
 
     auto& lib = get_dynamic_lib();
     m_terminate = 0;
+    if (is_terminated()) m_terminate = 1;
     check(lib.CPXsetterminate(m_env, &m_terminate));
     if (m_cplex_callback) m_cplex_callback->register_callbacks();
 
@@ -204,6 +206,12 @@ void Cplex::hook_optimize() {
 
     if (m_cplex_callback) m_cplex_callback->rethrow_exception();
     check(error);
+    if (is_terminated()) {
+        const auto [status, reason] = cplex_status(lib.CPXgetstat(m_env, m_model));
+        if ((status == idol::Unknown || status == idol::Feasible) && reason == idol::NotSpecified) {
+            m_status_override = std::pair{status, idol::Interrupted};
+        }
+    }
     if (get_param_infeasible_or_unbounded_info()) save_infeasibility_information();
 }
 
@@ -264,6 +272,63 @@ void Cplex::save_infeasibility_information() {
 }
 void Cplex::hook_write(const std::string& name){check(get_dynamic_lib().CPXwriteprob(m_env,m_model,name.c_str(),nullptr));}
 idol::SolutionStatus Cplex::get_status()const{if(m_status_override)return m_status_override->first;return cplex_status(get_dynamic_lib().CPXgetstat(m_env,m_model)).first;}
+
+idol::IIS Cplex::get_iis() const {
+    if (get_status() != idol::Infeasible || get_reason() != idol::Proved) {
+        throw idol::Exception("IIS requires a model proven infeasible by CPLEX.");
+    }
+    if (parent().qctrs().size() > 0 || parent().sosctrs().size() > 0) {
+        throw idol::Exception("CPLEX IIS for quadratic or SOS constraints is not supported by this wrapper.");
+    }
+
+    auto& lib = get_dynamic_lib();
+    m_status_override = std::pair{idol::Infeasible, idol::Proved};
+    int number_of_rows = 0;
+    int number_of_columns = 0;
+    check(lib.CPXrefineconflict(m_env, m_model, &number_of_rows, &number_of_columns));
+
+    std::vector<int> row_indices(parent().ctrs().size());
+    std::vector<int> row_status(row_indices.size());
+    std::vector<int> column_indices(parent().vars().size());
+    std::vector<int> column_status(column_indices.size());
+    int conflict_status = 0;
+    check(lib.CPXgetconflict(m_env, m_model, &conflict_status,
+                            row_indices.data(), row_status.data(), &number_of_rows,
+                            column_indices.data(), column_status.data(), &number_of_columns));
+    if (conflict_status == idol_CPX_STAT_CONFLICT_FEASIBLE) {
+        throw idol::Exception("CPLEX found no infeasible subsystem.");
+    }
+
+    idol::IIS result;
+    result.minimal = conflict_status == idol_CPX_STAT_CONFLICT_MINIMAL;
+    for (int i = 0; i < number_of_rows; ++i) {
+        for (const auto& ctr : parent().ctrs()) {
+            if (lazy(ctr).impl() == row_indices[i]) {
+                result.constraints.push_back(ctr);
+                break;
+            }
+        }
+    }
+    for (int i = 0; i < number_of_columns; ++i) {
+        for (const auto& var : parent().vars()) {
+            if (lazy(var).impl() != column_indices[i]) { continue; }
+            const int status = column_status[i];
+            if (status == idol_CPX_CONFLICT_MEMBER || status == idol_CPX_CONFLICT_POSSIBLE_MEMBER ||
+                status == idol_CPX_CONFLICT_LB || status == idol_CPX_CONFLICT_POSSIBLE_LB) {
+                result.lower_bounds.push_back(var);
+            }
+            if (status == idol_CPX_CONFLICT_MEMBER || status == idol_CPX_CONFLICT_POSSIBLE_MEMBER ||
+                status == idol_CPX_CONFLICT_UB || status == idol_CPX_CONFLICT_POSSIBLE_UB) {
+                result.upper_bounds.push_back(var);
+            }
+            break;
+        }
+    }
+    if (result.lower_bounds.empty() && result.upper_bounds.empty() && result.constraints.empty()) {
+        throw idol::Exception("CPLEX returned no conflict members.");
+    }
+    return result;
+}
 idol::SolutionReason Cplex::get_reason()const{if(m_status_override)return m_status_override->second;return cplex_status(get_dynamic_lib().CPXgetstat(m_env,m_model)).second;}
 double Cplex::get_best_obj()const{auto s=get_status();if(s==idol::Unbounded)return-idol::Inf;if(s==idol::Infeasible||s==idol::InfOrUnbnd||s==idol::Unknown||s==idol::Loaded)return idol::Inf;double v;check(get_dynamic_lib().CPXgetobjval(m_env,m_model,&v));return v;}
 double Cplex::get_best_bound()const{auto s=get_status();if(s==idol::Unbounded||s==idol::InfOrUnbnd)return-idol::Inf;if(s==idol::Infeasible)return idol::Inf;if(!m_is_mip)return s==idol::Optimal?get_best_obj():-idol::Inf;double v;check(get_dynamic_lib().CPXgetbestobjval(m_env,m_model,&v));return v;}

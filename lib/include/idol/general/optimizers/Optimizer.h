@@ -20,6 +20,7 @@ namespace idol {
     class Ctr;
     class QCtr;
     class SOSCtr;
+    struct IIS;
     template<class, class> class QuadExpr;
 
     namespace impl {
@@ -155,6 +156,8 @@ public:
     [[nodiscard]] virtual double get_ctr_dual(const Ctr& t_ctr) const = 0;
 
     [[nodiscard]] virtual double get_ctr_farkas(const Ctr& t_ctr) const = 0;
+
+    [[nodiscard]] virtual IIS get_iis() const;
 
     [[nodiscard]] virtual double get_relative_gap() const = 0;
 

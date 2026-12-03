@@ -14,6 +14,68 @@
 using namespace Catch::literals;
 using namespace idol;
 
+TEST_CASE("LP: IIS identifies the conflicting bound and row", "[LP][iis]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(4., 10., Continuous, 0.);
+    const auto upper = model.add_ctr(x <= 2.);
+    const auto redundant = model.add_ctr(x >= 0.);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Infeasible);
+
+#if defined(OPTIMIZER_IS_Gurobi) || defined(OPTIMIZER_IS_Cplex)
+    const auto iis = model.get_iis();
+    CHECK(iis.minimal);
+    REQUIRE(iis.lower_bounds.size() == 1);
+    CHECK(iis.lower_bounds.front().id() == x.id());
+    CHECK(iis.upper_bounds.empty());
+    REQUIRE(iis.constraints.size() == 1);
+    CHECK(iis.constraints.front().id() == upper.id());
+    CHECK(iis.constraints.front().id() != redundant.id());
+    CHECK(model.get_status() == Infeasible);
+
+    model.set_var_lb(x, 0.);
+    CHECK_THROWS(model.get_iis());
+    model.optimize();
+    CHECK(model.get_status() == Optimal);
+    CHECK_THROWS(model.get_iis());
+#else
+    CHECK_THROWS_WITH(model.get_iis(), "IIS computation is not supported by this optimizer.");
+#endif
+}
+
+#ifdef OPTIMIZER_IS_Gurobi
+TEST_CASE("LP: Gurobi IIS identifies a quadratic constraint", "[LP][iis]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Continuous, 0.);
+    const auto quadratic = model.add_qctr(x * x - 1., LessOrEqual);
+    model.use(Gurobi());
+    model.optimize();
+    REQUIRE(model.get_status() == Infeasible);
+    const auto iis = model.get_iis();
+    REQUIRE(iis.quadratic_constraints.size() == 1);
+    CHECK(iis.quadratic_constraints.front().id() == quadratic.id());
+    CHECK(iis.minimal);
+}
+
+TEST_CASE("LP: Gurobi IIS identifies an SOS constraint", "[LP][iis]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(1., 2., Continuous, 0.);
+    const auto y = model.add_var(1., 2., Continuous, 0.);
+    const auto sos = model.add_sosctr(true, {x, y}, {1., 2.});
+    model.use(Gurobi());
+    model.optimize();
+    REQUIRE(model.get_status() == Infeasible);
+    const auto iis = model.get_iis();
+    REQUIRE(iis.sos_constraints.size() == 1);
+    CHECK(iis.sos_constraints.front().id() == sos.id());
+    CHECK(iis.minimal);
+}
+#endif
+
 TEST_CASE("LP: batched edits match a fresh model and hide stale results", "[LP][lifecycle]") {
     Env env;
     Model model(env);

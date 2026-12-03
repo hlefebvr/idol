@@ -126,6 +126,8 @@ idol::Optimizers::Gurobi::DynamicLib::DynamicLib() {
         GUROBI_SYM_LOAD(GRBloadenv);
     }
     GUROBI_SYM_LOAD(GRBgetintattr);
+    GUROBI_SYM_LOAD(GRBgetintattrarray);
+    GUROBI_SYM_LOAD(GRBcomputeIIS);
     GUROBI_SYM_LOAD(GRBgeterrormsg);
     GUROBI_SYM_LOAD(GRBfreeenv);
     GUROBI_SYM_LOAD(GRBgetenv);
@@ -755,6 +757,60 @@ idol::SolutionStatus idol::Optimizers::Gurobi::get_status() const {
     )
 
     return gurobi_status(status).first;
+}
+
+idol::IIS idol::Optimizers::Gurobi::get_iis() const {
+    if (get_status() != Infeasible) {
+        throw Exception("IIS requires a model proven infeasible by Gurobi.");
+    }
+
+    auto& lib = get_dynamic_lib();
+    GUROBI_CATCH(m_model, GRBcomputeIIS(m_model))
+
+    IIS result;
+    int minimal = 0;
+    GUROBI_CATCH(m_model, GRBgetintattr(m_model, "IISMinimal", &minimal))
+    result.minimal = minimal != 0;
+
+    const auto flags = [&](const char* attribute, std::size_t count) {
+        std::vector<int> values(count);
+        if (count > 0) {
+            GUROBI_CATCH(m_model, GRBgetintattrarray(m_model, attribute, 0, static_cast<int>(count), values.data()))
+        }
+        return values;
+    };
+
+    const auto& model = parent();
+    const auto lower = flags("IISLB", model.vars().size());
+    const auto upper = flags("IISUB", model.vars().size());
+    for (const auto& var : model.vars()) {
+        const auto index = lazy(var).impl();
+        if (lower[index]) { result.lower_bounds.push_back(var); }
+        if (upper[index]) { result.upper_bounds.push_back(var); }
+    }
+
+    const auto rows = flags("IISConstr", model.ctrs().size());
+    for (const auto& ctr : model.ctrs()) {
+        if (rows[lazy(ctr).impl()]) { result.constraints.push_back(ctr); }
+    }
+
+    const auto quadratic_rows = flags("IISQConstr", model.qctrs().size());
+    for (const auto& ctr : model.qctrs()) {
+        if (quadratic_rows[lazy(ctr).impl()]) { result.quadratic_constraints.push_back(ctr); }
+    }
+
+    const auto sos_rows = flags("IISSOS", model.sosctrs().size());
+    for (const auto& ctr : model.sosctrs()) {
+        if (sos_rows[lazy(ctr).impl()]) { result.sos_constraints.push_back(ctr); }
+    }
+
+    if (result.lower_bounds.empty() && result.upper_bounds.empty() &&
+        result.constraints.empty() && result.quadratic_constraints.empty() &&
+        result.sos_constraints.empty()) {
+        throw Exception("Gurobi returned no IIS members.");
+    }
+
+    return result;
 }
 
 idol::SolutionReason idol::Optimizers::Gurobi::get_reason() const {

@@ -8,7 +8,6 @@
 #include "idol/general/optimizers/OptimizerWithLazyUpdates.h"
 #include "idol/mixed-integer/optimizers/wrappers/HiGHS/headers/header_c_api.h"
 #include <stack>
-#include <atomic>
 
 #include "headers/header_HighsInt.h"
 
@@ -24,7 +23,6 @@ class idol::Optimizers::HiGHS  : public OptimizerWithLazyUpdates<int, int, int, 
     bool m_continuous_relaxation;
 
     void* m_model;
-    std::atomic_bool m_cancel_requested = false;
 
     static void interruption_callback(int, const char*, const HighsCallbackDataOut*, HighsCallbackDataIn*, void*);
 

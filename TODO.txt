@@ -165,15 +165,15 @@ PHASE 3 — RATIONALIZE CORE INFRASTRUCTURE (P1)
    Broader transformed-model invalidation remains coordinated with 18 and 20.
    Keep this item pending.
 
-15 [ ] Improve graceful interruption of external solvers.
+15 [x] Improve graceful interruption of external solvers.
    Map termination requests to supported native mechanisms; verify that
    interruption is safe, resources are released and incumbent/bound information
    remains valid. Distinguish time limits from user interruption. Test repeated
    optimize after cancellation; coordinate with 05 and 07.
-   Partial: d46417cb added native/cooperative cancellation for Gurobi, CPLEX,
-   HiGHS and GLPK where their APIs allow it. INTERRUPTION-AUDIT.md records native
-   limits and missing deterministic cancellation/incumbent-bound validation.
-   Keep this item pending until those checks are resolved.
+   Native/cooperative cancellation for Gurobi, CPLEX, HiGHS and GLPK is tested
+   with external-thread MILP cancellation, status/reason checks, conditional
+   incumbent/bound validation and repeated solves. GLPK simplex cancellation
+   is explicitly unavailable. See INTERRUPTION-AUDIT.md for native limits.
 
 PHASE 4 — COLUMN GENERATION / BRANCH-AND-PRICE ARCHITECTURE (P1)
 --------------------------------------------------------------
@@ -265,20 +265,27 @@ PHASE 5 — ALGORITHMIC IMPROVEMENTS (P2)
 PHASE 6 — SOLVER CAPABILITIES AND CLI (P2)
 ----------------------------------------
 
-28 [ ] [D] Implement IIS for Gurobi and other compatible solvers.
+28 [x] Implement IIS for Gurobi and CPLEX.
    Propose a minimal solver-independent public representation of inconsistent
    constraints and variable bounds (including applicable constraint types).
    Distinguish infeasibility proof from incomplete IIS computation; document
    supported models/backends and unavailable capabilities. Test known IIS,
    redundant constraints, bounds and unsupported operations. Start with Gurobi.
+   Implemented: Model::get_iis() returns original handles and minimality.
+   Gurobi supports linear, quadratic, SOS and bounds. CPLEX supports linear
+   rows and bounds, rejecting quadratic/SOS models explicitly. Other optimizers
+   throw by default. See IIS-AND-GLPK-CALLBACKS.md.
 
-29 [ ] [D] Implement GLPK callbacks.
+29 [x] Implement GLPK callbacks.
    Reference: https://en.m.wikibooks.org/wiki/GLPK/Callback_functions
    Verify against current GLPK API/manual. Map only supported events and
    operations to existing generic callbacks; distinguish lazy constraints,
    user cuts and heuristic solutions. Review ownership, native callback lifetime
    and exception handling. Do not simulate unavailable features silently.
    Reuse universal callback contract tests; document capability limitations.
+   Implemented within the existing callback interface. Shared callback tests
+   cover observation, lazy constraints, user cuts, heuristics and termination;
+   unsupported native contexts fail explicitly. See IIS-AND-GLPK-CALLBACKS.md.
 
 PHASE 7 — ROBUST OPTIMIZATION (P3)
 ---------------------------------

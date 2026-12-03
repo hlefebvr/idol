@@ -6,8 +6,24 @@
 #include "idol/general/utils/exceptions/Exception.h"
 
 idol::Optimizer *idol::GLPK::create(const Model &t_model) const {
-    auto* result = new Optimizers::GLPK(t_model, m_continuous_relaxation.value_or(false));
-    return result;
+    auto result = std::make_unique<Optimizers::GLPK>(t_model, m_continuous_relaxation.value_or(false));
+    for (const auto& callback : m_callbacks) {
+        result->add_callback(callback->operator()());
+    }
+    return result.release();
+}
+
+idol::GLPK::GLPK(const GLPK& t_src)
+    : OptimizerFactoryWithDefaultParameters<GLPK>(t_src),
+      m_continuous_relaxation(t_src.m_continuous_relaxation) {
+    for (const auto& callback : t_src.m_callbacks) {
+        m_callbacks.emplace_back(callback->clone());
+    }
+}
+
+idol::GLPK& idol::GLPK::add_callback(const CallbackFactory& t_callback) {
+    m_callbacks.emplace_back(t_callback.clone());
+    return *this;
 }
 
 idol::GLPK idol::GLPK::ContinuousRelaxation() {

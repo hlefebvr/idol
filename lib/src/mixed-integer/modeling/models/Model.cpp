@@ -584,6 +584,11 @@ double idol::Model::get_var_ray(const Var &t_var) const {
     return optimizer().get_var_ray(t_var);
 }
 
+idol::IIS idol::Model::get_iis() const {
+    throw_if_results_stale();
+    return optimizer().get_iis();
+}
+
 double idol::Model::get_best_bound() const {
     throw_if_no_optimizer();
     if (m_results_stale) { return -Inf; }

@@ -18,6 +18,7 @@
 #include "idol/mixed-integer/modeling/variables/VarVersion.h"
 #include "idol/mixed-integer/modeling/expressions/QuadExpr.h"
 #include "idol/general/utils/Point.h"
+#include "idol/mixed-integer/modeling/models/IIS.h"
 
 #include "idol/mixed-integer/modeling/constraints/Ctr.h"
 #include "idol/mixed-integer/modeling/variables/Var.h"
@@ -303,6 +304,15 @@ public:
     [[nodiscard]] double get_var_reduced_cost(const Var& t_var) const;
 
     [[nodiscard]] double get_var_ray(const Var& t_var) const;
+
+    /**
+     * Computes an infeasible subsystem after proven infeasibility.
+     * Gurobi supports linear, quadratic, SOS and variable-bound members.
+     * CPLEX currently supports linear rows and variable bounds; it rejects
+     * models with quadratic or SOS constraints. Other optimizers throw.
+     * A stale or unsolved model also throws.
+     */
+    [[nodiscard]] IIS get_iis() const;
 
     [[nodiscard]] const LinExpr<Ctr>& get_var_column(const Var& t_var) const;
 

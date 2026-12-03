@@ -2,6 +2,7 @@
 // Created by henri on 31/01/23.
 //
 #include "idol/general/optimizers/Optimizer.h"
+#include "idol/mixed-integer/modeling/models/IIS.h"
 #include "idol/mixed-integer/modeling/models/Model.h"
 
 idol::impl::Optimizer::Optimizer(const Model &t_parent) : m_parent(t_parent) {
@@ -29,6 +30,10 @@ double idol::impl::Optimizer::get_remaining_time() const {
 
 void idol::impl::Optimizer::terminate() {
     m_is_terminated = true;
+}
+
+idol::IIS idol::impl::Optimizer::get_iis() const {
+    throw Exception("IIS computation is not supported by this optimizer.");
 }
 
 double idol::impl::Optimizer::get_param_best_obj_stop() const {

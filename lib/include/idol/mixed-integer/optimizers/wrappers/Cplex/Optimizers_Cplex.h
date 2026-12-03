@@ -31,7 +31,7 @@ private:
     // to LP to extract a ray / Farkas certificate: subsequent CPXgetstat may
     // return 0, so cache the original MIP (status, reason) for get_status /
     // get_reason. Reset on each hook_optimize.
-    std::optional<std::pair<SolutionStatus, SolutionReason>> m_status_override;
+    mutable std::optional<std::pair<SolutionStatus, SolutionReason>> m_status_override;
     std::unique_ptr<CplexCallbackI> m_cplex_callback;
     volatile int m_terminate = 0;
     char cplex_var_type(int) const;
@@ -80,6 +80,7 @@ public:
     Cplex(const Model&, bool);
     ~Cplex() override;
     [[nodiscard]] std::string name() const override { return "Cplex"; }
+    [[nodiscard]] IIS get_iis() const override;
     void terminate() override;
     [[nodiscard]] bool lazy_cuts() const { return m_lazy_cut; }
     void set_lazy_cuts(bool);
@@ -168,6 +169,9 @@ public:
     using cutadd_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,int,double,int,const int*,const double*,int);
     cbinfo_t CPXgetcallbackinfo=nullptr; cbx_t CPXgetcallbacknodex=nullptr; cutadd_t CPXcutcallbackadd=nullptr;
     using terminate_t=int(IDOL_CPXPUBLIC*)(CPXENVptr,volatile int*); terminate_t CPXsetterminate=nullptr;
+    using refineconflict_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int*,int*);
+    using getconflict_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,int*,int*,int*,int*,int*);
+    refineconflict_t CPXrefineconflict=nullptr; getconflict_t CPXgetconflict=nullptr;
     DynamicLib(); ~DynamicLib(); [[nodiscard]] bool is_available() const { return m_handle; }
 };
 

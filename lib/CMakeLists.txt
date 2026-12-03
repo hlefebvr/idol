@@ -25,6 +25,7 @@ add_library(idol STATIC
         include/idol/mixed-integer/problems/helpers/parse_delimited.h
         include/idol/mixed-integer/modeling/expressions/operations/operators_utils.h
         include/idol/mixed-integer/modeling/models/Model.h
+        include/idol/mixed-integer/modeling/models/IIS.h
         include/idol/mixed-integer/modeling/objects/Env.h
         include/idol/mixed-integer/modeling/variables/Var.h
         src/mixed-integer/modeling/objects/Env.cpp

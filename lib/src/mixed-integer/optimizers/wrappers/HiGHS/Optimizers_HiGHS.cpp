@@ -135,7 +135,7 @@ idol::Optimizers::HiGHS::DynamicLib::DynamicLib() {
 
 void idol::Optimizers::HiGHS::interruption_callback(int, const char*,
         const HighsCallbackDataOut*, HighsCallbackDataIn* t_input, void* t_user) {
-    if (static_cast<HiGHS*>(t_user)->m_cancel_requested.load()) t_input->user_interrupt = 1;
+    t_input->user_interrupt = static_cast<HiGHS*>(t_user)->is_terminated() ? 1 : 0;
 }
 
 void idol::Optimizers::HiGHS::terminate() {
@@ -143,7 +143,6 @@ void idol::Optimizers::HiGHS::terminate() {
     if (!lib.Highs_setCallback || !lib.Highs_startCallback)
         throw Exception("This HiGHS library does not support interruption callbacks.");
     OptimizerWithLazyUpdates<int, int, int, int>::terminate();
-    m_cancel_requested = true;
 }
 
 idol::Optimizers::HiGHS::DynamicLib::~DynamicLib() {
@@ -437,7 +436,6 @@ void idol::Optimizers::HiGHS::hook_remove(const Ctr &t_ctr) {
 void idol::Optimizers::HiGHS::hook_optimize() {
 
     auto& lib = get_dynamic_lib();
-    m_cancel_requested = false;
 
     delete[] m_extreme_ray;
     m_extreme_ray = nullptr;
