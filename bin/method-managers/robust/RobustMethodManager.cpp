@@ -13,12 +13,9 @@
 #include "CCG_KKT_SOS1.h"
 #include "CCG_MibS.h"
 #include "CG_Indicator.h"
-#include "ROCPP_KAdaptability.h"
-#include "ROCPP_LinearDR.h"
 #include "idol/general/utils/SilentMode.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Optimizers_Gurobi.h"
 #include "idol/bilevel/optimizers/wrappers/MibS/Optimizers_MibS.h"
-#include "idol/robust/optimizers/wrappers/Optimizers_ROCPP.h"
 
 RobustMethodManager::RobustMethodManager(const Arguments& t_args) : AbstractMethodManager(t_args) {
 
@@ -27,8 +24,6 @@ RobustMethodManager::RobustMethodManager(const Arguments& t_args) : AbstractMeth
     add<RobustMethods::CCG_MibS>();
     add<RobustMethods::CCG_CV>();
     add<RobustMethods::CG_Indicator>();
-    add<RobustMethods::ROCPP_LinearDR>();
-    add<RobustMethods::ROCPP_KAdaptability>();
     add<RobustMethods::Convexification>();
     add<RobustMethods::BBBB>();
 
@@ -227,12 +222,6 @@ void RobustMethodManager::do_method_analysis(const std::vector<RobustMethod*>& m
                 CHECK(
                     m_stage_analysis.second_stage.all_bounded,
                     "Requires bounded second stage."
-                )
-            }
-            if (condition.requires_rocpp) {
-                CHECK(
-                    idol::Optimizers::Robust::ROCPP::is_available(),
-                    "Requires ROC++."
                 )
             }
             if (condition.requires_binary_second_stage) {

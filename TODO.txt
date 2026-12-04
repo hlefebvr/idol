@@ -305,7 +305,8 @@ PHASE 7 — ROBUST OPTIMIZATION (P3)
 31 [ ] [D] Implement finite adaptability / K-adaptability.
    Support both idol BranchAndBound and direct Cplex use when mathematically
    compatible. Reference: https://github.com/Subramanyam-Lab/KAdaptabilitySolver
-   Inspect existing ROCPP_KAdaptability integration to avoid duplicating it.
+   The former ROC++ K-adaptability integration was removed; design a native
+   implementation without depending on that wrapper.
    Study reference algorithm and licensing; propose common reusable components
    and callback/branching requirements rather than two unrelated implementations.
    Specify assumptions, K, bounds, exact vs heuristic guarantees and scenario

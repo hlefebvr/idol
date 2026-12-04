@@ -17,7 +17,6 @@
 #include "idol/mixed-integer/optimizers/presolve/BoundRounding.h"
 #include "idol/mixed-integer/optimizers/presolve/OneRowBoundTightening.h"
 #include "idol/robust/optimizers/convexification/Convexification.h"
-#include "idol/robust/optimizers/wrappers/ROCPP.h"
 
 std::string RobustMethods::Convexification::description() const {
     return "Branch-and-Price algorithm for objective uncertainty from Arslan et al. (2021); [https://doi.org/10.1287/ijoc.2021.1061].";

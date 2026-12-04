@@ -3,7 +3,6 @@
 
 #include "idol/modeling.h"
 #include "idol/bilevel/modeling/Description.h"
-#include "idol/bilevel/optimizers/BranchAndCut/BranchAndCut.h"
 #include "idol/robust/modeling/Description.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
@@ -32,13 +31,6 @@ TEST_CASE("Composite optimizer clones retain common factory parameters", "[basic
     Model uncertainty_set(env);
     Bilevel::Description bilevel_description(env);
     Robust::Description robust_description(uncertainty_set);
-
-    SECTION("bilevel branch-and-cut") {
-        Bilevel::BranchAndCut factory(bilevel_description);
-        factory.with_logs(true);
-        std::unique_ptr<OptimizerFactory> clone(factory.clone());
-        CHECK_THROWS(clone->as<Bilevel::BranchAndCut>().with_logs(false));
-    }
 
     SECTION("column-and-constraint generation") {
         Robust::ColumnAndConstraintGeneration factory(robust_description, bilevel_description);

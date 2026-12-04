@@ -243,10 +243,6 @@ add_library(idol STATIC
         src/mixed-integer/optimizers/wrappers/Cplex/Optimizers_Cplex.cpp
         include/idol/mixed-integer/optimizers/wrappers/Cplex/CplexCallbackI.h
         src/mixed-integer/optimizers/wrappers/Cplex/CplexCallbackI.cpp
-        include/idol/bilevel/optimizers/BranchAndCut/BranchAndCut.h
-        include/idol/bilevel/optimizers/BranchAndCut/Optimizers_BranchAndCut.h
-        src/bilevel/optimizers/BranchAndCut/BranchAndCut.cpp
-        src/bilevel/optimizers/BranchAndCut/Optimizers_BranchAndCut.cpp
         include/idol/mixed-integer/modeling/constraints/SOSCtr.h
         include/idol/mixed-integer/modeling/constraints/SOSCtrVersion.h
         src/mixed-integer/modeling/constraints/SOSCtr.cpp
@@ -311,10 +307,6 @@ add_library(idol STATIC
         include/idol/bilevel/optimizers/PADM/Optimizers_PADM.h
         src/bilevel/optimizers/PADM/PADM.cpp
         src/bilevel/optimizers/PADM/Optimizers_PADM.cpp
-        include/idol/robust/optimizers/wrappers/ROCPP.h
-        src/robust/optimizers/wrappers/ROCPP.cpp
-        include/idol/robust/optimizers/wrappers/Optimizers_ROCPP.h
-        src/robust/optimizers/wrappers/Optimizers_ROCPP.cpp
         include/idol/robust/optimizers/convexification/Convexification.h
         include/idol/robust/optimizers/convexification/Optimizers_Convexification.h
         src/robust/optimizers/convexification/Convexification.cpp
@@ -404,23 +396,6 @@ if (${USE_LOCAL_MIP})
     find_package(LocalMIP REQUIRED)
     target_link_libraries(idol PUBLIC local_mip)
     target_compile_definitions(idol PUBLIC IDOL_USE_LOCAL_MIP)
-
-endif ()
-
-###################
-## ROCPP LIBRARY ##
-###################
-
-set_DIR_variable(rocpp)
-set(SHIP_ROCPP OFF)
-
-set(USE_ROCPP OFF CACHE BOOL "Build idol with ROC++ (https://github.com/robust-opt-cpp/ROCPP)")
-if (${USE_ROCPP})
-
-    find_package(ROCPP REQUIRED)
-    target_link_libraries(idol PUBLIC rocpp)
-    target_compile_definitions(idol PUBLIC IDOL_USE_ROCPP)
-    set(SHIP_ROCPP ON)
 
 endif ()
 
@@ -575,17 +550,6 @@ endif ()
 if (${SHIP_COIN_OR})
     install(
             DIRECTORY ${COIN_OR_DIR}/lib/
-            DESTINATION ${CMAKE_INSTALL_LIBDIR}
-            FILES_MATCHING
-            PATTERN *.so*
-            PATTERN *.a*
-            PATTERN *.dylib*
-    )
-endif ()
-
-if (${SHIP_ROCPP})
-    install(
-            DIRECTORY ${ROCPP_DIR}/lib/
             DESTINATION ${CMAKE_INSTALL_LIBDIR}
             FILES_MATCHING
             PATTERN *.so*
