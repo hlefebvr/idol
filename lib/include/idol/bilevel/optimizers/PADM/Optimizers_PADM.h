@@ -2,11 +2,12 @@
 // Created by Henri on 22/04/2026.
 //
 
-#ifndef IDOL_OPTIMIZERS_PADM_H
-#define IDOL_OPTIMIZERS_PADM_H
+#ifndef IDOL_BILEVEL_OPTIMIZERS_PADM_H
+#define IDOL_BILEVEL_OPTIMIZERS_PADM_H
 
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/general/optimizers/Algorithm.h"
+#include "idol/mixed-integer/optimizers/padm/PADM.h"
 
 namespace idol::Optimizers::Bilevel {
     class PADM;
@@ -18,6 +19,7 @@ class idol::Optimizers::Bilevel::PADM : public Algorithm {
     std::unique_ptr<Model> m_single_level_reformulation;
     Annotation<unsigned int> m_decomposition;
     Annotation<double> m_initial_penalty_parameters;
+    const ADM::Style m_style;
 
     void throw_if_no_deterministic_model() const;
 
@@ -25,7 +27,8 @@ class idol::Optimizers::Bilevel::PADM : public Algorithm {
 public:
     PADM(const Model& t_parent,
         const idol::Bilevel::Description& t_description,
-        const OptimizerFactory& t_deterministic_optimizer);
+        const OptimizerFactory& t_deterministic_optimizer,
+        ADM::Style t_style);
 
     [[nodiscard]] std::string name() const override;
 
@@ -94,4 +97,4 @@ protected:
     void update_var_obj(const Var &t_var) override;
 };
 
-#endif //IDOL_OPTIMIZERS_PADM_H
+#endif //IDOL_BILEVEL_OPTIMIZERS_PADM_H

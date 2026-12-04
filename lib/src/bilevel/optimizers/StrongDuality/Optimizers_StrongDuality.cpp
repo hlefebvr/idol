@@ -114,8 +114,7 @@ void idol::Optimizers::Bilevel::StrongDuality::update_rhs() {
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_obj_constant() {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_obj_const(parent().get_obj_expr().affine().constant());
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_mat_coeff(const idol::Ctr &t_ctr, const idol::Var &t_var) {
@@ -127,32 +126,27 @@ void idol::Optimizers::Bilevel::StrongDuality::update_ctr_type(const idol::Ctr &
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_ctr_rhs(const idol::Ctr &t_ctr) {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_ctr_rhs(t_ctr, parent().get_ctr_rhs(t_ctr));
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_var_type(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_var_type(t_var, parent().get_var_type(t_var));
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_var_lb(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_var_lb(t_var, parent().get_var_lb(t_var));
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_var_ub(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_var_ub(t_var, parent().get_var_ub(t_var));
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_var_obj(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_var_obj(t_var, parent().get_var_obj(t_var));
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::throw_if_no_deterministic_model() const {
-    if (!m_deterministic_optimizer) {
+    if (!m_deterministic_model) {
         throw Exception("Not available.");
     }
 }

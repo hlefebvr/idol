@@ -6,6 +6,7 @@
 #include "idol/general/optimizers/logs.h"
 #include "idol/general/optimizers/NestedOptimizer.h"
 #include "idol/mixed-integer/modeling/objects/Versions.h"
+#include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 
 #include <utility>
 #include <fstream>
@@ -14,12 +15,15 @@ idol::Optimizers::PADM::PADM(const Model& t_model,
                              ADM::Formulation t_formulation,
                              std::vector<idol::ADM::SubProblem>&& t_sub_problem_specs,
                              PenaltyUpdate* t_penalty_update,
+                             ADM::Style t_style,
                              SolutionStatus t_feasible_solution_status,
                              Plots::Manager* t_plot_manager)
                             : Algorithm(t_model),
                               m_formulation(std::move(t_formulation)),
                               m_sub_problem_specs(std::move(t_sub_problem_specs)),
                               m_penalty_update(t_penalty_update),
+                              m_initial_penalty_update(t_penalty_update ? t_penalty_update->clone() : nullptr),
+                              m_style(t_style),
                               m_feasible_solution_status(t_feasible_solution_status),
                               m_history_plotter(t_plot_manager ? new IterationPlot(*t_plot_manager) : nullptr) {
 
@@ -34,11 +38,13 @@ double idol::Optimizers::PADM::get_var_result(const idol::Var &t_var,
 
     if (sub_problem_id == -1) {
         const unsigned int n_sub_problems = m_formulation.n_sub_problems();
-        double max = std::numeric_limits<double>::lowest();
-        for (unsigned int i = 0 ; i < n_sub_problems ; ++i) {
-            max = std::max(max, t_function(t_var, i));
+        const double value = t_function(t_var, 0);
+        for (unsigned int i = 1 ; i < n_sub_problems ; ++i) {
+            if (!equals(value, t_function(t_var, i), get_tol_feasibility())) {
+                throw Exception("PADM copies of a shared variable do not agree.");
+            }
         }
-        return max;
+        return value;
     }
 
     return t_function(t_var, sub_problem_id);
@@ -74,7 +80,7 @@ double idol::Optimizers::PADM::get_ctr_farkas(const idol::Ctr &t_ctr) const {
 }
 
 unsigned int idol::Optimizers::PADM::get_n_solutions() const {
-    return Algorithm::get_status() == Feasible ? 1 : 0;
+    return Algorithm::get_status() == Feasible || Algorithm::get_status() == Optimal ? 1 : 0;
 }
 
 unsigned int idol::Optimizers::PADM::get_solution_index() const {
@@ -202,8 +208,10 @@ void idol::Optimizers::PADM::hook_before_optimize() {
     m_n_restart = 0;
     m_last_iteration_with_no_feasibility_change.reset();
     m_last_objective_value_when_rescaled.reset();
+    m_penalty_update.reset(m_initial_penalty_update ? m_initial_penalty_update->clone() : nullptr);
     m_use_inverse_initial_penalties = false;
     m_last_solutions = std::vector<PrimalPoint>(n_sub_problems);
+    m_history.clear();
 
     for (unsigned int i = 0 ; i < n_sub_problems ; ++i) {
 
@@ -237,19 +245,16 @@ void idol::Optimizers::PADM::hook_optimize() {
             break;
         }
 
-        check_outer_iteration_limit();
-        check_time_limit();
-
-
         if (!m_first_run) {
             check_feasibility();
         }
 
-    } while (!is_terminated());
+        if (!is_terminated()) {
+            check_outer_iteration_limit();
+            check_time_limit();
+        }
 
-    if (get_status() == Optimal || get_status() == Feasible) {
-        assert_feasibility();
-    }
+    } while (!is_terminated());
 
 }
 
@@ -292,17 +297,29 @@ void idol::Optimizers::PADM::update_ctr_rhs(const idol::Ctr &t_ctr) {
 
 void idol::Optimizers::PADM::update_var_type(const idol::Var &t_var) {
     const auto type = parent().get_var_type(t_var);
-    m_formulation.sub_problem(t_var).model.set_var_type(t_var, type);
+    for (auto& sub_problem : m_formulation.sub_problems()) {
+        if (sub_problem.model.has(t_var)) {
+            sub_problem.model.set_var_type(t_var, type);
+        }
+    }
 }
 
 void idol::Optimizers::PADM::update_var_lb(const idol::Var &t_var) {
     const auto lb = parent().get_var_lb(t_var);
-    m_formulation.sub_problem(t_var).model.set_var_lb(t_var, lb);
+    for (auto& sub_problem : m_formulation.sub_problems()) {
+        if (sub_problem.model.has(t_var)) {
+            sub_problem.model.set_var_lb(t_var, lb);
+        }
+    }
 }
 
 void idol::Optimizers::PADM::update_var_ub(const idol::Var &t_var) {
     const auto ub = parent().get_var_ub(t_var);
-    m_formulation.sub_problem(t_var).model.set_var_ub(t_var, ub);
+    for (auto& sub_problem : m_formulation.sub_problems()) {
+        if (sub_problem.model.has(t_var)) {
+            sub_problem.model.set_var_ub(t_var, ub);
+        }
+    }
 }
 
 void idol::Optimizers::PADM::update_var_obj(const idol::Var &t_var) {
@@ -310,11 +327,50 @@ void idol::Optimizers::PADM::update_var_obj(const idol::Var &t_var) {
 }
 
 bool idol::Optimizers::PADM::is_feasible() const {
+    const auto& model = parent();
+    const double tolerance = get_tol_feasibility();
+
     for (unsigned int i = 0, n = m_formulation.n_sub_problems(); i < n; ++i) {
+        if (m_last_solutions[i].status() != Optimal && m_last_solutions[i].status() != Feasible) {
+            return false;
+        }
         for (const auto& var : m_formulation.sub_problem(i).l1_epigraph_vars) {
-            if (m_last_solutions[i].get(var) > get_tol_feasibility()) {
+            if (m_last_solutions[i].get(var) > tolerance) {
                 return false;
             }
+        }
+    }
+
+    PrimalPoint point;
+    for (const auto& var : model.vars()) {
+        const unsigned int id = m_formulation.sub_problem_id(var);
+        const double value = m_last_solutions[id == unsigned(-1) ? 0 : id].get(var);
+
+        if (id == unsigned(-1)) {
+            for (const auto& solution : m_last_solutions) {
+                if (!equals(value, solution.get(var), tolerance)) {
+                    return false;
+                }
+            }
+        }
+
+        if (is_inf(value) || !idol::is(value, GreaterOrEqual, model.get_var_lb(var), tolerance) ||
+            !idol::is(value, LessOrEqual, model.get_var_ub(var), tolerance) ||
+            (model.get_var_type(var) != Continuous && !is_integer(value, get_tol_integer()))) {
+            return false;
+        }
+        point.set(var, value);
+    }
+
+    for (const auto& ctr : model.ctrs()) {
+        if (!idol::is(evaluate(model.get_ctr_row(ctr), point), model.get_ctr_type(ctr),
+                model.get_ctr_rhs(ctr), tolerance)) {
+            return false;
+        }
+    }
+    for (const auto& qctr : model.qctrs()) {
+        if (!idol::is(evaluate(model.get_qctr_expr(qctr), point), model.get_qctr_type(qctr), 0., tolerance)) {
+            return false;
         }
     }
     return true;
@@ -325,26 +381,27 @@ void idol::Optimizers::PADM::run_inner_loop() {
     const unsigned int n_sub_problems = m_formulation.n_sub_problems();
 
     if (n_sub_problems == 1) {
-        solve_sub_problem(0);
+        solve_sub_problem(0, m_last_solutions);
+        m_first_run = false;
         ++m_inner_loop_iterations;
         return;
     }
 
     for (unsigned int inner_loop_iteration = 0 ; inner_loop_iteration < m_max_inner_loop_iterations ; ++inner_loop_iteration) {
 
-        bool objective_value_has_changed = false;
+        bool solution_has_changed = false;
         bool feasibility_has_changed = false;
+        const auto snapshot = m_style == ADM::Jacobi ? m_last_solutions : std::vector<PrimalPoint>();
+        const auto& reference_solutions = m_style == ADM::Jacobi ? snapshot : m_last_solutions;
 
         for (unsigned int i = 0 ; i < n_sub_problems && !is_terminated() ; ++i) {
-            const auto [obj, feas] = solve_sub_problem(i);
-            objective_value_has_changed |= obj;
+            const auto [changed, feas] = solve_sub_problem(i, reference_solutions);
+            solution_has_changed |= changed;
             feasibility_has_changed |= feas;
         }
 
         m_first_run = false;
         ++m_inner_loop_iterations;
-
-        check_time_limit();
 
         log_inner_loop(inner_loop_iteration);
         make_history();
@@ -355,7 +412,7 @@ void idol::Optimizers::PADM::run_inner_loop() {
 
         detect_stagnation(feasibility_has_changed);
 
-        if (m_first_run || !objective_value_has_changed) {
+        if (!solution_has_changed || get_remaining_time() <= 0) {
             break;
         }
 
@@ -374,7 +431,8 @@ void idol::Optimizers::PADM::update_penalty_parameters() {
         return;
     }
 
-    bool has_rescaled = m_formulation.update_penalty_parameters(m_last_solutions, *m_penalty_update);
+    bool has_rescaled = m_formulation.update_penalty_parameters(m_last_solutions, *m_penalty_update,
+                                                                 get_tol_feasibility());
 
     if (has_rescaled) {
         detect_stagnation_due_to_rescaling();
@@ -383,25 +441,12 @@ void idol::Optimizers::PADM::update_penalty_parameters() {
 }
 
 std::pair<bool, bool>
-idol::Optimizers::PADM::solve_sub_problem(unsigned int t_sub_problem_id) {
+idol::Optimizers::PADM::solve_sub_problem(unsigned int t_sub_problem_id,
+                                         const std::vector<PrimalPoint>& t_reference_solutions) {
 
-    m_formulation.update(t_sub_problem_id, m_last_solutions);
+    m_formulation.update(t_sub_problem_id, t_reference_solutions);
 
     auto& sub_problem = m_formulation.sub_problem(t_sub_problem_id);
-
-    //sub_problem.model.write("sub_problem_" + std::to_string(t_sub_problem_id) + "_" + std::to_string(m_outer_loop_iteration) + "_" + std::to_string(m_inner_loop_iterations) + ".lp");
-
-    //std::cout << "Sub-problem " << t_sub_problem_id << ":\n" << sub_problem.model << std::endl;
-
-    for (const auto& qctr : sub_problem.model.qctrs()) {
-        const auto& expr = sub_problem.model.get_qctr_expr(qctr);
-        std::cout << qctr << " -> " << expr << std::endl;
-        for (const auto& [pair, coeff] : expr) {
-            std::cout << pair.first << " = " << pair.second << std::endl;
-            const auto& decomposition = m_formulation.decomposition();
-            std::cout << pair.first.get(decomposition) << " = " << pair.second.get(decomposition) << std::endl;
-        }
-    }
 
     auto& optimizer = sub_problem.model.optimizer();
     if (!optimizer.has_explicit_logs()) {
@@ -430,12 +475,19 @@ idol::Optimizers::PADM::solve_sub_problem(unsigned int t_sub_problem_id) {
 
     auto current_solution = save_primal(sub_problem.model);
 
-    // bool obj_has_changed = m_inner_loop_iterations == 0 || (m_last_solutions[t_sub_problem_id] + -1. * current_solution).norm(2) > 1e-4;
-    const bool obj_has_changed = m_first_run || std::abs(m_last_solutions[t_sub_problem_id].objective_value() - current_solution.objective_value()) > 1e-4;
-    const bool feas_has_changed = m_first_run || std::abs(infeasibility_l1(t_sub_problem_id, m_last_solutions[t_sub_problem_id]) - infeasibility_l1(t_sub_problem_id, current_solution)) > 1e-5;
+    bool solution_has_changed = m_first_run;
+    for (const auto& var : sub_problem.model.vars()) {
+        if (!equals(m_last_solutions[t_sub_problem_id].get(var), current_solution.get(var), get_tol_feasibility())) {
+            solution_has_changed = true;
+            break;
+        }
+    }
+    const bool feas_has_changed = m_first_run || !equals(infeasibility_l1(t_sub_problem_id, m_last_solutions[t_sub_problem_id]),
+                                                         infeasibility_l1(t_sub_problem_id, current_solution),
+                                                         get_tol_feasibility());
     m_last_solutions[t_sub_problem_id] = std::move(current_solution);
 
-    return { obj_has_changed, feas_has_changed };
+    return { solution_has_changed, feas_has_changed };
 }
 
 void idol::Optimizers::PADM::compute_objective_value() {
@@ -560,42 +612,6 @@ void idol::Optimizers::PADM::log_outer_loop() {
 
 }
 
-void idol::Optimizers::PADM::assert_feasibility() {
-
-    const auto& model = parent();
-
-    for (const auto& qctr : model.qctrs()) {
-        if (m_formulation.is_penalized(qctr)) {
-
-            const auto& expr = model.get_qctr_expr(qctr);
-            const auto type = model.get_qctr_type(qctr);
-
-            double violation = expr.affine().constant();
-            for (const auto& [pair, coeff] : expr) {
-                violation += coeff * get_var_primal(pair.first) * get_var_primal(pair.second);
-            }
-            for (const auto& [var, coeff] : expr.affine().linear()) {
-                violation += coeff * get_var_primal(var);
-            }
-
-            if (type == LessOrEqual) {
-                violation = std::max(0., violation);
-            } else if (type == GreaterOrEqual) {
-                violation = std::max(0., -violation);
-            } else {
-                violation = std::abs(violation);
-            }
-
-            if (violation > get_tol_feasibility()) {
-                std::cerr << "Error: " << qctr.name() << " has violation = " << violation << " in thought feasible point." << std::endl;
-                set_status(Unknown);
-                set_reason(Numerical);
-            }
-        }
-    }
-
-}
-
 void idol::Optimizers::PADM::make_history() {
 
     if (!is_terminated()) {
@@ -659,7 +675,7 @@ void idol::Optimizers::PADM::detect_stagnation_due_to_rescaling() {
         return;
     }
 
-    if (std::abs(sum_sub_problems - m_last_objective_value_when_rescaled.value()) > 1e-4) {
+    if (!equals(sum_sub_problems, m_last_objective_value_when_rescaled.value(), get_tol_optimality())) {
         m_last_objective_value_when_rescaled = sum_sub_problems;
         return;
     }
@@ -681,7 +697,9 @@ void idol::Optimizers::PADM::restart() {
         return;
     }
 
-    std::cout << "Restarting with inverse initial penalty parameter..." << std::endl;
+    if (get_param_logs()) {
+        std::cout << "Restarting with inverse initial penalty parameter..." << std::endl;
+    }
 
     m_last_objective_value_when_rescaled.reset();
     m_last_iteration_with_no_feasibility_change.reset();
