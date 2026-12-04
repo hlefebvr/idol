@@ -17,7 +17,7 @@ namespace idol {
 }
 
 class idol::Optimizers::LambdaOptimizer : public Algorithm {
-    const std::function<void(LambdaContext&)>& m_lambda;
+    std::function<void(LambdaContext&)> m_lambda;
     std::vector<double> m_solution;
 
 public:

@@ -138,7 +138,7 @@ void add_benders_callback(OptimizerT& optimizer, Env& env, const Var& y, const V
     separation.add_ctr(2 * lambda[0] - lambda[1] <= 3);
     const auto cut = z - (!lambda[0] * 3 - !lambda[0] * y + !lambda[1] * 4 - !lambda[1] * 3 * y);
     auto callback = CutCallback(separation, cut, GreaterOrEqual);
-    callback.with_separation_optimizer(Gurobi());
+    callback.with_separation_optimizer(OPTIMIZER());
     optimizer.add_callback(callback);
 }
 }
