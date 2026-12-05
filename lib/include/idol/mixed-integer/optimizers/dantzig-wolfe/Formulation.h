@@ -41,6 +41,7 @@ class idol::DantzigWolfe::Formulation {
     std::pair<LinExpr<Var>, std::vector<LinExpr<Var>>> decompose_expression(const LinExpr<Var> &t_linear);
     void dispatch_objective_function(const Model& t_original_formulation);
     bool is_feasible(const PrimalPoint& t_primal, unsigned int t_sub_problem_id);
+    void activate_column(unsigned int t_sub_problem_id, const Var& t_var, const PrimalPoint& t_generator);
 
     void apply_sub_problem_bound_on_master(bool t_is_lb, const idol::Var &t_var, unsigned int t_sub_problem_id, double t_value);
     LinExpr<Var> reformulate_sub_problem_variable(const Var &t_var, unsigned int t_sub_problem_id);
@@ -83,6 +84,10 @@ public:
     void generate_ray(unsigned int t_sub_problem_id, PrimalPoint t_ray);
 
     double compute_reduced_cost(unsigned int t_sub_problem_id, const DualPoint& t_master_dual, const PrimalPoint& t_generator);
+
+    unsigned int activate_improving_columns(unsigned int t_sub_problem_id, const DualPoint& t_master_dual,
+                                            bool t_use_farkas, unsigned int t_max_columns,
+                                            double t_tolerance);
 
     double compute_sub_problem_variable_cost(unsigned int t_sub_problem_id,
                                              const DualPoint& t_master_dual,

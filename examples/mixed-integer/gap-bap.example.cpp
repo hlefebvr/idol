@@ -89,7 +89,7 @@ int main(int t_argc, const char** t_argv) {
     // All subproblems will be solved by Gurobi
     const auto subproblem_specifications = DantzigWolfe::SubProblem()
             .add_optimizer(Gurobi())
-            .with_column_pool_clean_up(1500, .75); // If the master contains more tham 1500 columns, this will automatically remove the first 25% generated columns (if not used)
+            .with_column_pool_clean_up(1500, .75); // Deactivate up to 25% of unused master columns once 1500 are active; keep their generators for reuse.
     column_generation.with_default_sub_problem_spec(subproblem_specifications);
 
     // Use dual price stabilization à la Neame with a smoothing factor of 0.3

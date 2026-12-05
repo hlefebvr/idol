@@ -185,13 +185,19 @@ PHASE 4 — COLUMN GENERATION / BRANCH-AND-PRICE ARCHITECTURE (P1)
    propose a representation rather than inventing an incompatible format.
    Test import/export round trips where mathematically meaningful.
 
-18 [ ] [D] Refactor column pool, column reuse and clean-up.
+18 [x] [D] Refactor column pool, column reuse and clean-up.
    Review DantzigWolfe Formulation, ColumnGeneration and SubProblem. Define
    column identity, ownership, active/inactive status, validity under branching,
    reuse across nodes/iterations, eviction and regeneration. Discuss API and
    interaction with Vanderbeck branching and incremental changes. Preserve
    mathematical validity of bounds and feasibility; no eviction that prevents
    necessary columns from being regenerated. Measure memory and time locally.
+   Done locally: active columns and retained point/ray generators are distinct;
+   bounded raw-dual/Farkas reactivation checks current branching validity, and
+   exact pricing remains the convergence check. Ordinary clean-up deactivates
+   unused columns; numerical reset alone clears the pool. Focused local tests
+   pass. Timing and memory were measured without claiming a speedup or adding
+   a speculative eviction cap.
 
 19 [ ] Detect duplicate columns.
    Depends on 18. Define equivalence per block and column kind, including

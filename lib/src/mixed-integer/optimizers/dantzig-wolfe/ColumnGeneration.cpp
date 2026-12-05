@@ -46,7 +46,8 @@ void idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::execute() {
 
         while (true) {
 
-            if (m_solve_dual_master) { solve_dual_master(); }
+            const bool solved_master = m_solve_dual_master;
+            if (solved_master) { solve_dual_master(); }
 
             log_master();
 
@@ -55,6 +56,22 @@ void idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::execute() {
             if (m_parent.m_is_root_node) { ++m_parent.m_n_root_cg_iterations; }
 
             if (check_stopping_criterion()) { break; }
+
+            if (solved_master && m_master_dual_solution) {
+                unsigned int activated = 0;
+                auto& formulation = m_parent.m_formulation;
+                for (unsigned int i = 0; i < formulation.n_sub_problems(); ++i) {
+                    activated += formulation.activate_improving_columns(
+                        i, *m_master_dual_solution, m_current_iteration_is_using_farkas,
+                        m_parent.m_sub_problem_specifications[i].max_column_per_pricing(),
+                        m_current_iteration_is_using_farkas ? m_parent.get_tol_feasibility() : m_parent.get_tol_optimality());
+                }
+                if (activated > 0) {
+                    m_n_iterations_without_generating_column = 0;
+                    m_solve_dual_master = true;
+                    continue;
+                }
+            }
 
             update_sub_problems();
 
@@ -671,9 +688,9 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::pool_clean_u
 
     for (unsigned int i = 0 ; i < n_sub_problems ; ++i) {
         const auto& sub_problem_specifications = m_parent.m_sub_problem_specifications[i];
-        const auto& column_pool = formulation.column_pool(i);
+        const auto n_active_columns = formulation.present_generators(i).size();
         const unsigned int threshold = sub_problem_specifications.column_pool_clean_up_threshold();
-        if (column_pool.size() >= threshold) {
+        if (n_active_columns >= threshold) {
             const double ratio = sub_problem_specifications.column_pool_clean_up_ratio();
             formulation.clean_up(i, ratio, get_master_primal(), true);
         }

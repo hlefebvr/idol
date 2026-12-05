@@ -193,6 +193,102 @@ TEST_CASE("Point reduced costs match the explicit master column", "[reduced-cost
     CHECK(formulation.master().get_best_obj() == direct.get_best_obj());
 }
 
+TEST_CASE("Inactive point and ray generators are activated in bounded improving batches", "[ray][pool]") {
+    Env env;
+    Annotation<unsigned int> decomposition(env, "decomposition", MasterId);
+    Var x(env, 0., Inf, Continuous, 3., "x");
+    Model model = make_one_block_model(env, decomposition, x);
+    Ctr linking(env, 2. * x >= 0., "linking");
+    model.add(linking);
+    model.use(Gurobi());
+
+    DantzigWolfe::Formulation formulation(model, decomposition);
+    formulation.add_aggregation_constraint(0, 1., 1.);
+    PrimalPoint point;
+    point.set_status(Optimal);
+    point.set(x, 4.);
+    formulation.generate_column(0, point);
+    formulation.generate_ray(0, ray_with(x, 5.));
+
+    auto it = formulation.present_generators(0).begin();
+    const Var point_alpha = (it++)->first;
+    const Var ray_alpha = it->first;
+    formulation.clean_up(0, 0., PrimalPoint(), true);
+    REQUIRE(formulation.present_generators(0).size() == 0);
+    REQUIRE(formulation.column_pool(0).size() == 2);
+    CHECK(formulation.activate_improving_columns(0, DualPoint(), false, 2, 1e-6) == 0);
+
+    DualPoint dual;
+    dual.set(linking, 2.);
+    for (const auto& ctr : formulation.master().ctrs()) {
+        if (ctr.id() != linking.id()) { dual.set(ctr, 100.); }
+    }
+
+    CHECK(formulation.activate_improving_columns(0, dual, false, 1, 1e-6) == 1);
+    CHECK(formulation.master().has(point_alpha));
+    CHECK_FALSE(formulation.master().has(ray_alpha));
+    CHECK(formulation.activate_improving_columns(0, dual, false, 1, 1e-6) == 1);
+    CHECK(formulation.master().has(ray_alpha));
+    CHECK(formulation.master().get_var_obj(ray_alpha) == 15._a);
+    CHECK(formulation.master().get_mat_coeff(linking, ray_alpha) == 10._a);
+    for (const auto& ctr : formulation.master().ctrs()) {
+        if (ctr.id() != linking.id()) {
+            CHECK(formulation.master().get_mat_coeff(ctr, ray_alpha) == 0._a);
+        }
+    }
+
+    formulation.clean_up(0, 0., PrimalPoint(), true);
+    dual.set(linking, 1.);
+    for (const auto& ctr : formulation.master().ctrs()) {
+        if (ctr.id() != linking.id()) { dual.set(ctr, 0.); }
+    }
+    CHECK(formulation.activate_improving_columns(0, dual, true, 1, 1e-6) == 1);
+    CHECK(formulation.master().has(point_alpha));
+    CHECK_FALSE(formulation.master().has(ray_alpha));
+    CHECK(formulation.activate_improving_columns(0, dual, true, 1, 1e-6) == 1);
+    CHECK(formulation.master().has(ray_alpha));
+
+    formulation.clean_up(0, 0., PrimalPoint(), true);
+    formulation.update_var_ub(x, 6., true, true);
+    dual.set(linking, 2.);
+    for (const auto& ctr : formulation.master().ctrs()) {
+        if (ctr.id() != linking.id()) { dual.set(ctr, 100.); }
+    }
+    CHECK(formulation.activate_improving_columns(0, dual, false, 2, 1e-6) == 1);
+    CHECK(formulation.master().has(point_alpha));
+    CHECK_FALSE(formulation.master().has(ray_alpha));
+}
+
+TEST_CASE("Column pool cleanup parameters reject invalid ranges", "[pool]") {
+    CHECK_THROWS(DantzigWolfe::SubProblem().with_column_pool_clean_up(0, .5));
+    CHECK_THROWS(DantzigWolfe::SubProblem().with_column_pool_clean_up(1, -0.1));
+    CHECK_THROWS(DantzigWolfe::SubProblem().with_column_pool_clean_up(1, 1.1));
+    CHECK_NOTHROW(DantzigWolfe::SubProblem().with_column_pool_clean_up(1, 0.));
+    CHECK_NOTHROW(DantzigWolfe::SubProblem().with_column_pool_clean_up(1, 1.));
+}
+
+TEST_CASE("Pooled generators use new soft branching rows on activation", "[ray][pool][branching]") {
+    Env env;
+    Annotation<unsigned int> decomposition(env, "decomposition", MasterId);
+    Var x(env, 0., Inf, Continuous, 1., "x");
+    Model model = make_one_block_model(env, decomposition, x);
+    model.use(Gurobi());
+
+    DantzigWolfe::Formulation formulation(model, decomposition);
+    formulation.generate_ray(0, ray_with(x, 2.));
+    const Var ray_alpha = formulation.present_generators(0).begin()->first;
+    formulation.clean_up(0, 0., PrimalPoint(), true);
+    formulation.update_var_lb(x, 3., false, false);
+
+    DualPoint dual;
+    for (const auto& ctr : formulation.master().ctrs()) { dual.set(ctr, 2.); }
+    REQUIRE(formulation.activate_improving_columns(0, dual, false, 1, 1e-6) == 1);
+    REQUIRE(formulation.master().has(ray_alpha));
+    for (const auto& ctr : formulation.master().ctrs()) {
+        CHECK(formulation.master().get_mat_coeff(ctr, ray_alpha) == 2._a);
+    }
+}
+
 TEST_CASE("A valid bound from non-optimal pricing proves the CG bound", "[reduced-cost][pricing-bound]") {
     Env env;
     Annotation<unsigned int> decomposition(env, "decomposition", MasterId);

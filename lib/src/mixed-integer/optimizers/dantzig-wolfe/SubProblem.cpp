@@ -2,6 +2,7 @@
 // Created by henri on 31.10.23.
 //
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/SubProblem.h"
+#include <cmath>
 
 idol::DantzigWolfe::SubProblem &idol::DantzigWolfe::SubProblem::with_multiplicities(double t_lower, double t_upper) {
 
@@ -76,6 +77,10 @@ double idol::DantzigWolfe::SubProblem::upper_multiplicity() const {
 
 idol::DantzigWolfe::SubProblem &
 idol::DantzigWolfe::SubProblem::with_column_pool_clean_up(unsigned int t_threshold, double t_ratio) {
+
+    if (t_threshold == 0 || !std::isfinite(t_ratio) || t_ratio < 0. || t_ratio > 1.) {
+        throw Exception("Column pool clean up requires a positive threshold and a ratio between 0 and 1.");
+    }
 
     if (m_column_pool_clean_up_parameters.has_value()) {
         throw Exception("Column pool clean up has already been configured.");

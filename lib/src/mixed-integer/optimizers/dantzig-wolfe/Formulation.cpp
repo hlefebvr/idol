@@ -362,6 +362,53 @@ double idol::DantzigWolfe::Formulation::compute_reduced_cost(unsigned int t_sub_
 
 }
 
+void idol::DantzigWolfe::Formulation::activate_column(unsigned int t_sub_problem_id,
+                                                      const Var& t_var,
+                                                      const PrimalPoint& t_generator) {
+    auto generated = t_generator.status() == Unbounded ?
+        m_generation_patterns[t_sub_problem_id].generate_direction(t_generator) :
+        m_generation_patterns[t_sub_problem_id](t_generator);
+
+    m_master.add(t_var, TempVar(0., Inf, Continuous,
+                                std::move(generated.constant()),
+                                std::move(generated.linear())));
+    m_present_generators[t_sub_problem_id].emplace_back(t_var, t_generator);
+}
+
+unsigned int idol::DantzigWolfe::Formulation::activate_improving_columns(unsigned int t_sub_problem_id,
+                                                                          const DualPoint& t_master_dual,
+                                                                          bool t_use_farkas,
+                                                                          unsigned int t_max_columns,
+                                                                          double t_tolerance) {
+    unsigned int activated = 0;
+    AffExpr<Var> farkas_objective;
+    if (t_use_farkas) {
+        farkas_objective = compute_sub_problem_objective(t_sub_problem_id, t_master_dual, true);
+    }
+    for (const auto& [var, generator] : m_pools[t_sub_problem_id].values()) {
+        if (activated >= t_max_columns) { break; }
+        if (m_master.has(var)) { continue; }
+
+        const bool is_ray = generator.status() == Unbounded;
+        double reduced_cost;
+        if (is_ray) {
+            reduced_cost = compute_ray_reduced_cost(t_sub_problem_id, t_master_dual, generator, t_use_farkas);
+        } else if (t_use_farkas) {
+            reduced_cost = evaluate(farkas_objective, generator);
+        } else {
+            reduced_cost = compute_reduced_cost(t_sub_problem_id, t_master_dual, generator);
+        }
+
+        if (reduced_cost >= -t_tolerance) { continue; }
+        if (is_ray ? !is_recession_direction(generator, t_sub_problem_id) :
+                     !is_feasible(generator, t_sub_problem_id)) { continue; }
+
+        activate_column(t_sub_problem_id, var, generator);
+        ++activated;
+    }
+    return activated;
+}
+
 double idol::DantzigWolfe::Formulation::compute_sub_problem_variable_cost(
         unsigned int t_sub_problem_id,
         const idol::DualPoint& t_master_dual,
@@ -640,11 +687,23 @@ void idol::DantzigWolfe::Formulation::clean_up(unsigned int t_sub_problem_id, do
 
     auto& pool = m_pools[t_sub_problem_id];
     auto& present_generators = m_present_generators[t_sub_problem_id];
-    const auto n_to_remove = (unsigned int) (pool.size() * (1. - t_ratio));
+    const auto n_to_remove = (unsigned int) ((t_keep_active_columns ? present_generators.size() : pool.size()) * (1. - t_ratio));
     unsigned int n_removed = 0;
 
-    present_generators.clear();
+    if (t_keep_active_columns) {
+        for (auto it = present_generators.begin(); it != present_generators.end() && n_removed < n_to_remove; ) {
+            if (t_master_solution.get(it->first) > 0) {
+                ++it;
+                continue;
+            }
+            m_master.remove(it->first);
+            it = present_generators.erase(it);
+            ++n_removed;
+        }
+        return;
+    }
 
+    present_generators.clear();
     std::list<Var> to_remove;
 
     for (auto it = pool.values().begin(), end = pool.values().end() ; it != end ; ) {
@@ -665,14 +724,6 @@ void idol::DantzigWolfe::Formulation::clean_up(unsigned int t_sub_problem_id, do
         }
 
         if (is_already_in_master) {
-
-            if (t_keep_active_columns && t_master_solution.get(var) > 0) {
-
-                present_generators.emplace_back(var, it->second);
-                ++it;
-                continue;
-
-            }
 
             to_remove.push_back(var);
 
@@ -797,20 +848,7 @@ void idol::DantzigWolfe::Formulation::load_columns_from_pool() {
             const bool is_valid = is_ray ? is_recession_direction(generator, sub_problem_id) : is_feasible(generator, sub_problem_id);
 
             if (!m_master.has(var) && is_valid) {
-
-                auto generated = is_ray ?
-                    m_generation_patterns[sub_problem_id].generate_direction(generator) :
-                    m_generation_patterns[sub_problem_id](generator);
-
-                m_master.add(var, TempVar(
-                    0,
-                    Inf,
-                    Continuous,
-                    std::move(generated.constant()),
-                    std::move(generated.linear())
-                ));
-                m_present_generators[sub_problem_id].emplace_back(var, generator);
-
+                activate_column(sub_problem_id, var, generator);
             }
 
         }
