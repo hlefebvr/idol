@@ -1,31 +1,19 @@
 # idol — development skill index
 
-`AGENTS.md` contains mandatory policy. Skills are task-specific workflows, not replacements for it. Load only relevant skills; combine them when a change spans responsibilities. The canonical bodies are `.agents/skills/<name>/SKILL.md`; identical copies in `.claude/skills/` support Claude Code. Paths mentioned in skills are relative to the repository root. Inspect actual code and build options before using them.
+Read `AGENTS.md` before working. For a substantial task, choose the skill that matches the work and read its `SKILL.md`. Add another skill only when a distinct part of the task needs it. External HPC validation has its own skill and is not a routine implementation step.
 
-| Skill | Use when |
+The canonical skills live in `.agents/skills/`. Run `python3 scripts/check_agent_skills.py --sync` after editing them to update the Claude copies.
+
+| Skill | Use for |
 |---|---|
-| `implement-optimizer` | Creating or changing a complete optimization algorithm or factory |
-| `implement-solver-wrapper` | Adding or modifying an external solver adapter |
-| `implement-reformulation` | Deriving, transforming or relaxing a mathematical model |
-| `implement-strategy` | Adding branching, node selection, pricing, stabilization, callbacks or separation |
-| `review-mathematical-correctness` | Auditing assumptions, bounds, statuses, proofs and numerical behavior |
-| `test-optimizer-interoperability` | Testing factory reuse, optimizer nesting, backend substitution or model updates |
-| `debug-optimizer` | Investigating wrong solutions, bounds, crashes or regressions |
-| `document-feature` | Updating public API docs, examples and mathematical documentation |
-| `write-tutorial` | Writing or completing mathematical optimization tutorials for the C++ library and CLI |
-| `prepare-hpc-validation` | Defining independent scientific validation and external campaign handoff |
-| `measure-performance` | Investigating or justifying significant performance optimizations |
-
-For substantial algorithm work use `implement-optimizer`, `review-mathematical-correctness`, `test-optimizer-interoperability`, `document-feature`, and `prepare-hpc-validation` as applicable. Use the other skills for specific subsystems. No skill authorizes otherwise restricted changes.
-
-## Repository map
-
-- `lib/include/idol/general/optimizers/`: base optimizer, factory, algorithm, timer.
-- `lib/include/idol/mixed-integer/modeling/`: models, objects, annotations, expressions, variables, constraints, types.
-- `lib/include/idol/mixed-integer/optimizers/`: wrappers, branch-and-bound, Dantzig-Wolfe, callbacks, presolve, PADM.
-- `lib/include/idol/bilevel/`: descriptions, wrappers, reformulations and algorithms.
-- `lib/include/idol/robust/`: descriptions, uncertainty modeling and algorithms including CCG.
-- `lib/src/`: corresponding implementations; `lib/CMakeLists.txt`, top-level `CMakeLists.txt`, `cmake/`: build integration.
-- `examples/`, `tests/`: examples, local regression and integration checks; `docs/manual/`, `docs/website/`: scientific and API documentation.
-- `bin/`: CLI and method managers; `dev/`: development executable, not a replacement for permanent tests.
-- `.github/workflows/tests.yml`: current CI; verify actual execution and failures.
+| `implement-optimizer` | Complete algorithms and factories |
+| `implement-solver-wrapper` | External solver adapters |
+| `implement-reformulation` | Mathematical model transformations |
+| `implement-strategy` | Branching, pricing, callbacks and similar strategies |
+| `debug-optimizer` | Wrong results, crashes and regressions |
+| `review-mathematical-correctness` | Independent mathematical audit |
+| `test-optimizer-interoperability` | Composition, cloning, edits and backend substitution |
+| `measure-performance` | Profiling and measured optimization |
+| `document-feature` | API and feature documentation |
+| `write-tutorial` | C++ and CLI tutorials |
+| `prepare-hpc-validation` | External scientific campaign handoff |

@@ -37,7 +37,7 @@ Use separate branches or worktrees if Codex and Claude are working concurrently.
 
 - `AGENTS.md`: mandatory principles shared by both agents.
 - `CLAUDE.md`: thin Claude adapter; do not duplicate policies here.
-- `SKILLS.md`: index and repository map.
+- `SKILLS.md`: skill index and selection guide.
 - `.agents/skills/`: canonical detailed workflows; `.claude/skills/`: identical portable copies (rather than symlinks, to avoid checkout/platform differences).
 - `scripts/check_agent_skills.py`: detects missing, extra or divergent copies. After editing canonical skills, run `python3 scripts/check_agent_skills.py --sync` to regenerate Claude copies, then review the diff and commit both. Sync refuses to remove extra Claude skills; remove obsolete managed copies deliberately.
 
