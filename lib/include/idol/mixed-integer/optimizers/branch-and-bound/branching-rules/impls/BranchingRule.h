@@ -40,6 +40,9 @@ public:
 
     [[nodiscard]] virtual std::list<NodeInfoT*> create_child_nodes(const Node<NodeInfoT>& t_node) = 0;
 
+    /** Whether the generated children cover every feasible solution of their parent. */
+    [[nodiscard]] virtual bool covers_parent() const { return true; }
+
     virtual void on_node_solved(const Node<NodeInfoT>& t_node) {}
 
     virtual void on_nodes_have_been_created() {}

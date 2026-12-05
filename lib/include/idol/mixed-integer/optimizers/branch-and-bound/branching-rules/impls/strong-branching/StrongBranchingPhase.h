@@ -8,6 +8,7 @@
 #include "idol/general/optimizers/Optimizer.h"
 #include <optional>
 #include <memory>
+#include <algorithm>
 
 namespace idol {
 
@@ -75,7 +76,7 @@ public:
 
     void build(Optimizer &t_optimizer) override {
         m_old_iteration_limit = t_optimizer.get_param_iteration_limit();
-        t_optimizer.set_param_iteration_limit(m_iteration_limit);
+        t_optimizer.set_param_iteration_limit(std::min(m_iteration_limit, *m_old_iteration_limit));
     }
 
     void clean(Optimizer &t_optimizer) override {

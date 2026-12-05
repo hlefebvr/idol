@@ -10,6 +10,7 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/branching-rules/impls/strong-branching/StrongBranchingPhase.h"
 #include "MostInfeasible.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/branching-rules/factories/StrongBranching.h"
+#include "idol/mixed-integer/optimizers/branch-and-bound/NodeEvaluation.h"
 
 namespace idol::BranchingRules {
     template<class NodeInfoT> class StrongBranching;
@@ -20,6 +21,8 @@ class idol::BranchingRules::StrongBranching : public VariableBranching<NodeInfoT
     std::unique_ptr<VariableBranching<NodeInfoT>> m_inner_variable_branching_rule;
     std::unique_ptr<NodeScoreFunction> m_score_function;
     std::list<StrongBranchingPhase> m_phases;
+    std::list<std::pair<Var, std::vector<NodeProbeResult>>> m_probed_children;
+    double m_probed_parent_bound = -Inf;
 
     std::vector<std::pair<Var, double>> sort_variables_by_score(const std::list<std::pair<Var, double>>& t_scores);
 
@@ -27,7 +30,7 @@ class idol::BranchingRules::StrongBranching : public VariableBranching<NodeInfoT
 
     StrongBranchingPhase& current_phase(const Node<NodeInfoT>& t_node);
 
-    void solve_nodes(StrongBranchingPhase& t_phase, std::list<Node<NodeInfoT>>& t_nodes);
+    std::vector<NodeProbeResult> solve_nodes(StrongBranchingPhase& t_phase, std::list<Node<NodeInfoT>>& t_nodes);
 
     double compute_score(double t_parent_objective, std::list<Node<NodeInfoT>>& t_nodes);
 public:
@@ -38,6 +41,9 @@ public:
                              const std::list<StrongBranchingPhase>& t_phases);
 
     std::list<std::pair<Var, double>> scoring_function(const std::list<Var> &t_var, const Node<NodeInfoT> &t_node) override;
+
+    std::list<NodeInfoT*> create_child_nodes_for_selected_variable(const Node<NodeInfoT>& t_node,
+                                                                    const Var& t_var) override;
 };
 
 template<class NodeInfoT>
@@ -67,6 +73,8 @@ std::list<std::pair<idol::Var, double>>
 idol::BranchingRules::StrongBranching<NodeInfoT>::scoring_function(const std::list<idol::Var> &t_variables,
                                                                    const Node<NodeInfoT> &t_node) {
 
+    m_probed_children.clear();
+    m_probed_parent_bound = -Inf;
     std::list<std::pair<Var, double>> result;
 
     auto& phase = current_phase(t_node);
@@ -83,13 +91,47 @@ idol::BranchingRules::StrongBranching<NodeInfoT>::scoring_function(const std::li
         auto node_infos = m_inner_variable_branching_rule->create_child_nodes_for_selected_variable(t_node, branching_candidate);
         auto nodes = make_nodes(node_infos, t_node);
 
-        solve_nodes(phase, nodes);
+        auto probes = solve_nodes(phase, nodes);
+        if (probes.size() == 2 && probes[0].certified_lower_bound && probes[1].certified_lower_bound) {
+            // Either branch covers the parent, so their minimum bounds its whole subtree.
+            m_probed_parent_bound = std::max(m_probed_parent_bound,
+                                             std::min(*probes[0].certified_lower_bound,
+                                                      *probes[1].certified_lower_bound));
+        }
+        m_probed_children.emplace_back(branching_candidate, std::move(probes));
 
         result.emplace_back(branching_candidate, compute_score(objective_value_parent_node, nodes));
 
     }
 
     return result;
+}
+
+template<class NodeInfoT>
+std::list<NodeInfoT*> idol::BranchingRules::StrongBranching<NodeInfoT>::create_child_nodes_for_selected_variable(
+        const Node<NodeInfoT>& t_node, const Var& t_var) {
+    auto children = VariableBranching<NodeInfoT>::create_child_nodes_for_selected_variable(t_node, t_var);
+
+    if (!is_neg_inf(m_probed_parent_bound)) {
+        for (auto* child : children) {
+            apply_node_probe_result(*child, NodeProbeResult{ m_probed_parent_bound, std::nullopt, false });
+        }
+    }
+
+    for (const auto& [candidate, probes] : m_probed_children) {
+        if (candidate.id() != t_var.id()) { continue; }
+        auto child = children.begin();
+        for (const auto& probe : probes) {
+            if (child == children.end()) { break; }
+            apply_node_probe_result(**child, probe);
+            ++child;
+        }
+        break;
+    }
+
+    m_probed_children.clear();
+    m_probed_parent_bound = -Inf;
+    return children;
 }
 
 template<class NodeInfoT>
@@ -124,19 +166,30 @@ idol::BranchingRules::StrongBranching<NodeInfoT>::make_nodes(const std::list<Nod
 }
 
 template<class NodeInfoT>
-void idol::BranchingRules::StrongBranching<NodeInfoT>::solve_nodes(StrongBranchingPhase& t_phase, std::list<Node<NodeInfoT>>& t_nodes) {
+std::vector<idol::NodeProbeResult> idol::BranchingRules::StrongBranching<NodeInfoT>::solve_nodes(
+        StrongBranchingPhase& t_phase, std::list<Node<NodeInfoT>>& t_nodes) {
 
     auto& branch_and_bound = const_cast<Optimizers::BranchAndBound<NodeInfoT>&>(this->parent());
     auto& optimizer = const_cast<Optimizer&>(branch_and_bound.relaxation().optimizer());
+    std::vector<NodeProbeResult> results;
+    results.reserve(t_nodes.size());
 
     for (auto& node : t_nodes) {
 
         t_phase.type().build(optimizer);
 
-        branch_and_bound.solve(node, 0);
+        try {
+            branch_and_bound.solve(node, 0);
+            results.emplace_back(node_probe_result(branch_and_bound.relaxation()));
+        } catch (...) {
+            t_phase.type().clean(optimizer);
+            throw;
+        }
 
         t_phase.type().clean(optimizer);
     }
+
+    return results;
 
 }
 

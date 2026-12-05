@@ -6,6 +6,7 @@
 #define IDOL_OPTIMIZERS_BRANCHANDBOUND_H
 
 #include "idol/mixed-integer/optimizers/branch-and-bound/nodes/NodeSet.h"
+#include "idol/mixed-integer/optimizers/branch-and-bound/NodeEvaluation.h"
 #include "idol/general/optimizers/Algorithm.h"
 #include "idol/general/optimizers/NestedOptimizer.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/branching-rules/factories/BranchingRuleFactory.h"
@@ -25,6 +26,7 @@
 #include <cassert>
 #include <fstream>
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 #include "idol/general/utils/Queue.h"
@@ -42,6 +44,8 @@ class idol::Optimizers::BranchAndBound : public Algorithm {
     std::unique_ptr<OptimizerFactory> m_relaxation_optimizer_factory;
 
     unsigned int m_n_threads = 1;
+    NodeEvaluation m_node_evaluation = NodeEvaluation::Eager;
+    unsigned int m_node_evaluation_probe_iterations = 0;
     unsigned int m_solution_pool_size = 10;
     unsigned int m_current_solution_index = 0;
     unsigned int m_n_best_incumbent_index = -1;
@@ -50,6 +54,7 @@ class idol::Optimizers::BranchAndBound : public Algorithm {
     std::vector<std::unique_ptr<NodeUpdator<NodeInfoT>>> m_node_updators;
 
     std::unique_ptr<BranchingRule<NodeInfoT>> m_branching_rule;
+    std::unique_ptr<BranchingRule<NodeInfoT>> m_plunging_branching_rule;
     std::unique_ptr<NodeSelectionRule<NodeInfoT>> m_node_selection_rule;
     std::unique_ptr<typename Logs::BranchAndBound::Factory<NodeInfoT>::Strategy> m_logger;
     std::unique_ptr<NodeInfoT> m_root_node_info;
@@ -67,6 +72,9 @@ class idol::Optimizers::BranchAndBound : public Algorithm {
     unsigned int m_n_created_nodes = 0;
     unsigned int m_n_solved_nodes = 0;
     unsigned int m_n_active_nodes = 0;
+    bool m_plunging = true;
+    bool m_plunging_in_progress = false;
+    unsigned int m_plunging_node_limit = 32;
     std::optional<std::pair<unsigned int, double>> m_root_checkpoint;
     bool m_temporary_point = false;
     double m_root_node_best_bound = -Inf;
@@ -96,9 +104,16 @@ protected:
     void create_relaxations();
     Node<NodeInfoT> create_root_node();
     void explore(TreeNode& t_node, unsigned int t_relaxation_id, SetOfActiveNodes& t_active_nodes, unsigned int t_step);
+    void explore_active_nodes(SetOfActiveNodes& t_active_nodes, unsigned int t_relaxation_id, unsigned int t_step);
+    void explore_on_selection(SetOfActiveNodes& t_active_nodes);
+    void initial_plunge(TreeNode& t_root_node, std::vector<TreeNode>& t_pending);
+    void append_children(const TreeNode& t_parent, std::vector<TreeNode>& t_pending, bool t_plunging_rule);
+    static void inherit_child_bound(TreeNode& t_child, const TreeNode& t_parent);
+    bool evaluate_node(TreeNode& t_node, unsigned int t_relaxation_id, unsigned int t_step);
+    void probe_node(TreeNode& t_node);
     void analyze(const TreeNode& t_node, unsigned int t_relaxation_id, bool* t_explore_children_flag, bool* t_reoptimize_flag);
     Node<NodeInfoT> select_node_for_branching(SetOfActiveNodes& t_active_nodes);
-    std::vector<TreeNode> create_child_nodes(const TreeNode& t_node);
+    std::vector<TreeNode> create_child_nodes(const TreeNode& t_node, bool t_plunging_rule = false);
     void backtrack(SetOfActiveNodes& t_actives_nodes, SetOfActiveNodes& t_sub_active_nodes);
     void set_as_incumbent(const TreeNode& t_node);
     [[nodiscard]] bool gap_is_closed() const;
@@ -141,6 +156,23 @@ public:
     void set_root_checkpoint(unsigned int t_iteration_limit, double t_time_limit) {
         m_root_checkpoint = std::make_pair(t_iteration_limit, t_time_limit);
     }
+
+    void set_node_evaluation(NodeEvaluation t_evaluation, unsigned int t_probe_iterations) {
+        m_node_evaluation = t_evaluation;
+        m_node_evaluation_probe_iterations = t_probe_iterations;
+    }
+
+    void set_plunging(bool t_enabled, unsigned int t_node_limit) {
+        if (t_node_limit == 0) { throw Exception("Plunging node limit must be positive."); }
+        m_plunging = t_enabled;
+        m_plunging_node_limit = t_node_limit;
+    }
+
+    void set_plunging_branching_rule(const BranchingRuleFactory<NodeInfoT>& t_factory) {
+        m_plunging_branching_rule.reset(t_factory(*this));
+    }
+
+    [[nodiscard]] bool has_node_evaluation_probe() const { return m_node_evaluation_probe_iterations > 0; }
 
     [[nodiscard]] bool is_temporary_point() const { return m_temporary_point; }
 
@@ -549,6 +581,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::submit_heuristic_solution(Node
 
     const bool temporary_point = m_temporary_point;
     m_temporary_point = false;
+    m_plunging_in_progress = false;
     SideEffectRegistry registry;
     try {
         registry = call_callbacks(IncumbentSolution, t_node, -1);
@@ -705,6 +738,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::hook_optimize() {
     create_relaxations();
 
     m_branching_rule->initialize();
+    if (m_plunging_branching_rule) { m_plunging_branching_rule->initialize(); }
     for (auto& node_updator : m_node_updators) {
         node_updator->initialize();
     }
@@ -716,10 +750,70 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::hook_optimize() {
 
     SetOfActiveNodes active_nodes;
 
-    explore(root_node, 0, active_nodes, 0);
+    if (m_node_evaluation == NodeEvaluation::OnSelection &&
+        !m_node_selection_rule->supports_pending_nodes()) {
+        throw Exception("The node selection rule cannot select unevaluated nodes.");
+    }
+
+    if (m_plunging) {
+        m_plunging_in_progress = true;
+        std::vector<TreeNode> pending;
+        const bool explore_children = evaluate_node(root_node, 0, 0);
+
+        if (explore_children && !is_terminated()) {
+            if (gap_is_closed()) {
+                active_nodes.emplace(root_node);
+            } else if (!has_incumbent()) {
+                initial_plunge(root_node, pending);
+            } else if (m_node_evaluation == NodeEvaluation::OnSelection) {
+                append_children(root_node, pending, false);
+            } else {
+                active_nodes.emplace(root_node);
+            }
+        }
+        m_plunging_in_progress = false;
+
+        if (m_node_evaluation == NodeEvaluation::OnSelection) {
+            for (auto& node : pending) {
+                if (m_node_evaluation_probe_iterations > 0 && !is_terminated() && !gap_is_closed() &&
+                    node.info().best_bound() < get_best_obj() - get_tol_mip_absolute_gap()) {
+                    const bool already_probed = [&] {
+                        if constexpr (requires { node.info().has_conclusive_probe(); }) {
+                            return node.info().has_conclusive_probe();
+                        }
+                        return false;
+                    }();
+                    if (!already_probed) { probe_node(node); }
+                }
+                active_nodes.emplace(std::move(node));
+            }
+            explore_on_selection(active_nodes);
+        } else {
+            for (unsigned int i = 0; i < pending.size(); ++i) {
+                if (is_terminated() || gap_is_closed()) {
+                    for (; i < pending.size(); ++i) { active_nodes.emplace(std::move(pending[i])); }
+                    break;
+                }
+                auto& node = pending[i];
+                const double bound = node.info().best_bound();
+                if (bound >= get_best_obj() - get_tol_mip_absolute_gap()) { continue; }
+                m_n_active_nodes = active_nodes.size() + pending.size() - i - 1;
+                if (evaluate_node(node, 0, 0)) { active_nodes.emplace(std::move(node)); }
+            }
+            if (!is_terminated() && !gap_is_closed()) { explore_active_nodes(active_nodes, 0, 0); }
+        }
+    } else if (m_node_evaluation == NodeEvaluation::OnSelection) {
+        active_nodes.emplace(root_node);
+        explore_on_selection(active_nodes);
+    } else {
+        explore(root_node, 0, active_nodes, 0);
+    }
 
     if (active_nodes.empty() && !is_terminated()) {
         set_best_bound(get_best_obj());
+        if (!has_incumbent() && is_pos_inf(get_best_obj())) {
+            set_reason(Proved);
+        }
     }
 
     if (is_terminated() && get_reason() == NotSpecified) {
@@ -784,29 +878,26 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::explore(
 
     if (is_terminated() || gap_is_closed()) { return; }
 
-    bool reoptimize_flag;
-    bool explore_children_flag;
+    if (t_node.level() > 0) {
+        const double raw_lower_bound = t_node.info().best_bound();
+        const double lower_bound = m_has_integer_objective && !is_integer(raw_lower_bound, get_tol_integer())
+                                   ? std::ceil(raw_lower_bound) : raw_lower_bound;
+        if (lower_bound >= get_best_obj() - get_tol_mip_absolute_gap()) { return; }
+    }
 
-    do {
-
-        solve(t_node, t_relaxation_id, t_step);
-
-        if (is_terminated()) { return; }
-
-        analyze(t_node, t_relaxation_id, &explore_children_flag, &reoptimize_flag);
-
-        log_node_after_solve(t_node);
-
-    } while (reoptimize_flag);
-
-#pragma omp atomic
-    ++m_n_solved_nodes;
-
-    if (is_terminated() || gap_is_closed()) { return; }
-
-    if (!explore_children_flag) { return; }
+    const bool explore_children = evaluate_node(t_node, t_relaxation_id, t_step);
+    if (is_terminated() || !explore_children) { return; }
 
     t_active_nodes.emplace(t_node);
+
+    if (gap_is_closed()) { return; }
+
+    explore_active_nodes(t_active_nodes, t_relaxation_id, t_step);
+}
+
+template<class NodeInfoT>
+void idol::Optimizers::BranchAndBound<NodeInfoT>::explore_active_nodes(
+        SetOfActiveNodes& t_active_nodes, unsigned int t_relaxation_id, unsigned int t_step) {
 
     const unsigned int max_levels = m_steps.at(t_step);
 
@@ -820,7 +911,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::explore(
         }
 
         if (t_active_nodes.empty()) { break; }
-        
+
         if (is_terminated() || gap_is_closed()) { break; }
 
         auto selected_node = select_node_for_branching(t_active_nodes);
@@ -860,6 +951,166 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::explore(
             backtrack(t_active_nodes, active_nodes[q]);
         }
 
+        if (gap_is_closed()) {
+            t_active_nodes.emplace(std::move(selected_node));
+            break;
+        }
+
+    }
+
+}
+
+template<class NodeInfoT>
+void idol::Optimizers::BranchAndBound<NodeInfoT>::inherit_child_bound(
+        TreeNode& t_child, const TreeNode& t_parent) {
+    if constexpr (requires(NodeInfoT& t_info, double t_bound) {
+        t_info.inherit_best_bound(t_bound);
+        t_info.best_bound();
+    }) {
+        t_child.info().inherit_best_bound(std::max(t_child.info().best_bound(), t_parent.info().best_bound()));
+    }
+}
+
+template<class NodeInfoT>
+void idol::Optimizers::BranchAndBound<NodeInfoT>::append_children(
+        const TreeNode& t_parent, std::vector<TreeNode>& t_pending, bool t_plunging_rule) {
+    auto children = create_child_nodes(t_parent, t_plunging_rule);
+    for (auto& child : children) {
+        inherit_child_bound(child, t_parent);
+        t_pending.emplace_back(std::move(child));
+    }
+}
+
+template<class NodeInfoT>
+void idol::Optimizers::BranchAndBound<NodeInfoT>::initial_plunge(
+        TreeNode& t_root_node, std::vector<TreeNode>& t_pending) {
+    const auto& rule = m_plunging_branching_rule ? *m_plunging_branching_rule : *m_branching_rule;
+    if (!rule.covers_parent()) {
+        throw Exception("Plunging requires a branching rule whose children cover the parent node.");
+    }
+    TreeNode current = t_root_node;
+
+    for (unsigned int evaluated = 0; evaluated < m_plunging_node_limit; ++evaluated) {
+        if (is_terminated() || gap_is_closed() || has_incumbent()) { break; }
+
+        auto children = create_child_nodes(current, true);
+        if (children.empty()) { break; }
+
+        for (unsigned int i = 1; i < children.size(); ++i) {
+            inherit_child_bound(children[i], current);
+            t_pending.emplace_back(std::move(children[i]));
+        }
+
+        auto preferred = std::move(children.front());
+        inherit_child_bound(preferred, current);
+        m_n_active_nodes = t_pending.size();
+        const bool explore_children = evaluate_node(preferred, 0, 0);
+        if (explore_children && (is_terminated() || gap_is_closed())) {
+            t_pending.emplace_back(std::move(preferred));
+            break;
+        }
+        if (!explore_children) { break; }
+
+        if (has_incumbent() || evaluated + 1 == m_plunging_node_limit) {
+            m_plunging_in_progress = false;
+            append_children(preferred, t_pending, false);
+            break;
+        }
+        current = std::move(preferred);
+    }
+}
+
+template<class NodeInfoT>
+bool idol::Optimizers::BranchAndBound<NodeInfoT>::evaluate_node(TreeNode& t_node,
+                                                                 unsigned int t_relaxation_id,
+                                                                 unsigned int t_step) {
+    bool reoptimize_flag;
+    bool explore_children_flag;
+
+    do {
+
+        solve(t_node, t_relaxation_id, t_step);
+
+        if (is_terminated()) { return false; }
+
+        analyze(t_node, t_relaxation_id, &explore_children_flag, &reoptimize_flag);
+
+        log_node_after_solve(t_node);
+
+    } while (reoptimize_flag);
+
+#pragma omp atomic
+    ++m_n_solved_nodes;
+
+    return !is_terminated() && explore_children_flag;
+}
+
+template<class NodeInfoT>
+void idol::Optimizers::BranchAndBound<NodeInfoT>::explore_on_selection(
+        SetOfActiveNodes& t_active_nodes) {
+
+    while (!t_active_nodes.empty() && !is_terminated() && !gap_is_closed()) {
+        prune_nodes_by_bound(t_active_nodes);
+        if (t_active_nodes.empty()) { break; }
+
+        update_lower_bound(t_active_nodes);
+        m_n_active_nodes = t_active_nodes.size();
+
+        auto node = select_node_for_branching(t_active_nodes);
+        const bool explore_children = evaluate_node(node, 0, 0);
+        if (is_terminated()) { break; }
+        if (!explore_children) { continue; }
+        if (gap_is_closed()) {
+            t_active_nodes.emplace(std::move(node));
+            break;
+        }
+
+        auto children = create_child_nodes(node);
+        for (auto& child : children) {
+            if constexpr (requires(NodeInfoT& t_info, double t_bound) { t_info.inherit_best_bound(t_bound); }) {
+                // A child's feasible region is contained in its parent's region.
+                child.info().inherit_best_bound(std::max(child.info().best_bound(), node.info().best_bound()));
+            } else {
+                throw Exception("Deferred node evaluation requires node info with inherit_best_bound(double).");
+            }
+            const bool already_probed = [&] {
+                if constexpr (requires { child.info().has_conclusive_probe(); }) {
+                    return child.info().has_conclusive_probe();
+                }
+                return false;
+            }();
+            if (m_node_evaluation_probe_iterations > 0 && !already_probed &&
+                child.info().best_bound() < get_best_obj() - get_tol_mip_absolute_gap()) {
+                probe_node(child);
+                if (is_terminated()) { break; }
+            }
+            t_active_nodes.emplace(std::move(child));
+        }
+    }
+}
+
+template<class NodeInfoT>
+void idol::Optimizers::BranchAndBound<NodeInfoT>::probe_node(TreeNode& t_node) {
+    auto& relaxation = *m_relaxations[0];
+    auto& optimizer = relaxation.optimizer();
+    const unsigned int user_limit = optimizer.get_param_iteration_limit();
+
+    m_node_updators[0]->prepare(t_node);
+    optimizer.set_param_iteration_limit(std::min(user_limit, m_node_evaluation_probe_iterations));
+    try {
+        with_nested_resource_limits(*this, optimizer, [&] { relaxation.optimize(); });
+    } catch (...) {
+        optimizer.set_param_iteration_limit(user_limit);
+        throw;
+    }
+    optimizer.set_param_iteration_limit(user_limit);
+
+    apply_node_probe_result(t_node.info(), node_probe_result(relaxation));
+
+    if (get_remaining_time() <= 0.) {
+        set_reason(TimeLimit);
+        terminate();
+        return;
     }
 
 }
@@ -971,6 +1222,9 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::solve(TreeNode& t_node,
     t_node.info().save(working_model(), relaxation);
 
     m_branching_rule->on_node_solved(t_node);
+    if (m_plunging_in_progress && m_plunging_branching_rule) {
+        m_plunging_branching_rule->on_node_solved(t_node);
+    }
 
 }
 
@@ -1203,9 +1457,11 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::write(const std::string &t_nam
 }
 
 template<class NodeInfoT>
-std::vector<idol::Node<NodeInfoT>> idol::Optimizers::BranchAndBound<NodeInfoT>::create_child_nodes(const BranchAndBound::TreeNode &t_node) {
+std::vector<idol::Node<NodeInfoT>> idol::Optimizers::BranchAndBound<NodeInfoT>::create_child_nodes(
+        const BranchAndBound::TreeNode &t_node, bool t_plunging_rule) {
 
-    auto children_info = m_branching_rule->create_child_nodes(t_node);
+    auto& rule = t_plunging_rule && m_plunging_branching_rule ? *m_plunging_branching_rule : *m_branching_rule;
+    auto children_info = rule.create_child_nodes(t_node);
 
     std::vector<Node<NodeInfoT>> result;
     result.reserve(children_info.size());
@@ -1214,7 +1470,7 @@ std::vector<idol::Node<NodeInfoT>> idol::Optimizers::BranchAndBound<NodeInfoT>::
         result.emplace_back(ptr_to_info, m_n_created_nodes++, t_node);
     }
 
-    m_branching_rule->on_nodes_have_been_created();
+    rule.on_nodes_have_been_created();
 
     return result;
 }

@@ -4,6 +4,7 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/nodes/DefaultNodeInfo.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/Optimizers_BranchAndBound.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/nodes/DefaultNodeUpdator.h"
+#include <algorithm>
 
 idol::DefaultNodeUpdator<idol::DefaultNodeInfo> *
 idol::DefaultNodeInfo::create_updator(const Model& t_src_model, idol::Model &t_relaxation) {
@@ -52,7 +53,7 @@ void idol::DefaultNodeInfo::save(const idol::Model &t_original_formulation,
     }
 
     m_primal_solution = save_primal(t_original_formulation, t_model);
-    m_best_bound = t_model.get_best_bound();
+    m_best_bound = std::max(m_best_bound, t_model.get_best_bound());
 
     compute_sum_of_infeasibilities(t_original_formulation);
 

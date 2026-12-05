@@ -9,27 +9,27 @@
 #include "VariableBranching.h"
 
 namespace idol::BranchingRules {
-    template<class BranchingRuleT> class Diver;
+    template<class BranchingRuleT, class NodeInfoT = typename BranchingRuleT::NodeInfoT> class Diver;
 }
 
-template<class BranchingRuleT>
+template<class BranchingRuleT, class NodeInfoT>
 class idol::BranchingRules::Diver : public BranchingRuleT {
 public:
-    using NodeInfoT = typename BranchingRuleT::NodeInfoT;
-
     explicit Diver(const Optimizers::BranchAndBound<NodeInfoT>& t_parent, std::list<Var> t_branching_candidates);
 
     std::list<NodeInfoT *> create_child_nodes(const Node<NodeInfoT> &t_node) override;
+
+    [[nodiscard]] bool covers_parent() const override { return false; }
 };
 
-template<class BranchingRuleT>
-idol::BranchingRules::Diver<BranchingRuleT>::Diver(const idol::Optimizers::BranchAndBound<NodeInfoT> &t_parent,
+template<class BranchingRuleT, class NodeInfoT>
+idol::BranchingRules::Diver<BranchingRuleT, NodeInfoT>::Diver(const idol::Optimizers::BranchAndBound<NodeInfoT> &t_parent,
                                                    std::list<Var> t_branching_candidates)
                                                    : BranchingRuleT(t_parent, std::move(t_branching_candidates)) {}
 
-template<class BranchingRuleT>
-std::list<typename BranchingRuleT::NodeInfoT *>
-idol::BranchingRules::Diver<BranchingRuleT>::create_child_nodes(const idol::Node<NodeInfoT> &t_node) {
+template<class BranchingRuleT, class NodeInfoT>
+std::list<NodeInfoT*>
+idol::BranchingRules::Diver<BranchingRuleT, NodeInfoT>::create_child_nodes(const idol::Node<NodeInfoT> &t_node) {
 
     auto children = BranchingRuleT::create_child_nodes(t_node);
 

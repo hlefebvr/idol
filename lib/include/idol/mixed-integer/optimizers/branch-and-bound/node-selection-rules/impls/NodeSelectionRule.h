@@ -27,6 +27,8 @@ public:
 
     virtual typename NodeSet<Node<NodeInfoT>>::const_iterator operator()(const NodeSet<Node<NodeInfoT>>& t_active_nodes) = 0;
 
+    [[nodiscard]] virtual bool supports_pending_nodes() const { return false; }
+
     Optimizers::BranchAndBound<NodeInfoT>& parent() { return *m_parent; }
 
     const Optimizers::BranchAndBound<NodeInfoT>& parent() const { return *m_parent; }

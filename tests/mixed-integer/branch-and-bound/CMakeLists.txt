@@ -8,6 +8,11 @@ idol_register_catch_test(bab.default_node_info.integrality test_bab_default_node
         "branch-and-bound"
 )
 
+idol_add_catch_executable(test_bab_node_evaluation node-evaluation.test.cpp)
+idol_register_catch_test(bab.node_evaluation test_bab_node_evaluation ""
+        "branch-and-bound;GLPK;free-solver"
+)
+
 foreach (OPTIMIZER ${IDOL_TEST_SOLVERS})
     idol_solver_labels(${OPTIMIZER} solver_labels)
 
