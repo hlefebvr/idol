@@ -9,6 +9,7 @@
 #include "idol/general/utils/GeneratorPool.h"
 #include "idol/general/utils/GenerationPattern.h"
 #include "idol/general/utils/Map.h"
+#include <unordered_set>
 
 namespace idol::DantzigWolfe {
     class Formulation;
@@ -24,6 +25,8 @@ class idol::DantzigWolfe::Formulation {
     std::vector<Model> m_sub_problems;
     std::vector<GenerationPattern<Var>> m_generation_patterns;
     std::vector<GeneratorPool<Var>> m_pools;
+    std::vector<std::unordered_set<std::size_t>> m_generator_fingerprints;
+    std::vector<double> m_point_upper_multiplicities;
     std::vector<PresentGeneratorsList> m_present_generators;
 
     Map<Var, Ctr> m_soft_branching_lower_bound_constraints;
@@ -42,6 +45,8 @@ class idol::DantzigWolfe::Formulation {
     void dispatch_objective_function(const Model& t_original_formulation);
     bool is_feasible(const PrimalPoint& t_primal, unsigned int t_sub_problem_id);
     void activate_column(unsigned int t_sub_problem_id, const Var& t_var, const PrimalPoint& t_generator);
+    std::size_t generator_fingerprint(const PrimalPoint& t_generator) const;
+    const std::pair<Var, PrimalPoint>* find_matching_generator(unsigned int t_sub_problem_id, const PrimalPoint& t_generator) const;
 
     void apply_sub_problem_bound_on_master(bool t_is_lb, const idol::Var &t_var, unsigned int t_sub_problem_id, double t_value);
     LinExpr<Var> reformulate_sub_problem_variable(const Var &t_var, unsigned int t_sub_problem_id);

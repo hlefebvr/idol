@@ -2,6 +2,7 @@
 // Created by henri on 31.10.23.
 //
 #include <utility>
+#include <algorithm>
 
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/Formulation.h"
 #include "idol/mixed-integer/modeling/objects/Env.h"
@@ -128,6 +129,8 @@ void idol::DantzigWolfe::Formulation::initialize_generation_patterns(unsigned in
 void idol::DantzigWolfe::Formulation::initialize_pools(unsigned int t_n_sub_problems) {
 
     m_pools = std::vector<GeneratorPool<Var>>(t_n_sub_problems);
+    m_generator_fingerprints.resize(t_n_sub_problems);
+    m_point_upper_multiplicities.resize(t_n_sub_problems, Inf);
 
 }
 
@@ -266,6 +269,8 @@ void idol::DantzigWolfe::Formulation::add_aggregation_constraint(unsigned int t_
                                                                  double t_upper_multiplicity) {
 
     auto& env = m_master.env();
+    m_point_upper_multiplicities[t_sub_problem_id] =
+        std::min(m_point_upper_multiplicities[t_sub_problem_id], t_upper_multiplicity);
     const double tol_feasibility = m_original_formulation.env().get_tol_feasibility();
 
     if (!equals(t_lower_multiplicity, 0., tol_feasibility) && !is_neg_inf(t_lower_multiplicity)) {
@@ -293,6 +298,15 @@ void idol::DantzigWolfe::Formulation::generate_column(unsigned int t_sub_problem
         throw Exception("Trying to generate a recession ray as an ordinary point column.");
     }
 
+    if (m_point_upper_multiplicities[t_sub_problem_id] <= 1.) {
+        if (const auto* existing = find_matching_generator(t_sub_problem_id, t_generator)) {
+            if (!m_master.has(existing->first)) {
+                activate_column(t_sub_problem_id, existing->first, existing->second);
+            }
+            return;
+        }
+    }
+
     auto generated = m_generation_patterns[t_sub_problem_id](t_generator);
 
     auto alpha = m_master.add_var(0.,
@@ -306,6 +320,7 @@ void idol::DantzigWolfe::Formulation::generate_column(unsigned int t_sub_problem
     auto& present_generators = m_present_generators[t_sub_problem_id];
 
     pool.add(alpha, std::move(t_generator));
+    m_generator_fingerprints[t_sub_problem_id].insert(generator_fingerprint(pool.last_inserted()));
     present_generators.emplace_back(alpha, pool.last_inserted());
 
 }
@@ -320,6 +335,13 @@ void idol::DantzigWolfe::Formulation::generate_ray(unsigned int t_sub_problem_id
         throw Exception("Trying to generate an invalid recession direction.");
     }
 
+    if (const auto* existing = find_matching_generator(t_sub_problem_id, t_ray)) {
+        if (!m_master.has(existing->first)) {
+            activate_column(t_sub_problem_id, existing->first, existing->second);
+        }
+        return;
+    }
+
     auto generated = m_generation_patterns[t_sub_problem_id].generate_direction(t_ray);
 
     auto alpha = m_master.add_var(0.,
@@ -332,8 +354,42 @@ void idol::DantzigWolfe::Formulation::generate_ray(unsigned int t_sub_problem_id
     auto& present_generators = m_present_generators[t_sub_problem_id];
 
     pool.add(alpha, std::move(t_ray));
+    m_generator_fingerprints[t_sub_problem_id].insert(generator_fingerprint(pool.last_inserted()));
     present_generators.emplace_back(alpha, pool.last_inserted());
 
+}
+
+std::size_t idol::DantzigWolfe::Formulation::generator_fingerprint(const PrimalPoint& t_generator) const {
+    std::size_t result = t_generator.status() == Unbounded ? 1 : 0;
+    for (const auto& [var, value] : t_generator) {
+        result += impl::hash_val(var.id(), value);
+    }
+    return result;
+}
+
+const std::pair<idol::Var, idol::PrimalPoint>*
+idol::DantzigWolfe::Formulation::find_matching_generator(unsigned int t_sub_problem_id,
+                                                         const PrimalPoint& t_generator) const {
+    if (!m_generator_fingerprints[t_sub_problem_id].contains(generator_fingerprint(t_generator))) {
+        return nullptr;
+    }
+
+    const bool is_ray = t_generator.status() == Unbounded;
+    for (const auto& entry : m_pools[t_sub_problem_id].values()) {
+        const auto& candidate = entry.second;
+        if ((candidate.status() == Unbounded) != is_ray || candidate.size() != t_generator.size()) {
+            continue;
+        }
+        bool matches = true;
+        for (const auto& [coordinate, value] : t_generator) {
+            if (candidate.get(coordinate) != value) {
+                matches = false;
+                break;
+            }
+        }
+        if (matches) { return &entry; }
+    }
+    return nullptr;
 }
 
 double idol::DantzigWolfe::Formulation::compute_reduced_cost(unsigned int t_sub_problem_id,
@@ -738,6 +794,11 @@ void idol::DantzigWolfe::Formulation::clean_up(unsigned int t_sub_problem_id, do
         m_master.remove(var);
     }
 
+    m_generator_fingerprints[t_sub_problem_id].clear();
+    for (const auto& [var, generator] : pool.values()) {
+        m_generator_fingerprints[t_sub_problem_id].insert(generator_fingerprint(generator));
+    }
+
 }
 
 void idol::DantzigWolfe::Formulation::add(const idol::Var &t_var,
@@ -931,6 +992,8 @@ void idol::DantzigWolfe::Formulation::add_sub_problem() {
     m_sub_problems.emplace_back(m_master.env());
     m_generation_patterns.emplace_back();
     m_pools.emplace_back();
+    m_generator_fingerprints.emplace_back();
+    m_point_upper_multiplicities.push_back(Inf);
     m_present_generators.emplace_back();
 }
 

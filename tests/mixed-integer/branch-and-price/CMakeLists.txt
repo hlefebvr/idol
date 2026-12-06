@@ -17,6 +17,10 @@ foreach (OPTIMIZER ${IDOL_TEST_SOLVERS})
 endforeach ()
 
 idol_add_catch_executable(test_bap_preset preset.cpp)
+idol_add_catch_executable(test_bap_duplicate_columns duplicate-columns.cpp)
+idol_register_catch_test(bap.duplicate_columns test_bap_duplicate_columns "[duplicate]"
+        "branch-and-price;pool;GLPK;free-solver"
+)
 idol_add_catch_executable(test_bap_adaptive_smoothing adaptive-smoothing.cpp)
 idol_register_catch_test(bap.adaptive_smoothing test_bap_adaptive_smoothing "[stabilization]"
         "branch-and-price;stabilization;free-solver"

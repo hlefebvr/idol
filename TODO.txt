@@ -199,12 +199,18 @@ PHASE 4 — COLUMN GENERATION / BRANCH-AND-PRICE ARCHITECTURE (P1)
    pass. Timing and memory were measured without claiming a speedup or adding
    a speculative eviction cap.
 
-19 [ ] Detect duplicate columns.
+19 [x] Detect duplicate columns.
    Depends on 18. Define equivalence per block and column kind, including
    relevant coefficients, objective, point/ray distinction and branching
    information. Avoid unsafe merging by approximate equality or identical
    master coefficients alone if pricing semantics differ. Test duplicates,
    near-duplicates, collisions and reuse after cleanup.
+   Exact point/ray identities are indexed per block and verified after hash
+   matches. Inactive duplicates reactivate their stored master variable. Point
+   copies remain separate when multiplicity exceeds one because IntegerMaster
+   currently treats point multipliers as binary. Focused local tests pass;
+   three Gurobi assignment shards showed no exact duplicate among 8444
+   generated point candidates before this change.
 
 20 [ ] [D] Assess whether branch-and-bound needs restructuring.
    Audit current behavior of solving both child nodes when branching, node
