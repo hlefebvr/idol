@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <dlfcn.h>
 #include <filesystem>
+#include <fstream>
 #include <regex>
 
 using idol::Optimizers::Cplex;
@@ -225,10 +226,8 @@ void Cplex::save_infeasibility_information() {
     const auto r = get_reason();
     if (m_has_quadratic_objective) { return; }
 
-    // CPXgetray / CPXdualfarkas only work on LPs. For a MIP whose LP relaxation
-    // is unbounded (resp. infeasible), temporarily flip the problem type to LP,
-    // re-solve as LP to extract the certificate, then restore MILP. Integer
-    // variable types are preserved by CPLEX across CPXchgprobtype.
+    // CPXgetray / CPXdualfarkas only work on LPs. An LP ray is not a
+    // certificate for an unbounded MIP, so do not expose one for a MIP.
     //
     // The LP solve after the flip replaces CPLEX's MIP-solution state, so
     // subsequent CPXgetstat may return 0 (no MIP solution info) after the flip
@@ -237,10 +236,7 @@ void Cplex::save_infeasibility_information() {
     const bool was_mip = m_is_mip;
 
     if (s == Unbounded) {
-        if (was_mip) {
-            m_status_override = {Unbounded, r};
-            check(l.CPXchgprobtype(m_env, m_model, idol_CPXPROB_LP));
-        }
+        if (was_mip) return;
         check(l.CPXsetintparam(m_env, idol_CPXPARAM_LPMethod, idol_CPX_ALG_PRIMAL));
         check(l.CPXlpopt(m_env, m_model));
         if (cplex_status(l.CPXgetstat(m_env, m_model)).first == Unbounded) {
@@ -249,7 +245,6 @@ void Cplex::save_infeasibility_information() {
                 m_primal_ray.reset();
             }
         }
-        if (was_mip) { check(l.CPXchgprobtype(m_env, m_model, idol_CPXPROB_MILP)); }
     } else if (s == Infeasible) {
         if (was_mip) {
             m_status_override = {Infeasible, r};
@@ -334,7 +329,7 @@ double Cplex::get_best_obj()const{auto s=get_status();if(s==idol::Unbounded)retu
 double Cplex::get_best_bound()const{auto s=get_status();if(s==idol::Unbounded||s==idol::InfOrUnbnd)return-idol::Inf;if(s==idol::Infeasible)return idol::Inf;if(!m_is_mip)return s==idol::Optimal?get_best_obj():-idol::Inf;double v;check(get_dynamic_lib().CPXgetbestobjval(m_env,m_model,&v));return v;}
 double Cplex::get_var_primal(const idol::Var& v)const{const auto s=get_status();if(s!=idol::Optimal&&s!=idol::Feasible)throw idol::Exception("Primal solution not available.");double x;if(m_is_mip&&m_solution_index){check(get_dynamic_lib().CPXgetsolnpoolx(m_env,m_model,m_solution_index,&x,lazy(v).impl(),lazy(v).impl()));}else check(get_dynamic_lib().CPXgetx(m_env,m_model,&x,lazy(v).impl(),lazy(v).impl()));return x;}
 double Cplex::get_var_reduced_cost(const idol::Var& v)const{double x;check(get_dynamic_lib().CPXgetdj(m_env,m_model,&x,lazy(v).impl(),lazy(v).impl()));return x;}
-double Cplex::get_var_ray(const idol::Var& v)const{if(!m_primal_ray)throw idol::Exception("Ray not available.");return m_primal_ray->at(lazy(v).impl());}
+double Cplex::get_var_ray(const idol::Var& v)const{if(!m_primal_ray)throw idol::Exception(m_is_mip&&get_status()==Unbounded ? "CPLEX does not expose a mixed-integer unbounded ray through CPXgetray." : "Ray not available.");return m_primal_ray->at(lazy(v).impl());}
 double Cplex::get_ctr_dual(const idol::Ctr& c)const{double x;check(get_dynamic_lib().CPXgetpi(m_env,m_model,&x,lazy(c).impl(),lazy(c).impl()));return x;}
 double Cplex::get_ctr_farkas(const idol::Ctr& c)const{if(!m_farkas)throw idol::Exception("Farkas certificate not available.");return m_farkas->at(lazy(c).impl());}
 double Cplex::get_relative_gap()const{return relative_gap(get_best_bound(),get_best_obj());}
@@ -372,7 +367,13 @@ idol::Model Cplex::read_from_file(idol::Env& env,const std::string& filename){
     CPXLPptr problem=lib.CPXcreateprob(cpx_env,&error,"idol-import");
     const auto cleanup=[&](){if(problem)lib.CPXfreeprob(cpx_env,&problem);if(cpx_env)lib.CPXcloseCPLEX(&cpx_env);};
     if(error||!problem){cleanup();throw idol::Exception("Could not create CPLEX model for file import.");}
-    error=lib.CPXreadcopyprob(cpx_env,problem,filename.c_str(),nullptr);
+    std::ifstream input(filename);
+    std::string first_word;
+    while (input >> first_word && first_word.front() == '*') {
+        std::string comment;
+        std::getline(input, comment);
+    }
+    error=lib.CPXreadcopyprob(cpx_env,problem,filename.c_str(),first_word=="NAME" ? "MPS" : nullptr);
     if(error){cleanup();throw idol::Exception("CPLEX could not read model file: "+filename);}
     if(lib.CPXgetnumobjs(cpx_env,problem)>1||lib.CPXgetnumindconstrs(cpx_env,problem)>0||lib.CPXgetnumpwl(cpx_env,problem)>0){cleanup();throw idol::Exception("CPLEX file contains multi-objective, indicator, or piecewise-linear constructs unsupported by idol.");}
     const int n=lib.CPXgetnumcols(cpx_env,problem),m=lib.CPXgetnumrows(cpx_env,problem);idol::Model result(env);result.reserve_vars(n);result.reserve_ctrs(m);

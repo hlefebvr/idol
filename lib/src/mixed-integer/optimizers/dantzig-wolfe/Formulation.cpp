@@ -162,10 +162,6 @@ void idol::DantzigWolfe::Formulation::dispatch_variables(const Model& t_original
 
 void idol::DantzigWolfe::Formulation::dispatch_constraints(const idol::Model &t_original_formulation) {
 
-    if (m_sub_problems.empty()) {
-        return;
-    }
-
     for (const auto& ctr : t_original_formulation.ctrs()) {
 
         const unsigned int sub_problem_id = ctr.get(m_decomposition);

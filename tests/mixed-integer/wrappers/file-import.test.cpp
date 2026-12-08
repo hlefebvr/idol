@@ -1,6 +1,8 @@
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_all.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
+#include <fstream>
 
 #include "idol/modeling.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
@@ -63,6 +65,43 @@ TEST_CASE("Imported maximization objective is negated into minimization", "[basi
 }
 
 #ifdef TEST_CPLEX_IMPORT
+TEST_CASE("CPLEX does not expose an LP ray as a mixed-integer ray", "[ray]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., Inf, Integer, -1., "x");
+    model.use(Cplex().with_infeasible_or_unbounded_info(true));
+    model.optimize();
+    REQUIRE(model.get_status() == Unbounded);
+    CHECK_THROWS_WITH(model.get_var_ray(x),
+                      "CPLEX does not expose a mixed-integer unbounded ray through CPXgetray.");
+}
+
+TEST_CASE("CPLEX reads MPS content with an LP filename", "[file-import]") {
+    Env env;
+    const auto path = (std::filesystem::temp_directory_path() / "idol-mps-content.lp").string();
+    {
+        std::ofstream file(path);
+        file << "* MPS content\n"
+                "NAME TEST\n"
+                "ROWS\n"
+                " N OBJ\n"
+                " G C1\n"
+                "COLUMNS\n"
+                " X OBJ 1 C1 1\n"
+                "RHS\n"
+                " RHS1 C1 1\n"
+                "BOUNDS\n"
+                " LO BND X 0\n"
+                "ENDATA\n";
+    }
+    auto model = Cplex::read_from_file(env, path);
+    std::filesystem::remove(path);
+    model.use(Cplex());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Catch::Approx(1.));
+}
+
 TEST_CASE("CPLEX round-trips idol quadratic and SOS constructs", "[file-import][quadratic][sos]") {
     Env env;
     const auto path = (std::filesystem::temp_directory_path() / "idol-cplex-roundtrip.lp").string();

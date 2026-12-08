@@ -348,28 +348,41 @@ idol::BranchAndBoundCallbackI<NodeInfoT>::operator()(Optimizers::BranchAndBound<
                                                      const Node<NodeInfoT> &t_current_node,
                                                      Model *t_relaxation) {
     SideEffectRegistry result;
+    auto* previous_parent = m_parent;
+    auto previous_node = m_node;
+    auto* previous_relaxation = m_relaxation;
+    auto* previous_registry = m_registry;
 
-    const bool is_nested = m_parent != nullptr;
+    m_parent = t_parent;
+    m_node = t_current_node;
+    m_relaxation = t_relaxation;
+    m_registry = &result;
 
-    if (!is_nested) {
-        m_parent = t_parent;
-        m_node = t_current_node;
-        m_relaxation = t_relaxation;
-        m_registry = &result;
+    const auto restore_context = [&] {
+        m_parent = previous_parent;
+        m_node = std::move(previous_node);
+        m_relaxation = previous_relaxation;
+        m_registry = previous_registry;
+    };
+
+    try {
+        for (auto& cb : m_callbacks) {
+            auto* previous_interface = cb->m_interface;
+            cb->m_interface = this;
+            try {
+                cb->operator()(t_event);
+            } catch (...) {
+                cb->m_interface = previous_interface;
+                throw;
+            }
+            cb->m_interface = previous_interface;
+        }
+    } catch (...) {
+        restore_context();
+        throw;
     }
 
-    for (auto &cb: m_callbacks) {
-        if (!is_nested) { cb->m_interface = this; }
-        cb->operator()(t_event);
-        if (!is_nested) { cb->m_interface = nullptr; }
-    }
-
-    if (!is_nested) {
-        m_parent = nullptr;
-        m_node.reset();
-        m_relaxation = nullptr;
-        m_registry = nullptr;
-    }
+    restore_context();
 
     return result;
 }

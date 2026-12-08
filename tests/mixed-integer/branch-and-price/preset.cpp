@@ -88,3 +88,20 @@ TEST_CASE("The branch-and-price preset supports another pricing backend", "[pres
     REQUIRE(model.get_status() == Optimal);
     CHECK(model.get_best_obj() == Catch::Approx(2.));
 }
+
+TEST_CASE("A decomposition with no assigned blocks retains original constraints", "[preset][GLPK]") {
+    Env env;
+    Model model(env);
+    Annotation<unsigned int> decomposition(env, "empty_decomposition", MasterId);
+    const auto x = model.add_var(0., 1., Binary, -1., "x");
+    const auto y = model.add_var(0., 1., Binary, -1., "y");
+    model.add_ctr(x + y <= 1, "capacity");
+
+    model.use(Presets::BranchAndPrice(
+            decomposition, GLPK::ContinuousRelaxation(), GLPK()));
+    model.optimize();
+
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Catch::Approx(-1.));
+    CHECK(model.get_var_primal(x) + model.get_var_primal(y) == Catch::Approx(1.));
+}

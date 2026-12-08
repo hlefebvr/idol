@@ -12,6 +12,7 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/nodes/NodeWithCGInfo.h"
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/DantzigWolfeDecomposition.h"
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/SubProblem.h"
+#include "idol/mixed-integer/optimizers/callbacks/heuristics/OriginalMIP.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 
 using namespace idol;
@@ -19,6 +20,7 @@ using namespace idol;
 namespace {
 
 struct Observations {
+    unsigned int checkpoint = 0;
     unsigned int temporary_invalid = 0;
     unsigned int temporary_incumbent = 0;
     unsigned int final_incumbent = 0;
@@ -33,6 +35,7 @@ public:
         : m_var(t_var), m_observations(std::move(t_observations)), m_submit_candidate(t_submit_candidate) {}
 
     void operator()(CallbackEvent t_event) override {
+        if (t_event == RootCheckpoint) ++m_observations->checkpoint;
         if (t_event == InvalidSolution && is_temporary_point()) {
             ++m_observations->temporary_invalid;
             if (m_submit_candidate) {
@@ -73,6 +76,77 @@ class StopAtCheckpointFactory : public CallbackFactory {
 public:
     Callback* operator()() override { return new StopAtCheckpoint(); }
     CallbackFactory* clone() const override { return new StopAtCheckpointFactory(*this); }
+};
+
+class StopAfterRootHeuristic : public Callback {
+public:
+    void operator()(CallbackEvent t_event) override {
+        if (t_event == RootCheckpoint) terminate();
+    }
+};
+
+class StopAfterRootHeuristicFactory : public CallbackFactory {
+public:
+    Callback* operator()() override { return new StopAfterRootHeuristic(); }
+    CallbackFactory* clone() const override { return new StopAfterRootHeuristicFactory(*this); }
+};
+
+struct NestedCallbackObservations {
+    double incumbent_value = -1.;
+    double relaxation_value = -1.;
+};
+
+class SubmitFromInvalid : public BranchAndBoundCallback<DefaultNodeInfo> {
+    Var m_var;
+public:
+    explicit SubmitFromInvalid(Var t_var) : m_var(t_var) {}
+
+    void operator()(CallbackEvent t_event) override {
+        if (t_event != InvalidSolution) return;
+        auto* info = new DefaultNodeInfo();
+        PrimalPoint point;
+        point.set(m_var, 1.);
+        info->set_primal_solution(std::move(point));
+        submit_heuristic_solution(info);
+        terminate();
+    }
+};
+
+class SubmitFromInvalidFactory : public BranchAndBoundCallbackFactory<DefaultNodeInfo> {
+    Var m_var;
+public:
+    explicit SubmitFromInvalidFactory(Var t_var) : m_var(t_var) {}
+    BranchAndBoundCallback<DefaultNodeInfo>* operator()() override { return new SubmitFromInvalid(m_var); }
+    BranchAndBoundCallbackFactory<DefaultNodeInfo>* clone() const override { return new SubmitFromInvalidFactory(*this); }
+};
+
+class ObserveNestedIncumbent : public BranchAndBoundCallback<DefaultNodeInfo> {
+    Var m_var;
+    std::shared_ptr<NestedCallbackObservations> m_observations;
+public:
+    ObserveNestedIncumbent(Var t_var, std::shared_ptr<NestedCallbackObservations> t_observations)
+        : m_var(t_var), m_observations(std::move(t_observations)) {}
+
+    void operator()(CallbackEvent t_event) override {
+        if (t_event == IncumbentSolution)
+            m_observations->incumbent_value = node().info().primal_solution().get(m_var);
+        if (t_event == InvalidSolution)
+            m_observations->relaxation_value = node().info().primal_solution().get(m_var);
+    }
+};
+
+class ObserveNestedIncumbentFactory : public BranchAndBoundCallbackFactory<DefaultNodeInfo> {
+    Var m_var;
+    std::shared_ptr<NestedCallbackObservations> m_observations;
+public:
+    ObserveNestedIncumbentFactory(Var t_var, std::shared_ptr<NestedCallbackObservations> t_observations)
+        : m_var(t_var), m_observations(std::move(t_observations)) {}
+    BranchAndBoundCallback<DefaultNodeInfo>* operator()() override {
+        return new ObserveNestedIncumbent(m_var, m_observations);
+    }
+    BranchAndBoundCallbackFactory<DefaultNodeInfo>* clone() const override {
+        return new ObserveNestedIncumbentFactory(*this);
+    }
 };
 
 }
@@ -182,7 +256,89 @@ TEST_CASE("Root checkpoint without a primal point resumes without calling point 
 
     CHECK(*calls == 2);
     CHECK(observations->temporary_invalid == 0);
+    CHECK(observations->checkpoint == 1);
     CHECK(model.get_status() == Optimal);
+}
+
+TEST_CASE("Root checkpoint can find an original-space incumbent without a relaxation point", "[root-checkpoint]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Binary, -1., "x");
+    auto calls = std::make_shared<unsigned int>(0);
+
+    const LambdaOptimizer node_optimizer([x, calls](LambdaContext& t_context) {
+        ++*calls;
+        if (t_context.get_model().optimizer().get_param_iteration_limit() == 1) {
+            t_context.set_status(Unknown);
+            t_context.set_reason(IterLimit);
+            return;
+        }
+        t_context.set_status(Optimal);
+        t_context.set_reason(Proved);
+        t_context.set_best_obj(-1.);
+        t_context.set_best_bound(-1.);
+        t_context.set_var_primal(x, 1.);
+    });
+
+    model.use(BranchAndBound<>()
+            .with_branching_rule(MostInfeasible())
+            .with_node_selection_rule(BestBound())
+            .add_callback(Heuristics::OriginalMIP<DefaultNodeInfo>(GLPK(), 1.))
+            .add_callback(StopAfterRootHeuristicFactory())
+            .with_root_checkpoint(1, 2.) + node_optimizer);
+    model.optimize();
+
+    CHECK(*calls == 1);
+    CHECK(model.get_status() == Feasible);
+    CHECK(model.get_best_obj() == Catch::Approx(-1.));
+    CHECK(model.get_var_primal(x) == Catch::Approx(1.));
+}
+
+TEST_CASE("Numerical root failure can retain an independently found incumbent", "[root-checkpoint]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Binary, -1., "x");
+
+    const LambdaOptimizer node_optimizer([](LambdaContext& t_context) {
+        t_context.set_status(Unknown);
+        t_context.set_reason(Numerical);
+    });
+
+    model.use(BranchAndBound<>()
+            .with_branching_rule(MostInfeasible())
+            .with_node_selection_rule(BestBound())
+            .add_callback(Heuristics::OriginalMIP<DefaultNodeInfo>(GLPK(), 1.)) + node_optimizer);
+    model.optimize();
+
+    CHECK(model.get_status() == Feasible);
+    CHECK(model.get_best_obj() == Catch::Approx(-1.));
+    CHECK(model.get_var_primal(x) == Catch::Approx(1.));
+}
+
+TEST_CASE("Nested incumbent callbacks see the submitted node and restore the outer node", "[root-checkpoint]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Binary, -1., "x");
+    auto observations = std::make_shared<NestedCallbackObservations>();
+
+    const LambdaOptimizer node_optimizer([x](LambdaContext& t_context) {
+        t_context.set_status(Optimal);
+        t_context.set_reason(Proved);
+        t_context.set_best_obj(-.5);
+        t_context.set_best_bound(-.5);
+        t_context.set_var_primal(x, .5);
+    });
+
+    model.use(BranchAndBound<>()
+            .with_branching_rule(MostInfeasible())
+            .with_node_selection_rule(BestBound())
+            .add_callback(SubmitFromInvalidFactory(x))
+            .add_callback(ObserveNestedIncumbentFactory(x, observations)) + node_optimizer);
+    model.optimize();
+
+    CHECK(observations->incumbent_value == Catch::Approx(1.));
+    CHECK(observations->relaxation_value == Catch::Approx(.5));
+    CHECK(model.get_status() == Feasible);
 }
 
 TEST_CASE("Stopping at a temporary point does not prove the tree", "[root-checkpoint]") {

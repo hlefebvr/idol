@@ -258,6 +258,14 @@ const ObjectT* lookup_with_semicolon_fallback(const idol::Map<std::string, Objec
     if (const auto it = t_by_name.find(t_dec_name); it != t_by_name.end()) {
         return &it->second;
     }
+    std::string without_semicolons;
+    without_semicolons.reserve(t_dec_name.size());
+    for (const char character : t_dec_name) {
+        if (character != ';') without_semicolons += character;
+    }
+    if (const auto it = t_by_name.find(without_semicolons); it != t_by_name.end()) {
+        return &it->second;
+    }
     const auto semicolon = t_dec_name.find(';');
     if (semicolon != std::string::npos && semicolon > 0) {
         if (const auto it = t_by_name.find(t_dec_name.substr(0, semicolon)); it != t_by_name.end()) {
@@ -299,6 +307,8 @@ idol::DantzigWolfe::read_decomposition(Model& t_model, const std::string& t_deco
     const auto variables = objects_by_name<Var>(t_model.vars(), "variable");
     Map<std::string, unsigned int> constraint_assignments;
     Map<std::string, unsigned int> variable_assignments;
+    unsigned int missing_constraints = 0;
+    std::string first_missing_constraint;
 
     const auto resolve_ctr = [&](const std::string& t_name) -> std::optional<std::string> {
         if (const auto* ctr = lookup_with_semicolon_fallback(constraints, t_name)) {
@@ -309,9 +319,7 @@ idol::DantzigWolfe::read_decomposition(Model& t_model, const std::string& t_deco
         // mismatch between GCG/CPLEX LP readers), HF1f (synthetic names like
         // boundsL(i) / regionGe(i,j) for bounds already encoded as variable
         // attributes), and other GCG-vs-CPLEX naming artefacts.
-        std::cerr << "Warning: constraint \"" << t_name
-                  << "\" not found in model while reading decomposition; "
-                  << "skipping (constraint will remain in the master).\n";
+        if (missing_constraints++ == 0) first_missing_constraint = t_name;
         return std::nullopt;
     };
     const auto resolve_var = [&](const std::string& t_name) -> std::optional<std::string> {
@@ -405,12 +413,21 @@ idol::DantzigWolfe::read_decomposition(Model& t_model, const std::string& t_deco
         }
     }
 
+    if (missing_constraints > 0) {
+        std::cerr << "Warning: " << missing_constraints
+                  << " decomposition constraint names were not found in the model (first: \""
+                  << first_missing_constraint << "\"); their model rows remain in the master.\n";
+    }
+
+    unsigned int empty_blocks = 0;
     for (unsigned int block = 0; block < parsed.n_blocks; ++block) {
         if (!non_empty_blocks[block]) {
-            std::cerr << "Warning: block " << (block + 1)
-                      << " in decomposition file is empty (no variables or constraints assigned). "
-                      << "It will be treated as a trivial sub-problem.\n";
+            ++empty_blocks;
         }
+    }
+    if (empty_blocks > 0) {
+        std::cerr << "Warning: " << empty_blocks
+                  << " decomposition blocks are empty (no variables or constraints assigned).\n";
     }
     return decomposition;
 }

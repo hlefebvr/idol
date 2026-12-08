@@ -203,9 +203,17 @@ public:
 
     [[nodiscard]] unsigned int n_active_nodes() const { return m_n_active_nodes; }
 
-    [[nodiscard]] const Model& relaxation() const { return *m_relaxations.front(); }
+    [[nodiscard]] bool has_relaxation() const { return !m_relaxations.empty() && m_relaxations.front(); }
 
-    [[nodiscard]] Model& relaxation() { return *m_relaxations.front(); }
+    [[nodiscard]] const Model& relaxation() const {
+        if (!has_relaxation()) throw Exception("Branch-and-bound relaxation is not available.");
+        return *m_relaxations.front();
+    }
+
+    [[nodiscard]] Model& relaxation() {
+        if (!has_relaxation()) throw Exception("Branch-and-bound relaxation is not available.");
+        return *m_relaxations.front();
+    }
 
     [[nodiscard]] double root_node_best_bound() const { return m_root_node_best_bound; }
 
@@ -1208,6 +1216,11 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::solve(TreeNode& t_node,
             if (is_terminated()) { return; }
             node_updator.prepare(t_node);
         }
+
+        call_callbacks(RootCheckpoint, t_node, t_relaxation_id);
+
+        if (is_terminated()) { return; }
+        node_updator.prepare(t_node);
 
         if (get_remaining_time() <= 0.) {
             set_reason(TimeLimit);

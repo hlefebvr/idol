@@ -98,12 +98,12 @@ void idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::execute() {
         }
 
     } catch (const NumericalException& e) {
+        std::cerr << "Column generation numerical failure: " << e.what() << std::endl;
         // A recoverable solver numerical error (e.g., CPLEX Error 1256 singular
         // basis, 1265 dual-unbounded ray) occurred during the master or pricing
-        // solve. Treat this node as numerically failed so the B&B can prune it
-        // and continue rather than crashing the whole run. Semantic exceptions
-        // (unsupported configuration, invalid user input) are plain Exception
-        // and propagate to the caller.
+        // solve. The node has no valid proof bound, so B&B must not branch or
+        // prune it as if pricing had completed. Semantic exceptions
+        // (unsupported configuration, invalid user input) still propagate.
         m_status = Unknown;
         m_reason = Numerical;
         m_is_terminated = true;
@@ -466,7 +466,15 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
                 continue;
             }
 
-            auto ray = save_ray(model);
+            const auto save_pricing_ray = [&]() {
+                try {
+                    return save_ray(model);
+                } catch (const Exception& e) {
+                    throw NumericalException("Unbounded pricing has no usable ray for sub-problem " +
+                                             std::to_string(i) + ": " + e.what());
+                }
+            };
+            auto ray = save_pricing_ray();
             if (!formulation.is_recession_direction(ray, i)) {
                 // Numerical artefact rather than a user error: the pricing
                 // solver declared the MIP unbounded, but the ray it returned
@@ -501,7 +509,7 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
                 }
 
                 if (model.get_status() == Unbounded) {
-                    ray = save_ray(model);
+                    ray = save_pricing_ray();
                     if (!formulation.is_recession_direction(ray, i)) {
                         throw NumericalException("Pricing optimizer returned an invalid recession direction during raw-dual repricing for sub-problem " + std::to_string(i) + ".");
                     }
@@ -519,8 +527,8 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
                     // directional reduced cost (e.g. CPLEX returning
                     // CPXMIP_UNBOUNDED with a near-orthogonal LP-relaxation
                     // ray). We cannot use the ray as an improving column.
-                    // Surface as a numerical failure so B&B prunes cleanly.
-                    throw NumericalException("Raw-dual pricing is unbounded but its returned ray does not have negative directional reduced cost for sub-problem " + std::to_string(i) + ".");
+                    // This ray cannot certify an improving direction.
+                    throw NumericalException("Raw-dual pricing is unbounded but its returned ray has directional reduced cost " + std::to_string(reduced_cost) + " for sub-problem " + std::to_string(i) + ".");
                 }
                 const auto n_active_before = formulation.present_generators(i).size();
                 const auto n_stored_before = formulation.column_pool(i).size();

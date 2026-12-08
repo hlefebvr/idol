@@ -94,6 +94,16 @@ TEST_CASE("DEC constraint name with trailing ;...; resolves to LP-truncated name
     CHECK(constraint_named(model, "linking").get(decomposition) == MasterId);
 }
 
+TEST_CASE("DEC constraint name with semicolon indices resolves to LP normalized name", "[striplib]") {
+    Env env;
+    auto model = Model::read_from_file(env, "../../data/striplib/tiny.lp");
+    auto decomposition = DantzigWolfe::read_decomposition(
+            model, "../../data/striplib/semicolon-normalized-name.dec");
+    CHECK(constraint_named(model, "block_1").get(decomposition) == 0);
+    CHECK(constraint_named(model, "block_2").get(decomposition) == 1);
+    CHECK(constraint_named(model, "linking").get(decomposition) == MasterId);
+}
+
 TEST_CASE("Reject unsupported or invalid Striplib decompositions", "[striplib]") {
     Env env;
     auto model = Model::read_from_file(env, "../../data/striplib/tiny.lp");

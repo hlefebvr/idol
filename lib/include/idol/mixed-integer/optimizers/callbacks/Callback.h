@@ -21,7 +21,8 @@ namespace idol {
         NodeLoaded, /*!< Occurs when a node is about to be solved */
         IncumbentSolution, /*!< Occurs when an incumbent solution has been found */
         InvalidSolution, /*!< Occurs when a solution of the relaxation is not valid (e.g., not integer) */
-        PrunedSolution
+        PrunedSolution,
+        RootCheckpoint /*!< Occurs when a root relaxation is paused at an artificial limit */
     };
 
     static std::ostream &operator<<(std::ostream& t_os, idol::CallbackEvent t_event) {
@@ -29,6 +30,7 @@ namespace idol {
         switch (t_event) {
             case IncumbentSolution: return t_os << "IncumbentSolution";
             case InvalidSolution: return t_os << "InvalidSolution";
+            case RootCheckpoint: return t_os << "RootCheckpoint";
             case NodeLoaded: return t_os << "NodeLoaded";
             case PrunedSolution: return t_os << "PrunedSolution";
             default:;
