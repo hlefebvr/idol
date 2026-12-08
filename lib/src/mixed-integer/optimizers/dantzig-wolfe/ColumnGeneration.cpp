@@ -3,6 +3,58 @@
 //
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/ColumnGeneration.h"
 #include "idol/general/optimizers/NestedOptimizer.h"
+#include <algorithm>
+
+idol::PrimalPoint idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::compute_mixed_integer_pricing_ray(
+        const Model& t_pricing_problem, const OptimizerFactory& t_ray_optimizer) {
+
+    if (t_pricing_problem.get_obj_expr().has_quadratic() ||
+        t_pricing_problem.qctrs().size() != 0 || t_pricing_problem.sosctrs().size() != 0) {
+        throw Exception("Explicit recession pricing requires a linear mixed-integer sub-problem.");
+    }
+    const auto directional_cost = t_pricing_problem.get_obj_expr().affine().linear();
+    Model recession = t_pricing_problem.copy();
+    recession.set_obj_expr(0.);
+
+    for (const auto& var : t_pricing_problem.vars()) {
+        if (t_pricing_problem.get_var_type(var) != Continuous) {
+            recession.set_var_type(var, Integer);
+        }
+        recession.set_var_ub(var, Inf);
+        recession.set_var_lb(var, -Inf);
+
+        const bool finite_lb = !is_neg_inf(t_pricing_problem.get_var_lb(var));
+        const bool finite_ub = !is_pos_inf(t_pricing_problem.get_var_ub(var));
+        if (finite_lb) { recession.set_var_lb(var, 0.); }
+        if (finite_ub) { recession.set_var_ub(var, 0.); }
+    }
+    for (const auto& ctr : t_pricing_problem.ctrs()) {
+        recession.set_ctr_rhs(ctr, 0.);
+    }
+    recession.add_ctr(directional_cost <= -1.);
+    recession.use(t_ray_optimizer);
+    with_nested_resource_limits(m_parent, recession.optimizer(), [&] { recession.optimize(); });
+
+    if (recession.get_status() != Optimal && recession.get_status() != Feasible) {
+        throw NumericalException("Explicit recession pricing found no feasible improving direction (status " +
+                                 std::to_string(static_cast<int>(recession.get_status())) + ", reason " +
+                                 std::to_string(static_cast<int>(recession.get_reason())) + ").");
+    }
+
+    auto ray = save_primal(recession);
+    // The auxiliary factory may solve a continuous relaxation; this check is
+    // only for constructed directions, not native solver-returned MIP rays.
+    for (const auto& var : t_pricing_problem.vars()) {
+        if (t_pricing_problem.get_var_type(var) != Continuous &&
+            !is_integer(ray.get(var), m_parent.get_tol_integer())) {
+            throw Exception("Explicit recession pricing requires an optimizer that preserves integer direction variables.");
+        }
+    }
+    ray.set_status(Unbounded);
+    ray.set_reason(Proved);
+    ray.set_objective_value(-Inf);
+    return ray;
+}
 
 idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::ColumnGeneration(DantzigWolfeDecomposition &t_parent,
                                                                                 bool t_use_farkas_for_infeasibility,
@@ -470,18 +522,27 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
                 try {
                     return save_ray(model);
                 } catch (const Exception& e) {
+                    const bool is_mixed_integer = std::any_of(model.vars().begin(), model.vars().end(),
+                            [&](const auto& var) { return model.get_var_type(var) != Continuous; });
+                    if (is_mixed_integer) {
+                        const auto* ray_optimizer = m_parent.m_sub_problem_specifications[i].ray_optimizer();
+                        if (!ray_optimizer) {
+                            if (!model.has_optimizer_factory()) {
+                                throw Exception("Explicit recession pricing requires a ray or pricing optimizer factory.");
+                            }
+                            ray_optimizer = &model.optimizer_factory();
+                        }
+                        return compute_mixed_integer_pricing_ray(model, *ray_optimizer);
+                    }
                     throw NumericalException("Unbounded pricing has no usable ray for sub-problem " +
                                              std::to_string(i) + ": " + e.what());
                 }
             };
             auto ray = save_pricing_ray();
             if (!formulation.is_recession_direction(ray, i)) {
-                // Numerical artefact rather than a user error: the pricing
-                // solver declared the MIP unbounded, but the ray it returned
-                // (likely from the LP relaxation) does not satisfy the
-                // recession-direction tolerance. Surface this as a numerical
-                // termination so B&B can prune the node and continue.
-                throw NumericalException("Pricing optimizer returned an invalid recession direction for sub-problem " + std::to_string(i) + ".");
+                // Neither a native nor a constructed direction can enter the
+                // master without satisfying the homogeneous sub-problem.
+                throw NumericalException("Pricing produced an invalid recession direction for sub-problem " + std::to_string(i) + ".");
             }
 
             if (m_parent.m_sub_problem_specifications[i].lower_multiplicity() <= tol_feasibility) {
@@ -511,7 +572,7 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
                 if (model.get_status() == Unbounded) {
                     ray = save_pricing_ray();
                     if (!formulation.is_recession_direction(ray, i)) {
-                        throw NumericalException("Pricing optimizer returned an invalid recession direction during raw-dual repricing for sub-problem " + std::to_string(i) + ".");
+                        throw NumericalException("Pricing produced an invalid recession direction during raw-dual repricing for sub-problem " + std::to_string(i) + ".");
                     }
                     reduced_cost = formulation.compute_ray_reduced_cost(i,
                                                                          m_master_dual_solution.value(),
@@ -522,12 +583,7 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
 
             if (model.get_status() == Unbounded) {
                 if (reduced_cost >= -ray_tolerance) {
-                    // The MIP pricing solver declared the sub-problem
-                    // unbounded but the ray it returned has effectively zero
-                    // directional reduced cost (e.g. CPLEX returning
-                    // CPXMIP_UNBOUNDED with a near-orthogonal LP-relaxation
-                    // ray). We cannot use the ray as an improving column.
-                    // This ray cannot certify an improving direction.
+                    // This direction cannot certify improving raw pricing.
                     throw NumericalException("Raw-dual pricing is unbounded but its returned ray has directional reduced cost " + std::to_string(reduced_cost) + " for sub-problem " + std::to_string(i) + ".");
                 }
                 const auto n_active_before = formulation.present_generators(i).size();

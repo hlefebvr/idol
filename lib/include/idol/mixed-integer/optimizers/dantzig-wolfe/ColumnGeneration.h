@@ -53,6 +53,8 @@ class idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration {
     void analyze_sub_problems();
     void update_adaptive_stabilization();
     bool enrich_master();
+    PrimalPoint compute_mixed_integer_pricing_ray(const Model& t_pricing_problem,
+                                                 const OptimizerFactory& t_ray_optimizer);
     bool check_numerical_stability();
     bool pool_clean_up();
 

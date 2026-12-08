@@ -49,3 +49,10 @@ if ("Gurobi" IN_LIST IDOL_TEST_SOLVERS)
             "branch-and-price;ray;Gurobi;commercial-solver"
     )
 endif ()
+
+if ("Cplex" IN_LIST IDOL_TEST_SOLVERS)
+    idol_add_catch_executable(test_bap_recession_mip_Cplex recession-mip-cplex.cpp)
+    idol_register_catch_test(bap.Cplex.recession_mip test_bap_recession_mip_Cplex ""
+            "branch-and-price;ray;Cplex;commercial-solver"
+    )
+endif ()

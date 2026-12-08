@@ -44,6 +44,18 @@ idol::DantzigWolfe::SubProblem::add_optimizer(const OptimizerFactory &t_optimize
     return *this;
 }
 
+idol::DantzigWolfe::SubProblem &
+idol::DantzigWolfe::SubProblem::with_ray_optimizer(const OptimizerFactory& t_optimizer) {
+
+    if (m_ray_optimizer) {
+        throw Exception("A ray optimizer has already been configured.");
+    }
+
+    m_ray_optimizer.reset(t_optimizer.clone());
+
+    return *this;
+}
+
 idol::DantzigWolfe::SubProblem &idol::DantzigWolfe::SubProblem::with_max_column_per_pricing(unsigned int t_n_columns) {
 
     if (m_max_column_per_pricing) {
@@ -58,6 +70,7 @@ idol::DantzigWolfe::SubProblem &idol::DantzigWolfe::SubProblem::with_max_column_
 idol::DantzigWolfe::SubProblem::SubProblem(const idol::DantzigWolfe::SubProblem &t_src)
     : m_lower_multiplicity(t_src.m_lower_multiplicity),
       m_upper_multiplicity(t_src.m_upper_multiplicity),
+      m_ray_optimizer(t_src.m_ray_optimizer ? t_src.m_ray_optimizer->clone() : nullptr),
       m_max_column_per_pricing(t_src.m_max_column_per_pricing)
 {
 
