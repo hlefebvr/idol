@@ -26,6 +26,8 @@ Write algorithms so their mathematical steps remain visible. Follow neighboring 
 
 ## Scope and evidence
 
+This team develops only the `idol` repository. Treat `idol-benchmark` and other sibling repositories as read-only sources of evidence. Do not edit, stage, commit, push or publish anything in them, including benchmark runners and results. Implement library fixes and focused tests in `idol`; report any benchmark-side change needed to the maintainer. A request to "commit and push" while working on `idol` applies only to `idol`, even when the investigation used a sibling repository. Work in another repository requires an explicit change of team scope from the maintainer.
+
 Make directly related changes and tests. Ask before breaking public APIs, changing established defaults, adding dependencies, redesigning core abstractions or materially changing guarantees. Preserve unrelated uncommitted work. Do not commit, push or publish without authorization. Report unrelated defects separately.
 
 Run focused builds and deterministic tests that check results, feasibility, bounds, statuses and repeated solves where relevant. Check composition and independent reference formulations when appropriate. Keep large scientific campaigns in the external benchmark repository. Report exact commands and outcomes, skipped checks and remaining risks; distinguish local tests from external validation.
