@@ -614,7 +614,15 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
                 const auto n_stored_before = formulation.column_pool(i).size();
                 formulation.generate_column(i, std::move(generator));
                 if (formulation.present_generators(i).size() == n_active_before) {
-                    throw NumericalException("Farkas pricing returned an improving point already active in the master for sub-problem " + std::to_string(i) + ".");
+                    // An active nonnegative master column cannot improve a valid
+                    // Farkas certificate. Rebuild before trusting this certificate.
+                    if (m_numerical_policy != Failure) {
+                        next_numerical_policy();
+                        return false;
+                    }
+                    throw NumericalException("Farkas pricing returned an improving point already active in the master for sub-problem " +
+                                             std::to_string(i) + " (pricing value " +
+                                             std::to_string(model.get_best_obj()) + ").");
                 }
                 at_least_one_column_have_been_generated = true;
                 m_n_generated_columns += formulation.column_pool(i).size() != n_stored_before;

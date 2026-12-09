@@ -235,15 +235,21 @@ ParsedDecomposition parse_decomposition(const std::string& t_file_name) {
 template<class ObjectT>
 idol::Map<std::string, ObjectT> objects_by_name(const auto& t_objects, const std::string& t_kind) {
     idol::Map<std::string, ObjectT> result;
+    unsigned int duplicate_names = 0;
+    std::string first_duplicate_name;
     for (const auto& object : t_objects) {
         if (!result.emplace(object.name(), object).second) {
             // Some LP readers (notably CPLEX) silently accept duplicate row/column
             // names when importing. Keeping the first occurrence and warning lets
             // the decomposition be read instead of hard-failing on instances we
             // otherwise have no way to re-generate (HF1e).
-            std::cerr << "Warning: duplicate " << t_kind << " name \"" << object.name()
-                      << "\" encountered while reading model; keeping the first occurrence.\n";
+            if (duplicate_names++ == 0) first_duplicate_name = object.name();
         }
+    }
+    if (duplicate_names > 0) {
+        std::cerr << "Warning: " << duplicate_names << " duplicate " << t_kind
+                  << " names encountered while reading model (first: \"" << first_duplicate_name
+                  << "\"); keeping the first occurrence of each.\n";
     }
     return result;
 }

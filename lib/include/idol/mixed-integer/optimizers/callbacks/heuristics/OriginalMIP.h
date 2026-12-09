@@ -11,9 +11,10 @@ namespace idol::Heuristics {
 }
 
 /**
- * Searches the original model for a primal solution at a root checkpoint or
- * after a numerical root failure. The supplied optimizer must support the
- * original mixed-integer model; its proof and bound are not used by B&B.
+ * Searches the original model for a primal solution once at the root, after
+ * a checkpoint, a fractional root solution, or a numerical root failure.
+ * The supplied optimizer must support the original mixed-integer model;
+ * its proof and bound are not used by B&B.
  */
 template<class NodeInfoT>
 class idol::Heuristics::OriginalMIP : public BranchAndBoundCallbackFactory<NodeInfoT> {
@@ -23,14 +24,19 @@ class idol::Heuristics::OriginalMIP : public BranchAndBoundCallbackFactory<NodeI
     class Strategy : public BranchAndBoundCallback<NodeInfoT> {
         std::unique_ptr<OptimizerFactory> m_optimizer;
         double m_time_limit;
+        bool m_attempted = false;
+
+        void initialize() override { m_attempted = false; }
 
         void operator()(CallbackEvent t_event) override {
             if (this->node().level() != 0) return;
-            if (t_event != RootCheckpoint &&
+            if (t_event != RootCheckpoint && t_event != InvalidSolution &&
                 (t_event != PrunedSolution || this->node().info().reason() != Numerical)) return;
 
             const auto& original = this->original_model();
+            if (m_attempted || original.get_n_solutions() > 0) return;
             if (original.optimizer().get_remaining_time() <= 0.) return;
+            m_attempted = true;
 
             std::unique_ptr<Model> candidate(original.clone());
             candidate->use(*m_optimizer);

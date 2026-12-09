@@ -91,6 +91,19 @@ public:
     CallbackFactory* clone() const override { return new StopAfterRootHeuristicFactory(*this); }
 };
 
+class StopAfterFractionalRoot : public Callback {
+public:
+    void operator()(CallbackEvent t_event) override {
+        if (t_event == InvalidSolution && !is_temporary_point()) terminate();
+    }
+};
+
+class StopAfterFractionalRootFactory : public CallbackFactory {
+public:
+    Callback* operator()() override { return new StopAfterFractionalRoot(); }
+    CallbackFactory* clone() const override { return new StopAfterFractionalRootFactory(*this); }
+};
+
 struct NestedCallbackObservations {
     double incumbent_value = -1.;
     double relaxation_value = -1.;
@@ -313,6 +326,35 @@ TEST_CASE("Numerical root failure can retain an independently found incumbent", 
     CHECK(model.get_status() == Feasible);
     CHECK(model.get_best_obj() == Catch::Approx(-1.));
     CHECK(model.get_var_primal(x) == Catch::Approx(1.));
+}
+
+TEST_CASE("Original MIP heuristic also runs after a fractional root without a checkpoint", "[root-checkpoint]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Binary, -1., "x");
+
+    const LambdaOptimizer node_optimizer([x](LambdaContext& t_context) {
+        t_context.set_status(Optimal);
+        t_context.set_reason(Proved);
+        t_context.set_best_obj(-.5);
+        t_context.set_best_bound(-.5);
+        t_context.set_var_primal(x, .5);
+    });
+
+    model.use(BranchAndBound<>()
+            .with_branching_rule(MostInfeasible())
+            .with_node_selection_rule(BestBound())
+            .add_callback(Heuristics::OriginalMIP<DefaultNodeInfo>(GLPK(), 1.))
+            .add_callback(StopAfterFractionalRootFactory()) + node_optimizer);
+
+    model.optimize();
+    CHECK(model.get_status() == Feasible);
+    CHECK(model.get_best_obj() == Catch::Approx(-1.));
+    CHECK(model.get_var_primal(x) == Catch::Approx(1.));
+
+    model.optimize();
+    CHECK(model.get_status() == Feasible);
+    CHECK(model.get_best_obj() == Catch::Approx(-1.));
 }
 
 TEST_CASE("Nested incumbent callbacks see the submitted node and restore the outer node", "[root-checkpoint]") {
