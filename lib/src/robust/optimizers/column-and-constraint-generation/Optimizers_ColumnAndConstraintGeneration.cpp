@@ -48,9 +48,15 @@ std::string idol::Optimizers::Robust::ColumnAndConstraintGeneration::name() cons
 
 double idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_var_primal(const idol::Var &t_var) const {
     if (m_bilevel_description.is_lower(t_var)) {
-        return 0;
+        throw Exception("A CCG solution specifies first-stage variables only; recourse depends on the uncertainty scenario.");
     }
-    return m_formulation->master().get_var_primal(t_var);
+    if (!parent().has(t_var)) {
+        throw Exception("An uncertainty parameter is not a decision variable of the robust model.");
+    }
+    if (!m_incumbent_solution) {
+        throw Exception("No robust-feasible CCG first-stage solution is available.");
+    }
+    return m_incumbent_solution->get(t_var);
 }
 
 double idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_var_reduced_cost(const idol::Var &t_var) const {
@@ -70,11 +76,11 @@ double idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_ctr_farkas(c
 }
 
 unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_n_solutions() const {
-    throw Exception("Not implemented get_n_solutions");
+    return m_incumbent_solution ? 1 : 0;
 }
 
 unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_solution_index() const {
-    throw Exception("Not implemented get_solution_index");
+    return 0;
 }
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::add(const idol::Var &t_var) {
@@ -112,6 +118,19 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::write(const std::s
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimize() {
     Optimizer::hook_before_optimize();
 
+    m_last_master_solution.reset();
+    m_incumbent_solution.reset();
+    m_n_iterations = 0;
+    set_status(Loaded);
+    set_reason(NotSpecified);
+    set_best_obj(Inf);
+    set_best_bound(-Inf);
+
+    for (const auto& var : m_robust_description.uncertainty_set().vars()) {
+        if (parent().has(var)) {
+            throw Exception("Decision-dependent uncertainty is not supported by column-and-constraint generation.");
+        }
+    }
     m_formulation = std::make_unique<CCG::Formulation>(parent(),
                                                        m_robust_description,
                                                        m_bilevel_description);
@@ -146,7 +165,10 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_optimize() {
 
         solve_adversarial_problem();
 
-        if (m_n_iterations >= get_param_iteration_limit()) { terminate(); }
+        if (!is_terminated() && m_n_iterations >= get_param_iteration_limit()) {
+            set_reason(IterLimit);
+            terminate();
+        }
 
         if (is_terminated()) { break; }
 
@@ -400,6 +422,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
         if (separation.m_submitted_upper_bound && *separation.m_submitted_upper_bound < get_best_obj()) {
             set_best_obj(*separation.m_submitted_upper_bound);
             set_status(Feasible);
+            m_incumbent_solution = *m_last_master_solution;
         }
 
         const bool is_last_separation = i == n_separations - 1;
@@ -429,10 +452,11 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
             return;
         }
 
-        if (is_last_separation) {
+        if (is_last_separation && (separation.certifies_optimality() || !m_formulation->has_second_stage_objective())) {
             set_best_obj(get_best_bound());
             set_status(Optimal);
             set_reason(Proved);
+            m_incumbent_solution = *m_last_master_solution;
             terminate();
             return;
         }

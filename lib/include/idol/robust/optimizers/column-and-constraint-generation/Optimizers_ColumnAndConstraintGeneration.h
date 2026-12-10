@@ -36,6 +36,7 @@ class idol::Optimizers::Robust::ColumnAndConstraintGeneration : public Algorithm
     unsigned int m_separation_index = 0;
 
     std::optional<PrimalPoint> m_last_master_solution;
+    std::optional<PrimalPoint> m_incumbent_solution;
 
     // Timers
     Timer m_master_timer;

@@ -52,6 +52,14 @@ It does not detect infeasibility of the recourse — when
 \f$Y(x^\star,u) = \emptyset\f$ the inner \f$\min\f$ is \f$+\infty\f$ and the
 bilevel solver returns an unusable certificate.
 
+When `OptimalitySeparation` is used without `FeasibilitySeparation`, CCG assumes
+**complete recourse**:
+for every first-stage decision considered and every \f$u\in U\f$, a feasible
+second-stage decision exists. This is a modeling assumption supplied by the
+caller; CCG does not prove it. With incomplete recourse, add feasibility
+separation before optimality separation. `BigMFreeSeparation` is a separate
+joint feasibility-and-optimality oracle.
+
 ```cpp
 ccg.add_separation(Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(backend));
 ```

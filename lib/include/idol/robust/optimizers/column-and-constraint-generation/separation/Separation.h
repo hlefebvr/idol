@@ -54,6 +54,9 @@ public:
 
     [[nodiscard]] virtual Separation* clone() const = 0;
 
+    // An optimal solve with no new scenario certifies the current recourse value.
+    [[nodiscard]] virtual bool certifies_optimality() const { return false; }
+
     virtual std::pair<idol::Model, idol::Bilevel::Description> build_separation_problem();
 
     friend class idol::Optimizers::Robust::ColumnAndConstraintGeneration;

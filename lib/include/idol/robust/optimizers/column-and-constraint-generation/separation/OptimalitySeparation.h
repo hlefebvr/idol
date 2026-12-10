@@ -16,6 +16,7 @@ class idol::Robust::CCG::OptimalitySeparation : public idol::Robust::CCG::Separa
 
     OptimalitySeparation(const OptimalitySeparation& t_src);
 public:
+    [[nodiscard]] bool certifies_optimality() const override { return true; }
     OptimalitySeparation() = default;
 
     void operator()() override;

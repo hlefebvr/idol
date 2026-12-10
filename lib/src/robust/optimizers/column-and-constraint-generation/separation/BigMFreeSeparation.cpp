@@ -145,6 +145,17 @@ idol::Robust::CCG::BigMFreeSeparation& idol::Robust::CCG::BigMFreeSeparation::wi
 std::pair<idol::Model, idol::Bilevel::Description>
 idol::Robust::CCG::BigMFreeSeparation::build_separation_problem() {
 
+    if (get_robust_description().uncertainty_set().qctrs().size() > 0 ||
+        get_robust_description().uncertainty_set().sosctrs().size() > 0) {
+        throw Exception("BigMFreeSeparation does not copy quadratic or SOS uncertainty-set constraints.");
+    }
+    if (!get_robust_description().uncertain_obj().empty()) {
+        throw Exception("BigMFreeSeparation does not support uncertain objective coefficients.");
+    }
+    if (get_formulation().original_model().get_obj_expr().has_quadratic()) {
+        throw Exception("BigMFreeSeparation does not support quadratic objectives.");
+    }
+
     m_slack_for_objective.reset();
     m_slack_for_constraints.clear();
 
