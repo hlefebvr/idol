@@ -1,13 +1,13 @@
 \page example_mixed_integer_gap_bap gap-bap
 \brief Solves the generalized assignment problem with idol's branch-and-price algorithm on its Dantzig-Wolfe reformulation.
 
-Given a set of \\(m\\) machines and \\(n\\) jobs, the goal is to assign each job to exactly one machine in such a
+Given a set of \f$m\f$ machines and \f$n\f$ jobs, the goal is to assign each job to exactly one machine in such a
 way that the total cost is minimized, while respecting the capacity constraints of each machine.
 
 The data for this problem is as follows:
-- Each machine \\(i\\) with \\(i=1,\dotsc,m\\) has a capacity \\(C_i\\);
-- Each job \\(j\\) with \\(j=1,\dotsc,n\\) consumes \\(r_{ij}\\) resources if scheduled on machine \\(i\\);
-- Each job \\(j\\) has a cost of \\(c_{ij}\\) if scheduled on machine \\(i\\).
+- Each machine \f$i\f$ with \f$i=1,\dotsc,m\f$ has a capacity \f$C_i\f$;
+- Each job \f$j\f$ with \f$j=1,\dotsc,n\f$ consumes \f$r_{ij}\f$ resources if scheduled on machine \f$i\f$;
+- Each job \f$j\f$ has a cost of \f$c_{ij}\f$ if scheduled on machine \f$i\f$.
 
 Natural Formulation
 ===================
@@ -23,14 +23,14 @@ We model the GAP with the following binary linear program:
     \end{align*}
 \f]
 
-Here, variable \\(x_{ij}\\) encodes the assignment decision and equals 1 if and only if job \\(j\\) is assigned to
-machine \\(i\\).
+Here, variable \f$x_{ij}\f$ encodes the assignment decision and equals 1 if and only if job \f$j\f$ is assigned to
+machine \f$i\f$.
 
 Dantzig-Wolfe Reformulation
 ===========================
 
-We perform a Dantzig-Wolfe reformulation of the problem by enumerating, for each machine \\(i\\), the set of feasible
-assignments \\(\mathcal{F}_i\\), i.e., we let
+We perform a Dantzig-Wolfe reformulation of the problem by enumerating, for each machine \f$i\f$, the set of feasible
+assignments \f$\mathcal{F}_i\f$, i.e., we let
 
 \f[
     \mathcal{F}_i = \left\{ a \in \{0,1\}^n : \sum_{j=1}^n r_{ij} a_{j} \le C_i \right\}.
@@ -73,13 +73,13 @@ Its dual reads
 \end{aligned}
 \f]
 
-The pricing problem looks for a dual constraint that is violated by the current dual solution \\((\pi,\sigma)\\), i.e., it
-looks for a machine \\(i\\) and an assignment \\(a\in\mathcal{F}_i\\) such that
+The pricing problem looks for a dual constraint that is violated by the current dual solution \f$(\pi,\sigma)\f$, i.e., it
+looks for a machine \f$i\f$ and an assignment \f$a\in\mathcal{F}_i\f$ such that
 \f[
     \sum_{j=1}^n c_{ij} a_j - \sum_{j=1}^n a_j \pi_j - \sigma_i < 0.
 \f]
 
-It can be done by solving, for each machine \\(i\\), the following knapsack problem:
+It can be done by solving, for each machine \f$i\f$, the following knapsack problem:
 
 \f[
     \begin{align*}

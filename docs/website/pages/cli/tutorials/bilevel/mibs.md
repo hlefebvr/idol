@@ -1,24 +1,29 @@
-\page cli_bilevel_mibs Solving Bilevel Problems with MibS
-\brief Describes how to use the MibS solver for mixed-integer bilevel problems.
+\page cli_bilevel_mibs Solving with MibS
+\brief Solve a mixed-integer bilevel program with the MibS branch-and-cut backend.
 
 \tableofcontents
 
-\section cli_bilevel_mibs_intro When to Use MibS
+The purpose of this page is to solve a bilevel program whose follower
+has integer variables by passing it to the MibS branch-and-cut backend
+through `--method MibS`.
 
-Use `--method MibS` when the follower's variables are integer.
-For a continuous lower level, use a KKT-based method instead (see \ref cli_bilevel_kkt).
+For a continuous lower level, the KKT reformulations are usually
+cheaper; see \ref cli_bilevel_kkt.
 
-\note MibS must be compiled into `idol_cl`. It is included automatically with the
-\ref automated_install "automated installation script" and package manager installs.
-See \ref solver_config_mibs if you built from source.
+\note MibS must be compiled into `idol_cl`. It is included
+automatically with the \ref automated_install "automated installation
+script" and with the package-manager installs. For a from-source
+build, see \ref solver_config_mibs.
 
-\section cli_bilevel_mibs_example Example
+\section cli_bilevel_mibs_example Solving the Moore-Bard Instance
 
-We use the Moore-Bard example from \ref cli_bilevel_basics
-(`moore-and-bard.mps`, `moore-and-bard.aux`). The follower variable \\(y\\) is
-integer, so MibS applies. The figure below shows the follower's integer best
-response \\(y^*(x)\\) for each leader choice \\(x\\), and the leader's optimum at
-\\((x^*,y^*)=(2,2)\\).
+The Moore-Bard instance of \ref cli_bilevel_basics
+(`moore-and-bard.mps`, `moore-and-bard.aux`) has an integer follower
+variable \f$y\f$, so MibS applies.
+
+The figure below shows the follower's integer best response
+\f$y^\star(x)\f$ for each leader choice \f$x\f$ and the leader optimum
+at \f$(x^\star, y^\star) = (2, 2)\f$.
 
 <div style="text-align:center;margin:1.5em 0;">
 <img src="bilevel_integer.png" alt="Integer bilevel best-response" style="max-width:380px;">
@@ -28,7 +33,8 @@ response \\(y^*(x)\\) for each leader choice \\(x\\), and the leader's optimum a
 idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux --method MibS
 ```
 
-**Expected output:**
+Expected output:
+
 ```text
 Status: Optimal
 Reason: Proved
@@ -37,16 +43,23 @@ x = 2
 y = 2
 ```
 
-\section cli_bilevel_mibs_vs_kkt MibS vs. KKT Methods
+\section cli_bilevel_mibs_vs_kkt When to Use MibS
 
-| | MibS | KKT (SOS1 / BigM) |
-|:--|:-----|:------------------|
-| Follower variables | **Integer** | Continuous |
-| Underlying solver | MibS (shipped) | Any MILP solver |
-| Globally optimal | Yes | Yes (given valid Big-M) |
+|                       | MibS            | KKT (SOS1 / BigM)         |
+|:----------------------|:----------------|:--------------------------|
+| Follower variables    | **Integer**     | Continuous                |
+| Underlying solver     | MibS (shipped)  | Any MILP solver           |
+| Global optimality     | Yes             | Yes (given valid big-M)   |
 
-To confirm which methods apply to a given instance:
+`idol_cl bilevel list` reports every applicable method on an instance:
 
 ```shell
 idol_cl bilevel list moore-and-bard.mps --aux moore-and-bard.aux
 ```
+
+\section cli_bilevel_mibs_next Next Steps
+
+- \ref cli_bilevel_basics — the input files and the generic
+  `idol_cl bilevel solve` command.
+- \ref cli_bilevel_kkt — the KKT single-level reformulation variants
+  for a continuous follower.

@@ -1,38 +1,52 @@
-\page cli_bilevel_basics Basics of the Command Line Interface for Bilevel Optimization
-\brief Describes the basic usage of `idol_cl` for bilevel problems, including the expected input file format.
+\page cli_bilevel_basics Basics
+\brief Solve a bilevel program from the command line with `idol_cl`.
 
 \tableofcontents
 
-\section cli_bilevel_basics_input Input File Format
+The purpose of this page is to solve a mixed-integer bilevel program
+from the command line with `idol_cl`.
+It describes the two input files (a `.mps` or `.lp` for the
+single-level relaxation and a `.aux` for the lower-level structure),
+the `idol_cl bilevel solve` and `idol_cl bilevel list` commands, and
+the optimistic and pessimistic solve modes.
 
-For bilevel problems, `idol_cl` uses the `.aux` file format from the <a href="https://github.com/coin-or/MibS" target="_blank">MibS solver</a>
-coupled with an `.lp`/`.mps` file that stores the single-level relaxation.
+The KKT and MibS backends are documented separately on
+\ref cli_bilevel_kkt and \ref cli_bilevel_mibs.
 
-\subsection cli_bilevel_basics_input_example A First Example
+\section cli_bilevel_basics_problem A First Bilevel Problem
 
-We consider the bilevel problem
+Consider the mixed-integer bilevel program
 
 \f[
-\begin{align*}
-\min_{x, y} \quad & -x - 10y \\
-\text{s.t.} \quad
-& y \in \begin{array}[t]{rl}
-\displaystyle\arg\min_{z} \ & z \\
-\text{s.t.} \ & -25x + 20z \le 30, \\
-& x + 2z \le 10, \\
-& 2x - z \le 15, \\
-& 2x + 10z \ge 15, \\
-& z \ge 0, \\
-& z \in \mathbb{Z}.
-\end{array} \\
-& x \in \mathbb{Z}_{\ge 0}.
-\end{align*}
+\begin{aligned}
+\min_{x, y}\quad & -x - 10 y \\
+\text{s.t.}\quad & y \in \arg\min_{z}\;\Big\{\, z \;:\;
+            -25 x + 20 z \le 30,\;
+            x + 2 z \le 10,\;
+            2 x - z \le 15,\;
+            2 x + 10 z \ge 15,\;
+            z \in \mathbb{Z}_{\ge 0} \,\Big\}, \\
+                 & x \in \mathbb{Z}_{\ge 0}.
+\end{aligned}
 \f]
 
-This example is taken from the paper
-<a href="https://doi.org/10.1287/opre.38.5.911" target="_blank">"The Mixed Integer Linear Bilevel Programming Problem" by Moore and Bard (1990)</a>.
+This is the instance of
+<a href="https://doi.org/10.1287/opre.38.5.911" target="_blank">Moore and Bard (1990)</a>.
+Its optimum is \f$(x^\star, y^\star) = (2, 2)\f$ with value \f$-22\f$.
 
-The `.mps` stores the single-level relaxation.
+\section cli_bilevel_basics_files The input files
+
+`idol_cl` uses the file format of the
+<a href="https://github.com/coin-or/MibS" target="_blank">MibS solver</a>:
+a `.mps` or `.lp` file that stores the single-level relaxation and a
+`.aux` file that identifies the lower-level variables, constraints and
+objective. Without the `.aux` file, the model is interpreted as a
+standard single-level MILP.
+
+\subsection cli_bilevel_basics_mps The single-level relaxation
+
+The `.mps` file stores the model with every variable and constraint
+treated as if they were upper-level. For the Moore-Bard instance:
 
 ```text
 NAME moore-and-bard
@@ -68,7 +82,10 @@ BOUNDS
 ENDATA
 ```
 
-The `.aux` file describes what variables and constraints belong to the lower level and defines the lower-level objective coefficients.
+\subsection cli_bilevel_basics_aux The `.aux` file
+
+The `.aux` file is plain text composed of sections, each identified by
+a keyword starting with `@`. For the Moore-Bard instance:
 
 ```text
 @NUMVARS
@@ -90,62 +107,38 @@ moore-and-bard
 moore-and-bard.mps
 ```
 
-**Note**: in `idol_cl`, the field `@MPS` or `@LP` is typically ignored to avoid path corruption.
-For that reason, the `.mps`/`.lp` file must explicitly be given.
+The supported tags are:
 
-\subsection cli_bilevel_basics_input_details Detailed Description
+| Tag             | Meaning                                                                              |
+|-----------------|--------------------------------------------------------------------------------------|
+| `@NUMVARS`      | Next line: number of lower-level variables                                           |
+| `@NUMCONSTRS`   | Next line: number of lower-level constraints                                         |
+| `@VARSBEGIN` / `@VARSEND`     | Delimits the lower-level variables, each followed by its objective coefficient |
+| `@CONSTRSBEGIN` / `@CONSTRSEND` | Delimits the names of the lower-level constraints                   |
+| `@NAME`         | Next line: instance name (optional)                                                  |
+| `@MPS`, `@LP`   | Next line: companion model filename (ignored to avoid path corruption; the model file must be passed on the command line) |
 
-Bilevel problem instances are described by two files. First, an `.mps` or `.lp` file stores the single-level relaxation model.
-Then, the `.aux` file describes which variables and constraint belong to the lower-level problem.
+Any variable or constraint not listed is implicitly upper-level.
+Bounds on lower-level variables are always treated as lower-level
+constraints.
 
-For more details on the `.mps` and `.lp` file formats, see the page \ref cli_input_format_milp.
+Further references:
+<a href="https://coin-or.github.io/MibS/input.html" target="_blank">MibS input documentation</a>
+and
+<a href="https://bobilib.org/" target="_blank">BOBILib</a>, the
+mixed-integer bilevel instance library that uses this format.
 
-The `.aux` file is a plain-text file used to describe the structure of a bilevel optimization problem.
-Specifically, it defines:
-- The lower-level problem dimensions;
-- Which variables belong to the lower-level problem;
-- Which constraints belong to the lower-level problem;
-- The lower-level objective coefficients;
-- All variables and constraints not listed in the `.aux` file are implicitly part of the upper-level problem.
+\section cli_bilevel_basics_solve Solving the Problem
 
-Without the `.aux` file, the model is interpreted as a standard single-level optimization problem.
-
-\subsection cli_bilevel_aux Format of the `.aux` File
-
-The `.aux` file is composed of tagged sections, each identified by a keyword starting with `@`. The following table lists all supported tags and their meaning.
-
-| Tag             | Meaning                                                                                                      |
-|-----------------|--------------------------------------------------------------------------------------------------------------|
-| `@NUMVARS`      | The next line contains the number of lower-level variables                                                   |
-| `@NUMCONSTRS`   | The next line contains the number of lower-level constraints                                                 |
-| `@VARSBEGIN`    | Marks the beginning of the variables section                                                                 |
-| `@VARSEND`      | Marks the end of the variables section                                                                       |
-| `@CONSTRSBEGIN` | Marks the beginning of the constraints section                                                               |
-| `@CONSTRSEND`   | Marks the end of the constraints section                                                                     |
-| `@NAME`         | The next line contains the name of the instance (optional)                                                   |
-| `@MPS`          | The next line contains the name of the `.mps` file with which this instance is associated (typically ignored) |
-| `@LP`           | The next line contains the name of the `.lp` file with which this instance is associated (typically ignored) |
-
-The variables section is composed by the list of variable names that belong to the lower-level problem directly followed by their
-objective coefficient. The constraint section is composed by the list of constraint names that belong to the lower-level problem.
-
-Note that bounds on lower-level variables are always assumed to be constraints of the lower-level problem.
-
-\subsection cli_bilevel_basics_input_references References
-
-- <a href="https://coin-or.github.io/MibS/input.html" target="_blank">MibS documentation</a>.
-- <a href="https://bobilib.org/" target="_blank">BOBILib</a>, which is an instance library for mixed-integer bilevel optimization that uses this file format.
-
-\section cli_bilevel_basics_optimistic Solving An Optimistic Bilevel Problem
-
-Using the Moore-Bard example above (files `moore-and-bard.mps` and `moore-and-bard.aux`),
-solve with the default method:
+With the two files `moore-and-bard.mps` and `moore-and-bard.aux`, the
+default solve is
 
 ```shell
 idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux
 ```
 
-**Expected output:**
+The expected output:
+
 ```text
 -- Problem type is bilevel problem.
 ...
@@ -156,29 +149,42 @@ x = 2
 y = 2
 ```
 
-The optimal solution is \\( x = 2, y = 2 \\) with objective \\( -x - 10y = -22 \\).
+\subsection cli_bilevel_basics_list Listing applicable methods
 
-To solve using a KKT reformulation, see \ref cli_bilevel_kkt.
-
-To use a specific underlying MILP solver, use `--default-method`:
-
-```shell
-idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux --default-method HiGHS
-```
-
-To list available methods for the problem:
+`idol_cl bilevel list` reports every method applicable to the
+instance, together with the assumptions each method relies on:
 
 ```shell
 idol_cl bilevel list moore-and-bard.mps --aux moore-and-bard.aux
 ```
 
-\section cli_bilevel_basics_pessimistic Solving A Pessimistic Bilevel Problem
+\subsection cli_bilevel_basics_method Choosing a method
 
-**If the bilevel problem does not have coupling constraints**, it is possible to address its pessimistic version by
-appending the `--pessimistic` flag. The relaxation-and-correction scheme of Zeng (2020)
-(<a href="https://doi.org/10.1287/ijoc.2019.0927" target="_blank">doi:10.1287/ijoc.2019.0927</a>)
-will be applied.
+Pass `--method` to select a specific bilevel method (for example,
+`KKT_SOS1`, `KKT_BigM`, `MibS`). When a method invokes an internal
+MILP optimizer, the choice of that MILP optimizer is controlled by
+`--default-method`:
 
 ```shell
-idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux --method KKT_SOS1 --pessimistic
+idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
+    --default-method HiGHS
 ```
+
+\subsection cli_bilevel_basics_pessimistic Pessimistic solve
+
+When the bilevel program has **no coupling constraints**, the
+pessimistic version is obtained by appending `--pessimistic`. The
+relaxation-and-correction scheme of
+<a href="https://doi.org/10.1287/ijoc.2019.0927" target="_blank">Zeng (2020)</a>
+is applied:
+
+```shell
+idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
+    --method KKT_SOS1 --pessimistic
+```
+
+\section cli_bilevel_basics_next Next Steps
+
+- \ref cli_bilevel_kkt — solve with a KKT reformulation (SOS1 or
+  big-M complementarity).
+- \ref cli_bilevel_mibs — solve with the MibS branch-and-cut backend.

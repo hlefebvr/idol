@@ -1,39 +1,54 @@
-\page cli_robust_basics Basics of the Command Line Interface for Robust Problems
-\brief Describes the input file format for robust problems.
+\page cli_robust_basics Basics
+\brief Solve a static or two-stage robust program from the command line with `idol_cl`.
 
 \tableofcontents
 
+The purpose of this page is to solve a robust program from the command
+line with `idol_cl` and read the output.
+Two problem classes are covered: static robust optimization (a single
+stage, decisions taken before the uncertainty is revealed) and
+two-stage robust optimization (a first-stage decision followed by a
+worst-case recourse decision).
+
+Each class needs a different file set. The sections below describe
+the formulation, the files, and the available methods.
+
 \section cli_robust_basics_static Static Robust Optimization
 
-\subsection cli_robust_basics_intro Introduction
+\subsection cli_robust_basics_static_problem Formulation
 
-A (classic) static robust optimization considers problems of the form 
-
-\f[
-\begin{align*}
-    \min_{x\in X} \quad & c^\top x \\
-    \text{s.t.} \quad & \sum_{j=1}^n (\bar{a}_j + \hat{a}_ju_j)x_j \ge b, \quad\text{for all } u\in U.
-\end{align*}
-\f]
-
-Here \\(U\\) models the uncertainty set which contains a (possibly infinite) set of possible scenarios for the parameters \\(u\\).
-
-\subsection cli_robust_basics_input Input File Format
-
-\subsubsection cli_robust_basics_input_example A First Example
-
-We consider the robust problem 
+A static robust optimization problem has the form
 
 \f[
-\begin{align*}
-\min_{x,y} \quad & -x - 2y \\
-\text{s.t.} \quad & (1 + u_1) x + (1 + u_2) y \le 2, \quad\text{for all } u\in U, \\
-& x,y \in\{ 0,1 \},
-\end{align*}
+\begin{aligned}
+\min_{x \in X}\quad & c^\top x \\
+\text{s.t.}\quad    & \sum_{j=1}^n \bigl(\bar a_j + \hat a_j u_j\bigr)\, x_j \ge b, && \forall u \in U,
+\end{aligned}
 \f]
-where \f( U := \left\{ u\in\{0;1\}^2 : u_1 + u_2 \le 1 \right\} \f).
 
-The `.mps` file for the deterministic problem is given by
+where \f$U\f$ is the uncertainty set — a (possibly infinite) family of
+scenarios for the uncertain parameters \f$u\f$. idol represents a
+static robust instance by three files: the *deterministic model* (an
+`.mps` or `.lp` file for the nominal problem), the *uncertainty set*
+(an `.mps` or `.lp` file for \f$U\f$), and a *parameterisation* file
+(`.par`) that connects the two.
+
+\subsection cli_robust_basics_static_example A first example
+
+Consider the robust binary problem
+
+\f[
+\begin{aligned}
+\min_{x, y}\quad & -x - 2 y \\
+\text{s.t.}\quad & (1 + u_1) x + (1 + u_2) y \le 2, && \forall u \in U, \\
+                 & x, y \in \{0, 1\},
+\end{aligned}
+\f]
+
+with uncertainty set
+\f$U = \bigl\{ u \in \{0, 1\}^2 \;:\; u_1 + u_2 \le 1 \bigr\}\f$.
+
+The deterministic model goes into `model.mps`:
 
 ```text
 NAME instance
@@ -59,7 +74,7 @@ BOUNDS
 ENDATA
 ```
 
-The `.mps` file for the uncertainty set is given by
+The uncertainty set goes into `uncertainty.mps`:
 
 ```text
 NAME instance-unc
@@ -85,7 +100,9 @@ BOUNDS
 ENDATA
 ```
 
-Finally, an additional file, with extension `.par`, is used to indicate the uncertainty parameterization in the deterministic model
+The parameterisation file `params.par` tells idol where the uncertain
+parameters enter the deterministic model. Here, they modify the
+constraint matrix:
 
 ```text
 @RHS
@@ -95,109 +112,76 @@ c	y	u_2	1
 c	x	u_1	1
 ```
 
-Here, the uncertain parameters enter the constraint matrix. 
-For instance, in the constraint with name "c", the variable with name "x" has an uncertain coefficient of one associated to the parameter "u_1".
+For example, the line `c x u_1 1` states that the coefficient of
+`x` in constraint `c` has an uncertain contribution equal to
+\f$1 \cdot u_1\f$.
 
-\subsubsection cli_robust_basics_input_detailed Detailed Description
+\subsection cli_robust_basics_static_par The `.par` file
 
-In `idol` a static robust instance is made of three files:
-- A first `.mps`/`.lp` stores the model for the deterministic problem, i.e., here,
-  \f[
-  \begin{align*}
-  \min_{x\in X} \quad & c^\top x \\
-  \text{s.t.} \quad & \sum_{j=1}^n \bar{a}_jx_j \ge b.
-  \end{align*}
-  \f]
-- A second `.mps`/`.lp` stores the uncertainty set \\( U \\).
-- A `.par` file indicates where the uncertain parameters enter in the deterministic problem. Here, it should indicate that
-  each variable \\(x_j\\) has an uncertain coefficient \\( \hat{a}_ju_j \\) in the respective constraint.
+The `.par` file is plain text composed of three tagged sections. A
+section may be empty when no uncertainty of that type appears.
 
-In case multiple uncertainty sets must be used, they are all represented in a single `.mps`/`.lp`.
+| Tag    | Role                                                 | Entry format              |
+|--------|------------------------------------------------------|---------------------------|
+| `@RHS` | uncertain right-hand sides                           | `<CTR>  <UNC_VAR>  <COEFF>` |
+| `@OBJ` | uncertain objective coefficients                     | `<VAR>  <UNC_VAR>  <COEFF>` |
+| `@MAT` | uncertain constraint-matrix coefficients             | `<CTR>  <VAR>  <UNC_VAR>  <COEFF>` |
 
-For more details on the `.mps` and `.lp` file formats, see \ref cli_milp_basics.
+`<CTR>` is a constraint name of the deterministic model, `<VAR>` is a
+variable name of the deterministic model, `<UNC_VAR>` is a variable
+name of the uncertainty-set model, and `<COEFF>` is a numeric
+contribution.
 
-The `.par` file is composed of tagged sections, each identified by a keyword starting with `@`. The following table lists all supported tags and their meaning. 
+See \ref cli_milp_basics for the `.mps` and `.lp` file formats.
 
+\subsection cli_robust_basics_static_solve Solving
 
-| Tag    | Meaning                                                                                    |
-|--------|--------------------------------------------------------------------------------------------|
-| `@RHS` | This section contains the uncertain parameterization of the constraints right-hand side    |
-| `@OBJ` | This section contains the uncertain parameterization of the objective function coefficients |
-| `@MAT` | This section contains the uncertain parameterization of the constraint matrix              |
-
-Sections may be empty if no uncertainty of that type exists in the problem.
-
-\paragraph cli_robust_rhs_file Right-hand Side Uncertainty
-
-The `@RHS` section is composed by a list of entries with the format `<CTR> <UNC_VAR> <COEFF>`, where `<CTR>` is a constraint name, 
-`<UNC_VAR>` is an uncertainty parameter name (which must be defined in the uncertainty set), and `<COEFF>` is a number.
-Each entry specifies that the right-hand side of the constraint `<CTR>` has an uncertain contribution equal to `<COEFF>` times `<UNC_VAR>`.
-
-\paragraph cli_robust_obj_file Objective Uncertainty
-
-The `@OBJ` section is composed of a list of entries with the format `<VAR> <UNC_VAR> <COEFF>`, where `<VAR>` is a variable name,
-`<UNC_VAR>` is an uncertainty parameter name (which must be defined in the uncertainty set), and `<COEFF>` is a number.
-Each entry specifies that the objective coefficient of the variable `<VAR>` has an uncertain contribution equal to `<COEFF>` times `<UNC_VAR>`.
-
-\paragraph cli_robust_mat_file  Constraint Matrix Uncertainty
-
-The `@MAT` section is composed of a list of entries with the format `<CTR> <VAR> <UNC_VAR> <COEFF>`, where `<CTR>` is a constraint name,
-`<VAR>` is a variable name, `<UNC_VAR>` is an uncertainty parameter name (which must be defined in the uncertainty set), and `<COEFF>` is a number. 
-Each entry specifies that the coefficient of the variable `<VAR>` in the constraint `<CTR>` has an uncertain contribution equal to `<COEFF>` times `<UNC_VAR>`.
-
-\section cli_robust_basics_static_solving Solving a Static Robust Problem
-
-Given the three files above (`model.mps`, `uncertainty.mps`, `params.par`), solve with:
-
-```shell
-idol_cl robust solve model.mps --uncertainty-param params.par --uncertainty-set uncertainty.mps
-```
-
-The short aliases `--par` and `--unc` also work:
+With the three files `model.mps`, `uncertainty.mps`, `params.par`,
+the default solve is
 
 ```shell
 idol_cl robust solve model.mps --par params.par --unc uncertainty.mps
 ```
 
-To specify a time limit and a method:
+The short aliases `--par` and `--unc` are equivalent to
+`--uncertainty-param` and `--uncertainty-set`. To attach a time limit
+and a specific method:
 
 ```shell
-idol_cl robust solve model.mps --par params.par --unc uncertainty.mps --time-limit 300 --method CCG_KKT_SOS1
+idol_cl robust solve model.mps --par params.par --unc uncertainty.mps \
+    --time-limit 300 --method CG_Indicator
 ```
 
-To list available methods for the problem:
-
-```shell
-idol_cl robust list model.mps --par params.par --unc uncertainty.mps
-```
+`idol_cl robust list model.mps --par params.par --unc uncertainty.mps`
+reports every applicable method on the instance.
 
 \section cli_robust_basics_aro Two-Stage Robust Optimization
 
-\subsection cli_robust_basics_aro_introduction Introduction
+\subsection cli_robust_basics_aro_problem Formulation
 
-Two-stage robust optimization problems are problems of the form
-
-\f[
-    \begin{align*}
-        \min_{x\in X} \ c_x^\top x + \max_{u\in U} \ \min_{y\in Y(x,u) } \ c_y^\top y,
-    \end{align*}
-\f]
-where \\( U \\) denotes the uncertainty set, \\( X \\) denotes the first-stage decision feasible region and \\( Y(x,u) \\)
-denotes the second-stage decision feasible region.
-
-\subsection cli_robust_basics_aro_input Input File Format
-
-\subsubsection cli_robust_basics_aro_input_example A First Example
-
-We consider the two-stage robust problem 
+A two-stage robust optimization problem has the form
 
 \f[
-    \begin{align*}
-    \min_{x\in \mathbb{Z}\cap[0,5]} \ 3x + \max_{u\in [0,3]} \ \min_{y} \ 10y \quad \text{s.t.} \quad x + y \ge 5 + u, \ y\ge 0.
-    \end{align*}
+\min_{x \in X}\; c_x^\top x \;+\; \max_{u \in U}\; \min_{y \in Y(x, u)}\; c_y^\top y,
 \f]
 
-The `.mps` file for the deterministic model reads 
+where \f$U\f$ is the uncertainty set, \f$X\f$ the first-stage
+feasible region, and \f$Y(x, u)\f$ the recourse feasible region. The
+format reuses the static-robust files above and adds a fourth file —
+a `.aux` file — that identifies the second-stage variables and
+constraints.
+
+\subsection cli_robust_basics_aro_example A first example
+
+Consider
+
+\f[
+\min_{x \in \mathbb{Z} \cap [0, 5]}\; 3 x
+\;+\; \max_{u \in [0, 3]}\; \min_{y \ge 0}\;
+\bigl\{\, 10 y \;:\; x + y \ge 5 + u \,\bigr\}.
+\f]
+
+The deterministic model (`model.mps`):
 
 ```text
 NAME instance
@@ -220,9 +204,9 @@ BOUNDS
 ENDATA
 ```
 
-The `.mps` file for the uncertainty set reads 
+The uncertainty set (`instance-unc.mps`):
 
-```text 
+```text
 NAME instance-unc
 ROWS
  N  OBJ
@@ -237,7 +221,8 @@ BOUNDS
 ENDATA
 ```
 
-The `.par` file for the uncertainty parameterization reads 
+The parameterisation (`params.par`), with uncertainty only on the
+right-hand side of `demand`:
 
 ```text
 @RHS
@@ -246,9 +231,9 @@ demand u 1
 @MAT
 ```
 
-The `aux` file for indicating the second-stage variables and constraints reads 
+The second-stage structure (`instance.aux`):
 
-```text 
+```text
 @NUMVARS
 1
 @NUMCONSTRS
@@ -265,132 +250,100 @@ instance
 instance.mps
 ```
 
-\subsubsection cli_robust_basics_aro_input_detailed Detailed Description
+The `.aux` file format is documented in \ref cli_bilevel_basics (same
+format as for bilevel). Second-stage objective coefficients must be
+stored in the deterministic model and set to zero in the `.aux` file.
+If a non-zero follower objective is supplied in `.aux`, the problem is
+interpreted as a *robust bilevel* program with a wait-and-see
+follower,
 
-The format used to describe two-stage robust problems is based on how static robust problems are described but with an additional file
-indicating which variable and constraint belong to the second stage.
+\f[
+\min_{x \in X}\; c_x^\top x \;+\;
+\max_{u \in U}\; \min_{y \in S(x, u)}\; c_y^\top y,
+\f]
 
-Thus, four files are necessary to define a two-stage robust problem. 
+where \f$S(x, u) = \arg\min_{y'}\{\, d^\top y' \;:\; y' \in Y(x, u) \,\}\f$.
 
-- A first `.mps`/`.lp` stores the model for the deterministic problem, i.e., here,
-  \f[
-    \min_{x\in X, y\in Y(x,0) } \quad c^\top x
-  \f]
-- A second `.mps`/`.lp` stores the uncertainty set \\( U \\).
-- A `.par` file indicates where the uncertain parameters enter in the deterministic problem. 
-- A `.aux` file indicates which variable and constraint belong to the second-stage problem.
+\subsection cli_robust_basics_aro_solve Solving
 
-For more details on the `.mps` and `.lp` file formats, see \ref cli_milp_basics.
-
-For more details on the `.par` file format, see \ref cli_robust_basics_input.
-
-For more details on the `.aux` file format, see \ref cli_bilevel_basics. 
-
-<div class="info">
-    <span>
-        Note that **second-stage objective coefficients should be defined in the respective deterministic model.**
-        More specifically, they must be set to zero in the `.aux` file.  
-        <br />
-        If lower-level coefficients are given in the `.aux` file, say \\(d\\), then the problem will be considered as a robust bilevel optimization problem with a wait-and-see follower, i.e.,
-        problems of the form
-        \f[
-            \begin{align*}
-                \min_{x\in X} \ c_x^\top x + \max_{u\in U} \ \min_{y\in S(x,u) } \ c_y^\top y,
-            \end{align*}
-        \f]
-        where \\( S(x,u) \\) denotes the set of solutions to the \\((x,u)\\)-parameterized problem 
-        \f[
-            \min_{y'} \ d^\top y \quad\text{s.t.}\quad y'\in Y(x,u).
-        \f]
-    </span>
-</div>
-
-\subsection cli_robust_basics_aro_solving Solving a Two-Stage Robust Problem
-
-Using the example above (files `model.mps`, `instance-unc.mps`, `params.par`, `instance.aux`):
+With the four files `model.mps`, `instance-unc.mps`, `params.par`,
+`instance.aux`:
 
 ```shell
 idol_cl robust solve model.mps \
-    --aux instance.aux \
-    --par params.par \
-    --unc instance-unc.mps
+    --aux instance.aux --par params.par --unc instance-unc.mps
 ```
 
-To choose a specific CCG method (see \ref cli_robust_ccg_methods):
+A specific CCG method is selected with `--method`:
 
 ```shell
 idol_cl robust solve model.mps \
-    --aux instance.aux \
-    --par params.par \
-    --unc instance-unc.mps \
+    --aux instance.aux --par params.par --unc instance-unc.mps \
     --method CCG_KKT_SOS1
 ```
 
-To list all applicable methods for the problem:
+`idol_cl robust list model.mps --aux instance.aux --par params.par --unc instance-unc.mps`
+reports every applicable method.
 
-```shell
-idol_cl robust list model.mps --aux instance.aux --par params.par --unc instance-unc.mps
-```
+\section cli_robust_ccg_methods CCG Separation Methods
 
-\section cli_robust_ccg_methods Two-Stage CCG Separation Methods
+Column-and-constraint generation iteratively adds adversarial
+scenarios and their recourse constraints until the gap closes. idol
+ships three separation methods for two-stage problems; they differ in
+their assumptions on the uncertainty set and the second stage.
 
-Column-and-constraint generation (CCG) iteratively adds adversarial scenarios
-and their recourse constraints until the gap closes.
-Three separation methods are available; they differ in the assumptions they make
-on the uncertainty set and the second stage.
-
-| Method | Uncertainty set | Second stage | Extra requirements |
-|:-------|:----------------|:-------------|:-------------------|
+| Method | Uncertainty set | Second stage | Extra requirement |
+|:-------|:----------------|:-------------|:------------------|
 | `CCG_KKT_SOS1` | Any (continuous or integer) | Continuous LP | Solver with SOS1 (Gurobi, CPLEX) |
-| `CCG_Farkas` | Binary or {0,1} polytope | Continuous LP | — |
-| `CCG_MibS` | General integer | Any (LP or MIP) | MibS (`--complete-recourse` flag) |
+| `CCG_Farkas`   | Binary or \f$\{0,1\}\f$ polytope | Continuous LP | — |
+| `CCG_MibS`     | General integer | LP or MIP | MibS; `--complete-recourse` when the recourse is always feasible |
 
-**CCG_KKT_SOS1** — solves the adversarial problem via its KKT single-level
-reformulation with SOS1 complementarity constraints. Requires a solver with SOS1
-support and a continuous second stage.
+**`CCG_KKT_SOS1`** solves the adversarial problem via its KKT
+single-level reformulation with SOS1 complementarities. Requires a
+solver with SOS1 support and a continuous recourse.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
     --method CCG_KKT_SOS1
 ```
 
-**CCG_Farkas** — uses a Big-M-free Farkas-based separation valid when the
-uncertainty set is binary or a {0,1} polytope. Does not require a commercial
-solver.
+**`CCG_Farkas`** uses a big-M-free Farkas-based separation valid when
+\f$U\f$ is binary or a \f$\{0,1\}\f$ polytope. No commercial solver
+required.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
     --method CCG_Farkas
 ```
 
-**CCG_MibS** — calls the MibS bilevel solver to separate scenarios when the
-uncertainty set has general integer variables. Requires the `--complete-recourse`
-flag when the second stage always has a feasible solution.
+**`CCG_MibS`** hands the adversarial problem to MibS when \f$U\f$ has
+general integer variables. Pass `--complete-recourse` when the
+recourse is always feasible.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
     --method CCG_MibS --complete-recourse
 ```
 
-\note No separation method certifies robustness from a heuristic separation
-failure alone. Only a provably negative reduced cost (no violated scenario found)
-closes the gap. `idol_cl` reports `Status: Optimal / Reason: Proved` only when
-this certificate is established.
+\note No separation method certifies robustness from a heuristic
+failure alone. `idol_cl` reports `Status: Optimal / Reason: Proved`
+only when a separator exits with no violated scenario.
 
-\section cli_robust_static_method Static Robust: CG_Indicator
+\section cli_robust_static_method Static Robust: `CG_Indicator`
 
-For single-stage problems (no `--aux` file), `idol_cl` recognizes the problem as
-static robust. The `CG_Indicator` method enumerates extreme scenarios via a
-cutting-plane loop and applies to both decision-independent and decision-dependent
-uncertainty sets.
+For a static robust problem (no `.aux` file), `idol_cl` applies
+`CG_Indicator`, a cutting-plane loop that enumerates extreme
+scenarios. It handles both decision-independent and
+decision-dependent uncertainty sets.
 
 ```shell
 idol_cl robust solve model.mps --par params.par --unc uncertainty.mps \
     --method CG_Indicator
 ```
 
-To list all methods applicable to your static robust problem:
+\section cli_robust_basics_next Next Steps
 
-```shell
-idol_cl robust list model.mps --par params.par --unc uncertainty.mps
-```
+- \ref cli_milp_basics — the `.mps` and `.lp` file formats and the
+  options shared by every `idol_cl` solve.
+- \ref cli_bilevel_basics — the `.aux` file format, shared with the
+  two-stage robust tutorial above.

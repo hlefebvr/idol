@@ -1,34 +1,43 @@
-\page cli_milp_basics Basics of the Command Line Interface for MILPs
-\brief Describes the basic usage of `idol_cl` for MILPs, including the expected input file format.
+\page cli_milp_basics Basics
+\brief Solve a mixed-integer linear program from the command line with `idol_cl`.
 
 \tableofcontents
 
-\section cli_milp_basics_input Input File Format
+The purpose of this page is to solve a mixed-integer linear program
+(MILP) from the command line with `idol_cl`, read the output, and save
+the solution to a file.
+It describes the `.lp` and `.mps` input formats, the `idol_cl milp
+solve` and `idol_cl milp list` commands, and the options shared by
+every MILP solve.
 
-For MILPs, `idol_cl` accepts `.mps` and `.lp` files.
+For solver installation and environment variables, see
+\ref solver_configuration.
 
-These are standard formats used by solvers such as Gurobi, Cplex, GLPK, and HiGHS.
+\section cli_milp_basics_problem A First MILP
 
-In most cases, the file parsing is performed by the underlying solver used by `idol`.
-
-For more details, refer to <a href="https://www.ibm.com/docs/en/icos/22.1.2?topic=cplex-lp-file-format-algebraic-representation" target="_blank">the IBM page on the .lp format</a>
-or the <a href="https://lpsolve.sourceforge.net/5.5/mps-format.htm" target="_blank">lpsolve page on the .mps format</a>.
-
-\subsection cli_milp_example_lp Example (.lp and .mps)
-
-Example of a simple MILP:
+Consider the integer program
 
 \f[
-\begin{align}
-\min_{x,y} \quad & 3x + 4y \\
-\text{s.t.} \quad
-& 2x + y \ge 5 \\
-& x + 2y \ge 6 \\
-& x, y \in \mathbb{Z}_{\ge 0}
-\end{align}
+\begin{aligned}
+\min_{x,y}\quad & 3x + 4y \\
+\text{s.t.}\quad & 2x +   y \ge 5, \\
+                 &  x + 2 y \ge 6, \\
+                 & x, y \in \mathbb{Z}_{\ge 0}.
+\end{aligned}
 \f]
 
-Corresponding `.lp` file:
+The unique optimum is \f$(x^\star, y^\star) = (2, 2)\f$ with value
+\f$14\f$.
+
+\section cli_milp_basics_file The input file
+
+`idol_cl` accepts `.lp` and `.mps` files — the standard formats used
+by Gurobi, Cplex, GLPK, and HiGHS. In most cases, the file is parsed
+by the underlying solver. The syntax is documented on the
+<a href="https://www.ibm.com/docs/en/icos/22.1.2?topic=cplex-lp-file-format-algebraic-representation" target="_blank">IBM `.lp` page</a>
+and the <a href="https://lpsolve.sourceforge.net/5.5/mps-format.htm" target="_blank">lpsolve `.mps` page</a>.
+
+The example above saved as `model.lp`:
 
 ```text
 Minimize
@@ -49,7 +58,7 @@ Generals
 End
 ```
 
-Equivalent `.mps` file:
+The equivalent `.mps` file:
 
 ```text
 NAME          example
@@ -75,25 +84,28 @@ BOUNDS
 ENDATA
 ```
 
-The `MARKER 'INTORG'` / `MARKER 'INTEND'` lines delimit the integer variable block.
-Without them all variables are treated as continuous.
+The `MARKER 'INTORG'` / `MARKER 'INTEND'` lines delimit the block of
+integer variables; without them every variable is treated as
+continuous.
 
-\section cli_milp_basics_first Solving Your First MILP
+\section cli_milp_basics_solve Solving the MILP
 
-To solve the example MILP above, save the `.lp` file as `model.lp` and run:
+To solve the model, run
 
 ```shell
 idol_cl milp solve model.lp
 ```
 
-`idol_cl` automatically selects a suitable solver for the detected problem type.
-To specify one explicitly and add a time limit:
+`idol_cl` selects a suitable solver automatically. To select one
+explicitly and attach a time limit, use the `--method` and
+`--time-limit` flags:
 
 ```shell
-idol_cl milp solve model.lp --time-limit 3600 --method GLPK
+idol_cl milp solve model.lp --method GLPK --time-limit 3600
 ```
 
-**Expected output** (solver may differ):
+The expected output:
+
 ```text
 ╔════════════════════════════════════════╗
 ║               idol 0.10.3              ║
@@ -113,24 +125,17 @@ x = 2
 y = 2
 ```
 
-The unique optimal solution is \\( x = 2, y = 2 \\) with objective value \\( 14 \\).
+\subsection cli_milp_basics_list Listing applicable methods
 
-To save the incumbent to a file, use `--save-primal`:
-
-```shell
-idol_cl milp solve model.lp --method GLPK --save-primal solution.sol
-```
-
-The `.sol` file contains the objective value as a comment followed by one
-variable-value pair per line.
-
-To see which solution methods are available for a given problem, run:
+`idol_cl milp list` reports every method applicable to the input
+model, together with the assumptions each method relies on:
 
 ```shell
 idol_cl milp list model.lp
 ```
 
-**Sampled output:**
+Sampled output:
+
 ```text
 Applicable Methods
 Gurobi
@@ -155,29 +160,33 @@ Required Assumptions:
  ✓ Requires a linear objective function.
 ```
 
-For solver configuration (environment variables, search paths), see \ref solver_configuration.
+\subsection cli_milp_basics_save Saving the solution
+
+`--save-primal path/to/out.sol` writes the incumbent to a `.sol` file
+after the solve:
+
+```shell
+idol_cl milp solve model.lp --method GLPK --save-primal solution.sol
+```
+
+The file contains the objective value as a comment followed by one
+variable-value pair per line.
 
 \section cli_milp_basics_options Common Options
 
-The following options apply to all `idol_cl milp solve` commands.
+The flags below apply to every `idol_cl milp solve` command.
 
-| Option | Description | Example |
-|:-------|:------------|:--------|
-| `--method` | Solver to use (`Gurobi`, `HiGHS`, `GLPK`, `Cplex`, `JuMP`) | `--method HiGHS` |
-| `--time-limit` | Wall-clock limit in seconds | `--time-limit 300` |
-| `--thread-limit` | Maximum number of threads | `--thread-limit 4` |
-| `--tol-feasibility` | Feasibility tolerance | `--tol-feasibility 1e-6` |
-| `--save-primal` | Write incumbent to a `.sol` file | `--save-primal out.sol` |
-| `--csv-report` | Also print a one-line CSV summary | `--csv-report` |
+| Option | Role | Example |
+|:-------|:-----|:--------|
+| `--method`           | Solver (`Gurobi`, `HiGHS`, `GLPK`, `Cplex`, `JuMP`) | `--method HiGHS`         |
+| `--time-limit`       | Wall-clock limit, in seconds                        | `--time-limit 300`       |
+| `--thread-limit`     | Thread-count limit                                  | `--thread-limit 4`       |
+| `--tol-feasibility`  | Feasibility tolerance                               | `--tol-feasibility 1e-6` |
+| `--save-primal`      | Write the incumbent to a `.sol` file                | `--save-primal out.sol`  |
+| `--csv-report`       | Also print a one-line CSV summary                   | `--csv-report`           |
 
-**Example — time-limited solve with four threads:**
-```shell
-idol_cl milp solve model.lp --method Gurobi --time-limit 300 --thread-limit 4
-```
-
-**Example — read settings from a configuration file:**
-
-Options can also be stored in an `.ini` file and loaded with `--config`:
+Options can also be stored in an `.ini` file and loaded with
+`--config`:
 
 ```ini
 method = HiGHS
@@ -188,3 +197,10 @@ thread-limit = 2
 ```shell
 idol_cl milp solve model.lp --config settings.ini
 ```
+
+\section cli_milp_basics_next Next Steps
+
+- \ref cli_bilevel_basics — solve a bilevel program from the command
+  line.
+- \ref cli_robust_basics — solve a two-stage robust problem from the
+  command line.

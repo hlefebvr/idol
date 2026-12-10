@@ -1,28 +1,39 @@
 \page lib_robust_ccg_separation CCG (2/2): Solving the Adversarial Problem
-\brief The bilevel models that CCG separators build, the bilevel backends that solve them, and the two bound-knobs that matter in practice.
+\brief The three CCG separators shipped with idol, their bilevel backends, and the slack and dual bounds they require.
 
 \tableofcontents
 
-\section lib_robust_ccg_separation_problem Separation Problem
+The purpose of this page is to choose a separator for the adversarial
+problem inside \ref lib_robust_ccg_basics, configure its bilevel
+backend, and set the slack and dual bounds the backend needs.
 
-Let \f$x^*\f$ be the current master solution and \f$\eta^*\f$ its
-recorded value. The recourse set supported by `Robust::Description` is
+The three separators (`OptimalitySeparation`, `FeasibilitySeparation`,
+`BigMFreeSeparation`) differ in which kind of violation they detect
+and in how they express the adversarial problem as a bilevel. The
+bilevel backend (`Bilevel::KKT`, `Bilevel::StrongDuality`,
+`Bilevel::MibS`) determines how the bilevel is reformulated and solved;
+some backends require bounds on the follower's slacks or duals.
+
+\section lib_robust_ccg_separation_problem The adversarial problem
+
+Let \f$x^\star\f$ be the current master solution and \f$\eta^\star\f$
+its recorded value. The recourse set supported by `Robust::Description`
+is
 
 \f[
-Y(x,u) \;=\; \{\, y \in \bar Y \;:\; W y \ge h(u) - T x \,\},
+Y(x, u) \;=\; \{\, y \in \bar Y \;:\; W y \ge h(u) - T x \,\},
 \f]
 
 with \f$h(u)\f$ affine in \f$u\f$. Writing
-\f$\tilde h(u) := h(u) - T x^*\f$, the adversarial problem
+\f$\tilde h(u) := h(u) - T x^\star\f$, the adversarial problem
 
 \f[
-\max_{u\in U}\;\min_{y\in Y(x^*,u)}\; f(x^*, y, u)
+\max_{u \in U}\;\min_{y \in Y(x^\star, u)}\; f(x^\star, y, u)
 \f]
 
-is a bilevel program: the leader picks \f$u\in U\f$, the follower picks
-\f$y\f$ in the recourse set. `idol` ships three separators, each building
-a different bilevel model from `Robust::Description` and
-`Bilevel::Description`.
+is a bilevel program — the leader picks \f$u \in U\f$, the follower
+picks \f$y\f$ in the recourse set. Each separator rewrites it as a
+bilevel model built from `Robust::Description` and `Bilevel::Description`.
 
 \subsection lib_robust_ccg_separation_problem_optimality OptimalitySeparation
 
@@ -31,14 +42,14 @@ the adversarial problem:
 
 \f[
 \begin{aligned}
-    \max_{u}\quad & f(x^*, y^\dagger, u) \\
+    \max_{u}\quad & f(x^\star, y^\dagger, u) \\
     \text{s.t.}\quad & u\in U, \\
-                     & y^\dagger\in\arg\min_{y\in\bar Y}\big\{\; f(x^*, y, u) \;:\; W y \ge \tilde h(u) \;\big\}.
+                     & y^\dagger\in\arg\min_{y\in\bar Y}\big\{\; f(x^\star, y, u) \;:\; W y \ge \tilde h(u) \;\big\}.
 \end{aligned}
 \f]
 
 It does not detect infeasibility of the recourse — when
-\f$Y(x^*,u) = \emptyset\f$ the inner \f$\min\f$ is \f$+\infty\f$ and the
+\f$Y(x^\star,u) = \emptyset\f$ the inner \f$\min\f$ is \f$+\infty\f$ and the
 bilevel solver returns an unusable certificate.
 
 ```cpp
@@ -47,7 +58,7 @@ ccg.add_separation(Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(ba
 
 \subsection lib_robust_ccg_separation_problem_feasibility FeasibilitySeparation
 
-Detects \f$u\f$ such that \f$Y(x^*,u) = \emptyset\f$. For each recourse
+Detects \f$u\f$ such that \f$Y(x^\star,u) = \emptyset\f$. For each recourse
 row we introduce a non-negative slack \f$s_k\ge 0\f$:
 
 \f[
@@ -77,29 +88,37 @@ Options:
 Joint feasibility and optimality in a single bilevel, with no big-M. On
 top of the recourse-row slacks \f$s_k\f$, we attach one slack per finite
 variable bound (\f$s_j^\mathrm{lb}, s_j^\mathrm{ub}\f$) and one on the
-master value \f$\eta^*\f$ (\f$s_0\f$). With \f$M>0\f$ large enough, the
+master value \f$\eta^\star\f$ (\f$s_0\f$). With \f$M>0\f$ large enough, the
 bilevel model is
 
 \f[
 \begin{aligned}
-    \max_{u}\quad & M\sum_k s_k^\dagger + M\sum_j(s_j^{\mathrm{lb},\dagger} + s_j^{\mathrm{ub},\dagger}) + s_0^\dagger \\
-    \text{s.t.}\quad & u\in U, \\
-                     & (y^\dagger, s^\dagger, s^{\mathrm{lb},\dagger}, s^{\mathrm{ub},\dagger}, s_0^\dagger)
-                        \in\arg\min_{y,s,s^\mathrm{lb},s^\mathrm{ub},s_0\ge 0}\;\Big\{
-                        M\!\sum_k s_k + M\!\sum_j (s_j^\mathrm{lb} + s_j^\mathrm{ub}) + s_0
-                        \;:\;\begin{array}{l}
-                            W y + s \ge \tilde h(u), \\
-                            y_j + s_j^\mathrm{lb} \ge \underline y_j, \\
-                            -y_j + s_j^\mathrm{ub} \ge -\overline y_j, \\
-                            f(x^*, y, u) - s_0 \le \eta^*
-                        \end{array}\;\Big\}.
+    \max_{u}\quad    & M\sum_k s_k^\dagger
+                     + M\sum_j \bigl(s_j^{\mathrm{lb},\dagger} + s_j^{\mathrm{ub},\dagger}\bigr)
+                     + s_0^\dagger \\[2pt]
+    \text{s.t.}\quad & u \in U, \\[2pt]
+                     & \bigl(y^\dagger, s^\dagger, s^{\mathrm{lb},\dagger},
+                             s^{\mathrm{ub},\dagger}, s_0^\dagger\bigr)
+                       \in \arg\min_{y,\, s,\, s^{\mathrm{lb}},\, s^{\mathrm{ub}},\, s_0 \,\ge\, 0}
+                       \left\{\;
+                           M\!\sum_k s_k
+                         + M\!\sum_j \bigl(s_j^{\mathrm{lb}} + s_j^{\mathrm{ub}}\bigr)
+                         + s_0
+                       \;:\;
+                       \begin{array}{l}
+                           W y + s \ge \tilde h(u), \\
+                           y_j + s_j^{\mathrm{lb}}  \ge \underline{y}_j, \\
+                           -y_j + s_j^{\mathrm{ub}} \ge -\overline{y}_j, \\
+                           f(x^\star, y, u) - s_0  \le \eta^\star
+                       \end{array}
+                       \;\right\}.
 \end{aligned}
 \f]
 
-When \f$Y(x^*,u) \neq \emptyset\f$ the follower drives
+When \f$Y(x^\star,u) \neq \emptyset\f$ the follower drives
 \f$s, s^\mathrm{lb}, s^\mathrm{ub}\f$ to zero and the leader value
-reduces to \f$s_0^\dagger = \max\{0,\, f(x^*, y^\dagger, u) - \eta^*\}\f$;
-when \f$Y(x^*,u) = \emptyset\f$ the leader value is of order \f$M\f$.
+reduces to \f$s_0^\dagger = \max\{0,\, f(x^\star, y^\dagger, u) - \eta^\star\}\f$;
+when \f$Y(x^\star,u) = \emptyset\f$ the leader value is of order \f$M\f$.
 A single call thus separates on both criteria. Every second-stage
 variable must carry finite bounds.
 
@@ -167,7 +186,7 @@ throws if any follower variable has an infinite bound. Set the flag to
 
 Both `Bilevel::KKT` and `Bilevel::MinMax::Dualize` require finite bounds
 on the follower duals. For the LP follower
-\f$\min_y\{\, f(x^*, y, u) \;:\; W y \ge \tilde h(u),\; \underline y \le y \le \overline y \,\}\f$,
+\f$\min_y\{\, f(x^\star, y, u) \;:\; W y \ge \tilde h(u),\; \underline y \le y \le \overline y \,\}\f$,
 denote \f$\lambda_k \ge 0\f$ the row dual, \f$\mu_j^-, \mu_j^+ \ge 0\f$ the
 duals of \f$y_j \ge \underline y_j\f$ and \f$y_j \le \overline y_j\f$, and
 \f$\sigma_k := W_k^\top y - \tilde h_k(u) \ge 0\f$ the row slack. KKT:
@@ -210,4 +229,7 @@ ccg.add_separation(Robust::CCG::FeasibilitySeparation().with_bilevel_optimizer(k
 auto-derived from the deterministic model. Subclass it when tighter
 problem-specific bounds are available.
 
-Back to [CCG (1/2): Robust Facility Location, End to End](\ref lib_robust_ccg_basics).
+\section lib_robust_ccg_separation_next Next Steps
+
+- \ref lib_robust_ccg_basics — the full CCG program and the two
+  description objects.
