@@ -1,0 +1,53 @@
+\documentclass[border=0.25cm]{standalone}
+\usepackage{tikz, amsmath, amssymb}
+\usetikzlibrary{arrows}
+
+% Match bilevel_kkt.png style: thin medium-blue axes with default TikZ
+% arrow tips, Computer Modern math fonts, white (transparent) background,
+% minimal non-essential ornament. The content shows PADM descent on the
+% level-sets \lambda s = c toward the complementarity set \lambda^\top s = 0.
+
+\definecolor{axisBlue}{RGB}{30,110,220}
+\definecolor{arrowGreen}{RGB}{40,160,80}
+\definecolor{dotRed}{RGB}{220,55,55}
+
+\begin{document}
+\begin{tikzpicture}[>=stealth, line cap=round]
+    \useasboundingbox (-0.5,-0.5) rectangle (6.0,6.0);
+    \clip (-0.45,-0.45) rectangle (5.95,5.95);
+
+    % Hyperbolas  \lambda s = c  — cropped to the iterate region so the
+    % axes dominate the picture; the curves only hint at the level sets.
+    \begin{scope}
+        \clip (0.4,0.2) rectangle (4.9,4.9);
+        \foreach \c in {0.8, 2, 4, 8} {
+            \draw[dotRed!75, dashed, line width=0.5pt, domain=0.16:5, samples=120, smooth]
+                plot (\x, {\c/\x});
+        }
+    \end{scope}
+
+    % Axes: thin, same stroke as bilevel_kkt.png.
+    \draw[axisBlue, line width=0.7pt, ->] (0,0) -- (5.3,0);
+    \draw[axisBlue, line width=0.7pt, ->] (0,0) -- (0,5.3);
+    \node[text=black] at (5.6, -0.05) {$\lambda$};
+    \node[text=black] at (-0.05, 5.6) {$s$};
+
+    % PADM zig-zag toward the \lambda-axis.
+    \coordinate (p1) at (0.9, 4.2);
+    \coordinate (p2) at (1.9, 4.2);
+    \coordinate (p3) at (1.9, 2.1);
+    \coordinate (p4) at (3.5, 2.1);
+    \coordinate (p5) at (3.5, 0.4);
+
+    \draw[axisBlue,   line width=0.8pt, ->] (p1) -- (p2);
+    \draw[arrowGreen, line width=0.8pt, ->] (p2) -- (p3);
+    \draw[axisBlue,   line width=0.8pt, ->] (p3) -- (p4);
+    \draw[arrowGreen, line width=0.8pt, ->] (p4) -- (p5);
+
+    \foreach \p in {p1, p2, p3, p4, p5}
+        \fill[dotRed] (\p) circle (2pt);
+
+    % Equation in the empty upper-right corner.
+    \node[text=black, font=\Large] at (3.9, 4.2) {$\lambda^{\top} s = 0$};
+\end{tikzpicture}
+\end{document}

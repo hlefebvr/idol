@@ -622,6 +622,30 @@ blockquote::before, blockquote::after {
     overflow-x: auto;
 }
 
+/* Pedagogical "Example" block (green). */
+.example {
+    padding: 1rem 1.25rem;
+    margin: 1.5rem 0;
+
+    background-color: #f0fdf4;         /* very light green */
+    border-left: 4px solid #16a34a;    /* idol-adjacent green accent */
+    border-radius: 8px;
+
+    color: #14532d;                    /* dark green text */
+    font-size: 0.95rem;
+    line-height: 1.5;
+
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.example .example-title {
+    font-weight: 600;
+    color: #166534;                    /* medium-dark green */
+    margin: 0 0 0.6rem 0;
+    font-size: 0.95rem;
+    letter-spacing: 0.01em;
+}
+
 /* ── Homepage hero decoration ────────────────────────────────── */
 #welcome {
     position: relative;
