@@ -32,7 +32,7 @@ class idol::BranchingRules::StrongBranching : public VariableBranching<NodeInfoT
 
     std::vector<NodeProbeResult> solve_nodes(StrongBranchingPhase& t_phase, std::list<Node<NodeInfoT>>& t_nodes);
 
-    double compute_score(double t_parent_objective, std::list<Node<NodeInfoT>>& t_nodes);
+    double compute_score(double t_parent_bound, std::list<Node<NodeInfoT>>& t_nodes);
 public:
     explicit StrongBranching(const Optimizers::BranchAndBound<NodeInfoT>& t_parent,
                              std::list<Var> t_branching_candidates,
@@ -82,7 +82,9 @@ idol::BranchingRules::StrongBranching<NodeInfoT>::scoring_function(const std::li
     const auto sorted_scores = sort_variables_by_score(scores);
     const unsigned int n_nodes_to_solve = std::min<unsigned int>(phase.max_n_variables(), sorted_scores.size());
 
-    const double objective_value_parent_node = t_node.info().best_obj();
+    // The strong-branching score compares LP relaxation bounds (dual side),
+    // not primal objective values; see compute_score.
+    const double parent_bound = t_node.info().best_bound();
 
     for (unsigned int k = 0 ; k < n_nodes_to_solve ; ++k) {
 
@@ -100,7 +102,7 @@ idol::BranchingRules::StrongBranching<NodeInfoT>::scoring_function(const std::li
         }
         m_probed_children.emplace_back(branching_candidate, std::move(probes));
 
-        result.emplace_back(branching_candidate, compute_score(objective_value_parent_node, nodes));
+        result.emplace_back(branching_candidate, compute_score(parent_bound, nodes));
 
     }
 
@@ -194,22 +196,29 @@ std::vector<idol::NodeProbeResult> idol::BranchingRules::StrongBranching<NodeInf
 }
 
 template<class NodeInfoT>
-double idol::BranchingRules::StrongBranching<NodeInfoT>::compute_score(double t_parent_objective,
+double idol::BranchingRules::StrongBranching<NodeInfoT>::compute_score(double t_parent_bound,
                                                                        std::list<Node<NodeInfoT>>& t_nodes) {
 
     if (t_nodes.size() != 2) {
         throw Exception("Strong branching expected two nodes, got " + std::to_string(t_nodes.size()) + ".");
     }
 
-    const auto& left_node_info = t_nodes.front().info();
-    const auto& right_node_info = t_nodes.back().info();
+    // The gain of a trial branch is its LP-relaxation lower bound minus the
+    // parent's. Use best_bound() rather than best_obj(): best_obj() is a
+    // primal value (possibly from an iterate under an iteration limit),
+    // whereas best_bound() is a valid dual bound even for an incomplete LP.
+    // An infeasible trial is treated as an infinite gain since that branch
+    // is fathomed.
+    const auto bound_of = [](const NodeInfoT& t_info) {
+        return t_info.status() == Infeasible ? Inf : t_info.best_bound();
+    };
 
-    const double left_objective_value = left_node_info.has_best_obj() ? left_node_info.best_obj() : Inf;
-    const double right_objective_value = right_node_info.has_best_obj() ? right_node_info.best_obj() : Inf;
+    const double left_bound  = bound_of(t_nodes.front().info());
+    const double right_bound = bound_of(t_nodes.back().info());
 
     return m_score_function->operator()(
-            left_objective_value - t_parent_objective,
-            right_objective_value - t_parent_objective);
+            left_bound  - t_parent_bound,
+            right_bound - t_parent_bound);
 
 }
 
