@@ -1,0 +1,81 @@
+IDOL-BENCHMARK — ROOT-NODE COLUMN GENERATION STALL
+==================================================
+Priority: HIGH  |  Branch: codex  |  Evaluation: Claude on HPC next week
+
+HISTORICAL OBSERVATION (codex @ 9d87b968)
+-----------------------------------------
+The campaign bap_9d87b968_2bb246aa reported approximately 41 of 145
+Striplib instances with no integer incumbent after 3600 s. Several spent
+the entire budget in column generation at the root:
+
+  cutpacking_graph_10_10_1  : 2871 CG master iterations, nodes=1, no primal
+  cutpacking_graph_10_80_1  : 2159 CG master iterations, nodes=1, no primal
+  bpp_BPPC_1_3_4            : 1016 CG master iterations, nodes=1, no primal
+  nrp_sprint_hint01         :  624 CG master iterations, nodes=1, no primal
+  vcol_DSJC125.1.col        :  557 CG master iterations, nodes=1, no primal
+
+CPLEX direct solved 28 of those 41 within the same budget. These are
+historical results for the earlier preset, not results for the current one.
+
+CORRECTION TO THE EARLIER DIAGNOSIS
+-----------------------------------
+The earlier claim that IntegerMaster cannot fire at the root because its
+frequency is 10 was wrong. Its callback checks
+
+    node_count() % frequency == 0.
+
+At a root callback, n_solved_nodes() is 0, and 0 % 10 == 0. The frequency
+gate therefore permits IntegerMaster to run if an InvalidSolution callback
+actually occurs. The more relevant question is whether root column generation
+returns a fractional primal point to branch-and-bound early enough to invoke
+that callback. The old campaign did not establish that root callback path.
+
+CURRENT IMPLEMENTATION (codex @ 44ecc52c)
+-----------------------------------------
+The BranchAndPrice preset now configures a root-only callback checkpoint at
+200 CG iterations or 30 seconds. Branch-and-bound temporarily sets the
+smaller child-optimizer limits, exposes an available root point through the
+ordinary callbacks with is_temporary_point() == true, restores the original
+limits, and reoptimizes the same root before ordinary node analysis. The
+checkpoint can be disabled with without_root_checkpoint() or configured with
+with_root_checkpoint(iterations, seconds). It retains generated columns but
+restarts transient CG state on the second optimize(). If no primal point is
+available at the checkpoint, there is no point callback to run heuristics on.
+
+The preset also uses adaptive dual smoothing, defaulting to the existing
+Wentges center rule. AdaptiveSmoothing can instead wrap Neame. Raw-dual
+pricing remains the correctness check. Focused local tests and a full build
+passed for commit 44ecc52c; no HPC performance result exists for it yet.
+
+HPC EVALUATION — PENDING
+------------------------
+Claude will evaluate this on HPC next week in the separate idol-benchmark
+repository. Keep the instance set, solver versions, resource limits and
+campaign metadata fixed for a comparison against the earlier preset. Record:
+
+  - time and CG iterations to the first temporary root point;
+  - whether InvalidSolution and IntegerMaster actually run at the checkpoint;
+  - whether IntegerMaster submits an original-feasible incumbent;
+  - time to first incumbent, total root CG time/iterations and node count;
+  - final status, objective, valid bound and wall time;
+  - cases with no point at the checkpoint or a numerical/solver failure.
+
+The previously highlighted cutpacking, bpp, nrp, vcol and tup instances are
+useful named cases for the campaign. Do not prescribe a 60-second solution
+threshold or claim the 41 instances are repaired before measuring them.
+
+FOLLOW-UP DECISIONS (ONLY AFTER THE RESULTS)
+---------------------------------------------
+If the checkpoint returns a point but IntegerMaster fails, inspect the
+heuristic's inputs, solve limits and original-space feasibility before adding
+another heuristic. If it returns no point, investigate what information CG
+can safely expose at that limit. If smoothing slows or destabilizes pricing,
+compare its iterations and wall time with fixed Wentges and raw pricing.
+
+Do not treat slow or stalled CG as proof of convergence or use a provisional
+restricted-master bound to justify branching/pruning. Any new status,
+forced-branching rule or diving strategy needs its own mathematical contract
+and approval. The earlier proposed "force branching after N small bound
+improvements" has no valid completion certificate and is not authorized.
+
+Benchmark repository: https://github.com/hlefebvr/idol-benchmark

@@ -54,9 +54,16 @@ class DoxygenAwesomeInteractiveToc {
                         node: node,
                         headerNode: document.getElementById(id)
                     })
-
-                    document.getElementById("doc-content")?.addEventListener("scroll",this.throttle(DoxygenAwesomeInteractiveToc.update, 100))
                 })
+
+                // Listen on whichever element actually scrolls. idol's layout
+                // scrolls on window; the upstream doxygen-awesome layout
+                // scrolls on #doc-content. Attach the handler once — not once
+                // per TOC link — and to both targets to stay robust.
+                let handler = this.throttle(DoxygenAwesomeInteractiveToc.update, 100)
+                window.addEventListener("scroll", handler, { passive: true })
+                document.getElementById("doc-content")?.addEventListener("scroll", handler, { passive: true })
+
                 DoxygenAwesomeInteractiveToc.update()
             }
         })

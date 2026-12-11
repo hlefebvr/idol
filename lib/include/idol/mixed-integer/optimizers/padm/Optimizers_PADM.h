@@ -10,6 +10,7 @@
 #include "idol/mixed-integer/optimizers/callbacks/watchers/PlotManager.h"
 #include "Formulation.h"
 #include "PenaltyUpdates.h"
+#include "PADM.h"
 
 namespace idol::Optimizers {
     class PADM;
@@ -21,10 +22,13 @@ public:
          ADM::Formulation t_formulation,
          std::vector<idol::ADM::SubProblem>&& t_sub_problem_specs,
          PenaltyUpdate* t_penalty_update,
+         ADM::Style t_style,
          SolutionStatus t_feasible_solution_status,
          Plots::Manager* t_plot_manager);
 
     [[nodiscard]] std::string name() const override { return "PADM"; }
+
+    void validate_edit(ModelEdit t_edit, const Var* = nullptr, const Ctr* = nullptr) const override;
 
     [[nodiscard]] double get_var_primal(const Var &t_var) const override;
 
@@ -70,7 +74,6 @@ protected:
 
     void set_solution_index(unsigned int t_index) override;
 
-    void update_obj_sense() override;
 
     void update_obj() override;
 
@@ -95,12 +98,11 @@ protected:
     void update_penalty_parameters();
     void run_inner_loop();
     [[nodiscard]] bool is_feasible() const;
-    std::pair<bool, bool> solve_sub_problem(unsigned int t_sub_problem_id); // returns a pair of bools: first is true if the sub-problem has changed its objective value, second is true if the sub-problem has changed its feasibility measure
+    std::pair<bool, bool> solve_sub_problem(unsigned int t_sub_problem_id, const std::vector<PrimalPoint>& t_reference_solutions);
     void compute_objective_value();
     void make_history();
     void log_inner_loop(unsigned int t_inner_loop_iteration);
     void log_outer_loop();
-    void assert_feasibility();
     [[nodiscard]] double infeasibility_linf(unsigned int t_sub_problem_id, const PrimalPoint& t_solution) const;
     [[nodiscard]] double infeasibility_l1(unsigned int t_sub_problem_id, const PrimalPoint& t_solution) const;
     void detect_stagnation(bool t_feasibility_has_changed);
@@ -118,7 +120,9 @@ protected:
 private:
     ADM::Formulation m_formulation;
     std::vector<idol::ADM::SubProblem> m_sub_problem_specs;
-    const std::unique_ptr<PenaltyUpdate> m_penalty_update;
+    std::unique_ptr<PenaltyUpdate> m_penalty_update;
+    const std::unique_ptr<PenaltyUpdate> m_initial_penalty_update;
+    const ADM::Style m_style;
     const unsigned int m_max_inner_loop_iterations = std::numeric_limits<unsigned int>::max();
     const SolutionStatus m_feasible_solution_status;
     const unsigned int m_max_iterations_without_feasibility_change = 1000;

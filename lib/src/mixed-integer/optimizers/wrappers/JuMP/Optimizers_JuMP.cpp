@@ -283,7 +283,7 @@ idol::SolutionStatus idol::Optimizers::JuMP::get_status() const {
 
     const auto status = lib.jl_unbox_uint16(result);
 
-    if (status <= 7) {
+    if (status <= 6) {
         return (idol::SolutionStatus) status;
     }
 
@@ -300,7 +300,7 @@ idol::SolutionReason idol::Optimizers::JuMP::get_reason() const {
 
     const auto reason = lib.jl_unbox_uint16(result);
 
-    if (reason <= 8) {
+    if (reason <= 10) {
         return (idol::SolutionReason) reason;
     }
 
@@ -311,14 +311,12 @@ idol::SolutionReason idol::Optimizers::JuMP::get_reason() const {
 double idol::Optimizers::JuMP::get_best_obj() const {
 
     const auto status = get_status();
-    const bool is_minimization = parent().get_obj_sense() == Minimize;
-
     if (status == Unbounded) {
-        return is_minimization ? -Inf : Inf;
+        return -Inf;
     }
 
     if (status != Optimal && status != Feasible) {
-        return is_minimization ? Inf : -Inf;
+        return Inf;
     }
     
     auto& lib = idol::Optimizers::JuMP::get_dynamic_lib();
@@ -333,14 +331,16 @@ double idol::Optimizers::JuMP::get_best_obj() const {
 double idol::Optimizers::JuMP::get_best_bound() const {
 
     const auto status = get_status();
-    const bool is_minimization = parent().get_obj_sense() == Minimize;
-
     if (status == Unbounded) {
-        return is_minimization ? Inf : -Inf;
+        return -Inf;
     }
 
-    if (status != Optimal && status != Feasible) {
-        return is_minimization ? -Inf : Inf;
+    if (status == Infeasible) {
+        return Inf;
+    }
+
+    if (status == InfOrUnbnd || status == Loaded) {
+        return -Inf;
     }
     
     auto& lib = idol::Optimizers::JuMP::get_dynamic_lib();
@@ -353,6 +353,10 @@ double idol::Optimizers::JuMP::get_best_bound() const {
 }
 
 double idol::Optimizers::JuMP::get_var_primal(const idol::Var &t_var) const {
+
+    if (const auto status = get_status(); status != Optimal && status != Feasible) {
+        throw Exception("Primal solution not available.");
+    }
 
     const auto& model = parent();
     
@@ -399,7 +403,8 @@ double idol::Optimizers::JuMP::get_absolute_gap() const {
 }
 
 unsigned int idol::Optimizers::JuMP::get_n_solutions() const {
-    throw Exception("Not implemented.");
+    const auto status = get_status();
+    return status == Optimal || status == Feasible;
 }
 
 unsigned int idol::Optimizers::JuMP::get_solution_index() const {
@@ -439,7 +444,10 @@ void idol::Optimizers::JuMP::hook_build() {
     const auto& objective = model.get_obj_expr();
 
     if (!objective.has_quadratic()) {
-        hook_update_objective_sense();
+        auto& lib = idol::Optimizers::JuMP::get_dynamic_lib();
+        auto* set_minimization = (jl_function_t*) lib.jl_get_function(jl_main_module, "idol_set_minimization");
+        lib.jl_call1(set_minimization, lib.jl_box_uint64(*m_model_id));
+        impl::JuliaSessionManager::throw_if_julia_error();
         //TODO: update_objective_constant();
         set_objective_as_updated();
     }
@@ -529,18 +537,6 @@ bool idol::Optimizers::JuMP::hook_add(const idol::QCtr &t_ctr) {
 
 bool idol::Optimizers::JuMP::hook_add(const idol::SOSCtr &t_ctr) {
     throw Exception("Not implemented.");
-}
-
-void idol::Optimizers::JuMP::hook_update_objective_sense() {
-
-    const auto sense = parent().get_obj_sense();
-    
-    auto& lib = idol::Optimizers::JuMP::get_dynamic_lib();
-
-    auto* update_objective_sense = (jl_function_t*) lib.jl_get_function(jl_main_module, "idol_update_objective_sense");
-    lib.jl_call2(update_objective_sense, lib.jl_box_uint64(*m_model_id), lib.jl_box_uint16((uint16_t)sense));
-    impl::JuliaSessionManager::throw_if_julia_error();
-
 }
 
 void idol::Optimizers::JuMP::hook_update_matrix(const idol::Ctr &t_ctr, const idol::Var &t_var, double t_constant) {

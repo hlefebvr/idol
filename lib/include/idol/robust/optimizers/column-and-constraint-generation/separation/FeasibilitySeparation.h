@@ -18,6 +18,7 @@ class idol::Robust::CCG::FeasibilitySeparation : public idol::Robust::CCG::Separ
 
     FeasibilitySeparation(const FeasibilitySeparation& t_src);
 public:
+    [[nodiscard]] bool checks_feasibility() const override { return true; }
     FeasibilitySeparation() = default;
 
     void operator()() override;

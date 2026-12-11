@@ -75,7 +75,8 @@ public:
 
     void initialize_penalty_parameters(bool t_use_inverse_penalties);
 
-    bool update_penalty_parameters(const std::vector<PrimalPoint>& t_primals, PenaltyUpdate& t_penalty_update); // Returns true if penalty parameters have been resacled
+    bool update_penalty_parameters(const std::vector<PrimalPoint>& t_primals, PenaltyUpdate& t_penalty_update,
+                                   double t_tol_feasibility); // Returns true if penalty parameters have been rescaled
 
     void update(unsigned int t_sub_problem_id, const std::vector<PrimalPoint>& t_primals);
 

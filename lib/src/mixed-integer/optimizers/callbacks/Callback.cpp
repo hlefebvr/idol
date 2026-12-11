@@ -30,6 +30,11 @@ unsigned int idol::Callback::node_count() const {
     return m_interface->node_count();
 }
 
+bool idol::Callback::is_temporary_point() const {
+    throw_if_no_interface();
+    return m_interface->is_temporary_point();
+}
+
 const idol::Timer &idol::Callback::time() const {
     throw_if_no_interface();
     return m_interface->time();

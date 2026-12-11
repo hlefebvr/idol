@@ -5,7 +5,7 @@
 Resource-constrained shortest path problem (RSPP)
 ======================
 
-Given a graph \\(G = (V, A)\\) where \\(V\\) is a set of nodes and \\(A\\) is a set of arcs,
+Given a graph \f$G = (V, A)\f$ where \f$V\f$ is a set of nodes and \f$A\f$ is a set of arcs,
 the RSPP can be modeled as
 \f[
 \begin{align}
@@ -24,23 +24,23 @@ the RSPP can be modeled as
 \end{align}
 \f]
 
-Here, \\(c_{ij} > 0\\) denotes the travel cost of arc \\((i,j)\in A\\), \\(r_{ij} > 0\\) its
-capacity consumption while \\(C\\) denotes the maximum resource consumption of a
-path. The binary variable \\(x_{ij}\\) equals \\(1\\) if and only if arc \\((i,j)\in A\\) is
+Here, \f$c_{ij} > 0\f$ denotes the travel cost of arc \f$(i,j)\in A\f$, \f$r_{ij} > 0\f$ its
+capacity consumption while \f$C\f$ denotes the maximum resource consumption of a
+path. The binary variable \f$x_{ij}\f$ equals \f$1\f$ if and only if arc \f$(i,j)\in A\f$ is
 part of the path. The goal is to minimize the overall cost of a path.
 
 
 Branch-and-Price algorithm
 ======================
 
-Let \\(\Omega\\) be the set of all feasible paths connecting source \\(s\\) to sink \\(t\\) in graph \\(G\\) that satisfy the flow conservation constraints. 
-For each path \\\(p \in \Omega\\), we define
+Let \f$\Omega\f$ be the set of all feasible paths connecting source \f$s\f$ to sink \f$t\f$ in graph \f$G\f$ that satisfy the flow conservation constraints. 
+For each path \f$p \in \Omega\f$, we define
 
-* \\(c_p = \sum_{(i,j) \in p} c_{ij}\\) the total cost of path \\(p\\),
-* \\(r_p = \sum_{(i,j) \in p} r_{ij}\\) the total resource consumption of path \\(p\\).
+* \f$c_p = \sum_{(i,j) \in p} c_{ij}\f$ the total cost of path \f$p\f$,
+* \f$r_p = \sum_{(i,j) \in p} r_{ij}\f$ the total resource consumption of path \f$p\f$.
 
-We introduce a binary decision variable \\(\lambda_p\\) for each path \\(p \in \Omega\\), where \\(\lambda_p = 1\\) if path \\(p\\) is selected, and \\(0\\) otherwise. 
-The relationship with the original arc variables is given by \\(x_{ij} = \sum_{p \in \Omega} \delta_{ij}^p \lambda_p\\), where \\(\delta_{ij}^p = 1\\) if arc \\((i,j)\\) belongs to path \\(p\\), and \\(0\\) otherwise.
+We introduce a binary decision variable \f$\lambda_p\f$ for each path \f$p \in \Omega\f$, where \f$\lambda_p = 1\f$ if path \f$p\f$ is selected, and \f$0\f$ otherwise. 
+The relationship with the original arc variables is given by \f$x_{ij} = \sum_{p \in \Omega} \delta_{ij}^p \lambda_p\f$, where \f$\delta_{ij}^p = 1\f$ if arc \f$(i,j)\f$ belongs to path \f$p\f$, and \f$0\f$ otherwise.
 
 The Master Problem
 ----------------------
@@ -57,36 +57,36 @@ By replacing the original arc variables with path variables, the master problem 
 \end{align}
 \f]
 
-in which \\(\mu\\) is the dual variable associated with the resource constraint and \\(\pi\\) is the dual variable associated with the convexity constraint.
+in which \f$\mu\f$ is the dual variable associated with the resource constraint and \f$\pi\f$ is the dual variable associated with the convexity constraint.
 
 Pricing Subproblem
 ----------------------
 
-Since the set \\(\Omega\\) is exponentially large, a restricted master problem (RMP) is solved over a subset of paths \\(\bar{\Omega} \subset \Omega\\). 
+Since the set \f$\Omega\f$ is exponentially large, a restricted master problem (RMP) is solved over a subset of paths \f$\bar{\Omega} \subset \Omega\f$. 
 A path with a negative reduced cost indicates that it can improve the current solution.
 
-The reduced cost \\(\bar{c}_p\\) of a path \\(p\\) is expressed using the optimal dual variables \\(\mu\\) and \\(\pi\\) from the RMP as
+The reduced cost \f$\bar{c}_p\f$ of a path \f$p\f$ is expressed using the optimal dual variables \f$\mu\f$ and \f$\pi\f$ from the RMP as
 \f[
 \bar{c}_p = c_p - \mu r_p - \pi.
 \f]
 
-Expressing \\(c_p\\) and \\(r_p\\) back in terms of the original arcs, we obtain
+Expressing \f$c_p\f$ and \f$r_p\f$ back in terms of the original arcs, we obtain
 \f[
 \bar{c}_p = \sum_{(i,j) \in p} (c_{ij} - \mu r_{ij}) - \pi.
 \f]
 
-The pricing subproblem aims to find a path \\(p \in \Omega\\) that minimizes this reduced cost. Dropping the constant \\(\pi\\), the optimization subproblem becomes
+The pricing subproblem aims to find a path \f$p \in \Omega\f$ that minimizes this reduced cost. Dropping the constant \f$\pi\f$, the optimization subproblem becomes
 \f[
 \min_{p \in \Omega} \sum_{(i,j) \in p} (c_{ij} - \mu r_{ij}).
 \f]
 
-Therefore, the pricing subproblem reduces to a standard shortest path problem on graph \\(G\\) from \\(s\\) to \\(t\\) with modified arc weights.
+Therefore, the pricing subproblem reduces to a standard shortest path problem on graph \f$G\f$ from \f$s\f$ to \f$t\f$ with modified arc weights.
 In this example, the subproblem will be solved using the Dijkstra's algorithm from Boost Graph library.
 
 Graph definition
 ======================
 
-We consider a simple instance defined on a directed graph \\(G = (V, A)\\).
+We consider a simple instance defined on a directed graph \f$G = (V, A)\f$.
 
 ```dot
 digraph G {
@@ -112,18 +112,18 @@ and the arc set is
 A = \{(s,A), (s,B), (A,t), (B,t), (A,B), (B,A)\}.
 \f]
 
-Each arc \\((i,j) \in A\\) is associated with a cost \\(c_{ij}\\) and a resource consumption \\(r_{ij}\\):
+Each arc \f$(i,j) \in A\f$ is associated with a cost \f$c_{ij}\f$ and a resource consumption \f$r_{ij}\f$:
 
-| Arc \\((i,j)\\) | Cost \\(c_{ij}\\) | Resource \\(r_{ij}\\) |
+| Arc \f$(i,j)\f$ | Cost \f$c_{ij}\f$ | Resource \f$r_{ij}\f$ |
 |:---------------:|:-----------------:|:---------------------:|
-|   \\((s,A)\\)   |         2         |           4           |
-|   \\((s,B)\\)   |         3         |           2           |
-|   \\((A,t)\\)   |         2         |           3           |
-|   \\((B,t)\\)   |         2         |           2           |
-|   \\((A,B)\\)   |         1         |           2           |
-|   \\((B,A)\\)   |         1         |           2           |
+|   \f$(s,A)\f$   |         2         |           4           |
+|   \f$(s,B)\f$   |         3         |           2           |
+|   \f$(A,t)\f$   |         2         |           3           |
+|   \f$(B,t)\f$   |         2         |           2           |
+|   \f$(A,B)\f$   |         1         |           2           |
+|   \f$(B,A)\f$   |         1         |           2           |
 
-The resource capacity is \\(C = 6\\).
+The resource capacity is \f$C = 6\f$.
 
 
 Implementation in idol

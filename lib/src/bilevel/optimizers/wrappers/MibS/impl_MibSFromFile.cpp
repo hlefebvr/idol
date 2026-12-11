@@ -66,9 +66,11 @@ void idol::impl::MibSFromFile::solve() {
 
     Bilevel::write_to_file(m_model, m_description, filename);
 
-    if (m_osi_solver) {
-        delete static_cast<OsiSolverInterface*>(m_osi_solver);
-    }
+    // Null-before-delete so that if the subsequent `new` throws, the
+    // destructor does not try to delete a freed pointer.
+    auto* old_osi_solver = static_cast<OsiSolverInterface*>(m_osi_solver);
+    m_osi_solver = nullptr;
+    delete old_osi_solver;
     m_osi_solver = new OsiClpSolverInterface();
 
     auto* osi_solver = static_cast<OsiSolverInterface*>(m_osi_solver);
@@ -134,16 +136,17 @@ idol::SolutionStatus idol::impl::MibSFromFile::get_status() const {
 #ifdef IDOL_USE_MIBS
     const auto* broker = static_cast<AlpsKnowledgeBroker*>(m_broker);
     switch (broker->getSolStatus()) {
-        case AlpsExitStatusUnknown: return Fail;
+        case AlpsExitStatusUnknown: return Unknown;
         case AlpsExitStatusOptimal: return Optimal;
         case AlpsExitStatusFeasible: return Feasible;
         case AlpsExitStatusInfeasible: return Infeasible;
-        case AlpsExitStatusFailed: return Fail;
+        case AlpsExitStatusFailed: return Unknown;
         case AlpsExitStatusUnbounded: return Unbounded;
         case AlpsExitStatusNodeLimit: [[fallthrough]];
         case AlpsExitStatusTimeLimit: [[fallthrough]];
         case AlpsExitStatusNoMemory: [[fallthrough]];
-        case AlpsExitStatusSolLimit: return broker->getBestNode() ? Feasible : Infeasible;
+        case AlpsExitStatusSolLimit:
+            return broker->getNumKnowledges(AlpsKnowledgeTypeSolution) > 0 ? Feasible : Unknown;
     }
 
     throw Exception("enum out of bounds.");
@@ -156,16 +159,16 @@ idol::SolutionReason idol::impl::MibSFromFile::get_reason() const {
 #ifdef IDOL_USE_MIBS
     const auto* broker = static_cast<AlpsKnowledgeBroker*>(m_broker);
     switch (broker->getSolStatus()) {
-        case AlpsExitStatusOptimal:  [[fallthrough]];
-        case AlpsExitStatusFeasible: [[fallthrough]];
+        case AlpsExitStatusOptimal:
         case AlpsExitStatusUnbounded: [[fallthrough]];
         case AlpsExitStatusInfeasible: return Proved;
+        case AlpsExitStatusFeasible: return NotSpecified;
         case AlpsExitStatusUnknown: [[fallthrough]];
         case AlpsExitStatusFailed: return NotSpecified;
-        case AlpsExitStatusNodeLimit: return IterLimit;
+        case AlpsExitStatusNodeLimit: return NodeLimit;
         case AlpsExitStatusTimeLimit: return TimeLimit;
         case AlpsExitStatusNoMemory: return MemoryLimit;
-        case AlpsExitStatusSolLimit: return ObjLimit;
+        case AlpsExitStatusSolLimit: return SolutionLimit;
     }
 
     throw Exception("enum out of bounds.");

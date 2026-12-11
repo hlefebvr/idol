@@ -63,7 +63,6 @@ public:
         // Solver capabilities
         bool requires_a_solver_with_sos1 = false;
         bool requires_mibs = false;
-        bool requires_rocpp = false;
     };
 
     virtual std::vector<Conditions> conditions() = 0;

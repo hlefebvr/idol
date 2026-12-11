@@ -4,6 +4,7 @@
 #include <idol/robust/optimizers/column-and-constraint-generation/Formulation.h>
 #include <idol/mixed-integer/modeling/variables/TempVar.h>
 #include <idol/mixed-integer/modeling/expressions/operations/operators.h>
+#include <algorithm>
 #include <cassert>
 #include "idol/bilevel/optimizers/PessimisticAsOptimistic/PessimisticAsOptimistic.h"
 
@@ -39,9 +40,6 @@ void idol::CCG::Formulation::parse_variables() {
 
         if (m_bilevel_description.is_lower(var)) {
             m_second_stage_variables.emplace_back(var);
-            if (!is_zero(obj, Tolerance::Sparsity)) {
-                m_has_second_stage_objective = true;
-            }
             continue;
         }
 
@@ -58,6 +56,16 @@ void idol::CCG::Formulation::parse_variables() {
 void idol::CCG::Formulation::parse_objective() {
 
     const auto& objective = m_parent.get_obj_expr();
+    m_master.set_obj_const(objective.affine().constant());
+
+    for (const auto& [var, coeff] : objective.affine().linear()) {
+        if (m_bilevel_description.is_lower(var)) {
+            m_has_second_stage_objective = true;
+        }
+    }
+    if (!m_robust_description.uncertain_obj().empty()) {
+        m_has_second_stage_objective = true;
+    }
 
     if (!objective.has_quadratic()) {
         return; // Because the objective has been added while parsing the variables
@@ -96,12 +104,13 @@ void idol::CCG::Formulation::parse_constraints() {
             return m_bilevel_description.is_lower(term.first);
         });
 
-        if (has_second_stage || !m_robust_description.uncertain_mat_coeffs(ctr).empty()) {
+        if (has_second_stage || !m_robust_description.uncertain_mat_coeffs(ctr).empty() ||
+            !m_robust_description.uncertain_rhs(ctr).empty()) {
 
             if (has_first_stage) {
 
-                // A coupling constraint is an upper-level constraint with a lower-level variable or with uncertainty
-                if (m_bilevel_description.is_upper(ctr)) {
+                // Only an upper-level row containing a recourse variable is a coupling constraint.
+                if (has_second_stage && m_bilevel_description.is_upper(ctr)) {
                     m_coupling_constraints.emplace_back(ctr);
                 } else {
                     m_linking_constraints.emplace_back(ctr);
@@ -122,6 +131,73 @@ void idol::CCG::Formulation::parse_constraints() {
 }
 
 void idol::CCG::Formulation::add_scenario_to_master(const idol::Point<idol::Var> &t_scenario, bool t_add_annotation, bool t_check_for_repeated_scenarios) {
+
+    const auto& uncertainty_set = m_robust_description.uncertainty_set();
+    const auto feasibility_tol = m_parent.optimizer().get_tol_feasibility();
+    const auto integer_tol = m_parent.optimizer().get_tol_integer();
+
+    for (const auto& [var, value] : t_scenario) {
+        if (!uncertainty_set.has(var)) {
+            throw Exception("A CCG scenario contains a variable outside the uncertainty set.");
+        }
+    }
+    for (const auto& var : uncertainty_set.vars()) {
+        const double value = t_scenario.get(var);
+        if (value < uncertainty_set.get_var_lb(var) - feasibility_tol ||
+            value > uncertainty_set.get_var_ub(var) + feasibility_tol ||
+            (uncertainty_set.get_var_type(var) != Continuous && !is_integer(value, integer_tol))) {
+            throw Exception("A CCG scenario violates an uncertainty-variable bound or integrality.");
+        }
+    }
+    for (const auto& ctr : uncertainty_set.ctrs()) {
+        const double lhs = evaluate(uncertainty_set.get_ctr_row(ctr), t_scenario);
+        const double rhs = uncertainty_set.get_ctr_rhs(ctr);
+        const auto type = uncertainty_set.get_ctr_type(ctr);
+        if ((type == LessOrEqual && lhs > rhs + feasibility_tol) ||
+            (type == GreaterOrEqual && lhs < rhs - feasibility_tol) ||
+            (type == Equal && std::abs(lhs - rhs) > feasibility_tol)) {
+            throw Exception("A CCG scenario violates an uncertainty-set constraint.");
+        }
+    }
+    for (const auto& ctr : uncertainty_set.qctrs()) {
+        const double value = evaluate(uncertainty_set.get_qctr_expr(ctr), t_scenario);
+        const auto type = uncertainty_set.get_qctr_type(ctr);
+        if ((type == LessOrEqual && value > feasibility_tol) ||
+            (type == GreaterOrEqual && value < -feasibility_tol) ||
+            (type == Equal && std::abs(value) > feasibility_tol)) {
+            throw Exception("A CCG scenario violates a quadratic uncertainty-set constraint.");
+        }
+    }
+    for (const auto& sos : uncertainty_set.sosctrs()) {
+        const auto& vars = uncertainty_set.get_sosctr_vars(sos);
+        const auto& weights = uncertainty_set.get_sosctr_weights(sos);
+        std::vector<std::pair<double, unsigned int>> ordered;
+        ordered.reserve(vars.size());
+        for (unsigned int i = 0; i < vars.size(); ++i) {
+            ordered.emplace_back(weights[i], i);
+        }
+        std::sort(ordered.begin(), ordered.end());
+
+        std::vector<unsigned int> active_positions;
+        for (unsigned int i = 0; i < ordered.size(); ++i) {
+            if (!is_zero(t_scenario.get(vars[ordered[i].second]), feasibility_tol)) {
+                active_positions.push_back(i);
+            }
+        }
+        if (active_positions.size() > 2 ||
+            (uncertainty_set.is_sos1(sos) && active_positions.size() > 1) ||
+            (active_positions.size() == 2 && active_positions[1] != active_positions[0] + 1)) {
+            throw Exception("A CCG scenario violates an SOS uncertainty-set constraint.");
+        }
+    }
+
+    if (t_check_for_repeated_scenarios) {
+        for (const auto& scenario : m_generated_scenarios) {
+            if ((scenario - t_scenario).is_zero(feasibility_tol)) {
+                throw Exception("Repeated CCG scenario.");
+            }
+        }
+    }
 
     const auto& lower_level_annotation = m_bilevel_description_master.has_value() ? m_bilevel_description_master->lower_level() : m_bilevel_description.lower_level();
 
@@ -191,7 +267,9 @@ void idol::CCG::Formulation::add_scenario_to_master(const idol::Point<idol::Var>
         objective += m_parent.get_var_obj(var) * new_vars[m_parent.get_var_index(var)].value();
     }
     for (const auto& [var, coeff] : m_robust_description.uncertain_obj()) {
-        objective += evaluate(coeff, t_scenario) * new_vars[m_parent.get_var_index(var)].value();
+        const auto generated_var = m_bilevel_description.is_lower(var)
+            ? new_vars[m_parent.get_var_index(var)].value() : var;
+        objective += evaluate(coeff, t_scenario) * generated_var;
     }
 
     m_master.add_ctr(*m_second_stage_epigraph >= std::move(objective));
@@ -214,19 +292,6 @@ void idol::CCG::Formulation::add_scenario_to_master(const idol::Point<idol::Var>
     }
 
     ++m_n_added_scenario;
-
-    if (t_check_for_repeated_scenarios) {
-
-        for (const auto& scenario : m_generated_scenarios) {
-            if ((scenario - t_scenario).is_zero(1e-3)) {
-                std::cerr << "Repeated scenario!" << std::endl;
-                std::cerr << "Already present:\n" << scenario << std::endl;
-                std::cerr << "Newly separated:\n" << t_scenario << std::endl;
-                throw Exception("Repeated scenario!");
-            }
-        }
-
-    }
 
     m_generated_scenarios.emplace_back(t_scenario);
 }

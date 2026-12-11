@@ -16,6 +16,10 @@
 
 namespace idol {
     class PADM;
+    namespace ADM {
+        /** Order in which a PADM sweep makes new block solutions visible. */
+        enum Style { GaussSeidel, Jacobi };
+    }
 }
 
 class idol::PADM : public OptimizerFactoryWithDefaultParameters<PADM> {
@@ -40,6 +44,9 @@ public:
 
     PADM& with_penalty_update(const PenaltyUpdate& t_penalty_update);
 
+    /** GaussSeidel (default) updates after each block; Jacobi uses one frozen sweep snapshot. */
+    PADM& with_style(ADM::Style t_style);
+
     PADM& with_feasible_solution_status(SolutionStatus t_status);
 
     PADM& with_iteration_plot(Plots::Manager& t_manager);
@@ -52,6 +59,7 @@ private:
     Map<unsigned int, ADM::SubProblem> m_sub_problem_specs;
     std::optional<double> m_rescaling;
     std::unique_ptr<PenaltyUpdate> m_penalty_update;
+    ADM::Style m_style = ADM::GaussSeidel;
     std::optional<SolutionStatus> m_feasible_solution_status;
     std::optional<Plots::Manager*> m_plot_manager;
 

@@ -5,6 +5,7 @@
 #ifndef IDOL_OPTIMIZERS_DANTZIGWOLFEDECOMPOSITION_H
 #define IDOL_OPTIMIZERS_DANTZIGWOLFEDECOMPOSITION_H
 
+#include <limits>
 #include "idol/general/optimizers/Algorithm.h"
 #include "Formulation.h"
 #include "SubProblem.h"
@@ -30,7 +31,16 @@ class idol::Optimizers::DantzigWolfeDecomposition : public Algorithm {
     bool m_remove_infeasible_columns;
 
     std::optional<PrimalPoint> m_original_space_solution;
+    std::optional<PrimalPoint> m_original_space_ray;
+
+    unsigned int m_n_total_cg_iterations = 0;
+    unsigned int m_n_root_cg_iterations = 0;
+    bool m_is_root_node = true;
+    unsigned int m_max_root_cg_iterations = std::numeric_limits<unsigned int>::max();
 public:
+    [[nodiscard]] unsigned int n_cg_iterations() const { return m_n_total_cg_iterations; }
+    [[nodiscard]] unsigned int n_root_cg_iterations() const { return m_n_root_cg_iterations; }
+    void set_max_root_cg_iterations(unsigned int t_n) { m_max_root_cg_iterations = t_n; }
     DantzigWolfeDecomposition(const Model& t_model,
                               idol::DantzigWolfe::Formulation&& t_formulation,
                               const OptimizerFactory& t_master_optimizer_factory,
@@ -45,6 +55,8 @@ public:
 
     std::string name() const override;
 
+    void validate_edit(ModelEdit t_edit, const Var* t_var = nullptr, const Ctr* t_ctr = nullptr) const override;
+
     [[nodiscard]] const DantzigWolfe::Formulation& formulation() const { return m_formulation; }
 
     DantzigWolfe::Formulation& formulation() { return m_formulation; }
@@ -53,9 +65,12 @@ public:
 
     class ColumnGeneration;
 protected:
+    void build() override;
     void hook_before_optimize() override;
     void hook_optimize() override;
     void hook_after_optimize() override;
+
+    void validate_objective(const QuadExpr<Var>& t_objective) const override;
 
     void add(const Var &t_var) override;
     void add(const Ctr &t_ctr) override;
@@ -73,7 +88,6 @@ protected:
     unsigned int get_n_solutions() const override;
     unsigned int get_solution_index() const override;
     void set_solution_index(unsigned int t_index) override;
-    void update_obj_sense() override;
     void update_obj() override;
     void update_rhs() override;
     void update_obj_constant() override;

@@ -21,7 +21,8 @@ idol::Optimizer *idol::Bilevel::PADM::create(const idol::Model &t_model) const {
 
     auto* result = new Optimizers::Bilevel::PADM(t_model,
                                                 *m_description,
-                                                *m_single_level_optimizer);
+                                                *m_single_level_optimizer,
+                                                m_style);
 
     return result;
 }
@@ -42,8 +43,17 @@ idol::Bilevel::PADM::with_single_level_optimizer(const idol::OptimizerFactory &t
 idol::Bilevel::PADM::PADM(const idol::Bilevel::PADM &t_src)
         : OptimizerFactoryWithDefaultParameters<PADM>(t_src),
           m_description(t_src.m_description),
-          m_single_level_optimizer(t_src.m_single_level_optimizer ? t_src.m_single_level_optimizer->clone() : nullptr) {
+          m_single_level_optimizer(t_src.m_single_level_optimizer ? t_src.m_single_level_optimizer->clone() : nullptr),
+          m_style(t_src.m_style) {
 
+}
+
+idol::Bilevel::PADM& idol::Bilevel::PADM::with_style(ADM::Style t_style) {
+    if (t_style != ADM::GaussSeidel && t_style != ADM::Jacobi) {
+        throw Exception("Unknown PADM style.");
+    }
+    m_style = t_style;
+    return *this;
 }
 
 void idol::Bilevel::PADM::set_bilevel_description(const idol::Bilevel::Description &t_bilevel_description) {

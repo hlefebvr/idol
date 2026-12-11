@@ -49,6 +49,8 @@ public:
 
     ColumnAndConstraintGeneration& with_check_for_repeated_scenarios(bool t_value);
 
+    // OptimalitySeparation alone assumes complete recourse; add feasibility
+    // separation first when that property is not guaranteed by the model.
     ColumnAndConstraintGeneration& add_separation(const Robust::CCG::Separation& t_separation);
 
 };

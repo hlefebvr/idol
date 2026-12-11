@@ -2,6 +2,7 @@
 // Created by henri on 31.10.23.
 //
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/SubProblem.h"
+#include <cmath>
 
 idol::DantzigWolfe::SubProblem &idol::DantzigWolfe::SubProblem::with_multiplicities(double t_lower, double t_upper) {
 
@@ -43,6 +44,18 @@ idol::DantzigWolfe::SubProblem::add_optimizer(const OptimizerFactory &t_optimize
     return *this;
 }
 
+idol::DantzigWolfe::SubProblem &
+idol::DantzigWolfe::SubProblem::with_ray_optimizer(const OptimizerFactory& t_optimizer) {
+
+    if (m_ray_optimizer) {
+        throw Exception("A ray optimizer has already been configured.");
+    }
+
+    m_ray_optimizer.reset(t_optimizer.clone());
+
+    return *this;
+}
+
 idol::DantzigWolfe::SubProblem &idol::DantzigWolfe::SubProblem::with_max_column_per_pricing(unsigned int t_n_columns) {
 
     if (m_max_column_per_pricing) {
@@ -57,6 +70,7 @@ idol::DantzigWolfe::SubProblem &idol::DantzigWolfe::SubProblem::with_max_column_
 idol::DantzigWolfe::SubProblem::SubProblem(const idol::DantzigWolfe::SubProblem &t_src)
     : m_lower_multiplicity(t_src.m_lower_multiplicity),
       m_upper_multiplicity(t_src.m_upper_multiplicity),
+      m_ray_optimizer(t_src.m_ray_optimizer ? t_src.m_ray_optimizer->clone() : nullptr),
       m_max_column_per_pricing(t_src.m_max_column_per_pricing)
 {
 
@@ -76,6 +90,10 @@ double idol::DantzigWolfe::SubProblem::upper_multiplicity() const {
 
 idol::DantzigWolfe::SubProblem &
 idol::DantzigWolfe::SubProblem::with_column_pool_clean_up(unsigned int t_threshold, double t_ratio) {
+
+    if (t_threshold == 0 || !std::isfinite(t_ratio) || t_ratio < 0. || t_ratio > 1.) {
+        throw Exception("Column pool clean up requires a positive threshold and a ratio between 0 and 1.");
+    }
 
     if (m_column_pool_clean_up_parameters.has_value()) {
         throw Exception("Column pool clean up has already been configured.");

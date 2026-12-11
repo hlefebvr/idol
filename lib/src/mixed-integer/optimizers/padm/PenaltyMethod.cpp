@@ -81,6 +81,7 @@ idol::Optimizer *idol::PenaltyMethod::create(const idol::Model &t_model) const {
             std::move(formulation),
             { ADM::SubProblem().with_optimizer(*m_optimizer) },
             penalty_update,
+            ADM::GaussSeidel,
             m_feasible_solution_status ? *m_feasible_solution_status : Feasible,
             nullptr
     );

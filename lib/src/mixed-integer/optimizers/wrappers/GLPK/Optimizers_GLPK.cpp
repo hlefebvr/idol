@@ -5,8 +5,12 @@
 #include "idol/general/optimizers/Algorithm.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 #include "idol/general/utils/Finally.h"
+#include "idol/mixed-integer/optimizers/callbacks/Callback.h"
+#include "idol/mixed-integer/modeling/models/Model.h"
+#include "idol/mixed-integer/modeling/constraints/TempCtr.h"
 #include <dlfcn.h>
 #include <filesystem>
+#include <list>
 
 #include "idol/general/utils/SilentMode.h"
 
@@ -18,6 +22,181 @@ if (err)                                                 \
 }
 
 std::unique_ptr<idol::Optimizers::GLPK::DynamicLib> idol::Optimizers::GLPK::m_dynamic_lib;
+
+class idol::GLPKCallbackI : public CallbackI {
+    Optimizers::GLPK& m_parent;
+    std::list<std::unique_ptr<Callback>> m_callbacks;
+    std::vector<TempCtr> m_pending_user_cuts;
+    glp_tree* m_tree = nullptr;
+    int m_reason = 0;
+
+    void add_row(const TempCtr& t_cut, bool t_lazy) {
+        auto& lib = Optimizers::GLPK::get_dynamic_lib();
+        std::vector<int> indices(1);
+        std::vector<double> values(1);
+        for (const auto& [var, coefficient] : t_cut.lhs()) {
+            if (!m_parent.parent().has(var)) {
+                throw Exception("GLPK callback cut contains a variable outside the model.");
+            }
+            indices.push_back(m_parent.lazy(var).impl());
+            values.push_back(coefficient);
+        }
+
+        const auto add_inequality = [&](int type) {
+            if (t_lazy) {
+                auto* problem = lib.glp_ios_get_prob(m_tree);
+                const int row = lib.glp_add_rows(problem, 1);
+                lib.glp_set_row_bnds(problem, row, type, t_cut.rhs(), t_cut.rhs());
+                lib.glp_set_mat_row(problem, row, static_cast<int>(indices.size() - 1), indices.data(), values.data());
+            } else {
+                lib.glp_ios_add_row(m_tree, nullptr, 0, 0, static_cast<int>(indices.size() - 1),
+                                    indices.data(), values.data(), type, t_cut.rhs());
+            }
+        };
+
+        switch (t_cut.type()) {
+            case LessOrEqual: add_inequality(GLP_UP); break;
+            case GreaterOrEqual: add_inequality(GLP_LO); break;
+            case Equal:
+                if (t_lazy) { add_inequality(GLP_FX); }
+                else { add_inequality(GLP_LO); add_inequality(GLP_UP); }
+                break;
+            default: throw Exception("Unsupported GLPK callback cut sense.");
+        }
+    }
+
+public:
+    explicit GLPKCallbackI(Optimizers::GLPK& t_parent) : m_parent(t_parent) {}
+
+    void add_callback(Callback* t_callback) { m_callbacks.emplace_back(t_callback); }
+    void reset() { m_pending_user_cuts.clear(); }
+    void verify_pending_cuts() const {
+        if (!m_pending_user_cuts.empty()) {
+            throw Exception("GLPK did not reach cut generation after a user cut was submitted.");
+        }
+    }
+
+    void call(glp_tree* t_tree) {
+        auto& lib = Optimizers::GLPK::get_dynamic_lib();
+        m_tree = t_tree;
+        m_reason = lib.glp_ios_reason(t_tree);
+
+        if (m_reason == GLP_ICUTGEN) {
+            for (const auto& cut : m_pending_user_cuts) { add_row(cut, false); }
+            m_pending_user_cuts.clear();
+        }
+
+        std::optional<CallbackEvent> event;
+        if (m_reason == GLP_IROWGEN) {
+            bool integral = true;
+            auto* problem = lib.glp_ios_get_prob(t_tree);
+            for (const auto& var : m_parent.parent().vars()) {
+                if (m_parent.parent().get_var_type(var) == Continuous) { continue; }
+                const double value = lib.glp_get_col_prim(problem, m_parent.lazy(var).impl());
+                if (!is_integer(value, m_parent.get_tol_integer())) { integral = false; break; }
+            }
+            if (integral) { event = IncumbentSolution; }
+        } else if (m_reason == GLP_IHEUR || m_reason == GLP_ICUTGEN) {
+            event = InvalidSolution;
+        }
+
+        if (event) {
+            for (auto& callback : m_callbacks) { execute(*callback, *event); }
+        }
+        m_tree = nullptr;
+        m_reason = 0;
+    }
+
+protected:
+    [[nodiscard]] const Model& original_model() const override { return m_parent.parent(); }
+    [[nodiscard]] const Timer& time() const override { return m_parent.time(); }
+    void terminate() override { m_parent.terminate(); }
+
+    void add_lazy_cut(const TempCtr& t_cut) override {
+        if (m_reason != GLP_IROWGEN) {
+            throw Exception("GLPK lazy constraints can only be added during row generation.");
+        }
+        add_row(t_cut, true);
+    }
+
+    void add_user_cut(const TempCtr& t_cut) override {
+        if (m_reason == GLP_IHEUR) {
+            m_pending_user_cuts.push_back(t_cut);
+            return;
+        }
+        if (m_reason != GLP_ICUTGEN) {
+            throw Exception("GLPK user cuts can only be added during fractional-node cut generation.");
+        }
+        add_row(t_cut, false);
+    }
+
+    void submit_heuristic_solution(PrimalPoint t_solution) override {
+        if (m_reason != GLP_IHEUR) {
+            throw Exception("GLPK heuristic solutions can only be submitted during its heuristic callback.");
+        }
+        const auto& model = m_parent.parent();
+        const double feasibility_tolerance = m_parent.get_tol_feasibility();
+        std::vector<double> values(model.vars().size() + 1);
+        for (const auto& var : model.vars()) {
+            const double value = t_solution.get(var);
+            if (!std::isfinite(value) ||
+                (!is_neg_inf(model.get_var_lb(var)) && value < model.get_var_lb(var) - feasibility_tolerance) ||
+                (!is_pos_inf(model.get_var_ub(var)) && value > model.get_var_ub(var) + feasibility_tolerance) ||
+                (model.get_var_type(var) != Continuous && !is_integer(value, m_parent.get_tol_integer()))) {
+                throw Exception("GLPK heuristic solution violates a variable bound or integrality.");
+            }
+            values[m_parent.lazy(var).impl()] = value;
+        }
+        for (const auto& ctr : model.ctrs()) {
+            double activity = 0.;
+            for (const auto& [var, coefficient] : model.get_ctr_row(ctr)) {
+                activity += coefficient * values[m_parent.lazy(var).impl()];
+            }
+            if (!is(activity, model.get_ctr_type(ctr), model.get_ctr_rhs(ctr), feasibility_tolerance)) {
+                throw Exception("GLPK heuristic solution violates a model constraint.");
+            }
+        }
+        Optimizers::GLPK::get_dynamic_lib().glp_ios_heur_sol(m_tree, values.data());
+    }
+
+    [[nodiscard]] PrimalPoint primal_solution() const override {
+        if (m_reason != GLP_IROWGEN && m_reason != GLP_IHEUR && m_reason != GLP_ICUTGEN) {
+            throw Exception("GLPK node solution is not available in this callback context.");
+        }
+        auto& lib = Optimizers::GLPK::get_dynamic_lib();
+        auto* problem = lib.glp_ios_get_prob(m_tree);
+        PrimalPoint result;
+        result.set_status(Optimal);
+        result.set_reason(Proved);
+        result.set_objective_value(lib.glp_get_obj_val(problem));
+        for (const auto& var : m_parent.parent().vars()) {
+            result.set(var, lib.glp_get_col_prim(problem, m_parent.lazy(var).impl()));
+        }
+        return result;
+    }
+
+    [[nodiscard]] double best_obj() const override {
+        auto& lib = Optimizers::GLPK::get_dynamic_lib();
+        auto* problem = lib.glp_ios_get_prob(m_tree);
+        if (lib.glp_mip_status(problem) != GLP_FEAS && lib.glp_mip_status(problem) != GLP_OPT) {
+            return Inf;
+        }
+        return lib.glp_mip_obj_val(problem);
+    }
+
+    [[nodiscard]] double best_bound() const override {
+        auto& lib = Optimizers::GLPK::get_dynamic_lib();
+        const int node = lib.glp_ios_best_node(m_tree);
+        if (node == 0) { return -Inf; }
+        return lib.glp_ios_node_bound(m_tree, node);
+    }
+
+    [[nodiscard]] unsigned int node_count() const override {
+        int total = 0;
+        Optimizers::GLPK::get_dynamic_lib().glp_ios_tree_size(m_tree, nullptr, nullptr, &total);
+        return static_cast<unsigned int>(total);
+    }
+};
 
 idol::Optimizers::GLPK::GLPK(const Model &t_model, bool t_continuous_relaxation)
     : OptimizerWithLazyUpdates(t_model),
@@ -31,7 +210,37 @@ idol::Optimizers::GLPK::GLPK(const Model &t_model, bool t_continuous_relaxation)
     m_simplex_parameters.presolve = GLP_OFF;
 
     lib.glp_init_iocp(&m_mip_parameters);
+    m_mip_parameters.cb_func = interruption_callback;
+    m_mip_parameters.cb_info = this;
 
+}
+
+idol::Optimizers::GLPK::~GLPK() = default;
+
+void idol::Optimizers::GLPK::add_callback(Callback* t_callback) {
+    if (!m_callback) { m_callback = std::make_unique<GLPKCallbackI>(*this); }
+    m_callback->add_callback(t_callback);
+}
+
+void idol::Optimizers::GLPK::interruption_callback(glp_tree* t_tree, void* t_user) {
+    auto* optimizer = static_cast<GLPK*>(t_user);
+    if (optimizer->is_terminated()) {
+        get_dynamic_lib().glp_ios_terminate(t_tree);
+        return;
+    }
+    if (!optimizer->m_callback) { return; }
+    try {
+        optimizer->m_callback->call(t_tree);
+    } catch (...) {
+        optimizer->m_callback_error = std::current_exception();
+        get_dynamic_lib().glp_ios_terminate(t_tree);
+    }
+}
+
+void idol::Optimizers::GLPK::terminate() {
+    if (m_continuous_relaxation || get_dynamic_lib().glp_get_num_int(m_model) == 0)
+        throw Exception("GLPK simplex does not support asynchronous interruption.");
+    OptimizerWithLazyUpdates<int, int, int, int>::terminate();
 }
 
 void idol::Optimizers::GLPK::set_tol_mip_relative_gap(double t_tol_mip_relative_gap) {
@@ -116,6 +325,14 @@ idol::Optimizers::GLPK::DynamicLib::DynamicLib() {
     GLPK_SYM_LOAD(glp_delete_prob);
     GLPK_SYM_LOAD(glp_simplex);
     GLPK_SYM_LOAD(glp_intopt);
+    GLPK_SYM_LOAD(glp_ios_terminate);
+    GLPK_SYM_LOAD(glp_ios_reason);
+    GLPK_SYM_LOAD(glp_ios_get_prob);
+    GLPK_SYM_LOAD(glp_ios_tree_size);
+    GLPK_SYM_LOAD(glp_ios_best_node);
+    GLPK_SYM_LOAD(glp_ios_node_bound);
+    GLPK_SYM_LOAD(glp_ios_add_row);
+    GLPK_SYM_LOAD(glp_ios_heur_sol);
     GLPK_SYM_LOAD(glp_add_rows);
     GLPK_SYM_LOAD(glp_add_cols);
     GLPK_SYM_LOAD(glp_set_row_bnds);
@@ -181,7 +398,7 @@ idol::Optimizers::GLPK::DynamicLib& idol::Optimizers::GLPK::get_dynamic_lib(bool
 
 void idol::Optimizers::GLPK::hook_build() {
 
-    hook_update_objective_sense();
+    get_dynamic_lib().glp_set_obj_dir(m_model, GLP_MIN);
     set_objective_as_updated();
     set_rhs_as_updated();
 
@@ -338,11 +555,6 @@ int idol::Optimizers::GLPK::hook_add(const Ctr &t_ctr) {
     return index;
 }
 
-void idol::Optimizers::GLPK::hook_update_objective_sense() {
-    auto& lib = get_dynamic_lib();
-    lib.glp_set_obj_dir(m_model, parent().get_obj_sense() == Minimize ? GLP_MIN : GLP_MAX);
-}
-
 void idol::Optimizers::GLPK::hook_update_matrix(const Ctr &t_ctr, const Var &t_var, double t_constant) {
 
     auto& lib = get_dynamic_lib();
@@ -467,7 +679,11 @@ void idol::Optimizers::GLPK::hook_remove(const Ctr &t_ctr) {
 void idol::Optimizers::GLPK::hook_optimize() {
 
     auto& lib = get_dynamic_lib();
+    m_callback_error = nullptr;
+    if (m_callback) { m_callback->reset(); }
     m_solved_as_mip = false;
+    m_unbounded_ray.reset();
+    m_farkas_certificate.reset();
 
     if (m_solution_status == Unbounded) {
         m_rebuild_basis = true;
@@ -482,10 +698,10 @@ void idol::Optimizers::GLPK::hook_optimize() {
 
     if (result == GLP_ESING) {
         lib.glp_std_basis(m_model);
-        lib.glp_simplex(m_model, &m_simplex_parameters);
+        result = lib.glp_simplex(m_model, &m_simplex_parameters);
     }
 
-    save_simplex_solution_status();
+    save_simplex_solution_status(result);
 
     if (get_param_infeasible_or_unbounded_info()) {
 
@@ -503,33 +719,55 @@ void idol::Optimizers::GLPK::hook_optimize() {
 
     if (lib.glp_get_num_int(m_model) > 0 && m_solution_status == Optimal) {
 
+        if (m_callback && get_param_presolve() && has_explicit_presolve()) {
+            throw Exception("GLPK callbacks require MIP presolve disabled; it may finish before callbacks run.");
+        }
+
+        if (is_terminated()) {
+            m_solution_status = Unknown;
+            m_solution_reason = Interrupted;
+            return;
+        }
+
         m_mip_parameters.gmi_cuts = GLP_ON;
         m_mip_parameters.clq_cuts = GLP_ON;
         m_mip_parameters.cov_cuts = GLP_ON;
         m_mip_parameters.mir_cuts = GLP_ON;
         m_mip_parameters.fp_heur = GLP_ON;
         m_mip_parameters.sr_heur = GLP_ON;
-        m_mip_parameters.presolve = GLP_ON;
+        m_mip_parameters.presolve = !m_callback && get_param_presolve() ? GLP_ON : GLP_OFF;
 
-        lib.glp_intopt(m_model, &m_mip_parameters);
+        result = lib.glp_intopt(m_model, &m_mip_parameters);
+        if (m_callback_error) { std::rethrow_exception(m_callback_error); }
+        if (m_callback && result != GLP_ESTOP) { m_callback->verify_pending_cuts(); }
         m_solved_as_mip = true;
 
-        save_milp_solution_status();
+        save_milp_solution_status(result);
 
     }
 
 }
 
-void idol::Optimizers::GLPK::save_simplex_solution_status() {
+void idol::Optimizers::GLPK::save_simplex_solution_status(int t_result) {
 
     auto& lib = get_dynamic_lib();
     int status = lib.glp_get_status(m_model);
 
-    if (status == GLP_UNDEF) {
-        m_solution_status = Fail;
-        m_solution_reason = NotSpecified;
+    const auto limited_status = [&](SolutionReason t_reason) {
+        m_solution_status = status == GLP_FEAS ? Feasible : Unknown;
+        m_solution_reason = t_reason;
+    };
+
+    if (t_result == GLP_ETMLIM) { limited_status(TimeLimit); return; }
+    if (t_result == GLP_EITLIM) { limited_status(IterLimit); return; }
+    if (t_result == GLP_EOBJLL || t_result == GLP_EOBJUL) { limited_status(ObjLimit); return; }
+    if (t_result == GLP_ESTOP) { limited_status(Interrupted); return; }
+    if (t_result != 0 && t_result != GLP_ENOPFS && t_result != GLP_ENODFS) {
+        limited_status(Numerical);
         return;
     }
+
+    if (status == GLP_UNDEF) { m_solution_status = Unknown; m_solution_reason = NotSpecified; return; }
 
     if (status == GLP_OPT) {
         m_solution_status = Optimal;
@@ -539,11 +777,17 @@ void idol::Optimizers::GLPK::save_simplex_solution_status() {
 
     if (status == GLP_FEAS) {
         m_solution_status = Feasible;
-        m_solution_reason = Proved;
+        m_solution_reason = NotSpecified;
         return;
     }
 
-    if (status == GLP_INFEAS || status == GLP_NOFEAS) {
+    if (status == GLP_INFEAS) {
+        m_solution_status = Unknown;
+        m_solution_reason = NotSpecified;
+        return;
+    }
+
+    if (status == GLP_NOFEAS) {
         m_solution_status = Infeasible;
         m_solution_reason = Proved;
         return;
@@ -776,21 +1020,25 @@ void idol::Optimizers::GLPK::compute_unbounded_ray() {
 
 }
 
-void idol::Optimizers::GLPK::save_milp_solution_status() {
+void idol::Optimizers::GLPK::save_milp_solution_status(int t_result) {
 
     auto& lib = get_dynamic_lib();
     int status = lib.glp_mip_status(m_model);
 
-    if (status == GLP_UNDEF) {
-        if (get_remaining_time() == 0) {
-            m_solution_status = Infeasible;
-            m_solution_reason = TimeLimit;
-        } else {
-            m_solution_status = Fail;
-            m_solution_reason = NotSpecified;
-        }
+    const auto limited_status = [&](SolutionReason t_reason) {
+        m_solution_status = status == GLP_FEAS ? Feasible : Unknown;
+        m_solution_reason = t_reason;
+    };
+
+    if (t_result == GLP_ETMLIM) { limited_status(TimeLimit); return; }
+    if (t_result == GLP_ESTOP) { limited_status(Interrupted); return; }
+    if (t_result == GLP_EMIPGAP) { limited_status(ObjLimit); return; }
+    if (t_result != 0 && t_result != GLP_ENOPFS) {
+        limited_status(Numerical);
         return;
     }
+
+    if (status == GLP_UNDEF) { m_solution_status = Unknown; m_solution_reason = NotSpecified; return; }
 
     if (status == GLP_OPT) {
         m_solution_status = Optimal;
@@ -800,7 +1048,7 @@ void idol::Optimizers::GLPK::save_milp_solution_status() {
 
     if (status == GLP_FEAS) {
         m_solution_status = Feasible;
-        m_solution_reason = Proved;
+        m_solution_reason = NotSpecified;
         return;
     }
 
@@ -834,8 +1082,7 @@ void idol::Optimizers::GLPK::set_param_best_bound_stop(double t_best_bound_stop)
 }
 
 void idol::Optimizers::GLPK::set_param_presolve(bool t_value) {
-    // m_simplex_parameters.presolve = t_value ? GLP_MSG_ERR : GLP_MSG_OFF;
-    m_mip_parameters.presolve = t_value ? GLP_MSG_ERR : GLP_MSG_OFF;
+    m_mip_parameters.presolve = t_value ? GLP_ON : GLP_OFF;
     Optimizer::set_param_presolve(t_value);
 }
 
@@ -849,14 +1096,18 @@ idol::SolutionReason idol::Optimizers::GLPK::get_reason() const {
 
 double idol::Optimizers::GLPK::get_best_obj() const {
     if (m_solution_status == Unbounded) { return -Inf; }
-    if (m_solution_status == Infeasible) { return +Inf; }
+    if (m_solution_status == Infeasible || m_solution_status == InfOrUnbnd ||
+        m_solution_status == Unknown || m_solution_status == Loaded) { return +Inf; }
     const double constant_term = parent().get_obj_expr().affine().constant();
     auto& lib = get_dynamic_lib();
     return constant_term + (m_solved_as_mip ? lib.glp_mip_obj_val(m_model) : lib.glp_get_obj_val(m_model));
 }
 
 double idol::Optimizers::GLPK::get_best_bound() const {
-    return get_best_obj();
+    if (m_solution_status == Optimal || m_solution_status == Infeasible || m_solution_status == Unbounded) {
+        return get_best_obj();
+    }
+    return -Inf;
 }
 
 double idol::Optimizers::GLPK::get_var_primal(const Var &t_var) const {
@@ -895,11 +1146,11 @@ double idol::Optimizers::GLPK::get_ctr_farkas(const Ctr &t_ctr) const {
 }
 
 double idol::Optimizers::GLPK::get_relative_gap() const {
-    return 0;
+    return relative_gap(get_best_bound(), get_best_obj());
 }
 
 double idol::Optimizers::GLPK::get_absolute_gap() const {
-    return 0;
+    return absolute_gap(get_best_bound(), get_best_obj());
 }
 
 unsigned int idol::Optimizers::GLPK::get_n_solutions() const {
@@ -972,6 +1223,8 @@ idol::Model idol::Optimizers::GLPK::read_from_glpk(idol::Env &t_env, glp_prob *t
         result.add_var(lb, ub, type, obj, LinExpr<Ctr>(),name);
     }
 
+    result.set_obj_const(lib.glp_get_obj_coef(t_model, 0));
+
     for (int i = 1 ; i <= n_constraints ; ++i) {
 
         const std::string name = lib.glp_get_row_name(t_model, i);
@@ -1024,7 +1277,7 @@ idol::Model idol::Optimizers::GLPK::read_from_glpk(idol::Env &t_env, glp_prob *t
     }
 
     if (lib.glp_get_obj_dir(t_model) == GLP_MAX) {
-        result.set_obj_sense(Maximize);
+        result.set_obj_expr(-result.get_obj_expr());
     }
 
     return std::move(result);

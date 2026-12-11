@@ -17,6 +17,8 @@ class idol::NodeSelectionRules::DepthFirst : public NodeSelectionRule<NodeT> {
 public:
     explicit DepthFirst(Optimizers::BranchAndBound<NodeT>& t_parent) : NodeSelectionRule<NodeT>(t_parent) {}
 
+    [[nodiscard]] bool supports_pending_nodes() const override { return true; }
+
     typename NodeSet<Node<NodeT>>::const_iterator operator()(const NodeSet<Node<NodeT>>& t_active_nodes) override {
         return --t_active_nodes.by_level().end();
     }

@@ -7,6 +7,7 @@
 
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/mixed-integer/modeling/objects/Env.h"
+#include "idol/mixed-integer/optimizers/callbacks/CallbackFactory.h"
 
 namespace idol {
     class GLPK;
@@ -14,6 +15,7 @@ namespace idol {
 
 class idol::GLPK : public OptimizerFactoryWithDefaultParameters<GLPK> {
     std::optional<bool> m_continuous_relaxation;
+    std::vector<std::unique_ptr<CallbackFactory>> m_callbacks;
 
     explicit GLPK(bool t_continuous_relaxation) : m_continuous_relaxation(t_continuous_relaxation) {}
 protected:
@@ -21,7 +23,7 @@ protected:
 public:
     GLPK() = default;
 
-    GLPK(const GLPK&) = default;
+    GLPK(const GLPK& t_src);
     GLPK(GLPK&&) noexcept = default;
 
     GLPK& operator=(const GLPK&) = delete;
@@ -32,6 +34,8 @@ public:
     [[nodiscard]] GLPK *clone() const override;
 
     GLPK& with_continuous_relaxation_only(bool t_value);
+
+    GLPK& add_callback(const CallbackFactory& t_callback);
 
     static Model read_from_file(Env& t_env, const std::string& t_filename);
 };

@@ -1,0 +1,1033 @@
+# TODO — Implement a native Dantzig–Wolfe max–min robust optimizer in IDOL
+# Implementation specification for Codex (self-contained; no chat context required)
+# Prepared 2026-12-01
+
+================================================================================
+0. MISSION, NON-NEGOTIABLE RULES, AND ACCEPTANCE CONDITIONS
+================================================================================
+
+[ ] Implement a NEW native C++ optimizer in the IDOL repository
+    https://github.com/hlefebvr/idol, under the robust optimizers hierarchy.
+    Suggested public name: idol::Robust::DantzigWolfeMaxMinBranchAndBound.
+    Suggested internal name: idol::Optimizers::Robust::DantzigWolfeMaxMinBranchAndBound.
+    Follow the CURRENT repository conventions; suggestions here are not rigid APIs.
+
+[ ] Its inputs are an existing two-stage robust IDOL model and its EXISTING
+    IDOL metadata identifying the uncertainty and the stages. It runs without
+    asking the caller to choose algorithms, scenarios, bounds, branching rules,
+    tolerances, backend solvers, or settings. Optional configuration hooks are
+    acceptable but must have internally selected defaults. This is a new
+    optimizer, not a new problem-file format or an interactive script.
+
+[ ] Internally solve each first-stage branch-and-bound node with the SAME
+    max_u min_(x,y) relaxation as Lefebvre–Malaguti–Monaci (2021), using the
+    binary uncertainty copy + convex-hull Dantzig–Wolfe dualization of
+    Lefebvre–Schmidt (2025/2026). Use EXACT finite data-derived multiplier
+    bounds and linearize binary-times-dual products as an MILP.
+
+[ ] At every node, use ONE reusable deterministic MILP pricing model with
+    objective f(x,y,z) - lambda^T z, and add its generated DW inequalities to
+    a maximization restricted master. Once the master is globally solved and
+    pricing proves no cut is violated, its value BOTH (a) classifies empty
+    scenario fibers, and (b) equals the node's max–min bound when all fibers
+    exist. Do NOT add a second Hamming-feasibility master or a generic
+    scenario-exclusion no-good cut to the adversarial master.
+
+[ ] Obtain true robust upper bounds only from (a) certified evaluation of a
+    FIXED first-stage decision, or (b) the proven same-first-stage-cuts
+    certificate. Generate fixed-x candidates using a consensus MILP with
+    **AT MOST SEVEN** selected admissible uncertainty scenarios; all
+    first-stage variables are shared across its scenario recourse blocks.
+
+[ ] Implement BOTH all-cut-centroid branching and IIS-selected-cut-centroid
+    branching, and an adaptive switching rule based on measured overhead.
+    Do not implement strong branching or nearest-centroid representatives as
+    defaults. IIS may be expensive or unavailable; always have a fallback.
+
+[ ] Robustly handle infeasible node models, empty scenario fibers, solver
+    timeouts, missing objective bounds, unsupported structures, numerical
+    certificates, cut duplication, global time accounting, and result status.
+    NO unverified primal point may be announced as a robust solution; NO
+    restricted-master objective may be used directly as a robust MIN lower
+    bound without the completed-cut certificate.
+
+[ ] Code, build integration, docs, and executable automated regression tests
+    must be committed as normal repository changes. Final result should build
+    using the project-supported C++ standard and compatible enabled backends.
+    Do not silently downgrade an unsupported case to a different algorithm;
+    reject it clearly or use an explicitly documented certified fallback.
+
+SOURCE PAPERS (readable without this conversation):
+  2021: https://optimization-online.org/2021/11/8696/
+  2025: https://optimization-online.org/2025/06/a-dantzig-wolfe-single-level-reformulation-for-mixed-integer-linear-bilevel-optimization-exact-and-heuristic-approaches/
+
+TERMINOLOGY:
+  Outer = branch-and-bound in first-stage x.
+  Inner / node master = DW maximization MILP in uncertainty u and duals.
+  Pricing / separation = one deterministic minimization MILP in x,y,z.
+  Robust upper bound = objective of a verified common x for ALL u.
+  Infeasible fiber = no (x,y) exists for one u at current outer node.
+  K = accumulated valid DW cuts (each stores the generating (x,y,z)).
+
+================================================================================
+1. REPOSITORY RECONNAISSANCE AND REQUIRED INTEGRATION
+================================================================================
+
+The following REAL files / types were checked on the publicly visible IDOL
+main branch on 2026-12-01. Confirm exact signatures against the CHECKED-OUT
+repo before coding; if they changed, adapt to the checked-out tree.
+
+  lib/include/idol/robust/modeling/Description.h
+    idol::Robust::Description : stores a copy of uncertainty_set() and
+    uncertain_rhs(), uncertain_obj(), uncertain_mat_coeffs().
+
+  lib/include/idol/bilevel/modeling/Description.h
+    idol::Bilevel::Description : is_upper(var/ctr), is_lower(var/ctr),
+    make_lower_level(...). This is IDOL's existing first-/second-stage
+    declaration mechanism in robust examples.
+
+  lib/include/idol/robust/optimizers/bilevel-based-branch-and-bound/
+      MaxMinRelaxation.h
+      Optimizers_MaxMinRelaxation.h
+  lib/src/robust/optimizers/bilevel-based-branch-and-bound/
+      MaxMinRelaxation.cpp
+      Optimizers_MaxMinRelaxation.cpp
+    Existing robust max–min implementation/metadata patterns. Do not
+    overwrite or alter its behavior; study how it reads descriptions,
+    propagates node bounds, forwards time limits, and reports statuses.
+
+  lib/include/idol/robust/optimizers/convexification/Convexification.h
+  lib/src/robust/optimizers/convexification/
+      Optimizers_Convexification.cpp
+    Existing DW/branch-and-price integration patterns; not identical to
+    THIS new DW dual master.
+
+  lib/include/idol/robust/optimizers/column-and-constraint-generation/
+      ColumnAndConstraintGeneration.h
+    Reference for Robust factory API; do not turn this into CCG.
+
+  lib/include/idol/mixed-integer/optimizers/branch-and-bound/
+      BranchAndBound.h
+    Existing generic B&B factory. Determine whether its node/branching
+    interfaces can express a node relaxation with many generated first-stage
+    points, special fathoming, and custom branching. If not, implement a
+    small dedicated outer tree, following IDOL status/reporting conventions.
+
+  lib/include/idol/general/optimizers/{OptimizerFactory.h,Algorithm.h}
+  lib/include/idol/mixed-integer/modeling/models/Model.h
+    Factories clone(); algorithms implement hook_optimize, status, reason,
+    get_best_bound, get_best_obj, get_var_primal; Model supports copy(),
+    use(factory), optimize(), get_var_lb/ub/type, add_var/add_ctr, etc.
+
+  Example reference:
+    https://henrilefebvre.com/idol/example_robust_flp_ccg.html
+    Model + Robust::Description(uncertainty_set) + Bilevel::Description(env),
+    lower-level y/constraints annotation, model.use(robust_optimizer).
+
+[ ] Read these files and their .cpp implementation, IDOL CMake, tests,
+    umbrella includes, and relevant backend capabilities. Reuse IDOL
+    expression construction and model copying; preserve original Var handles
+    so get_var_primal(x) returns original first-stage decisions.
+
+[ ] Design one public factory with a conventional constructor:
+      DantzigWolfeMaxMinBranchAndBound(
+          const Robust::Description&,
+          const Bilevel::Description&)
+    and model.use(factory); model.optimize(). THIS is compatible with how
+    IDOL currently describes two-stage robust programs. The caller must not
+    separately provide an optimizer for each internal MILP.
+
+    IMPORTANT API FACT: A bare idol::Model alone does NOT encode which vars
+    and constraints are recourse nor which uncertainty model applies; in the
+    current API those are external Description objects. Do not invent stage
+    membership from variable names or coefficient patterns. Passing existing
+    descriptions (part of the existing robust model specification) is NOT
+    asking the user to configure the method. If current checkout includes
+    a higher-level robust model wrapper, add a convenience constructor for it.
+
+[ ] Select a compiled, runtime-available, globally exact MILP backend
+    automatically, with deterministic preference order: Gurobi, CPLEX,
+    HiGHS, then other supported integer-programming backends verified to
+    support required features. Prefer a single backend for all basic MILPs.
+    IIS capability is OPTIONAL; lack of IIS must not prevent optimization.
+    Respect IDOL build flags and licenses. No hard link against a solver not
+    enabled by the build. If none available, give an actionable error.
+
+[ ] Internal factories / classes (names may follow established conventions):
+    a. RobustProblemAdapter: inspect descriptions, produce exact copied MILP.
+    b. ObjectiveBoundCertificate: certified ell,h,M and derivation metadata.
+    c. DWDualNodeOracle: bounded RMP and deterministic pricing loop.
+    d. ConsensusCandidateBuilder: <=7 scenario MILP.
+    e. FixedXRobustOracle: reuse DWDualNodeOracle with x fixed.
+    f. CutPool + ScenarioPool: store certificates, hashes and cut provenance.
+    g. AdaptiveIISBranching: maintain runtime stats and choose branch point.
+    h. OuterTree: manage nodes, incumbent, lower bounds, timing and statuses.
+
+[ ] Expose solution, global objective bound, objective, gap, status and
+    relevant counters through normal idol::Optimizer interface. If no
+    robust-feasible incumbent exists, do not return unverified x values as
+    get_var_primal(). Respect IDOL's lifetime and factory clone semantics.
+
+================================================================================
+2. SUPPORTED MATHEMATICAL PROBLEM / ADAPTER
+================================================================================
+
+Original minimization problem (P):
+
+    v* = min_{x in X} [ c^T x + max_{u in U} min_{y in Y(x,u)} d^T y ],
+
+where x contains first-stage integer and/or continuous variables, y contains
+bounded second-stage integer and/or continuous variables, and
+
+    U is a NONEMPTY finite MILP-representable subset of {0,1}^q.
+
+General uncertain objective terms are allowed if the exact scenario objective
+f(x,y,u) can be rewritten as a LINEAR expression in an exact, bounded lifted
+MILP deterministic copy. In the simple case f(x,y,z)=c^T x+d^T y.
+
+Y(x,u) contains the deterministic two-stage constraints after substituting u.
+Constrain x with all deterministic first-stage constraints as usual. Every
+uncertain constraint must enter an exact deterministic copied MILP. Uncertain
+RHS terms linear in u are immediate. For uncertain matrix coefficients,
+products of copy z_j and decision variables arise; linearize exactly using
+certified variable bounds (binary x/y products) or valid finite-bound
+binary-continuous four inequalities, or a supported native exact disjunction.
+For a physical product v=z_j*a with z_j binary, a bounded continuous
+or integer variable with certified L<=a<=U, add ALL four exact inequalities:
+
+      L*z_j <= v <= U*z_j,
+      a - U*(1-z_j) <= v <= a - L*(1-z_j).
+
+Apply analogous expressions in copied constraints/objective, with original
+row senses and constants. When a belongs to the domain of x or y,
+remember that the z copy is a distinct uncertain variable, not a
+first-stage decision. No other bilinear terms may remain in version 1.
+Always record that these are PHYSICAL modeling linearizations and are separate
+from the data-derived DW dual multiplier linearization. DO NOT silently ignore
+Robust::Description::uncertain_mat_coeffs() or uncertain_obj().
+
+Strict preflight:
+[ ] Verify parent objective is a supported linear minimization (or a safely
+    normalized maximization with all signs and reporting converted back).
+[ ] Verify nonempty, entirely binary uncertainty set; nonbinary uncertain
+    components are unsupported in version 1 (no silent relaxation).
+[ ] Verify stage metadata are consistent: recourse variables/constraints,
+    objective decomposition and first-stage constraints correctly identified.
+[ ] Verify all constraints, lifted products and their domains admit an exact
+    MILP representation; reject unsupported quadratic/nonlinear/SOS patterns
+    unless a mathematically exact conversion is implemented and tested.
+[ ] Verify finite variable domains or another VERIFIED bounded deterministic
+    formulation, nonempty U, finite bounded objective, no unbounded feasible
+    recourse objective, and MILP solvers can certify global status.
+[ ] If a necessary finite bound cannot be PROVEN from the model data, do
+    not guess a big-M. Return UnsupportedModel with precise diagnostic.
+
+At outer node N, with x-domain X_N defined by inherited branch restrictions,
+introduce a DISTINCT binary copy z in {0,1}^q, in correspondence with each
+uncertainty variable u_j. The copy is NOT constrained by U. Construct
+
+    D_N = { (x,y,z) : x in X_N, z in {0,1}^q, y in Y(x,z) }.
+
+The objective is a LINEAR scalar f(x,y,z) in the exact lifted formulation.
+Every generated point records f_k=f(x^k,y^k,z^k).
+
+Definitions:
+    D_N(u) := { (x,y,z) in D_N : z = u }.
+    Q_N(u) := min_{D_N(u)} f, or +infinity if D_N(u) empty.
+    L_N    := max_{u in U} Q_N(u).       [MAX–MIN NODE LOWER BOUND]
+    V_N    := min_{x in X_N} max_{u in U} min_{y in Y(x,u)} f(x,y,u).
+Then L_N <= V_N (minimax inequality), even though x inside Q_N may depend
+on u. In a robustly infeasible node V_N=+infinity.
+
+The outer algorithm must never treat the chosen x inside Q_N(u) as a common
+robust x unless it is explicitly certified by a rule in Section 7.
+
+================================================================================
+3. CERTIFIED GLOBAL DATA BOUNDS — COMPUTE AUTOMATICALLY
+================================================================================
+
+For bounded, nonempty root D_0, compute CERTIFIED finite numbers ell,h such
+that for ALL feasible (x,y,z) in D_0:
+
+      ell <= f(x,y,z) <= h.
+
+Possible safe computations:
+  (i) Direct interval arithmetic using variable bounds, ALL linear/lifted
+      f coefficients including objective constants; or
+  (ii) certified optimization of LP relaxations (min gives lower bound,
+      max gives upper bound), respecting global solver bounds; or
+  (iii) tighter certified MILP objective bounds (optional, not required).
+Choose an automatic reliable method; do not use an incumbent as a guaranteed
+range extremum. Root bounds remain valid for every descendant D_N and every
+fixed-x subproblem. Reuse root bounds by default (can tighten per node if
+COST-EFFECTIVE and newly proven).
+
+Pick coordinatewise multiplier bound
+
+      M > h - ell, e.g. M = (h-ell) + max(1, 1e-6 * max(1,|h|,|ell|)).
+
+The strict excess is MATHEMATICAL, not just numerical. Use finite arithmetic,
+check overflow/large magnitudes and objective scaling; do not report a
+certificate if floating point uncertainty around h prevents classification.
+Each lambda_j has -M <= lambda_j <= M. NOT the l1 budget ||lambda||_1 <= M.
+
+For each candidate lambda, the dual intercept's maximizer satisfies
+
+      pi = min_{k in FULL K_N} (f_k - lambda^T z^k),
+
+so an optimal bounded intercept lies in [ell - q*M, h + q*M]. An RMP with
+at least one valid DW inequality also has an optimum with this intercept
+range. Add pi bounds and a finite theta/product bound where needed to prevent
+numerical solver INF issues, but NEVER cut off the true optimum.
+
+If D_0 is EMPTY, the original robust problem is INFEASIBLE (U nonempty);
+do not attempt to derive root bounds from an empty set. Root feasibility
+precheck is mandatory. At child nodes, INIT detects D_N empty before DW.
+
+================================================================================
+4. CONVEX HULL, DUAL MASTER, AND EXACT LINEARIZATION
+================================================================================
+
+Because z and u are binary, for each fixed u in {0,1}^q,
+
+  conv(D_N) intersect {z=u} = conv(D_N intersect {z=u}).
+
+Let v^k=(x^k,y^k,z^k) denote vertices of conv(D_N), K_N index them.
+For fixed u with nonempty fiber, the exact Dantzig–Wolfe LP is
+
+  (DW-P(u))  min sum_k f_k * alpha_k
+             s.t. sum_k z^k_j * alpha_k = u_j  (j=1,...,q),
+                  sum_k alpha_k = 1, alpha >= 0.
+
+Its dual is
+
+  (DW-D(u))  max pi + lambda^T u
+             s.t. pi + lambda^T z^k <= f_k   (all k),
+                  pi free, lambda free.
+
+For empty fibers DW-P(u) is infeasible and unrestricted DW-D(u) is unbounded.
+We use a BOUNDED dual to encode both feasible and empty fibers safely.
+
+For a finite set K of generated deterministic feasible points, solve
+
+  (RMP_N(K))  maximize    pi + sum_{j=1}^q t_j
+               subject to  pi + sum_j lambda_j * z^k_j <= f_k,
+                                for each generated k in K;
+                           u in U, u_j binary;
+                           -M <= lambda_j <= M;
+                           ell-q*M <= pi <= h+q*M;
+                           -M*u_j <= t_j <= M*u_j;
+                           lambda_j - M*(1-u_j) <= t_j;
+                           t_j <= lambda_j + M*(1-u_j).
+
+This is a MILP. The last three groups impose EXACTLY t_j=lambda_j*u_j.
+Implement in native IDOL expressions/constraints, not via a symbolic MINLP.
+
+ONE IMPORTANT INVARIANT:
+  At a node with D_N nonempty, the full-cut bounded master has optimum
+
+     B_N = max_{u in U} Phi_N(u),
+     Phi_N(u) = max_{|lambda_j|<=M, pi+lambda^T z^k<=f_k for all k}
+                   pi+lambda^T u.
+
+Exactly, by bounded LP minimax,
+
+     Phi_N(u) = min_{(x,y,z) in D_N}
+                  [ f(x,y,z) + M * sum_j |z_j-u_j| ].
+
+For each fixed binary u, the penalty |z_j-u_j| is AFFINE in z over [0,1].
+This is a PROOF IDENTITY, not another master to implement.
+
+If D_N(u) is nonempty, then Phi_N(u)=Q_N(u) <= h; if empty,
+Phi_N(u)>=ell+M>h. Therefore AFTER RMP global optimality and FULL DW
+SEPARATION certify B_N:
+
+       B_N > h   iff some admissible scenario fiber is empty;
+       B_N <= h  iff all admissible scenario fibers are nonempty,
+                       and then B_N = L_N <= V_N.
+
+WARNING: a restricted-master value >h BEFORE separation convergence proves
+nothing about fiber infeasibility. No-good cuts that remove a failing u
+from U are INVALID for the original max-min model; never add them.
+
+================================================================================
+5. INIT AND PRICING — PRECISE CALL SEQUENCE / CERTIFICATES
+================================================================================
+
+At each outer node N:
+
+INIT_N (run exactly once per newly rebuilt node; reuse certified warm starts):
+
+    minimize   f(x,y,z)
+    subject to (x,y,z) in D_N.
+
+If MILP certifies infeasible: node N robustly infeasible; fathom.
+If feasible: record one feasible solution k=(x^k,y^k,z^k,f_k); it NEED NOT
+be proven optimal to be a valid DW inequality. Store all coordinates in a
+CutRecord (including x, y, z, objective, scenario membership, node id).
+Initialize RMP with the inequality pi+lambda^T z^k<=f_k.
+
+RMP/SEP iteration:
+
+  (1) Globally optimize RMP_N(K), getting a certified optimal feasible
+      (u_bar,pi_bar,lambda_bar,t_bar), and global max-MILP bound.
+
+  (2) Optimize ONE reusable deterministic pricing MILP:
+
+          SEP_N(lambda_bar):
+                minimize f(x,y,z) - sum_j lambda_bar_j * z_j
+                subject to (x,y,z) in D_N.
+
+      Do NOT impose z=u_bar in pricing. This is the deterministic problem
+      with modified objective. Update only objective coefficients and any
+      node bounds, not the structural constraints, when possible.
+      DEFAULT FOR FINITE-TERMINATION CERTIFICATION: solve this pricing
+      MILP to global optimality and use a point achieving its minimum.
+      An optional early-violating-incumbent mode may generate valid cuts,
+      but it must guarantee finite convergence separately (or finish the
+      same pricing call globally before considering the iteration done).
+
+  (3) If a PRIMAL FEASIBLE pricing solution v_hat satisfies
+
+          f(v_hat) - lambda_bar^T z_hat < pi_bar - eps_cut,
+
+      add CUT(v_hat):  pi + lambda^T z_hat <= f(v_hat),
+      re-optimize RMP. A violating pricing incumbent is enough for
+      validity of this cut, but NOT automatically enough for the finite
+      termination proof if arbitrary continuously varying nonoptimal
+      cut values can be generated indefinitely. Default: finish pricing
+      globally and use its optimal point; optional early cuts must still
+      eventually finish a global pricing certificate or use a provable
+      noncycling progress rule.
+
+  (4) Otherwise, to return 'NO VIOLATED CUT' require a certified GLOBAL
+      minimization LOWER bound on SEP_N(lambda_bar) satisfying
+
+          SEP_lower_bound >= pi_bar - eps_sep.
+
+      A pricing feasible incumbent with no violation is NOT sufficient.
+      If SEP is unfinished / timed out and neither condition holds, mark
+      NODE PENDING, preserve information and do NOT classify B_N.
+
+  (5) If RMP globally optimized AND (4) proved no violation, current
+      RMP solution is also feasible for EVERY full DW inequality, hence
+      its objective is the EXACT completed bounded-dual value B_N
+      within the solver's documented tolerances. Apply Section 6.
+
+Cut storage / dedup:
+  - Distinct points can give the same cut coefficients (z,f); keep only the
+    tightest f for a given binary z in a node; it dominates all higher-f
+    DW inequalities with the SAME z. Keep x,y provenance for meaningful
+    branching (when replacing a cut, update provenance). This finite
+    per-z cut representation is VERY useful: at most 2^q distinct
+    essential scenario-pattern inequalities exist in each node.
+  - Store all generated useful x vectors for centroids if desired, but
+    distinguish stored provenance from active, valid master rows.
+  - A point from a parent D_N may fail to be feasible in child D_child.
+    DO NOT blindly inherit its cut: a parent inequality might exclude a
+    valid child dual optimum. A provably feasible point for D_child gives
+    a valid child cut. Parent points may seed the child ONLY after checking
+    child bounds/constraints or re-solving pricing.
+  - If a purported violated cut is identical to an existing stronger cut,
+    investigate solver tolerances; never silently spin on duplicate cuts.
+  - For the DEFAULT finite-termination algorithm, always finish SEP to
+    GLOBAL optimality before declaring the iteration complete and add its
+    optimal (z,f) pattern; for any z, this pricing-optimal point is also
+    optimal in the fiber with that z. Hence an exact pattern can be
+    inserted or improved only finitely often (at most one globally
+    optimal cost per binary z). Nonoptimal early-incumbent cuts may be
+    collected as optional strengthening, but must NOT be the sole basis
+    of a claimed finite algorithm; avoid repeated near-duplicate rows.
+
+SAFER PRACTICAL CUT POOL POLICY: preserve the generating x/y for ALL
+actively used row patterns, and optionally a bounded historical sample
+for branching statistics. Exact same-x closure requires EVERY ACTIVE
+GENERATED ROW's valid provenance to have the SAME x and also the
+actual inequalities (not merely the discarded history) to support the
+certificate. See Section 7 for proof and limitations.
+
+================================================================================
+6. NODE INFEASIBILITY, NODE LOWER BOUNDS, AND TIME-INTERRUPTED STATE
+================================================================================
+
+After a COMPLETED node oracle gives B_N:
+
+   if B_N > h:                    fathom as INFEASIBLE FIBER;
+   else if B_N >= global_UB:      fathom by certified LOWER BOUND;
+   else:                         candidate generation / branching.
+
+Comparison with >h should use strict gap and certified solver tolerances.
+If B_N numerically overlaps h, exact certificate is INCONCLUSIVE. Resolve
+with tighter tolerances or an OPTIONAL exact scenario-fixing MILP for the
+candidate u; never guess infeasibility. In the latter:
+
+    find (x,y,z) in D_N subject to z=u_bar.
+
+A proven infeasible fixed fiber is itself enough to fathom node N; if
+feasible, it is only a single-scenario certificate and cannot certify
+ALL fibers. This fallback is for numerical ambiguity/witness production,
+not the default repeated separation algorithm.
+
+BOUND ORIENTATION — CRITICAL:
+
+  Restricted RMP is MAX; its optimal value R_N(K) >= B_N, so it is an
+  UPPER bound on the max-min RELAXATION (not a pruning lower bound for
+  original robust MIN problem!).
+
+  For ANY candidate lambda in [-M,M]^q and ANY admissible u, a GLOBAL
+  lower bound sepLB on min_(x,y,z in D_N)[f-lambda^T z] gives
+
+      b(lambda,u) := sepLB + lambda^T u <= Phi_N(u) <= B_N.
+
+  Therefore b(lambda,u) is a valid LOWER bound on B_N and on V_N IF
+  fibers are all nonempty; when fibers are empty, V_N=+infinity anyway,
+  so b is still a valid lower bound in extended arithmetic.
+  Use max of all known b(lambda,u) as the NODE'S CERTIFIED LOWER BOUND
+  even before convergence; if this reaches incumbent UB, fathoming is
+  SAFE regardless of unfinished node master.
+
+  A scenario-fixed deterministic global optimum Q_N(u) is also a valid
+  lower bound on V_N (including +infinity if proven fiber infeasible).
+
+  After node completion and B_N<=h, the node lower bound is exactly B_N.
+
+GLOBAL BOUNDS:
+  - incumbent UB := min certified robust objective over fixed x.
+  - each live outer node owns a valid node LB; unknown conservative -INF
+    is permitted if no certified dual bound yet.
+  - overall lower bound := min(LB of all live/unprocessed nodes), also
+    account for any currently-processing node and nodes with pending
+    required MILPs. This bound is valid for the global robust MIN optimum
+    when a feasible solution exists. If queue empty and incumbent finite,
+    certified optimal. If queue empty and no incumbent, certified infeasible
+    only when all nodes were FATHOMED via valid certificates.
+  - If no incumbent, global UB=+INF; report objective unavailable rather
+    than pretending a large finite number.
+  - Any required MILP stopped by time/memory limits yields PENDING state,
+    not falsely Optimal/Infeasible. Preserve its valid partial bounds.
+
+================================================================================
+7. SAME-FIRST-STAGE-CUTS EXACT NODE-CLOSURE CERTIFICATE
+================================================================================
+
+Let a COMPLETED DW oracle at N yield B_N<=h. Suppose EVERY active generated
+DW cut has generating first-stage component EXACTLY the SAME x_hat in X_N.
+Then x_hat is robustly feasible and
+
+    max_{u in U} min_{y in Y(x_hat,u)} f(x_hat,y,u)
+       = B_N = L_N = V_N.
+
+WHY: The restricted DW inequalities, all coming from x=x_hat, are also
+valid columns for the fixed-x_hat DW dual. For each fixed scenario, the
+fixed-x_hat dual has at least all of these constraints and possibly more,
+so its optimal value is <= the completed N-master value B_N after max_u.
+The bounded-dual empty-fiber property and B_N<=h imply each fixed-x_hat
+fiber must be nonempty (otherwise its bounded dual >h). By the minimax
+inequality L_N<=V_N<=V(x_hat), all inequalities are equalities.
+
+This proves a global robust upper bound equal to the node lower bound,
+WITHOUT calling the separate fixed-x optimizer. Update global incumbent
+if improved and fathom this outer node.
+
+STRICT PRACTICAL REQUIREMENTS:
+  - Applies only after COMPLETE, GLOBALLY CERTIFIED DW master/pricing.
+  - Compare all ACTIVE DW rows' generating first-stage vectors, not only
+    IIS rows, not just rows binding at an RMP incumbent, and not only the
+    latest cut. Keep full x provenance as exact or solver-tolerance-checked
+    feasible first-stage vector; for continuous x, approximate equality is
+    NOT a formal theorem. Re-verify each cut's provenance with common x
+    if numerical tolerance is used; otherwise treat as heuristic candidate.
+  - For a node with D_N empty or B_N>h, fathom as infeasible instead.
+  - The fixed-x objective must use exactly the same scenario-dependent
+    costs/constraints as the original robust problem.
+
+Potential corner case: a cut produced at a nonvertex feasible point is
+valid, so the closure proof still works if all retained active cuts share
+x_hat. However, if cut pool cleanup discarded rows that were needed to
+certify the completed dual, do not claim closure from an unverified subset;
+use the CURRENT completed model plus all the rows in its certificate.
+
+================================================================================
+8. UPPER-BOUND CANDIDATE: SMALL CONSENSUS MILP (<= 7 SCENARIOS)
+================================================================================
+
+If same-x certificate does not close node, make a CANDIDATE using the DW
+cut x-vectors; do not arbitrarily choose one x from a cut and do not use a
+nearest-centroid binary representative.
+
+Construct the all-active-cut centroid (or weighted by IIS indices for
+branching, but default candidate generation uses ALL active cuts):
+
+    x_bar = (1/|K|) sum_{k in K} x^k.
+
+Build a pool A_N of DISTINCT scenarios u in U encountered as admissible
+RMP uncertainty incumbents or explicitly certified fixed-scenario checks.
+CRITICAL: generated pricing copies z^k may NOT belong to U. Never use
+ineligible z^k as a robust scenario block. Keep pool across iterations,
+but cap the actual consensus model at s_max = 7 scenario blocks.
+
+Deterministic automatic scenario selection for CONS (no user choice):
+  1. Include the most recent RMP adversarial incumbent u_last, if present.
+  2. Include scenario with largest certified cost / violation where known.
+  3. Fill remaining slots by greedy maximum Hamming distance to already
+     chosen scenarios (ties: earlier seen, then lexicographic vector).
+  4. Never include a duplicate; at most min(7, |A_N|) chosen.
+  5. If A_N is empty use S=empty (centroid projection over X_N only).
+
+Build CONS_N(S) with COMMON x for every selected scenario u^s:
+
+    minimize   sum_i a_i * t_i
+    subject to x in X_N,
+               -t_i <= x_i - x_bar_i <= t_i, t_i >= 0,
+               (x, y^s) in deterministic Y(x,u^s) for all s in S,
+               y^s obeys its original integrality / domain,
+               t_i unconstrained other than as above.
+
+Choose automatic positive scaling a_i = 1/max(1, root_ub_i-root_lb_i)
+for bounded first-stage variables. If domain width zero, omit the t_i
+term. No user weights. The objective minimizes normalized L1 distance
+to the centroid, not the original robust cost; candidate is solely for
+later exact evaluation. Optionally add tiny objective tie-break based
+on original first-stage deterministic cost ONLY after strict lexicographic
+priority of centroid distance; do not let an arbitrary epsilon compromise
+bound safety. Initial implementation: no tie-break necessary.
+
+VALID CONS STATUS:
+  - Proven infeasible CONS_N(S): robust node N is INFEASIBLE since every
+    robust-feasible x would satisfy all selected admissible scenario blocks.
+    Fathom node. This remains true even though |S|<=7.
+  - Feasible CONS: x_cand is a feasible FIRST-STAGE decision for selected
+    scenarios only. It is NOT a robust-feasible decision and gives no UB.
+  - Time-out without proven infeasibility: use a feasible primal incumbent
+    x if one exists; otherwise skip upper-bounding candidate. Do not prune.
+
+For first-stage x with an uncertain objective, selected scenario blocks
+still use its proper robust constraints; distance objective is unaffected.
+Avoid cons model floods: never exceed SEVEN second-stage blocks and do not
+accumulate all encountered scenarios into CONS.
+
+================================================================================
+9. EXACT FIXED-x ROBUST UPPER-BOUND ORACLE
+================================================================================
+
+Given a feasible first-stage candidate x_cand, fix x=x_cand in the exact
+copied deterministic model. Define
+
+    D(x_cand) = { (y,z): (x_cand,y,z) in D_root }.
+
+Run the SAME Section 3–6 bounded DW master and deterministic pricing,
+using original root uncertainty set U and original objective f(x_cand,y,z).
+The proof of empty-fiber detection carries over verbatim with the root
+interval [ell,h] and multiplier box.
+
+If fixed-x INIT finds D(x_cand) empty, REJECT this candidate (do not
+prune the outer node). If completed fixed-x DW optimum B(x_cand)>h:
+candidate has some missing recourse scenario, is NOT robust feasible;
+discard without updating UB.
+If completed B(x_cand)<=h: robust feasible with exact robust objective
+V(x_cand)=B(x_cand). Update UB=min(UB,B(x_cand)), record x_cand and
+optionally adversarial u and recourse solutions.
+
+On timeout / unresolved pricing: DO NOT set UB from sampled scenarios or
+from fixed-x restricted RMP incumbent. Treat candidate as unverified. It
+may be checked later if time permits but need not delay mandatory tree
+processing. Store incumbent x only after global certification.
+
+Automatic time budget: use global remaining time; fixed-x is optional
+unless needed to certify a singleton node. Default limit per candidate
+= min(0.10 * remaining_global_time, 2 * last_completed_node_DW_time)
+with a small positive minimum and no budget > global remaining time.
+If the required singleton-node evaluation needs more time, mark it
+PENDING; do not terminate as globally Optimal.
+
+For integer-only first stage, fixing all first-stage vars turns the exact
+node DW oracle into the fixed-x robust evaluation by definition; do not
+solve it twice. At singleton nodes, B_N itself is the robust value (if
+B_N<=h). Singleton with B_N>h is infeasible.
+
+================================================================================
+10. IIS AND ALL-CUT BRANCHING (NO STRONG BRANCHING)
+================================================================================
+
+Only start branching after node DW oracle is completed, B_N<=h, B_N<UB,
+consensus did not prove infeasibility, and same-x certificate failed.
+
+ALL-CUT CENTROID:
+   xbar_all = mean { x^k : k in current active valid DW cuts }.
+
+IIS-CUT CENTROID:
+   Let B_N be certified completed MILP master optimum. On a COPY of the
+   completed master, impose objective-cutoff constraint
+
+       pi + sum_j t_j >= B_N + eps_IIS,
+
+   where eps_IIS strictly dominates the master optimality tolerance, and
+   B_N is its CERTIFIED optimal value. The resulting FULL MILP (including
+   U integrality and product-linearization rows) is infeasible. Ask the
+   selected backend for a MILP IIS / integrality-aware conflict certificate.
+   Identify the DW rows included in the certified conflict, I_N subset K;
+   xbar_IIS = mean { x^k : k in I_N }.
+
+   NEVER compute an IIS only on the LP relaxation and treat that as a
+   certificate of MILP infeasibility. MIP IIS may be much more expensive
+   than an ordinary solve. Only run at nodes that survived pruning and
+   same-x closure. If solver has no certified IIS mechanism, it is not an
+   error: immediately use all-cut centroid.
+
+   If IIS has zero usable DW rows, one distinct x among IIS rows while
+   other active cuts have different x, numerical inconsistency, time-out,
+   or any failure, use all-cut centroid. If ALL active cuts have one x,
+   handle same-x closure BEFORE calling IIS.
+
+   IIS is a branching HEURISTIC. Its usefulness is empirical. Extracting
+   IIS must not change the correctness / validity of any bound or cut.
+
+ADAPTIVE SWITCHING (automatic, initial implementable policy):
+   Maintain across processed eligible nodes rolling windows of last 20
+   IIS attempts, with wall time t_IIS, t_DW_node, successful usable IIS.
+   Start IIS mode ON; attempt at most ONCE at an eligible outer node.
+   Default IIS time cap: min(5 seconds, 0.20 * remaining_global_time,
+   0.50 * t_DW_node), clamp to nonnegative time and respect global limit.
+   Switch OFF if at least 5 attempts and median(t_IIS / max(t_DW_node,
+   1 ms)) > 0.20 OR usable IIS fraction < 0.25.
+   While OFF, probe IIS at every fifth eligible outer node; at most once
+   per such node, with same cap; use the result only if usable.
+   Switch ON again after at least 5 probe attempts with median ratio
+   < 0.10 AND usable fraction >= 0.50. Reset the probe window on switch.
+   These are performance heuristics, not mathematical assumptions;
+   report counters/timings and allow future tuning. If backend has no IIS,
+   force OFF permanently without repeated calls.
+
+VARIABLE SELECTION / BRANCH PARTITION:
+  For binary first-stage vars not fixed at N, choose j with centroid
+  xbar_j closest to 0.5. Equivalently maximize disagreement variance
+  xbar_j*(1-xbar_j) for binary cut vectors. Use deterministic tie break.
+  Create children x_j=0 and x_j=1 (exact partition).
+
+  For bounded general integer x_j, select a coordinate with differing
+  generated x^k (e.g. largest normalized range); branch at an integer
+  threshold b with root_lb <= b < root_ub, preferably floor(xbar_j),
+  clipped to the interior of the CURRENT node integer domain. Children
+  x_j<=b and x_j>=b+1, both strict smaller finite-domain subsets.
+  If centroid points agree in all integer coords but unfixed integer
+  vars remain, use widest-domain deterministic fallback to ensure progress.
+
+  For bounded continuous first-stage x, use an existing correct spatial
+  branch-and-bound partition (x_j<=b, x_j>=b, both within current box).
+  Choose j with largest normalized cut disagreement, else widest current
+  box, then b=centroid_j if sufficiently interior, otherwise midpoint.
+  A spatial split must shrink box diameters under exhaustive selection;
+  use midpoint fallback to avoid repeated endpoint splits. No finite
+  termination claim for general continuous first-stage domains absent
+  additional verified assumptions; report only genuine gap certificates.
+
+  No nearest binary centroid rounding as an x candidate; consensus MILP
+  already constructs a legal x. No strong branching in initial optimizer.
+
+================================================================================
+11. COMPLETE OUTER BRANCH-AND-BOUND ALGORITHM
+================================================================================
+
+PSEUDOCODE: exact correctness policy; subproblem timeouts are PENDING, not
+pruning. incumbent UB=+INF; live queue initially contains root.
+
+function solve_two_stage_robust(model, robust_description, stage_description):
+    preflight_supported_structure_or_fail()
+    ensure_U_nonempty_or_report_unsupported_or_model_error()
+    construct_D_root()
+    solve_root_INIT_or_detect_robust_infeasible()
+    compute_certified_objective_range(ell,h)
+    compute_M_and_build_exact_linearization()
+    UB = +INF; best_x = none
+    Q = priority_queue(root, default best certified node lower bound)
+    while Q not empty and time remains:
+        N = pop_node(Q)  # best-lower-bound first; stable deterministic ties
+        if N.certified_LB >= UB: fathom N; continue
+        result = DW_NODE(N)  # INIT, RMP, SEP; persist cuts and certificates
+        if result.pending:
+            record_pending_node_with_valid_lower_bound()
+            if no other work or global time expired: break
+            else: continue
+        if result.D_N_infeasible or result.B_N > h:
+            fathom N as infeasible; continue
+        assert result.complete and result.B_N <= h
+        N.LB = result.B_N
+        if N.LB >= UB: fathom N by bound; continue
+        if all_current_valid_DW_cut_points_same_first_stage_x():
+            incumbent_update(result.B_N, common_x)
+            fathom N by same-x certificate; continue
+        S = choose_at_most_7_admissible_scenarios_from_node_pool()
+        cons = solve_CONS_N(S)  # MILP, own capped optional time budget
+        if cons.proven_infeasible:
+            fathom N as robustly infeasible; continue
+        if cons.has_feasible_x:
+            fixed = run_fixed_x_DW(cons.x, optional_budget)
+            if fixed.certified_robust_feasible:
+                incumbent_update(fixed.robust_obj, cons.x)
+        if N.LB >= UB: fathom N by bound; continue
+        centroid = adaptive_IIS_centroid_or_all_cut_centroid(N)
+        children = partition_first_stage_domain(N, centroid)
+        assert children cover N and ensure progress
+        push(children, conservative_inherited_lower_bound=N.LB)
+    if Q empty and no pending nodes:
+        if best_x exists: return OPTIMAL with x,UB,LB=UB
+        return INFEASIBLE with proof all first-stage nodes fathomed
+    return TIME_LIMIT/INTERRUPTED with verified incumbent (if any),
+           certified global lower bound, and relative/absolute gap;
+           never claim OPTIMAL or INFEASIBLE in this case
+
+When fixed x is integer-only singleton: DW_NODE already is exact robust
+verification; do not spend a duplicate fixed-x solve.
+
+Parent-to-child inheritance:
+  - Child inherits parent certified MIN node lower bound because
+    V_child>=V_parent>=L_parent.
+  - It may also inherit data-derived ell,h,M and global robust UB.
+  - Parent DW CUT ROWS (from primal points) are not intrinsically valid in
+    a smaller child D_child; only transfer verified child-feasible points.
+  - Parent scenarios may be reused as uncertainty candidates because U
+    is unchanged; their deterministic associated solutions may not remain
+    feasible under child bounds.
+  - Consensus with <=7 admissible scenarios can have recourse constraints
+    infeasible even when every individual fiber in D_N is nonempty;
+    this is a VALID robust node infeasibility certificate: no SINGLE x
+    serves all those scenarios.
+
+================================================================================
+12. STATUS, NUMERICS, SOLVER BACKEND, AND TIME MANAGEMENT
+================================================================================
+
+[ ] Use IDOL's statuses/reasons consistently. Distinguish:
+      globally OPTIMAL; proven INFEASIBLE; FEASIBLE/TIME_LIMIT with
+      incumbent and live lower bound; NO_SOLUTION/TIME_LIMIT; unsupported;
+      NUMERICAL_FAILURE. Never map interrupted required oracle to proof.
+[ ] Total runtime limit applies to ALL inner RMP, pricing, consensus,
+    fixed-x evaluations, IIS calls, and model building; pass the actual
+    remaining time. Do not reset the clock in nested solvers.
+[ ] Default robust relative gap and absolute gap should follow IDOL's
+    existing Optimizer default params; run exactness tests using tighter
+    specified tolerances. Global stopping criterion uses verified UB and
+    valid minimum live-node LB. Relative gap denominator max(1,|UB|).
+[ ] Solver proof conventions: for MAX RMP: primal incumbent <= optimum
+    <= certified solver best bound. For MIN pricing: certified solver
+    best bound <= optimum <= feasible incumbent. Use LOWER bound of
+    pricing to certify NO cut; use feasible pricing point for a CUT.
+[ ] To prove B_N>h with floating point, require certified lower evidence
+    above h with a strict scaled tolerance; a value overlapping h is
+    unresolved. If necessary reoptimize or solve fixed-scenario feasibility
+    MILP with certified infeasibility. Do not round arbitrarily.
+[ ] Cut-violation tolerance should be scaled: eps_cut = c*(1+max(|pi|,
+    |f_k|,|lambda^T z|))*solver_feas_tol, and be recorded; require no
+    false 'NO CUT' for an unresolved discrepancy. Use separate
+    integrality tolerance for extracting binary u/z and verifying x.
+[ ] Keep explicit objective constants and handle negative objective
+    coefficients, signs in uncertainty RHS/objective, and mixed row senses.
+[ ] Use bounds, not arbitrary enormous constants. Check objective and
+    multiplier bound arithmetic is finite; if M too ill-conditioned for
+    reliable numerical proof, return NUMERICAL_FAILURE/UNSUPPORTED rather
+    than overclaiming.
+[ ] MIP starts can reuse a previous pricing (x,y,z) point only if it
+    remains feasible in the current node; master starts may reuse the
+    previous (u,pi,lambda,t) after cuts only if it satisfies new rows.
+[ ] Solve consensus and IIS with strict per-call budgets so they cannot
+    absorb most of the global time. Required outer node or fixed-x
+    certification has separate remaining-time policy; optional budgets
+    can stop without changing correctness.
+[ ] Record counters: total nodes, pruned by copied INIT, pruned by empty
+    fiber, pruned by LB, pruned by CONS infeasibility, same-x closures,
+    completed/pending DW oracles, RMP solves, SEP solves, cuts, number
+    of distinct z/f patterns, fixed-x attempts/certificates, consensus
+    scenario counts (max <=7), IIS attempts/success/fail/time, total
+    time by component, peak memory, incumbent sequence and global gap.
+[ ] Provide logs useful for reproducing failures. Make random tie breaks
+    deterministic (fixed seed); no user intervention / prompts.
+[ ] If optional IIS extraction available only through backend native API,
+    implement an abstraction (e.g. ConditionalIISExtractor) with
+    capability detection and graceful fallback, not backend lock-in.
+
+================================================================================
+13. ESSENTIAL PROOFS / INVARIANTS TO ASSERT AND TEST
+================================================================================
+
+I. Binary-slice correctness:
+    for binary u, intersecting conv(D_N) with z=u equals the convex hull
+    of the original mixed-integer fiber at u.
+
+II. Bounded-dual exactness:
+    Phi_N(u) = min_{D_N} [f + M*Hamming(z,u)], when D_N nonempty;
+    M>h-ell yields exact Q_N(u) if fiber exists and Phi_N(u)>h if empty.
+
+III. Master-pricing completion:
+    RMP optimum >= full master optimum; if globally optimal RMP solution
+    passes globally certified pricing, it is full-master optimal.
+
+IV. Lower-bound direction:
+    if no empty fiber, completed B_N=L_N<=V_N; otherwise the node has
+    no robust feasible first-stage decision and is prunable.
+
+V. Same-x closure:
+    completed B_N<=h plus ALL current valid DW cut rows generated by one
+    x_hat proves x_hat robust feasible and V(x_hat)=B_N=V_N.
+
+VI. Consensus infeasibility:
+    if any subset S of admissible scenarios has no shared x in X_N,
+    node N has no robust-feasible x.
+
+VII. Upper bounds:
+    only verified fixed-x oracle or proved same-x can update UB.
+
+VIII. Finite exact termination for FINITE first-stage domain:
+    each completed node oracle uses finitely many essential distinct
+    z-pattern optimality rows (each z has one tightest deterministic
+    cost), outer branching strictly partitions a finite integer set,
+    all prunes use safe certificates and singleton nodes are evaluated
+    exactly. Therefore optimal solution or infeasibility proven in
+    finitely many nodes/subproblem solutions under exact solves.
+
+IX. General continuous first-stage variables:
+    no unconditional finite convergence theorem. Only return Optimal
+    after a genuine certificate UB-LB<=tolerance; otherwise time-limited
+    / unresolved. Spatial branching must be exhaustive to assert any
+    asymptotic result; do not manufacture such proof in documentation.
+
+[ ] Keep proof assertions near code comments, add a documented note
+    'Mathematical Invariants' in the optimizer's docs.
+
+================================================================================
+14. TEST MATRIX: REQUIRED BEFORE MERGE
+================================================================================
+
+Create tiny model fixtures using actual idol::Model, Robust::Description,
+Bilevel::Description. For small q enumerate U and construct the reference
+extensive-form MILP with ONE shared x and scenario-specific y^u. Compare
+full robust optimum/infeasibility against new optimizer with exact tolerances.
+
+Required tests, all automated and no external user configuration:
+
+[ ] T01 Binary uncertainty q=1; bounded x binary, y continuous; hand
+    computed optimum equals extensive-form optimum.
+[ ] T02 q=2 or 3 with budgeted U, mixed-integer recourse; compare robust
+    optimum and at least one completed node max-min value to direct
+    enumeration of min_{x,y} f per u.
+[ ] T03 Fixed node with ALL scenario fibers nonempty; B_N<=h and B_N
+    equals enumerated max-min. Dual box lambda is sufficiently large.
+[ ] T04 Node with D_N empty: INIT detects infeasible; never build RMP.
+[ ] T05 Node D_N nonempty but one admissible fiber empty: completed
+    B_N>h, prune. Verify scenario is never excluded by a no-good cut.
+[ ] T06 Empty fiber never visited by first RMP incumbent; cutting
+    converges to B_N>h anyway (test missing-fiber guarantee).
+[ ] T07 Several distinct x^k required; all-cut centroid branches and
+    child domains cover the parent's feasible first-stage assignments.
+[ ] T08 Every active DW cut has same x; fixed-x extensive form verifies
+    V(x)=B_N; closure updates incumbent and fathoms without extra oracle.
+[ ] T09 IIS DW-row subset has one x but all generated cuts differ:
+    fallback to all-cut centroid, NOT same-x closure.
+[ ] T10 IIS solver unavailable/timeout: adaptive policy disables it;
+    optimizer still solves correctly and reports attempted time.
+[ ] T11 CONS with 0,1,6,7 pool scenarios; never add eighth block;
+    x is a single shared decision; candidate checked via fixed-x DW.
+[ ] T12 CONS infeasible with two individually feasible scenario fibers:
+    must prune robustly infeasible outer node (common-x inconsistency).
+[ ] T13 Duplicate DW cuts, z outside U, negative objective values,
+    infeasible physical uncertain constraints, and zero-width variables.
+[ ] T14 Min/max objective range bounds include objective constant;
+    compare penalized formula to explicit enumerated feasible fibers.
+[ ] T15 Uncertain RHS and uncertain objective; uncertain matrix coeffs
+    with provably finite variables -> exactly lifted MILP or clear
+    UnsupportedModel if not implemented; no silent dropping.
+[ ] T16 Time limit in RMP, pricing, CONS, fixed-x and IIS separately:
+    statuses are safe, bounds remain correctly oriented, no false
+    infeasibility/optimality certificate.
+[ ] T17 Continuous first-stage bounded model: valid gap-based results;
+    no unconditional finite 'optimal' status based solely on box count.
+[ ] T18 Backend without IIS: build and run with ordinary MILP backend;
+    automatic fallback to all-cut centroid and correct objective.
+[ ] T19 Warm-start original x/y model preserves original variable handles
+    and get_var_primal() returns true first-stage incumbent values.
+[ ] T20 Inherit parent LB to children; never transfer invalid parent
+    cuts as child DW constraints. Compare child exact bound to exhaustive.
+
+Unit tests for pricing certificates should intentionally interrupt one
+solver mid-solve and verify:
+   (a) a violating feasible pricing point can generate a valid cut;
+   (b) absence of a violating point without a global lower bound must NOT
+       terminate pricing or certify full DW master.
+
+Optional differential tests against existing Robust::ColumnAndConstraint-
+Generation for small examples if a suitable exact separation backend is
+available; reference extensive form is mandatory and independent.
+
+================================================================================
+15. IMPLEMENTATION ORDER / ACTUAL CODE DELIVERABLES
+================================================================================
+
+Stage A — First inspect checkout, public API and all relevant solver
+capabilities. Write a short in-repository implementation note listing
+exactly supported model structures and discovered API changes.
+
+Stage B — Adapter + objective-bound service + copied deterministic MILP.
+Tests T01/T04/T14/T15. Do not implement B&B before this works.
+
+Stage C — bounded dual RMP + lambda*u linearization + pricing + exact
+node classification. Compare to enumeration. Tests T02/T03/T05/T06/T13.
+
+Stage D — fixed-x re-use + same-x certificate + <=7 consensus MILP.
+Tests T08/T11/T12/T19.
+
+Stage E — first-stage outer B&B, bound propagation, optimality statuses,
+binary/general-integer branching and bounded continuous handling.
+Tests T07/T16/T17/T20. Ensure finite exact integer-domain fallback.
+
+Stage F — IIS extraction interface, all-cut/IIS centroid, adaptive
+runtime-based toggle. Tests T09/T10/T18. Initially allow running with
+IIS disabled automatically on backends without support.
+
+Stage G — documentation, integration in headers/CMake/examples, logs,
+normal default factory usage, CI. Run all tests in a configuration with
+an available MILP solver. Clearly report unavailable optional solvers.
+
+Suggested example usage, adapting names to actual checkout:
+
+  idol::Model model(env);
+  // Existing IDOL two-stage robust modeling setup and annotations:
+  idol::Bilevel::Description stages(env);
+  idol::Robust::Description robust(uncertainty_model);
+  // ... model variables/rows, stages.make_lower_level(y/rows),
+  // ... robust.set_uncertain_rhs/obj/mat_coeff ...
+  model.use(idol::Robust::DantzigWolfeMaxMinBranchAndBound(robust, stages));
+  model.optimize();
+  // No .with_master_optimizer(), .with_pricing_optimizer(), .with_IIS(),
+  // .with_scenario_limit(), .with_bounds(), or manual scenario input needed.
+
+The new optimizer must implement all required models and manage them itself;
+this TODO is not a request merely to document the method or to wrap an
+existing CCG solver.
+
+================================================================================
+16. FINAL CODE-REVIEW GATES (DO NOT MARK COMPLETE OTHERWISE)
+================================================================================
+
+[ ] Every MILP in this file exists in source code with the stated exact
+    variables, constraints and objective, including original uncertain
+    objective/constraint terms when supported.
+[ ] The node oracle solves INIT -> (RMP -> SEP -> CUT)* -> B_N classify;
+    no extra mandatory infeasibility master and no invalid no-good u cut.
+[ ] Robust global objective value is backed by a common first-stage x;
+    x in inner max-min pricing is NEVER mistakenly returned as robust x.
+[ ] Fixed-x and same-x upper bounds are mathematically certified; CONS
+    is a candidate MILP, not a certificate except for proven infeasibility.
+[ ] CONS uses at most seven selected admissible scenarios, and DOES NOT
+    require callers to provide them.
+[ ] IIS is optional for correctness, implemented and timed, adaptively
+    controlled with fallback and integrality-aware conflicts.
+[ ] Correct statuses/bounds on interrupted RMP/pricing/upper-bound oracles.
+[ ] No unsupported case quietly reports optimality, feasibility, or
+    completeness. All proof assumptions exposed in preflight.
+[ ] Finite exact convergence is claimed only under finite first-stage
+    domains and exact global subproblem solves; continuous problems rely
+    on an actual global gap certificate before Optimal.
+[ ] Full automated test suite runs; small instances match direct robust
+    extensive-form solves and infeasibility witnesses.
+[ ] README/public header/CMake include/one no-configuration example added.
+
+END OF TODO.txt

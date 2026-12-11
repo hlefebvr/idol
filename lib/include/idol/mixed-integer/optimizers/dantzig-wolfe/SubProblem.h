@@ -20,6 +20,7 @@ class idol::DantzigWolfe::SubProblem {
     std::optional<double> m_upper_multiplicity;
 
     std::list<std::unique_ptr<OptimizerFactory>> m_phase_optimizers;
+    std::unique_ptr<OptimizerFactory> m_ray_optimizer;
 
     std::optional<unsigned int> m_max_column_per_pricing;
     std::optional<std::pair<unsigned int, double>> m_column_pool_clean_up_parameters; // threshold, ratio
@@ -40,6 +41,10 @@ public:
 
     SubProblem& add_optimizer(const OptimizerFactory &t_optimizer);
 
+    /// Overrides the pricing optimizer for the auxiliary mixed-integer recession problem.
+    /// By default, the current pricing optimizer is reused.
+    SubProblem& with_ray_optimizer(const OptimizerFactory& t_optimizer);
+
     SubProblem& with_max_column_per_pricing(unsigned int t_n_columns);
 
     SubProblem& with_column_pool_clean_up(unsigned int t_threshold, double t_ratio);
@@ -57,6 +62,8 @@ public:
     using PhaseId = std::list<std::unique_ptr<OptimizerFactory>>::const_iterator;
 
     auto phases() const { return ConstIteratorForward(m_phase_optimizers); }
+
+    [[nodiscard]] const OptimizerFactory* ray_optimizer() const { return m_ray_optimizer.get(); }
 };
 
 #endif //IDOL_SUBPROBLEM_H

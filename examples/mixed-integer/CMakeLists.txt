@@ -14,6 +14,9 @@ add_example(flp-bab)
 # Branch-and-price algorithm
 add_example(gap-bap)
 add_example(bin-bap)
+add_example(striplib-import)
+add_example(bap-preset)
+add_example(presolve-bap)
 
 find_package(Boost 1.80 QUIET CONFIG COMPONENTS graph)
 

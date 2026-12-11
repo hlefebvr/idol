@@ -6,8 +6,10 @@
 #include <idol/bilevel/optimizers/BilevelOptimizerInterface.h>
 #include <idol/bilevel/optimizers/PessimisticAsOptimistic/PessimisticAsOptimistic.h>
 #include <idol/bilevel/modeling/write_to_file.h>
+#include <algorithm>
 #include <cassert>
 #include "idol/general/optimizers/logs.h"
+#include "idol/general/optimizers/NestedOptimizer.h"
 
 idol::Optimizers::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGeneration(const idol::Model &t_parent,
                                                                                        const idol::Robust::Description &t_robust_description,
@@ -47,9 +49,15 @@ std::string idol::Optimizers::Robust::ColumnAndConstraintGeneration::name() cons
 
 double idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_var_primal(const idol::Var &t_var) const {
     if (m_bilevel_description.is_lower(t_var)) {
-        return 0;
+        throw Exception("A CCG solution specifies first-stage variables only; recourse depends on the uncertainty scenario.");
     }
-    return m_formulation->master().get_var_primal(t_var);
+    if (!parent().has(t_var)) {
+        throw Exception("An uncertainty parameter is not a decision variable of the robust model.");
+    }
+    if (!m_incumbent_solution) {
+        throw Exception("No robust-feasible CCG first-stage solution is available.");
+    }
+    return m_incumbent_solution->get(t_var);
 }
 
 double idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_var_reduced_cost(const idol::Var &t_var) const {
@@ -69,11 +77,11 @@ double idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_ctr_farkas(c
 }
 
 unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_n_solutions() const {
-    throw Exception("Not implemented get_n_solutions");
+    return m_incumbent_solution ? 1 : 0;
 }
 
 unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_solution_index() const {
-    throw Exception("Not implemented get_solution_index");
+    return 0;
 }
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::add(const idol::Var &t_var) {
@@ -111,6 +119,19 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::write(const std::s
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimize() {
     Optimizer::hook_before_optimize();
 
+    m_last_master_solution.reset();
+    m_incumbent_solution.reset();
+    m_n_iterations = 0;
+    set_status(Loaded);
+    set_reason(NotSpecified);
+    set_best_obj(Inf);
+    set_best_bound(-Inf);
+
+    for (const auto& var : m_robust_description.uncertainty_set().vars()) {
+        if (parent().has(var)) {
+            throw Exception("Decision-dependent uncertainty is not supported by column-and-constraint generation.");
+        }
+    }
     m_formulation = std::make_unique<CCG::Formulation>(parent(),
                                                        m_robust_description,
                                                        m_bilevel_description);
@@ -145,7 +166,10 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_optimize() {
 
         solve_adversarial_problem();
 
-        if (m_n_iterations >= get_param_iteration_limit()) { terminate(); }
+        if (!is_terminated() && m_n_iterations >= get_param_iteration_limit()) {
+            set_reason(IterLimit);
+            terminate();
+        }
 
         if (is_terminated()) { break; }
 
@@ -163,10 +187,6 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_optimize() {
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::set_solution_index(unsigned int t_index) {
     throw Exception("Not implemented set_solution_index");
-}
-
-void idol::Optimizers::Robust::ColumnAndConstraintGeneration::update_obj_sense() {
-    throw Exception("Not implemented update_obj_sense");
 }
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::update_obj() {
@@ -231,9 +251,8 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::add_initial_scenar
     Model model = m_robust_description.uncertainty_set().copy();
     model.set_obj_expr(idol_Sum(var, model.vars(), t_coefficient * var));
     model.use(t_optimizer);
-    const double time_limit = std::min<double>(model.optimizer().get_remaining_time(), get_remaining_time());
-    model.optimizer().set_param_time_limit(time_limit);
-    model.optimize();
+    auto& optimizer = model.optimizer();
+    with_nested_resource_limits(*this, optimizer, [&] { model.optimize(); });
 
     const auto status = model.get_status();
     if (status != Optimal && status != Feasible) {
@@ -247,22 +266,31 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::add_initial_scenar
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_problem() {
 
     auto& master = m_formulation->master();
-    master.optimizer().set_param_time_limit(get_remaining_time());
+    auto& optimizer = master.optimizer();
 
     m_master_timer.start();
-    master.optimize();
+    with_nested_resource_limits(*this, optimizer, [&] { master.optimize(); });
     m_master_timer.stop();
 
     const auto status = master.get_status();
     const auto reason = master.get_reason();
 
     if (status != Optimal) {
-        if (reason == TimeLimit) {
-            set_status(is_pos_inf(get_best_obj()) ? Infeasible : Feasible);
-        } else {
-            set_status(status);
+        const bool proved_infeasible = status == Infeasible && reason == Proved;
+        if (!(proved_infeasible && m_incumbent_solution) &&
+            !m_formulation->should_have_epigraph_and_epigraph_is_not_in_master()) {
+            set_best_bound(std::max(get_best_bound(), master.get_best_bound()));
         }
-        set_reason(reason);
+        // A stopped or unbounded scenario master does not certify a robust
+        // primal point or robust unboundedness. Infeasibility is inherited only
+        // when the scenario master itself has a proof.
+        if (proved_infeasible && m_incumbent_solution) {
+            set_status(Unknown);
+            set_reason(Numerical);
+        } else {
+            set_status(proved_infeasible ? Infeasible : m_incumbent_solution ? Feasible : Unknown);
+            set_reason(!proved_infeasible && reason == Proved ? NotSpecified : reason);
+        }
         terminate();
         return;
     }
@@ -300,13 +328,13 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::check_termination_
         if (get_param_logs()) {
             std::cerr << "The current best bound is larger than current best obj. This should should not happen. Terminating..." << std::endl;
         }
-        set_status(Fail);
+        set_status(Unknown);
         set_reason(Numerical);
         terminate();
         return;
     }
 
-    set_status(is_pos_inf(get_best_obj()) ? Infeasible : Feasible);
+    set_status(is_pos_inf(get_best_obj()) ? Unknown : Feasible);
 
     if (get_remaining_time() == 0) {
         if (get_param_logs()) {
@@ -386,10 +414,21 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
     */
 
     const unsigned int n_separations = m_separations.size();
+    const bool checks_feasibility = std::any_of(m_separations.begin(), m_separations.end(),
+        [](const auto& t_separation) { return t_separation->checks_feasibility(); });
+    bool feasibility_certified = !checks_feasibility; // Otherwise complete recourse is assumed.
+    SolutionReason incomplete_feasibility_reason = NotSpecified;
 
     for (unsigned int i = 0 ; i < n_separations ; ++i) {
 
         auto& separation = *m_separations[i];
+
+        if (separation.requires_feasibility_certificate() && !feasibility_certified) {
+            set_status(m_incumbent_solution ? Feasible : Unknown);
+            set_reason(incomplete_feasibility_reason);
+            terminate();
+            return;
+        }
 
         separation.m_scenarios.clear();
         separation.m_submitted_upper_bound.reset();
@@ -404,19 +443,31 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
         if (separation.m_submitted_upper_bound && *separation.m_submitted_upper_bound < get_best_obj()) {
             set_best_obj(*separation.m_submitted_upper_bound);
             set_status(Feasible);
+            m_incumbent_solution = *m_last_master_solution;
         }
 
         const bool is_last_separation = i == n_separations - 1;
         const auto& scenarios_to_add = separation.scenarios();
 
+        if (separation.checks_feasibility()) {
+            feasibility_certified = feasibility_certified ||
+                (separation.m_status == Optimal && scenarios_to_add.size() == 0);
+            if (!feasibility_certified) {
+                incomplete_feasibility_reason = separation.m_reason;
+            }
+        }
+
+        if (separation.m_status != Feasible && separation.m_status != Optimal) {
+            set_status(m_incumbent_solution ? Feasible : Unknown);
+            set_reason(separation.m_reason == Proved ? NotSpecified : separation.m_reason);
+            terminate();
+            return;
+        }
         if (is_last_separation && separation.m_status != Optimal && scenarios_to_add.size() == 0) {
+            set_status(m_incumbent_solution ? Feasible : Unknown);
             set_reason(separation.m_reason);
             terminate();
-        } else if (separation.m_status != Feasible && separation.m_status != Optimal) {
-            set_status(separation.m_status);
-            set_reason(separation.m_reason);
-            std::cerr << "Separation reported status " << separation.m_status << " (" << separation.m_reason << ")." << std::endl;
-            terminate();
+            return;
         }
 
         if (check_termination_criteria() ; is_terminated()) {
@@ -433,17 +484,18 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
             return;
         }
 
-        if (is_last_separation) {
+        if (is_last_separation && (separation.certifies_optimality() || !m_formulation->has_second_stage_objective())) {
             set_best_obj(get_best_bound());
             set_status(Optimal);
             set_reason(Proved);
+            m_incumbent_solution = *m_last_master_solution;
             terminate();
             return;
         }
 
     }
 
-    set_status(Fail);
+    set_status(Unknown);
     set_reason(NotSpecified);
     terminate();
 
@@ -460,11 +512,10 @@ unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_feas
 
     // Set optimizer
     high_point_relaxation.use(*m_optimizer_feasibility_separation[m_index_feasibility_separation]);
-    high_point_relaxation.optimizer().set_param_time_limit(get_remaining_time());
-
     // Solve adversarial problem
     m_separation_timer.start();
-    high_point_relaxation.optimize();
+    auto& optimizer = high_point_relaxation.optimizer();
+    with_nested_resource_limits(*this, optimizer, [&] { high_point_relaxation.optimize(); });
     m_separation_timer.stop();
 
     // Analyze results
@@ -476,7 +527,7 @@ unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_feas
         if (!is_last_optimizer) { // If we can, skip this optimizer
             ++m_index_feasibility_separation;
         } else { // otherwise, it's a fail
-            set_status(Fail);
+            set_status(Unknown);
             set_reason(high_point_relaxation.get_reason());
             terminate();
             return 0;
@@ -484,7 +535,7 @@ unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_feas
     }
 
     if (is_last_optimizer && status != Optimal) { // if the last optimizer is not reporting optimal, it's a fail
-        set_status(Fail);
+        set_status(Unknown);
         set_reason(high_point_relaxation.get_reason());
         terminate();
         return 0;
@@ -522,11 +573,10 @@ unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_opti
     } else {
         high_point_relaxation.use(Bilevel::PessimisticAsOptimistic(separation_bilevel_description) + *m_optimizer_optimality_separation[m_index_optimality_separation]);
     }
-    high_point_relaxation.optimizer().set_param_time_limit(get_remaining_time());
-
     // Solve adversarial problem
     m_separation_timer.start();
-    high_point_relaxation.optimize();
+    auto& optimizer = high_point_relaxation.optimizer();
+    with_nested_resource_limits(*this, optimizer, [&] { high_point_relaxation.optimize(); });
     m_separation_timer.stop();
 
     // Analyze results
@@ -538,7 +588,7 @@ unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_opti
             ++m_index_feasibility_separation;
         } else { // otherwise, it's a failure
             std::cerr << "Last optimizer is nor optimal nor feasible (status=" << high_point_relaxation.get_status() << ", reason=" << high_point_relaxation.get_reason() << ")." << std::endl;
-            set_status(Fail);
+            set_status(Unknown);
             set_reason(high_point_relaxation.get_reason());
             terminate();
             return 1;
@@ -547,7 +597,7 @@ unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_opti
 
     if (is_last_optimizer && status != Optimal) { // if the last optimizer is not reporting optimal, it's a fail
         std::cerr << "Last optimizer is not optimal. " << high_point_relaxation.get_reason() << "." << std::endl;
-        set_status(Fail);
+        set_status(Unknown);
         set_reason(high_point_relaxation.get_reason());
         terminate();
         return 1;
@@ -587,11 +637,11 @@ unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_join
 
     // Set optimizer
     high_point_relaxation.use(*m_optimizer_joint_separation[m_index_joint_separation]);
-    high_point_relaxation.optimizer().set_param_time_limit(get_remaining_time());
 
     // Solve adversarial problem
     m_separation_timer.start();
-    high_point_relaxation.optimize();
+    auto& optimizer = high_point_relaxation.optimizer();
+    with_nested_resource_limits(*this, optimizer, [&] { high_point_relaxation.optimize(); });
     m_separation_timer.stop();
 
     // Analyze results
@@ -603,7 +653,7 @@ unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_join
         if (!is_last_optimizer) { // If we can, skip this optimizer
             ++m_index_joint_separation;
         } else { // otherwise, it's a fail
-            set_status(Fail);
+            set_status(Unknown);
             set_reason(high_point_relaxation.get_reason());
             terminate();
             return 0;
@@ -611,7 +661,7 @@ unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_join
     }
 
     if (is_last_optimizer && status != Optimal) { // if the last optimizer is not reporting optimal, it's a fail
-        set_status(Fail);
+        set_status(Unknown);
         set_reason(high_point_relaxation.get_reason());
         terminate();
         return 0;

@@ -47,6 +47,22 @@ unsigned int idol::Optimizers::LambdaOptimizer::get_solution_index() const {
     return 0;
 }
 
+void idol::Optimizers::LambdaOptimizer::validate_edit(ModelEdit t_edit, const Var*, const Ctr*) const {
+    switch (t_edit) {
+        case ModelEdit::AddVar:
+        case ModelEdit::AddCtr:
+        case ModelEdit::AddQCtr:
+        case ModelEdit::AddSOSCtr:
+        case ModelEdit::RemoveVar:
+        case ModelEdit::RemoveCtr:
+        case ModelEdit::RemoveQCtr:
+        case ModelEdit::RemoveSOSCtr:
+            throw Exception("Adding or removing objects from an active LambdaOptimizer is not supported.");
+        default:
+            return;
+    }
+}
+
 void idol::Optimizers::LambdaOptimizer::add(const idol::Var &t_var) {
     throw Exception(std::string(__FUNCTION__) + " not available.");
 }
@@ -95,10 +111,6 @@ void idol::Optimizers::LambdaOptimizer::set_solution_index(unsigned int t_index)
         return;
     }
     throw Exception("Solution index out of bounds.");
-}
-
-void idol::Optimizers::LambdaOptimizer::update_obj_sense() {
-    clear_solution();
 }
 
 void idol::Optimizers::LambdaOptimizer::update_obj() {

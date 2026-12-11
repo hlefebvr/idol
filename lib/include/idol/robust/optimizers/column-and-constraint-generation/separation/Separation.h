@@ -54,6 +54,14 @@ public:
 
     [[nodiscard]] virtual Separation* clone() const = 0;
 
+    // An optimal solve with no new scenario certifies the current recourse value.
+    [[nodiscard]] virtual bool certifies_optimality() const { return false; }
+    // Override for a separator that can prove robust recourse feasibility.
+    [[nodiscard]] virtual bool checks_feasibility() const { return false; }
+    // Override when the separator's bound is valid only after that proof, or
+    // under the complete-recourse assumption when no feasibility check exists.
+    [[nodiscard]] virtual bool requires_feasibility_certificate() const { return false; }
+
     virtual std::pair<idol::Model, idol::Bilevel::Description> build_separation_problem();
 
     friend class idol::Optimizers::Robust::ColumnAndConstraintGeneration;

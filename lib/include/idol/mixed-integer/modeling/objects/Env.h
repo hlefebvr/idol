@@ -7,6 +7,7 @@
 
 #include <list>
 #include <thread>
+#include <vector>
 
 #include "idol/mixed-integer/modeling/variables/Var.h"
 #include "idol/mixed-integer/modeling/variables/VarVersion.h"
@@ -35,10 +36,12 @@ namespace idol {
 
 template<unsigned int Start>
 class idol::impl::IdProvider {
+    // A vector-as-stack of recycled ids costs 4 bytes per entry and stays
+    // cache-local, versus ~24 bytes per entry with std::list.
     unsigned int m_max_id = Start;
-    std::list<unsigned int> m_free_ids;
+    std::vector<unsigned int> m_free_ids;
 public:
-    void free(unsigned int t_id) { m_free_ids.emplace_back(t_id); }
+    void free(unsigned int t_id) { m_free_ids.push_back(t_id); }
 
     unsigned int create() {
         if (m_free_ids.empty()) {
@@ -187,7 +190,7 @@ public:
     void set_param_best_bound_stop(double t_best_bound_stop) { m_param_best_bound_stop = t_best_bound_stop; }
     void set_param_best_obj_stop(double t_best_obj_stop) { m_param_best_obj_stop = t_best_obj_stop; }
     void set_param_iteration_limit(unsigned int t_iteration_limit) { m_param_iteration_limit = t_iteration_limit; }
-    void set_param_infeasible_or_unbounded_info(bool t_param_infeasible_or_unbounded_info) { m_param_best_bound_stop = t_param_infeasible_or_unbounded_info; }
+    void set_param_infeasible_or_unbounded_info(bool t_value) { m_param_infeasible_or_unbounded_info = t_value; }
 };
 
 /**

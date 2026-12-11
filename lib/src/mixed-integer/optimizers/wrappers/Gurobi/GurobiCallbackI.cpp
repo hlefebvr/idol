@@ -235,6 +235,5 @@ unsigned idol::GurobiCallbackI::node_count() const {
 }
 
 void idol::GurobiCallbackI::terminate() {
-    auto& lib = idol::Optimizers::Gurobi::get_dynamic_lib();
-    lib.GRBterminate(m_parent.m_model);
+    m_parent.terminate();
 }

@@ -5,12 +5,15 @@
 
 #include "idol/mixed-integer/modeling/models/Model.h"
 
+idol::Presolvers::InfoAccess idol::Presolvers::AbstractPresolver::info_access() { return {}; }
+
 double idol::Presolvers::AbstractPresolver::get_min_activity(const Model& t_model, const LinExpr<Var>& t_expr) {
 
-    double result = 0.;
+    long double result = 0.;
 
     for (const auto& [var, coefficient] : t_expr) {
 
+        if (is_zero(coefficient, Tolerance::Sparsity)) continue;
         if (coefficient > 0) {
             const double lb = t_model.get_var_lb(var);
             if (is_neg_inf(lb)) {
@@ -27,15 +30,16 @@ double idol::Presolvers::AbstractPresolver::get_min_activity(const Model& t_mode
 
     }
 
-    return result;
+    return std::clamp<long double>(result, -Inf, Inf);
 }
 
 double idol::Presolvers::AbstractPresolver::get_max_activity(const Model& t_model, const LinExpr<Var>& t_expr) {
 
-    double result = 0.;
+    long double result = 0.;
 
     for (const auto& [var, coefficient] : t_expr) {
 
+        if (is_zero(coefficient, Tolerance::Sparsity)) continue;
         if (coefficient > 0) {
             const double ub = t_model.get_var_ub(var);
             if (is_pos_inf(ub)) {
@@ -52,6 +56,6 @@ double idol::Presolvers::AbstractPresolver::get_max_activity(const Model& t_mode
 
     }
 
-    return result;
+    return std::clamp<long double>(result, -Inf, Inf);
 
 }

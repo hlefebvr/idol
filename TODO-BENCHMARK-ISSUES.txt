@@ -1,0 +1,193 @@
+IDOL-BENCHMARK — INSTANCE-LEVEL BUG AND STALL REPORT
+======================================================
+Generated from campaigns up to codex @ 99efbd8e (bb-refacto).
+Benchmark: MILP / Striplib, 145 instances, 3600 s, 10 GB, 1 thread.
+Instances and decompositions are at:
+  benchmarks/milp/striplib/instances/striplib_<instance_id>.{lp,dec}
+in the hlefebvr/idol-benchmark repository.
+
+LOCAL FOLLOW-UP (2026-12-08, pending HPC validation; not an HPC campaign)
+-------------------------------------------------------------
+The original campaign diagnoses were hypotheses, not established root causes.
+In particular, the clp_BR2_42 numerical result was reproducible without
+StandardScaling. Its DEC row names do not match the LP rows, and a zero-block
+Dantzig-Wolfe master dropped all original constraints. That also invalidated
+the earlier apparent optimum. The zero-block master now retains the rows.
+
+Changes in this idol revision normalize semicolon-separated DEC
+names, retain all rows for zero-block decompositions, detect MPS content in a
+misnamed .lp file, reject LP-relaxation rays as CPLEX MILP rays, and restore
+callback context during nested incumbent callbacks. An opt-in OriginalMIP
+callback can find original-space incumbents at root checkpoints or after a
+numerical root failure. The idol-benchmark runner explicitly enables it with
+CPLEX and checks whether a relaxation exists before querying CG iterations.
+
+Local examples: cuttingstock_TEST0056-15 and hlp_tr10_c_p4_a05 are proved
+optimal; cpmp_p2350-1.txt is proved infeasible; gap_c05200_1.txt obtains a
+feasible incumbent at the normal root checkpoint; umcfp_Bs21 also obtains an
+incumbent in 90 seconds; cuttingstock_TEST0028-18 obtains a feasible incumbent
+in 120 seconds; all five probed job-shop cases obtain feasible incumbents, but
+their B&P proofs still stop because CPLEX does not expose a native MILP ray
+through CPXgetray. clp_BR3_42 remains an
+unsupported decomposition with a variable shared across blocks. A direct
+master probe is feasible, but it is a different effective method and is not
+silently substituted in the benchmark.
+
+These are local results with short limits. A new 3600-second campaign is
+needed to determine which of the remaining failures and root stalls are
+resolved at the benchmark limits.
+
+===========================================================================
+PART 1 — BUGS (32 total: 7 regressions, 21 persistent, 4 new)
+===========================================================================
+
+These instances fail with error/crash or numerical termination in the latest
+campaign. Work through each; fix idol or document a known limitation.
+
+── SECTION A: REGRESSIONS (7 instances) ───────────────────────────────────
+Solved correctly in 75807f2b (no presolve), broken since 9d87b968 (presolve
++ StandardScaling). Most are numerical failures caused by StandardScaling
+destabilising the DW master LP on ill-conditioned instances.
+
+  clp_BR2_42
+    baseline (75807f2b):  optimal/normal   t=2.4s
+    latest   (99efbd8e):  unknown/numerical
+    CPLEX:                optimal
+    Note: fast instance. StandardScaling likely introduces numerical issues.
+
+  clp_BR3_73
+    baseline:  optimal/normal   t=1.1s
+    latest:    unknown/numerical
+    CPLEX:     optimal (but contradictory objective vs idol — known DEC issue)
+    Note: duplicate constraint name in DEC; presolve may interact badly.
+
+  cpmp_p2350-1.txt
+    baseline:  optimal/normal   t=0.0s
+    latest:    error/crash  (solver produced no output)
+    CPLEX:     infeasible (contradictory with baseline — known DEC semicolon issue)
+    Note: crash likely introduced by presolve/checkpoint hitting a DEC edge case.
+
+  cpmp_p33100-12.txt
+    baseline:  optimal/normal   t=1.3s
+    latest:    unknown/numerical
+    CPLEX:     optimal (contradictory objective vs idol — DEC semicolon issue)
+
+  cuttingstock_TEST0028-18
+    baseline:  optimal/normal   t=0.6s
+    latest:    unknown/numerical
+    CPLEX:     optimal
+
+  cuttingstock_TEST0056-15
+    baseline:  optimal/normal   t=0.0s
+    latest:    unknown/numerical
+    CPLEX:     optimal
+
+  hlp_tr10_c_p4_a05
+    baseline:  optimal/normal   t=0.2s
+    latest:    unknown/numerical
+    CPLEX:     optimal
+
+Action: investigate whether StandardScaling can be made conditional (skip
+when condition number exceeds a threshold) or whether OneRowBoundTightening
+alone is sufficient without scaling on these instances.
+
+── SECTION B: NEW BUGS (4 instances) ──────────────────────────────────────
+Not broken in baseline; appeared in one of the later commits.
+Likely introduced by root-checkpoint or bb-refacto changes.
+
+  hlp_tr40_c_p4_a05
+    baseline (75807f2b):  unknown/time_limit
+    latest   (99efbd8e):  unknown/numerical
+    CPLEX:                feasible/time_limit
+
+  maplabeling_d1000_16_alternative
+    baseline:  unknown/time_limit
+    latest:    error/crash  (solver produced no output)
+    CPLEX:     unknown/time_limit
+
+  umcfp_Bl04
+    baseline:  feasible/time_limit
+    latest:    unknown/numerical
+    CPLEX:     optimal
+
+  vrp_instance3
+    baseline:  feasible/time_limit
+    latest:    unknown/numerical
+    CPLEX:     feasible/time_limit
+
+Action: bisect between 9d87b968 → 44ecc52c → 99efbd8e to pinpoint the
+commit that introduced each. These should run without error.
+
+── SECTION C: PERSISTENT BUGS (21 instances) ──────────────────────────────
+Error/crash in all campaigns including the baseline. These are known
+structural issues (DEC parsing, boundsL, semicolons). Not a regression.
+Listed for completeness; fix when DEC parsing is improved.
+
+
+===========================================================================
+PART 2 — ROOT-NODE CG STALL (22 instances)
+===========================================================================
+
+These instances run column generation at the root for the entire 3600 s
+budget (nodes=1) without ever finding an integer solution. They have been
+stuck across all four benchmarked campaigns. CPLEX solves most of them.
+
+The root-checkpoint introduced in 44ecc52c partially helped:
+  - Reduced root-stall count from 27 → 22 (-5 escaped the root).
+  - Reduced no-primal@TL from 41 → 33 (-8 found a primal via checkpoint).
+  - BUT: those 8 moved to feasible@TL, not solved. CG iterations on the
+    remaining 22 actually increased (median 213→494, max 2878→9875).
+IntegerMaster fires at the checkpoint but fails to return a solution on
+these instances. The generated columns at the checkpoint apparently do not
+span a feasible integer solution — investigate why.
+
+Instance list (sorted by CG iterations in latest campaign):
+
+  gap_c05200_1.txt              CG=9875   CPLEX: optimal (t=0.4s)    ← very easy for CPLEX
+  cutpacking_graph_20_40_1      CG=2494   CPLEX: feasible@TL
+  cutpacking_graph_40_20_1      CG=2007   CPLEX: feasible@TL
+  bpp_N4W2B3R4.BPP              CG=815    CPLEX: optimal (t=386s)
+  tup_umps16_8_2                CG=805    CPLEX: feasible@TL
+  umcfp_Bs21                    CG=710    CPLEX: optimal (t=47s)
+  uc_150_0_4_w                  CG=701    CPLEX: optimal (t=636s)
+  bpp_N3W1B3R6.BPP              CG=649    CPLEX: optimal (t=3271s)
+  nrp_long_hint02               CG=586    CPLEX: optimal (t=2679s)
+  uc_50_0_5_w                   CG=544    CPLEX: optimal (t=63s)
+  tup_umps14B_5_3               CG=494    CPLEX: feasible@TL
+  tup_umps14A_7_3               CG=352    CPLEX: feasible@TL
+  tup_umps16_7_3                CG=280    CPLEX: feasible@TL
+  vcol_gcol19.txt               CG=162    CPLEX: feasible@TL
+  relaxed-clique_4-club_partitioning_adjnoun CG=128  CPLEX: optimal (t=112s)
+  vrp_59G1.cvrp                 CG=110    CPLEX: feasible@TL
+  vrp_10G1.cvrp                 CG=109    CPLEX: feasible@TL
+  uc_200_0_5_w                  CG=52     CPLEX: optimal (t=1325s)
+  vrp_F-n45-k4.cvrp             CG=50     CPLEX: feasible@TL
+  uc_100_0_3_w                  CG=40     CPLEX: optimal (t=610s)
+  tup_umps16C_8_4               CG=37     CPLEX: unknown@TL
+  hlp_cab35_c_p4_a05            CG=1      CPLEX: optimal (t=40s)   ← only 1 iter, different issue
+
+Priority sub-groups:
+
+  QUICK WINS (CPLEX solves fast, idol stuck at root):
+    gap_c05200_1.txt       — CPLEX t=0.4s, idol 9875 CG iters, no primal
+    umcfp_Bs21             — CPLEX t=47s,  idol 710 CG iters, no primal
+    hlp_cab35_c_p4_a05     — CPLEX t=40s,  idol 1 CG iter, no primal (different cause?)
+    uc_50_0_5_w            — CPLEX t=63s,  idol 544 CG iters, no primal
+    relaxed-clique_4-club_partitioning_adjnoun — CPLEX t=112s
+
+  STRUCTURAL STALL (also hard for CPLEX, e.g. tup/vrp):
+    tup family (5 instances) — CPLEX also hits time limit; DW bound quality issue
+    vrp family (3 instances) — CPLEX also hits time limit
+
+Questions for the dev team to answer on the quick-win instances:
+  1. What does the IntegerMaster solve look like at the root checkpoint?
+     Does it receive a point? Does it find a MIP solution? Is the solution
+     feasible in the original space?
+  2. For gap_c05200_1 (CPLEX t=0.4s, idol 9875 CG iters): is the DW
+     bound oscillating? Is the master LP cycling? Is the decomposition
+     well-posed for this instance?
+  3. For hlp_cab35_c_p4_a05 (only 1 CG iter): why does CG stop after 1
+     iteration and produce no primal? Parse error? Empty column pool?
+
+Benchmark repository: https://github.com/hlefebvr/idol-benchmark
+Latest campaign:      bap_99efbd8e_4dc5f07e  (codex @ 99efbd8e)

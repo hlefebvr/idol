@@ -17,7 +17,7 @@ namespace idol {
 }
 
 class idol::Optimizers::LambdaOptimizer : public Algorithm {
-    const std::function<void(LambdaContext&)>& m_lambda;
+    std::function<void(LambdaContext&)> m_lambda;
     std::vector<double> m_solution;
 
 public:
@@ -25,6 +25,8 @@ public:
         const std::function<void(LambdaContext&)>& t_lambda);
 
     [[nodiscard]] std::string name() const override;
+
+    void validate_edit(ModelEdit t_edit, const Var* = nullptr, const Ctr* = nullptr) const override;
 
     void set_var_primal(const Var &t_var, double t_value);
 
@@ -63,7 +65,6 @@ protected:
 
     void set_solution_index(unsigned int t_index) override;
 
-    void update_obj_sense() override;
 
     void update_obj() override;
 

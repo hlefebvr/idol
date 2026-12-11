@@ -6,6 +6,7 @@
 #define IDOL_OPTIMIZERS_GLPK_H
 
 #include <stack>
+#include <exception>
 
 #include "idol/general/optimizers/OptimizerWithLazyUpdates.h"
 #include "headers/header_glpk.h"
@@ -14,7 +15,10 @@ namespace idol::Optimizers {
     class GLPK;
 }
 
+namespace idol { class GLPKCallbackI; class Callback; }
+
 class idol::Optimizers::GLPK  : public OptimizerWithLazyUpdates<int, int, int, int> {
+    friend class ::idol::GLPKCallbackI;
 
     class DynamicLib;
     static std::unique_ptr<DynamicLib> m_dynamic_lib;
@@ -26,6 +30,10 @@ class idol::Optimizers::GLPK  : public OptimizerWithLazyUpdates<int, int, int, i
     glp_iocp m_mip_parameters;
     bool m_solved_as_mip = false;
     bool m_rebuild_basis = false;
+    std::unique_ptr<GLPKCallbackI> m_callback;
+    std::exception_ptr m_callback_error;
+
+    static void interruption_callback(glp_tree* t_tree, void* t_user);
 
     SolutionStatus m_solution_status = Loaded;
     SolutionReason m_solution_reason = NotSpecified;
@@ -44,7 +52,6 @@ protected:
     int hook_add(const Ctr &t_ctr) override;
     int hook_add(const QCtr &t_ctr) override;
     int hook_add(const SOSCtr &t_ctr) override;
-    void hook_update_objective_sense() override;
     void hook_update_matrix(const Ctr &t_ctr, const Var &t_var, double t_constant) override;
     void hook_update() override;
     void hook_update(const Var &t_var) override;
@@ -58,10 +65,10 @@ protected:
     void set_var_attr(int t_index, int t_type, double t_lb, double t_ub, double t_obj);
     void set_ctr_attr(int t_index, int t_type, double t_rhs);
 
-    void save_simplex_solution_status();
+    void save_simplex_solution_status(int t_result);
     void compute_farkas_certificate();
     void compute_unbounded_ray();
-    void save_milp_solution_status();
+    void save_milp_solution_status(int t_result);
 
     [[nodiscard]] SolutionStatus get_status() const override;
     [[nodiscard]] SolutionReason get_reason() const override;
@@ -83,8 +90,11 @@ protected:
     static Model read_from_mps_file(Env& t_env, const std::string& t_filename);
 public:
     explicit GLPK(const Model& t_model, bool t_continuous_relaxation);
+    ~GLPK() override;
 
     [[nodiscard]] std::string name() const override { return "GLPK"; }
+    void terminate() override;
+    void add_callback(Callback* t_callback);
 
     // Tolerances
     void set_tol_mip_relative_gap(double t_tol_mip_relative_gap) override;
@@ -123,6 +133,14 @@ public:
     GLPK_SYM_PTR(glp_delete_prob);
     GLPK_SYM_PTR(glp_simplex);
     GLPK_SYM_PTR(glp_intopt);
+    GLPK_SYM_PTR(glp_ios_terminate);
+    GLPK_SYM_PTR(glp_ios_reason);
+    GLPK_SYM_PTR(glp_ios_get_prob);
+    GLPK_SYM_PTR(glp_ios_tree_size);
+    GLPK_SYM_PTR(glp_ios_best_node);
+    GLPK_SYM_PTR(glp_ios_node_bound);
+    GLPK_SYM_PTR(glp_ios_add_row);
+    GLPK_SYM_PTR(glp_ios_heur_sol);
     GLPK_SYM_PTR(glp_add_rows);
     GLPK_SYM_PTR(glp_add_cols);
     GLPK_SYM_PTR(glp_set_row_bnds);

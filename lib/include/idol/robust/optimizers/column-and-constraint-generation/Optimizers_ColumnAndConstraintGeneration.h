@@ -36,6 +36,7 @@ class idol::Optimizers::Robust::ColumnAndConstraintGeneration : public Algorithm
     unsigned int m_separation_index = 0;
 
     std::optional<PrimalPoint> m_last_master_solution;
+    std::optional<PrimalPoint> m_incumbent_solution;
 
     // Timers
     Timer m_master_timer;
@@ -52,6 +53,10 @@ public:
                                   bool t_check_for_repeated_scenarios);
 
     [[nodiscard]] std::string name() const override;
+
+    void validate_edit(ModelEdit, const Var* = nullptr, const Ctr* = nullptr) const override {
+        throw Exception("Editing an active column-and-constraint generation formulation is not supported.");
+    }
 
     [[nodiscard]] double get_var_primal(const Var &t_var) const override;
     [[nodiscard]] double get_var_reduced_cost(const Var &t_var) const override;
@@ -84,7 +89,6 @@ protected:
     void hook_before_optimize() override;
     void hook_optimize() override;
     void set_solution_index(unsigned int t_index) override;
-    void update_obj_sense() override;
     void update_obj() override;
     void update_rhs() override;
     void update_obj_constant() override;

@@ -74,19 +74,12 @@ inline void robust(const Arguments& t_args) {
         model->optimize();
 
         report_standard_output(*model, t_args);
+        save_primal_output(*model, t_args);
         exit(0);
     }
 
     std::cerr << "Nothing to do with sub-command " << t_args.sub_command << "." << std::endl;
     exit(1);
-
-    /*
-    if (method.name() == "ROCPP-KADAPT") {
-        auto rocpp = Robust::ROCPP::KAdaptability(robust_description, *bilevel_description);
-
-        model.use(rocpp);
-    }
-    */
 
 }
 

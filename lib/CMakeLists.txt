@@ -19,14 +19,13 @@ add_library(idol STATIC
         src/mixed-integer/problems/multiple-knapsack-problem/MKP_Instance.cpp
         include/idol/mixed-integer/modeling/expressions/AffExpr.h
         include/idol/mixed-integer/modeling/expressions/operations/operators.h
-        include/idol/mixed-integer/problems/multiple-knapsack-problem/MKP_Instance.h
-        src/mixed-integer/problems/multiple-knapsack-problem/MKP_Instance.cpp
         src/mixed-integer/problems/facility-location-problem/FLP_Instance.cpp
         include/idol/mixed-integer/problems/facility-location-problem/FLP_Instance.h
         include/idol/mixed-integer/problems/helpers/distances.h
         include/idol/mixed-integer/problems/helpers/parse_delimited.h
         include/idol/mixed-integer/modeling/expressions/operations/operators_utils.h
         include/idol/mixed-integer/modeling/models/Model.h
+        include/idol/mixed-integer/modeling/models/IIS.h
         include/idol/mixed-integer/modeling/objects/Env.h
         include/idol/mixed-integer/modeling/variables/Var.h
         src/mixed-integer/modeling/objects/Env.cpp
@@ -35,6 +34,8 @@ add_library(idol STATIC
         include/idol/mixed-integer/modeling/objects/Object.h
         include/idol/mixed-integer/modeling/objects/ObjectId.h
         src/mixed-integer/modeling/models/Model.cpp
+        include/idol/mixed-integer/modeling/read_from_striplib.h
+        src/mixed-integer/modeling/read_from_striplib.cpp
         include/idol/mixed-integer/modeling/constraints/Ctr.h
         include/idol/mixed-integer/modeling/constraints/CtrVersion.h
         include/idol/mixed-integer/modeling/objects/Version.h
@@ -145,6 +146,7 @@ add_library(idol STATIC
         include/idol/mixed-integer/optimizers/dantzig-wolfe/stabilization/DualPriceSmoothingStabilization.h
         include/idol/mixed-integer/optimizers/dantzig-wolfe/stabilization/Neame.h
         include/idol/mixed-integer/optimizers/dantzig-wolfe/stabilization/Wentges.h
+        include/idol/mixed-integer/optimizers/presets/BranchAndPrice.h
         include/idol/mixed-integer/optimizers/dantzig-wolfe/stabilization/NoStabilization.h
         include/idol/mixed-integer/optimizers/dantzig-wolfe/infeasibility-strategies/ArtificialCosts.h
         src/mixed-integer/optimizers/dantzig-wolfe/infeasibility-strategies/ArtificialCosts.cpp
@@ -241,10 +243,6 @@ add_library(idol STATIC
         src/mixed-integer/optimizers/wrappers/Cplex/Optimizers_Cplex.cpp
         include/idol/mixed-integer/optimizers/wrappers/Cplex/CplexCallbackI.h
         src/mixed-integer/optimizers/wrappers/Cplex/CplexCallbackI.cpp
-        include/idol/bilevel/optimizers/BranchAndCut/BranchAndCut.h
-        include/idol/bilevel/optimizers/BranchAndCut/Optimizers_BranchAndCut.h
-        src/bilevel/optimizers/BranchAndCut/BranchAndCut.cpp
-        src/bilevel/optimizers/BranchAndCut/Optimizers_BranchAndCut.cpp
         include/idol/mixed-integer/modeling/constraints/SOSCtr.h
         include/idol/mixed-integer/modeling/constraints/SOSCtrVersion.h
         src/mixed-integer/modeling/constraints/SOSCtr.cpp
@@ -309,10 +307,6 @@ add_library(idol STATIC
         include/idol/bilevel/optimizers/PADM/Optimizers_PADM.h
         src/bilevel/optimizers/PADM/PADM.cpp
         src/bilevel/optimizers/PADM/Optimizers_PADM.cpp
-        include/idol/robust/optimizers/wrappers/ROCPP.h
-        src/robust/optimizers/wrappers/ROCPP.cpp
-        include/idol/robust/optimizers/wrappers/Optimizers_ROCPP.h
-        src/robust/optimizers/wrappers/Optimizers_ROCPP.cpp
         include/idol/robust/optimizers/convexification/Convexification.h
         include/idol/robust/optimizers/convexification/Optimizers_Convexification.h
         src/robust/optimizers/convexification/Convexification.cpp
@@ -367,7 +361,7 @@ endif()
 
 set(USE_TSL OFF CACHE BOOL "Build idol with TSL for hash maps (https://github.com/Tessil/ordered-map and https://github.com/Tessil/sparse-map)")
 set_DIR_variable(tsl_sparse_map)
-set_DIR_variable(tsl_oredered_map)
+set_DIR_variable(tsl_ordered)
 if (${USE_TSL})
 
     find_package(TSL REQUIRED)
@@ -386,23 +380,8 @@ if (${USE_ROBINHOOD})
 
 endif()
 
-set(USE_CPLEX OFF CACHE BOOL "Build idol with CPLEX (https://www.ibm.com/analytics/cplex-optimizer)")
-set_DIR_variable(CPLEX)
-if ("${CPLEX_DIR}" STREQUAL "")
-    file(GLOB CPLEX_IN_OPT "/opt/ibm/ILOG/CPLEX_Studio*")
-    if(CPLEX_IN_OPT_LEN GREATER 0)
-        list(GET CPLEX_IN_OPT 0 CPLEX_IN_OPT)
-    endif ()
-    set(CPLEX_DIR "${CPLEX_IN_OPT}" CACHE STRING "Path to CPLEX" FORCE)
-endif()
-if (${USE_CPLEX})
-
-    find_package(CPLEX REQUIRED)
-    target_link_libraries(idol PUBLIC cplex)
-    target_compile_definitions(idol PUBLIC IDOL_USE_CPLEX)
-    list(APPEND AVAILABLE_MILP_SOLVERS "Cplex")
-
-endif()
+list(APPEND AVAILABLE_MILP_SOLVERS "Cplex")
+target_link_libraries(idol PRIVATE ${CMAKE_DL_LIBS})
 
 #######################
 ## LOCAL-MIP LIBRARY ##
@@ -417,23 +396,6 @@ if (${USE_LOCAL_MIP})
     find_package(LocalMIP REQUIRED)
     target_link_libraries(idol PUBLIC local_mip)
     target_compile_definitions(idol PUBLIC IDOL_USE_LOCAL_MIP)
-
-endif ()
-
-###################
-## ROCPP LIBRARY ##
-###################
-
-set_DIR_variable(rocpp)
-set(SHIP_ROCPP OFF)
-
-set(USE_ROCPP OFF CACHE BOOL "Build idol with ROC++ (https://github.com/robust-opt-cpp/ROCPP)")
-if (${USE_ROCPP})
-
-    find_package(ROCPP REQUIRED)
-    target_link_libraries(idol PUBLIC rocpp)
-    target_compile_definitions(idol PUBLIC IDOL_USE_ROCPP)
-    set(SHIP_ROCPP ON)
 
 endif ()
 
@@ -535,8 +497,6 @@ set(AVAILABLE_BILEVEL_SOLVERS "${AVAILABLE_BILEVEL_SOLVERS}" PARENT_SCOPE)
 
 if (${WITH_PROFILING})
     target_compile_options(idol PRIVATE -pg)
-    set(CMAKE_C_COMPILER gcc)
-    set(CMAKE_CPP_COMPILER g++)
 endif()
 
 # "Compile" the Julia module code
@@ -562,7 +522,7 @@ target_include_directories(
 )
 
 install(DIRECTORY "${idol_SOURCE_DIR}/lib/include/"
-        DESTINATION include/idol
+        DESTINATION include
         FILES_MATCHING
         PATTERN "*.h"
 )
@@ -598,17 +558,6 @@ if (${SHIP_COIN_OR})
     )
 endif ()
 
-if (${SHIP_ROCPP})
-    install(
-            DIRECTORY ${ROCPP_DIR}/lib/
-            DESTINATION ${CMAKE_INSTALL_LIBDIR}
-            FILES_MATCHING
-            PATTERN *.so*
-            PATTERN *.a*
-            PATTERN *.dylib*
-    )
-endif ()
-
 include(CMakePackageConfigHelpers)
 write_basic_package_version_file(
         idolConfigVersion.cmake
@@ -629,5 +578,9 @@ install(FILES
         "${idol_SOURCE_DIR}/lib/include/idol/mixed-integer/optimizers/wrappers/JuMP/module/module.h"
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/idol
         )
+
+install(DIRECTORY "${idol_SOURCE_DIR}/cmake/"
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/idol
+        FILES_MATCHING PATTERN "Find*.cmake")
 
 file(WRITE "${CMAKE_BINARY_DIR}/IDOL_VERSION" "${PROJECT_VERSION}")

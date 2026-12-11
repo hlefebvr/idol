@@ -1,1 +1,11 @@
 add_subdirectory(wrappers)
+
+idol_add_catch_executable(test_padm padm.test.cpp)
+idol_register_catch_test(padm.formulation test_padm "[padm-formulation]" "padm;modeling;GLPK;free-solver")
+idol_register_catch_test(padm.styles test_padm "[padm-styles]" "padm;GLPK;free-solver")
+idol_register_catch_test(padm.single_block test_padm "[padm-single-block]" "padm;GLPK;free-solver")
+idol_register_catch_test(padm.shared_variable test_padm "[padm-shared]" "padm;GLPK;free-solver")
+idol_register_catch_test(padm.validation test_padm "[padm-validation]" "padm;modeling;free-solver")
+idol_register_catch_test(padm.bilevel.strong_duality test_padm "[padm-strong-duality]" "padm;bilevel;Gurobi;commercial-solver")
+idol_register_catch_test(padm.bilevel.direct test_padm "[padm-bilevel]" "padm;bilevel;Gurobi;commercial-solver")
+idol_register_catch_test(padm.bilevel.edits test_padm "[padm-bilevel-edits]" "padm;bilevel;Gurobi;commercial-solver")

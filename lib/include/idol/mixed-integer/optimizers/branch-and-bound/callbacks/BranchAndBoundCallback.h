@@ -49,6 +49,8 @@ protected:
 
     [[nodiscard]] const Model& original_model() const;
 
+    [[nodiscard]] PrimalPoint original_primal_solution() const;
+
     [[nodiscard]] const Timer& time() const;
 
     [[nodiscard]] const SideEffectRegistry& side_effect_registry() const;
@@ -62,6 +64,8 @@ protected:
     [[nodiscard]] double best_obj() const;
 
     [[nodiscard]] unsigned int node_count() const;
+
+    [[nodiscard]] bool is_temporary_point() const;
 
     void terminate();
 
@@ -97,6 +101,11 @@ double idol::BranchAndBoundCallbackI<NodeInfoT>::best_obj() const {
 template <class NodeInfoT>
 unsigned int idol::BranchAndBoundCallbackI<NodeInfoT>::node_count() const {
     return m_parent->n_solved_nodes();
+}
+
+template<class NodeInfoT>
+bool idol::BranchAndBoundCallbackI<NodeInfoT>::is_temporary_point() const {
+    return m_parent->is_temporary_point();
 }
 
 template<class NodeInfoT>
@@ -185,6 +194,8 @@ protected:
      */
     [[nodiscard]] const Model& original_model() const;
 
+    [[nodiscard]] PrimalPoint original_primal_solution() const;
+
     /**
      * Submits a new solution to the branch-and-bound tree algorithm.
      *
@@ -216,6 +227,8 @@ protected:
 
     [[nodiscard]] unsigned int node_count() const;
 
+    [[nodiscard]] bool is_temporary_point() const;
+
     void terminate();
 private:
     BranchAndBoundCallbackI<NodeInfoT>* m_interface = nullptr;
@@ -241,6 +254,12 @@ template <class NodeInfoT>
 unsigned int idol::BranchAndBoundCallback<NodeInfoT>::node_count() const {
     throw_if_no_interface();
     return m_interface->node_count();
+}
+
+template<class NodeInfoT>
+bool idol::BranchAndBoundCallback<NodeInfoT>::is_temporary_point() const {
+    throw_if_no_interface();
+    return m_interface->is_temporary_point();
 }
 
 template<class NodeInfoT>
@@ -286,6 +305,12 @@ const idol::Model &idol::BranchAndBoundCallback<NodeInfoT>::original_model() con
 }
 
 template<class NodeInfoT>
+idol::PrimalPoint idol::BranchAndBoundCallback<NodeInfoT>::original_primal_solution() const {
+    throw_if_no_interface();
+    return m_interface->original_primal_solution();
+}
+
+template<class NodeInfoT>
 const idol::Model &idol::BranchAndBoundCallback<NodeInfoT>::relaxation() const {
     throw_if_no_interface();
     return m_interface->relaxation();
@@ -323,28 +348,41 @@ idol::BranchAndBoundCallbackI<NodeInfoT>::operator()(Optimizers::BranchAndBound<
                                                      const Node<NodeInfoT> &t_current_node,
                                                      Model *t_relaxation) {
     SideEffectRegistry result;
+    auto* previous_parent = m_parent;
+    auto previous_node = m_node;
+    auto* previous_relaxation = m_relaxation;
+    auto* previous_registry = m_registry;
 
-    const bool is_nested = m_parent != nullptr;
+    m_parent = t_parent;
+    m_node = t_current_node;
+    m_relaxation = t_relaxation;
+    m_registry = &result;
 
-    if (!is_nested) {
-        m_parent = t_parent;
-        m_node = t_current_node;
-        m_relaxation = t_relaxation;
-        m_registry = &result;
+    const auto restore_context = [&] {
+        m_parent = previous_parent;
+        m_node = std::move(previous_node);
+        m_relaxation = previous_relaxation;
+        m_registry = previous_registry;
+    };
+
+    try {
+        for (auto& cb : m_callbacks) {
+            auto* previous_interface = cb->m_interface;
+            cb->m_interface = this;
+            try {
+                cb->operator()(t_event);
+            } catch (...) {
+                cb->m_interface = previous_interface;
+                throw;
+            }
+            cb->m_interface = previous_interface;
+        }
+    } catch (...) {
+        restore_context();
+        throw;
     }
 
-    for (auto &cb: m_callbacks) {
-        if (!is_nested) { cb->m_interface = this; }
-        cb->operator()(t_event);
-        if (!is_nested) { cb->m_interface = nullptr; }
-    }
-
-    if (!is_nested) {
-        m_parent = nullptr;
-        m_node.reset();
-        m_relaxation = nullptr;
-        m_registry = nullptr;
-    }
+    restore_context();
 
     return result;
 }
@@ -391,6 +429,14 @@ const idol::Model &idol::BranchAndBoundCallbackI<NodeInfoT>::original_model() co
         throw Exception("original_model is not accessible in this context.");
     }
     return m_parent->parent();
+}
+
+template<class NodeInfoT>
+idol::PrimalPoint idol::BranchAndBoundCallbackI<NodeInfoT>::original_primal_solution() const {
+    if (!m_parent || !m_node) throw Exception("Original primal solution is not accessible in this context.");
+    auto result = m_node->info().primal_solution();
+    m_parent->recover_presolved_primal(result);
+    return result;
 }
 
 template<class NodeInfoT>

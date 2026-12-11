@@ -8,6 +8,9 @@
 #include <vector>
 #include <string>
 #include <functional>
+#include <memory>
+#include <typeindex>
+#include <unordered_map>
 
 #include "idol/general/utils/Vector.h"
 
@@ -15,6 +18,7 @@
 #include "idol/mixed-integer/modeling/variables/VarVersion.h"
 #include "idol/mixed-integer/modeling/expressions/QuadExpr.h"
 #include "idol/general/utils/Point.h"
+#include "idol/mixed-integer/modeling/models/IIS.h"
 
 #include "idol/mixed-integer/modeling/constraints/Ctr.h"
 #include "idol/mixed-integer/modeling/variables/Var.h"
@@ -35,6 +39,14 @@ namespace idol {
 
     class Model;
 
+    namespace Presolvers {
+        class AbstractPresolver;
+        class InfoAccess {
+            friend class AbstractPresolver;
+            InfoAccess() = default;
+        };
+    }
+
 }
 
 /**
@@ -48,8 +60,6 @@ private:
     const unsigned int m_id;
     bool m_has_been_moved = false;
 
-    ObjectiveSense m_sense = Minimize;
-
     QuadExpr<Var> m_objective;
     LinExpr<Ctr> m_rhs;
     std::vector<Var> m_variables;
@@ -62,8 +72,12 @@ private:
 
     std::unique_ptr<Optimizer> m_optimizer;
     std::unique_ptr<OptimizerFactory> m_optimizer_factory;
+    bool m_results_stale = true;
+
+    std::unordered_map<std::type_index, std::shared_ptr<const void>> m_presolve_info;
 
     void throw_if_no_optimizer() const { if (!m_optimizer) { throw Exception("No optimizer was found."); } }
+    void throw_if_results_stale() const;
 
     Model(const Model& t_src);
 
@@ -154,6 +168,35 @@ public:
 
     [[nodiscard]] Model copy() const;
 
+    template<class PresolverT>
+    [[nodiscard]] bool has_presolve_info() const {
+        return m_presolve_info.contains(std::type_index(typeid(PresolverT)));
+    }
+
+    template<class PresolverT>
+    [[nodiscard]] const typename PresolverT::Info& presolve_info() const {
+        const auto iterator = m_presolve_info.find(std::type_index(typeid(PresolverT)));
+        if (iterator == m_presolve_info.end()) {
+            throw Exception("No presolve information is available for the requested presolver type.");
+        }
+        return *static_cast<const typename PresolverT::Info*>(iterator->second.get());
+    }
+
+    template<class PresolverT>
+    void set_presolve_info(Presolvers::InfoAccess, std::shared_ptr<typename PresolverT::Info> t_info) {
+        m_presolve_info[std::type_index(typeid(PresolverT))] = std::move(t_info);
+    }
+
+    void inherit_presolve_info(const Model& t_source) {
+        if (&env() != &t_source.env()) {
+            throw Exception("Presolve information can only be inherited by a model in the same environment.");
+        }
+        if (!m_presolve_info.empty() && m_presolve_info != t_source.m_presolve_info) {
+            throw Exception("Cannot overwrite incompatible presolve information on a derived model.");
+        }
+        m_presolve_info = t_source.m_presolve_info;
+    }
+
     void reserve_vars(unsigned int t_size);
 
     void reserve_ctrs(unsigned int t_size);
@@ -186,8 +229,6 @@ public:
 
     void update();
 
-    [[nodiscard]] ObjectiveSense get_obj_sense() const;
-
     [[nodiscard]] const QuadExpr<Var>& get_obj_expr() const;
 
     [[nodiscard]] const LinExpr<Ctr>& get_rhs_expr() const;
@@ -201,8 +242,6 @@ public:
     [[nodiscard]] double get_best_obj() const;
 
     [[nodiscard]] double get_best_bound() const;
-
-    void set_obj_sense(ObjectiveSense t_value);
 
     void set_obj_expr(const QuadExpr<Var>& t_objective);
 
@@ -265,6 +304,15 @@ public:
     [[nodiscard]] double get_var_reduced_cost(const Var& t_var) const;
 
     [[nodiscard]] double get_var_ray(const Var& t_var) const;
+
+    /**
+     * Computes an infeasible subsystem after proven infeasibility.
+     * Gurobi supports linear, quadratic, SOS and variable-bound members.
+     * CPLEX currently supports linear rows and variable bounds; it rejects
+     * models with quadratic or SOS constraints. Other optimizers throw.
+     * A stale or unsolved model also throws.
+     */
+    [[nodiscard]] IIS get_iis() const;
 
     [[nodiscard]] const LinExpr<Ctr>& get_var_column(const Var& t_var) const;
 
@@ -334,6 +382,13 @@ idol::Vector<idol::Ctr, N> idol::Model::add_ctrs(Dim<N> t_dim, CtrType t_type, d
     return result;
 }
 
+template<unsigned int N>
+idol::Vector<idol::QCtr, N> idol::Model::add_qctrs(Dim<N> t_dim, CtrType t_type, const std::string& t_name) {
+    auto result = QCtr::make_vector(m_env, t_dim, t_type, t_name);
+    add_vector<QCtr, N>(result);
+    return result;
+}
+
 namespace idol {
 
     static auto save_primal(const Model &t_original_model, const Model &t_model) {
@@ -343,7 +398,7 @@ namespace idol {
         const auto status = t_model.get_status();
         const auto reason = t_model.get_reason();
 
-        if (status != Optimal && status != Feasible && status != SubOptimal) {
+        if (status != Optimal && status != Feasible) {
             throw Exception("Primal values not available.");
         }
 
@@ -459,7 +514,7 @@ namespace idol {
         const auto status = t_model.get_status();
         const auto reason = t_model.get_reason();
 
-        if (status != Optimal && status != Feasible && status != SubOptimal) {
+        if (status != Optimal && status != Feasible) {
             throw Exception("Reduced costs not available.");
         }
 
@@ -496,13 +551,7 @@ namespace idol {
 
         LimitedWidthStream stream(t_os, 120);
 
-        if (t_model.get_obj_sense() == Minimize) {
-            stream << "Minimize";
-        } else {
-            stream << "Maximize";
-        }
-
-        stream << std::endl << t_model.get_obj_expr() << std::endl << "Subject To" << std::endl;
+        stream << "Minimize" << std::endl << t_model.get_obj_expr() << std::endl << "Subject To" << std::endl;
 
         for (const auto &ctr: t_model.ctrs()) {
 

@@ -53,7 +53,7 @@ public:
             }
 
             [[nodiscard]] PrimalPoint primal_solution() const override {
-                return m_parent.node().info().primal_solution();
+                return m_parent.original_primal_solution();
             }
 
             [[nodiscard]] const Timer &time() const override {
@@ -74,6 +74,10 @@ public:
 
             [[nodiscard]] unsigned node_count() const override {
                 return m_parent.node_count();
+            }
+
+            [[nodiscard]] bool is_temporary_point() const override {
+                return m_parent.is_temporary_point();
             }
         };
 
