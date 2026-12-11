@@ -60,6 +60,11 @@ caller; CCG does not prove it. With incomplete recourse, add feasibility
 separation before optimality separation. `BigMFreeSeparation` is a separate
 joint feasibility-and-optimality oracle.
 
+A feasible but unfinished adversarial solve may supply a scenario. It does not
+certify that no infeasible or worse scenario exists. If feasibility separation
+stops without such a certificate, CCG does not use a subsequent optimality
+separation to claim a robust upper bound.
+
 ```cpp
 ccg.add_separation(Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(backend));
 ```

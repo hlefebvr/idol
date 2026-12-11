@@ -6,6 +6,7 @@
 #include <idol/bilevel/optimizers/BilevelOptimizerInterface.h>
 #include <idol/bilevel/optimizers/PessimisticAsOptimistic/PessimisticAsOptimistic.h>
 #include <idol/bilevel/modeling/write_to_file.h>
+#include <algorithm>
 #include <cassert>
 #include "idol/general/optimizers/logs.h"
 #include "idol/general/optimizers/NestedOptimizer.h"
@@ -275,12 +276,21 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_probl
     const auto reason = master.get_reason();
 
     if (status != Optimal) {
-        if (reason == TimeLimit) {
-            set_status(is_pos_inf(get_best_obj()) ? Unknown : Feasible);
-        } else {
-            set_status(status);
+        const bool proved_infeasible = status == Infeasible && reason == Proved;
+        if (!(proved_infeasible && m_incumbent_solution) &&
+            !m_formulation->should_have_epigraph_and_epigraph_is_not_in_master()) {
+            set_best_bound(std::max(get_best_bound(), master.get_best_bound()));
         }
-        set_reason(reason);
+        // A stopped or unbounded scenario master does not certify a robust
+        // primal point or robust unboundedness. Infeasibility is inherited only
+        // when the scenario master itself has a proof.
+        if (proved_infeasible && m_incumbent_solution) {
+            set_status(Unknown);
+            set_reason(Numerical);
+        } else {
+            set_status(proved_infeasible ? Infeasible : m_incumbent_solution ? Feasible : Unknown);
+            set_reason(!proved_infeasible && reason == Proved ? NotSpecified : reason);
+        }
         terminate();
         return;
     }
@@ -404,10 +414,21 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
     */
 
     const unsigned int n_separations = m_separations.size();
+    const bool checks_feasibility = std::any_of(m_separations.begin(), m_separations.end(),
+        [](const auto& t_separation) { return t_separation->checks_feasibility(); });
+    bool feasibility_certified = !checks_feasibility; // Otherwise complete recourse is assumed.
+    SolutionReason incomplete_feasibility_reason = NotSpecified;
 
     for (unsigned int i = 0 ; i < n_separations ; ++i) {
 
         auto& separation = *m_separations[i];
+
+        if (separation.requires_feasibility_certificate() && !feasibility_certified) {
+            set_status(m_incumbent_solution ? Feasible : Unknown);
+            set_reason(incomplete_feasibility_reason);
+            terminate();
+            return;
+        }
 
         separation.m_scenarios.clear();
         separation.m_submitted_upper_bound.reset();
@@ -428,14 +449,25 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
         const bool is_last_separation = i == n_separations - 1;
         const auto& scenarios_to_add = separation.scenarios();
 
+        if (separation.checks_feasibility()) {
+            feasibility_certified = feasibility_certified ||
+                (separation.m_status == Optimal && scenarios_to_add.size() == 0);
+            if (!feasibility_certified) {
+                incomplete_feasibility_reason = separation.m_reason;
+            }
+        }
+
+        if (separation.m_status != Feasible && separation.m_status != Optimal) {
+            set_status(m_incumbent_solution ? Feasible : Unknown);
+            set_reason(separation.m_reason == Proved ? NotSpecified : separation.m_reason);
+            terminate();
+            return;
+        }
         if (is_last_separation && separation.m_status != Optimal && scenarios_to_add.size() == 0) {
+            set_status(m_incumbent_solution ? Feasible : Unknown);
             set_reason(separation.m_reason);
             terminate();
-        } else if (separation.m_status != Feasible && separation.m_status != Optimal) {
-            set_status(separation.m_status);
-            set_reason(separation.m_reason);
-            std::cerr << "Separation reported status " << separation.m_status << " (" << separation.m_reason << ")." << std::endl;
-            terminate();
+            return;
         }
 
         if (check_termination_criteria() ; is_terminated()) {

@@ -33,6 +33,7 @@ class idol::Robust::CCG::BigMFreeSeparation : public idol::Robust::CCG::Separati
     void compute_kappa(const Model& t_separation_model, const Bilevel::Description& t_separation_bilevel_description);
 public:
     [[nodiscard]] bool certifies_optimality() const override { return true; }
+    [[nodiscard]] bool checks_feasibility() const override { return true; }
     BigMFreeSeparation() = default;
 
     void operator()() override;
