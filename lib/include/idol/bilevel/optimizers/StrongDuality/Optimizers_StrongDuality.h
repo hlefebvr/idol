@@ -14,12 +14,16 @@ namespace idol::Optimizers::Bilevel {
 
 class idol::Optimizers::Bilevel::StrongDuality : public Algorithm {
     const idol::Bilevel::Description& m_description;
+    bool m_single_leader_multi_follower = false;
     std::unique_ptr<OptimizerFactory> m_deterministic_optimizer;
     std::unique_ptr<Model> m_deterministic_model;
 
     void throw_if_no_deterministic_model() const;
 public:
-    StrongDuality(const Model& t_parent, const idol::Bilevel::Description& t_description, const OptimizerFactory& t_deterministic_optimizer);
+    StrongDuality(const Model& t_parent,
+                  const idol::Bilevel::Description& t_description,
+                  const OptimizerFactory& t_deterministic_optimizer,
+                  bool t_single_leader_multi_follower = false);
 
     [[nodiscard]] std::string name() const override;
 
