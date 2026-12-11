@@ -6,6 +6,8 @@
 #include <idol/mixed-integer/modeling/expressions/operations/operators.h>
 #include <algorithm>
 #include <cassert>
+#include <map>
+#include <set>
 #include "idol/bilevel/optimizers/PessimisticAsOptimistic/PessimisticAsOptimistic.h"
 
 
@@ -15,6 +17,21 @@ idol::CCG::Formulation::Formulation(const idol::Model &t_parent, const idol::Rob
           m_robust_description(t_robust_description),
           m_bilevel_description(t_bilevel_description),
           m_master(t_parent.env()) {
+
+    if (m_parent.qctrs().size() > 0) {
+        throw Exception("Quadratic constraints are not supported by CCG.");
+    }
+    if (m_parent.sosctrs().size() > 0) {
+        throw Exception("SOS constraints are not supported by CCG.");
+    }
+
+    const auto& uncertainty_set = m_robust_description.uncertainty_set();
+    if (uncertainty_set.qctrs().size() > 0) {
+        throw Exception("Quadratic uncertainty-set constraints are not supported by CCG.");
+    }
+    if (uncertainty_set.sosctrs().size() > 0) {
+        throw Exception("SOS uncertainty-set constraints are not supported by CCG.");
+    }
 
     parse_variables();
     parse_objective();
@@ -107,15 +124,10 @@ void idol::CCG::Formulation::parse_constraints() {
         if (has_second_stage || !m_robust_description.uncertain_mat_coeffs(ctr).empty() ||
             !m_robust_description.uncertain_rhs(ctr).empty()) {
 
-            if (has_first_stage) {
-
-                // Only an upper-level row containing a recourse variable is a coupling constraint.
-                if (has_second_stage && m_bilevel_description.is_upper(ctr)) {
-                    m_coupling_constraints.emplace_back(ctr);
-                } else {
-                    m_linking_constraints.emplace_back(ctr);
-                }
-
+            if (has_second_stage && m_bilevel_description.is_upper(ctr)) {
+                m_coupling_constraints.emplace_back(ctr);
+            } else if (has_first_stage) {
+                m_linking_constraints.emplace_back(ctr);
             }
 
             m_second_stage_constraints.emplace_back(ctr);
@@ -201,6 +213,46 @@ void idol::CCG::Formulation::add_scenario_to_master(const idol::Point<idol::Var>
 
     const auto& lower_level_annotation = m_bilevel_description_master.has_value() ? m_bilevel_description_master->lower_level() : m_bilevel_description.lower_level();
 
+    std::map<unsigned int, unsigned int> scenario_follower_ids;
+    std::set<unsigned int> used_follower_ids;
+    unsigned int next_follower_id = 0;
+    const auto& source_annotation = m_bilevel_description.lower_level();
+    const auto reserve_follower_id = [&](unsigned int t_id) {
+        if (t_id != MasterId) {
+            used_follower_ids.insert(t_id);
+        }
+    };
+    for (const auto& var : m_parent.vars()) {
+        reserve_follower_id(var.get(source_annotation));
+    }
+    for (const auto& ctr : m_parent.ctrs()) {
+        reserve_follower_id(ctr.get(source_annotation));
+    }
+    for (const auto& var : m_master.vars()) {
+        reserve_follower_id(var.get(lower_level_annotation));
+    }
+    for (const auto& ctr : m_master.ctrs()) {
+        reserve_follower_id(ctr.get(lower_level_annotation));
+    }
+    const auto get_scenario_follower_id = [&](unsigned int t_source_id) {
+        const auto it = scenario_follower_ids.find(t_source_id);
+        if (it != scenario_follower_ids.end()) {
+            return it->second;
+        }
+
+        while (next_follower_id != MasterId && used_follower_ids.contains(next_follower_id)) {
+            ++next_follower_id;
+        }
+        if (next_follower_id == MasterId) {
+            throw Exception("No available follower ID for a CCG scenario.");
+        }
+
+        const auto result = next_follower_id++;
+        used_follower_ids.insert(result);
+        scenario_follower_ids.emplace(t_source_id, result);
+        return result;
+    };
+
     std::vector<std::optional<Var>> new_vars;
     new_vars.resize(m_parent.vars().size());
 
@@ -214,7 +266,7 @@ void idol::CCG::Formulation::add_scenario_to_master(const idol::Point<idol::Var>
 
         new_vars[index] = m_master.add_var(lb, ub, type, 0, var.name() + "_" + std::to_string(m_n_added_scenario));
         if (t_add_annotation) {
-            new_vars[index]->set(lower_level_annotation, m_n_added_scenario);
+            new_vars[index]->set(lower_level_annotation, get_scenario_follower_id(var.get(source_annotation)));
         }
     }
 
@@ -252,7 +304,11 @@ void idol::CCG::Formulation::add_scenario_to_master(const idol::Point<idol::Var>
 
         const auto new_ctr = m_master.add_ctr(TempCtr(std::move(new_row), type, rhs), ctr.name() + "_" + std::to_string(m_n_added_scenario));
         if (t_add_annotation) {
-            new_ctr.set(lower_level_annotation, m_n_added_scenario);
+            const auto source_follower_id = ctr.get(source_annotation);
+            new_ctr.set(lower_level_annotation,
+                        source_follower_id == MasterId
+                        ? MasterId
+                        : get_scenario_follower_id(source_follower_id));
         }
 
     }

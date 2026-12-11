@@ -39,12 +39,15 @@ void Helper::copy_description() {
     const auto& src_annotation = m_src_description.lower_level();
     const auto& dest_annotation = m_dest_description.lower_level();
 
+    // Setting another annotation can reallocate the object's annotation storage.
     for (const auto& var : m_src_model.vars()) {
-        var.set(dest_annotation, var.get(src_annotation));
+        const auto level = var.get(src_annotation);
+        var.set(dest_annotation, level);
     }
 
     for (const auto& ctr : m_src_model.ctrs()) {
-        ctr.set(dest_annotation, ctr.get(src_annotation));
+        const auto level = ctr.get(src_annotation);
+        ctr.set(dest_annotation, level);
     }
 
 }
