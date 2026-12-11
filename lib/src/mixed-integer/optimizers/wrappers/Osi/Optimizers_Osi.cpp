@@ -29,30 +29,31 @@ std::string idol::Optimizers::Osi::name() const {
 idol::SolutionStatus idol::Optimizers::Osi::get_status() const {
 
     if (m_solver_interface->isAbandoned()) {
-        return Fail;
+        return Unknown;
     }
 
     if (m_solver_interface->isProvenOptimal()) {
         return Optimal;
     }
 
-    if (m_solver_interface->isProvenDualInfeasible()) {
-        return Unbounded;
-    }
-
     if (m_solver_interface->isProvenPrimalInfeasible()) {
         return Infeasible;
     }
 
-    if (m_solver_interface->isPrimalObjectiveLimitReached()) {
-        return Feasible;
+    try {
+        if (m_solver_interface->isProvenDualInfeasible()) {
+            return Unbounded;
+        }
+    } catch (const CoinError&) {
+        // Some OSI backends do not implement this optional status query.
     }
 
-    if (m_solver_interface->isDualObjectiveLimitReached()) {
-        return SubOptimal;
+    if (m_solver_interface->isPrimalObjectiveLimitReached() ||
+        m_solver_interface->isDualObjectiveLimitReached()) {
+        return Unknown;
     }
 
-    return Infeasible; // TODO This is done because MILPs do not have a proper status when infeasible... at least for Cplex
+    return Unknown;
 
     throw Exception("Osi::get_status could not infer status.");
 }
@@ -71,6 +72,10 @@ idol::SolutionReason idol::Optimizers::Osi::get_reason() const {
         return ObjLimit;
     }
 
+    if (m_solver_interface->isDualObjectiveLimitReached()) {
+        return ObjLimit;
+    }
+
     return NotSpecified;
 
 }
@@ -79,7 +84,7 @@ double idol::Optimizers::Osi::get_best_obj() const {
 
     const auto status = get_status();
 
-    if (status == Infeasible || status == InfOrUnbnd) {
+    if (status == Infeasible || status == InfOrUnbnd || status == Unknown || status == Loaded) {
         return Inf;
     }
 
@@ -92,10 +97,17 @@ double idol::Optimizers::Osi::get_best_obj() const {
 }
 
 double idol::Optimizers::Osi::get_best_bound() const {
-    return get_best_obj(); // TODO handle this properly...
+    const auto status = get_status();
+    if (status == Optimal || status == Infeasible || status == Unbounded) {
+        return get_best_obj();
+    }
+    return -Inf;
 }
 
 double idol::Optimizers::Osi::get_var_primal(const idol::Var &t_var) const {
+    if (const auto status = get_status(); status != Optimal && status != Feasible) {
+        throw Exception("Primal not available.");
+    }
     if (m_solver_interface->getColSolution() == nullptr) {
         throw Exception("Primal not available.");
     }
@@ -103,10 +115,16 @@ double idol::Optimizers::Osi::get_var_primal(const idol::Var &t_var) const {
 }
 
 double idol::Optimizers::Osi::get_var_ray(const idol::Var &t_var) const {
-    if (m_solver_interface->getPrimalRays(1).front() == nullptr) {
+    if (get_status() != Unbounded) {
         throw Exception("Ray not available.");
     }
-    return m_solver_interface->getPrimalRays(1).front()[lazy(t_var).impl()];
+    auto rays = m_solver_interface->getPrimalRays(1);
+    if (rays.empty() || rays.front() == nullptr) {
+        throw Exception("Ray not available.");
+    }
+    const double result = rays.front()[lazy(t_var).impl()];
+    for (auto* ray : rays) { delete[] ray; }
+    return result;
 }
 
 double idol::Optimizers::Osi::get_ctr_dual(const idol::Ctr &t_ctr) const {
@@ -117,18 +135,24 @@ double idol::Optimizers::Osi::get_ctr_dual(const idol::Ctr &t_ctr) const {
 }
 
 double idol::Optimizers::Osi::get_ctr_farkas(const idol::Ctr &t_ctr) const {
-    if (m_solver_interface->getDualRays(1).front() == nullptr) {
+    if (get_status() != Infeasible) {
         throw Exception("Farkas certificate not available.");
     }
-    return -m_solver_interface->getDualRays(1).front()[lazy(t_ctr).impl()];
+    auto rays = m_solver_interface->getDualRays(1);
+    if (rays.empty() || rays.front() == nullptr) {
+        throw Exception("Farkas certificate not available.");
+    }
+    const double result = -rays.front()[lazy(t_ctr).impl()];
+    for (auto* ray : rays) { delete[] ray; }
+    return result;
 }
 
 double idol::Optimizers::Osi::get_relative_gap() const {
-    throw Exception("Not implemented Osi::get_relative_gap");
+    return relative_gap(get_best_bound(), get_best_obj());
 }
 
 double idol::Optimizers::Osi::get_absolute_gap() const {
-    throw Exception("Not implemented Osi::get_absolute_gap");
+    return absolute_gap(get_best_bound(), get_best_obj());
 }
 
 unsigned int idol::Optimizers::Osi::get_n_solutions() const {
@@ -188,7 +212,7 @@ void idol::Optimizers::Osi::hook_build() {
 
     const auto& objective = parent().get_obj_expr();
 
-    hook_update_objective_sense();
+    m_solver_interface->setObjSense(1.);
     set_objective_as_updated();
     set_rhs_as_updated();
 
@@ -281,13 +305,17 @@ int idol::Optimizers::Osi::hook_add(const idol::Ctr &t_ctr) {
     return index;
 }
 
-void idol::Optimizers::Osi::hook_update_objective_sense() {
-    const auto sense = parent().get_obj_sense();
-    m_solver_interface->setObjSense(sense == Minimize ? 1. : -1.);
-}
-
 void idol::Optimizers::Osi::hook_update_matrix(const idol::Ctr &t_ctr, const idol::Var &t_var, double t_constant) {
-    throw Exception("Not implemented Osi::hook_update_matrix");
+    const int index = lazy(t_ctr).impl();
+    m_solver_interface->deleteRows(1, &index);
+
+    for (auto& lazy_ctr : lazy_ctrs()) {
+        if (lazy_ctr.impl() > index) {
+            lazy_ctr.impl() -= 1;
+        }
+    }
+
+    lazy(t_ctr).impl() = hook_add(t_ctr);
 }
 
 void idol::Optimizers::Osi::hook_update() {
@@ -361,7 +389,9 @@ void idol::Optimizers::Osi::hook_update_objective() {
 }
 
 void idol::Optimizers::Osi::hook_update_rhs() {
-    throw Exception("Not implemented Osi::hook_update_rhs");
+    for (const auto& ctr : parent().ctrs()) {
+        hook_update(ctr);
+    }
 }
 
 void idol::Optimizers::Osi::hook_remove(const idol::Var &t_var) {
@@ -382,7 +412,7 @@ void idol::Optimizers::Osi::hook_remove(const idol::Ctr &t_ctr) {
 
     const int index = lazy(t_ctr).impl();
 
-    m_solver_interface->deleteCols(1, &index);
+    m_solver_interface->deleteRows(1, &index);
 
     for (auto& lazy : lazy_ctrs()) {
         if (lazy.impl() > index) {
@@ -404,7 +434,11 @@ void idol::Optimizers::Osi::set_param_presolve(bool t_value) {
 }
 
 double idol::Optimizers::Osi::get_var_reduced_cost(const idol::Var &t_var) const {
-    throw Exception("Not implemented get_var_reduced_cost");
+    const auto* reduced_costs = m_solver_interface->getReducedCost();
+    if (reduced_costs == nullptr) {
+        throw Exception("Reduced costs not available.");
+    }
+    return reduced_costs[lazy(t_var).impl()];
 }
 
 int idol::Optimizers::Osi::hook_add(const idol::QCtr &t_ctr) {

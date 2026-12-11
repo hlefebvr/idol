@@ -33,6 +33,16 @@ public:
 
     [[nodiscard]] double best_bound() const { return m_best_bound; }
 
+    void inherit_best_bound(double t_parent_bound) { m_best_bound = t_parent_bound; }
+
+    [[nodiscard]] double selection_score() const { return m_selection_score.value_or(m_best_bound); }
+
+    void set_selection_score(double t_score) { m_selection_score = t_score; }
+
+    void mark_conclusive_probe() { m_has_conclusive_probe = true; }
+
+    [[nodiscard]] bool has_conclusive_probe() const { return m_has_conclusive_probe; }
+
     [[nodiscard]] double sum_of_infeasibilities() const { return m_sum_of_infeasibilities.value(); }
 
     [[nodiscard]] const auto& primal_solution() const { return m_primal_solution; }
@@ -57,10 +67,12 @@ public:
 
     [[nodiscard]] virtual DefaultNodeInfo* clone() const;
 protected:
-    virtual void compute_sum_of_infeasibilities();
+    virtual void compute_sum_of_infeasibilities(const Model& t_original_formulation);
 
     PrimalPoint m_primal_solution;
     double m_best_bound = -Inf;
+    std::optional<double> m_selection_score;
+    bool m_has_conclusive_probe = false;
     std::optional<double> m_sum_of_infeasibilities;
     std::list<VarBranchingDecision> m_variable_branching_decisions;
     std::list<CtrBranchingDecision> m_constraint_branching_decisions;

@@ -24,6 +24,8 @@ class idol::Optimizers::HiGHS  : public OptimizerWithLazyUpdates<int, int, int, 
 
     void* m_model;
 
+    static void interruption_callback(int, const char*, const HighsCallbackDataOut*, HighsCallbackDataIn*, void*);
+
     SolutionStatus m_solution_status = Loaded;
     SolutionReason m_solution_reason = NotSpecified;
     double* m_extreme_ray = nullptr;
@@ -43,7 +45,6 @@ protected:
     int hook_add(const Ctr &t_ctr) override;
     int hook_add(const QCtr &t_ctr) override;
     int hook_add(const SOSCtr &t_ctr) override;
-    void hook_update_objective_sense() override;
     void update_objective_constant();
     void hook_update_matrix(const Ctr &t_ctr, const Var &t_var, double t_constant) override;
     void hook_update() override;
@@ -80,6 +81,7 @@ public:
     ~HiGHS() override;
 
     [[nodiscard]] std::string name() const override { return "HiGHS"; }
+    void terminate() override;
 
     void set_tol_mip_relative_gap(double t_relative_gap_tolerance) override;
     void set_tol_mip_absolute_gap(double t_absolute_gap_tolerance) override;
@@ -141,9 +143,12 @@ public:
     HIGHS_SYM_PTR(Highs_writeModel);
     HIGHS_SYM_PTR(Highs_version);
     HIGHS_SYM_PTR(Highs_getDoubleInfoValue);
+    HIGHS_SYM_PTR(Highs_getIntInfoValue);
     HIGHS_SYM_PTR(Highs_setIntOptionValue);
     HIGHS_SYM_PTR(Highs_destroy);
     HIGHS_SYM_PTR(Highs_readModel);
+    HIGHS_SYM_PTR(Highs_setCallback);
+    HIGHS_SYM_PTR(Highs_startCallback);
 
     DynamicLib();
 

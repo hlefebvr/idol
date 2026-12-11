@@ -6,6 +6,7 @@
 #define IDOL_BRANCHANDBOUND_H
 
 #include <memory>
+#include <utility>
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "Optimizers_BranchAndBound.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/callbacks/BranchAndBoundCallbackFactory.h"
@@ -30,6 +31,7 @@ template<class NodeT = idol::DefaultNodeInfo>
 class idol::BranchAndBound : public OptimizerFactoryWithDefaultParameters<BranchAndBound<NodeT>> {
     std::unique_ptr<OptimizerFactory> m_relaxation_optimizer_factory;
     std::unique_ptr<BranchingRuleFactory<NodeT>> m_branching_rule_factory;
+    std::unique_ptr<BranchingRuleFactory<NodeT>> m_plunging_branching_rule_factory;
     std::unique_ptr<NodeSelectionRuleFactory<NodeT>> m_node_selection_rule_factory;
     std::unique_ptr<Logs::BranchAndBound::Factory<NodeT>> m_logger_factory;
     std::unique_ptr<NodeT> m_root_node_info;
@@ -38,6 +40,11 @@ class idol::BranchAndBound : public OptimizerFactoryWithDefaultParameters<Branch
     std::list<std::unique_ptr<BranchAndBoundCallbackFactory<NodeT>>> m_callbacks;
 
     std::optional<unsigned int> m_subtree_depth;
+    NodeEvaluation m_node_evaluation = NodeEvaluation::Eager;
+    unsigned int m_node_evaluation_probe_iterations = 0;
+    bool m_plunging = true;
+    unsigned int m_plunging_node_limit = 32;
+    std::optional<std::pair<unsigned int, double>> m_root_checkpoint;
     std::optional<unsigned int> m_log_frequency;
 protected:
     [[nodiscard]] Optimizer *create(const Model &t_model) const override;
@@ -175,6 +182,32 @@ public:
      */
     BranchAndBound<NodeT>& with_subtree_depth(unsigned int t_depth);
 
+    /** Choose when child relaxations are solved. The default is Eager.
+     * OnSelection inherits the parent's certified bound. A limited probe may
+     * tighten that bound and supplies a separate ordering score when it finds a point. */
+    BranchAndBound<NodeT>& with_node_evaluation(NodeEvaluation t_evaluation,
+                                               unsigned int t_probe_iterations = 0);
+
+    /** Try a bounded depth-first path after the root when callbacks found no incumbent. */
+    BranchAndBound<NodeT>& with_plunging(bool t_enabled);
+
+    /** Maximum number of non-root nodes evaluated during the initial plunge. */
+    BranchAndBound<NodeT>& with_plunging_node_limit(unsigned int t_limit);
+
+    /** If omitted, plunging uses the very same runtime branching rule as the main tree. */
+    BranchAndBound<NodeT>& with_plunging_branching_rule(const BranchingRuleFactory<NodeT>& t_rule);
+
+    template<class BranchingRuleFactoryT>
+    only_if_has_Strategy<BranchAndBound<NodeT>&, BranchingRuleFactoryT>
+    with_plunging_branching_rule(const BranchingRuleFactoryT& t_rule);
+
+    /** Run the root relaxation once with temporary limits, invoke callbacks on
+     * an available point, then solve it again with the original limits. */
+    BranchAndBound<NodeT>& with_root_checkpoint(unsigned int t_iteration_limit, double t_time_limit);
+
+    /** Disable a previously configured root checkpoint. */
+    BranchAndBound<NodeT>& without_root_checkpoint();
+
     BranchAndBound<NodeT>& with_logger(const Logs::BranchAndBound::Factory<NodeT>& t_log_factory);
 
     /**
@@ -280,6 +313,64 @@ idol::BranchAndBound<NodeT> &idol::BranchAndBound<NodeT>::with_subtree_depth(uns
 }
 
 template<class NodeT>
+idol::BranchAndBound<NodeT>& idol::BranchAndBound<NodeT>::with_node_evaluation(
+        NodeEvaluation t_evaluation, unsigned int t_probe_iterations) {
+    if (t_evaluation != NodeEvaluation::Eager && t_evaluation != NodeEvaluation::OnSelection) {
+        throw Exception("Unknown node evaluation mode.");
+    }
+    if (t_evaluation == NodeEvaluation::Eager && t_probe_iterations > 0) {
+        throw Exception("Node evaluation probes require OnSelection mode.");
+    }
+    m_node_evaluation = t_evaluation;
+    m_node_evaluation_probe_iterations = t_probe_iterations;
+    return *this;
+}
+
+template<class NodeT>
+idol::BranchAndBound<NodeT>& idol::BranchAndBound<NodeT>::with_plunging(bool t_enabled) {
+    m_plunging = t_enabled;
+    return *this;
+}
+
+template<class NodeT>
+idol::BranchAndBound<NodeT>& idol::BranchAndBound<NodeT>::with_plunging_node_limit(unsigned int t_limit) {
+    if (t_limit == 0) { throw Exception("Plunging node limit must be positive."); }
+    m_plunging_node_limit = t_limit;
+    return *this;
+}
+
+template<class NodeT>
+idol::BranchAndBound<NodeT>& idol::BranchAndBound<NodeT>::with_plunging_branching_rule(
+        const BranchingRuleFactory<NodeT>& t_rule) {
+    if (m_plunging_branching_rule_factory) { throw Exception("A plunging branching rule has already been set."); }
+    m_plunging_branching_rule_factory.reset(t_rule.clone());
+    return *this;
+}
+
+template<class NodeT>
+template<class BranchingRuleFactoryT>
+typename idol::BranchAndBound<NodeT>::template only_if_has_Strategy<idol::BranchAndBound<NodeT>&, BranchingRuleFactoryT>
+idol::BranchAndBound<NodeT>::with_plunging_branching_rule(const BranchingRuleFactoryT& t_rule) {
+    return with_plunging_branching_rule(typename BranchingRuleFactoryT::template Strategy<NodeT>(t_rule));
+}
+
+template<class NodeT>
+idol::BranchAndBound<NodeT>& idol::BranchAndBound<NodeT>::with_root_checkpoint(unsigned int t_iteration_limit,
+                                                                               double t_time_limit) {
+    if (t_iteration_limit == 0 || t_time_limit <= 0.) {
+        throw Exception("Root checkpoint limits must be positive.");
+    }
+    m_root_checkpoint = std::make_pair(t_iteration_limit, t_time_limit);
+    return *this;
+}
+
+template<class NodeT>
+idol::BranchAndBound<NodeT>& idol::BranchAndBound<NodeT>::without_root_checkpoint() {
+    m_root_checkpoint.reset();
+    return *this;
+}
+
+template<class NodeT>
 template<class NodeSelectionRuleFactoryT>
 typename idol::BranchAndBound<NodeT>::template only_if_has_Strategy<idol::BranchAndBound<NodeT>&, NodeSelectionRuleFactoryT>
 idol::BranchAndBound<NodeT>::with_node_selection_rule(const NodeSelectionRuleFactoryT &t_node_selection_rule) {
@@ -336,8 +427,14 @@ idol::BranchAndBound<NodeT>::BranchAndBound(const BranchAndBound &t_rhs)
         : OptimizerFactoryWithDefaultParameters<BranchAndBound<NodeT>>(t_rhs),
           m_relaxation_optimizer_factory(t_rhs.m_relaxation_optimizer_factory ? t_rhs.m_relaxation_optimizer_factory->clone() : nullptr),
           m_branching_rule_factory(t_rhs.m_branching_rule_factory ? t_rhs.m_branching_rule_factory->clone() : nullptr),
+          m_plunging_branching_rule_factory(t_rhs.m_plunging_branching_rule_factory ? t_rhs.m_plunging_branching_rule_factory->clone() : nullptr),
           m_node_selection_rule_factory(t_rhs.m_node_selection_rule_factory ? t_rhs.m_node_selection_rule_factory->clone() : nullptr),
           m_subtree_depth(t_rhs.m_subtree_depth),
+          m_node_evaluation(t_rhs.m_node_evaluation),
+          m_node_evaluation_probe_iterations(t_rhs.m_node_evaluation_probe_iterations),
+          m_plunging(t_rhs.m_plunging),
+          m_plunging_node_limit(t_rhs.m_plunging_node_limit),
+          m_root_checkpoint(t_rhs.m_root_checkpoint),
           m_logger_factory(t_rhs.m_logger_factory ? t_rhs.m_logger_factory->clone() : nullptr),
           m_root_node_info(t_rhs.m_root_node_info ? t_rhs.m_root_node_info->clone() : nullptr) {
 
@@ -353,6 +450,10 @@ idol::BranchAndBound<NodeT>::BranchAndBound(const BranchAndBound &t_rhs)
 
 template<class NodeT>
 idol::Optimizer *idol::BranchAndBound<NodeT>::create(const Model &t_model) const {
+
+    if (m_node_evaluation == NodeEvaluation::OnSelection && m_subtree_depth.value_or(0) > 0) {
+        throw Exception("Deferred node evaluation does not support subtree depth.");
+    }
 
     if (!m_relaxation_optimizer_factory) {
         throw Exception("No node solver has been given, please call BranchAndBound::with_node_optimizer to configure.");
@@ -378,12 +479,22 @@ idol::Optimizer *idol::BranchAndBound<NodeT>::create(const Model &t_model) const
                                                          new BranchAndBoundCallbackI<NodeT>(),
                                                          m_logger_factory ? *m_logger_factory : *default_logger_factory);
 
+    result->set_node_evaluation(m_node_evaluation, m_node_evaluation_probe_iterations);
+    result->set_plunging(m_plunging, m_plunging_node_limit);
+    if (m_plunging_branching_rule_factory) {
+        result->set_plunging_branching_rule(*m_plunging_branching_rule_factory);
+    }
+
     if (m_root_node_info) {
         result->set_root_node_info(*m_root_node_info);
     }
 
     if (m_subtree_depth) {
         result->set_subtree_depth(m_subtree_depth.value());
+    }
+
+    if (m_root_checkpoint) {
+        result->set_root_checkpoint(m_root_checkpoint->first, m_root_checkpoint->second);
     }
 
     for (auto& presolver : m_presolvers) {

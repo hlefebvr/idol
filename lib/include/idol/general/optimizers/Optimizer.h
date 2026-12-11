@@ -8,6 +8,7 @@
 #include <cassert>
 #include <string>
 #include <optional>
+#include <atomic>
 
 #include "Timer.h"
 #include "idol/general/numericals.h"
@@ -19,18 +20,30 @@ namespace idol {
     class Ctr;
     class QCtr;
     class SOSCtr;
+    struct IIS;
+    template<class, class> class QuadExpr;
 
     namespace impl {
         class Optimizer;
     }
 
     class Optimizer;
+    class OptimizerFactory;
+
+    enum class ModelEdit {
+        AddVar, AddCtr, AddQCtr, AddSOSCtr,
+        RemoveVar, RemoveCtr, RemoveQCtr, RemoveSOSCtr,
+        Objective, Rhs, ObjectiveConstant, Matrix,
+        CtrType, CtrRhs, VarType, VarLb, VarUb, VarObj
+    };
 }
 
 class idol::impl::Optimizer {
+    friend class ::idol::OptimizerFactory;
+
     const ::idol::Model& m_parent;
 
-    bool m_is_terminated = false;
+    std::atomic_bool m_is_terminated = false;
 
     unsigned int m_param_threads = 1;
     unsigned int m_param_iteration_limit = std::numeric_limits<unsigned int>::max();
@@ -47,6 +60,20 @@ class idol::impl::Optimizer {
     std::optional<double> m_tol_integer;
     std::optional<double> m_tol_feasibility;
     std::optional<double> m_tol_optimality;
+
+    bool m_explicit_logs = false;
+    bool m_explicit_time_limit = false;
+    bool m_explicit_thread_limit = false;
+    bool m_explicit_iteration_limit = false;
+    bool m_explicit_best_obj_stop = false;
+    bool m_explicit_best_bound_stop = false;
+    bool m_explicit_presolve = false;
+    bool m_explicit_infeasible_or_unbounded_info = false;
+    bool m_explicit_tol_mip_relative_gap = false;
+    bool m_explicit_tol_mip_absolute_gap = false;
+    bool m_explicit_tol_integer = false;
+    bool m_explicit_tol_feasibility = false;
+    bool m_explicit_tol_optimality = false;
 
     Timer m_timer;
 protected:
@@ -80,8 +107,6 @@ protected:
 
     virtual void set_solution_index(unsigned int t_index) = 0;
 
-    virtual void update_obj_sense() = 0;
-
     virtual void update_obj() = 0;
 
     virtual void update_rhs() = 0;
@@ -108,6 +133,10 @@ public:
 
     [[nodiscard]] virtual std::string name() const = 0;
 
+    virtual void validate_edit(ModelEdit, const Var* = nullptr, const Ctr* = nullptr) const {}
+
+    virtual void validate_objective(const QuadExpr<Var, double>&) const {}
+
     [[nodiscard]] virtual const ::idol::Model& parent() const { return m_parent; }
 
     [[nodiscard]] virtual SolutionStatus get_status() const = 0;
@@ -127,6 +156,8 @@ public:
     [[nodiscard]] virtual double get_ctr_dual(const Ctr& t_ctr) const = 0;
 
     [[nodiscard]] virtual double get_ctr_farkas(const Ctr& t_ctr) const = 0;
+
+    [[nodiscard]] virtual IIS get_iis() const;
 
     [[nodiscard]] virtual double get_relative_gap() const = 0;
 
@@ -188,11 +219,30 @@ public:
 
     virtual void set_param_infeasible_or_unbounded_info(bool t_value) { m_param_infeasible_or_unbounded_info = t_value; }
 
+    [[nodiscard]] bool has_explicit_logs() const { return m_explicit_logs; }
+    [[nodiscard]] bool has_explicit_time_limit() const { return m_explicit_time_limit; }
+    [[nodiscard]] bool has_explicit_thread_limit() const { return m_explicit_thread_limit; }
+    [[nodiscard]] bool has_explicit_iteration_limit() const { return m_explicit_iteration_limit; }
+    [[nodiscard]] bool has_explicit_best_obj_stop() const { return m_explicit_best_obj_stop; }
+    [[nodiscard]] bool has_explicit_best_bound_stop() const { return m_explicit_best_bound_stop; }
+    [[nodiscard]] bool has_explicit_presolve() const { return m_explicit_presolve; }
+    [[nodiscard]] bool has_explicit_infeasible_or_unbounded_info() const { return m_explicit_infeasible_or_unbounded_info; }
+    [[nodiscard]] bool has_explicit_tol_mip_relative_gap() const { return m_explicit_tol_mip_relative_gap; }
+    [[nodiscard]] bool has_explicit_tol_mip_absolute_gap() const { return m_explicit_tol_mip_absolute_gap; }
+    [[nodiscard]] bool has_explicit_tol_integer() const { return m_explicit_tol_integer; }
+    [[nodiscard]] bool has_explicit_tol_feasibility() const { return m_explicit_tol_feasibility; }
+    [[nodiscard]] bool has_explicit_tol_optimality() const { return m_explicit_tol_optimality; }
+
+    // Lets solver-specific factories mark a parameter as user-explicit when
+    // the user set it through a native param path (e.g. Gurobi's "Presolve")
+    // rather than through the generic with_X on the factory.
+    void mark_explicit_presolve() { m_explicit_presolve = true; }
+
     [[nodiscard]] const Timer& time() const { return m_timer; }
 
     [[nodiscard]] double get_remaining_time() const;
 
-    [[nodiscard]] bool is_terminated() const { return m_is_terminated; }
+    [[nodiscard]] bool is_terminated() const { return m_is_terminated.load(); }
 
     virtual void terminate();
 

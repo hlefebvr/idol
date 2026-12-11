@@ -21,6 +21,10 @@ idol::ADM::Formulation::Formulation(const Model& t_src_model,
                                    m_initial_penalty_parameters(std::move(t_penalized_constraints)),
                                    m_rescaling_threshold(t_rescaling) {
 
+    if (t_src_model.sosctrs().size() > 0) {
+        throw Exception("PADM does not support SOS constraints.");
+    }
+
     const auto n_sub_problems = compute_n_sub_problems(t_src_model);
 
     initialize_sub_problems(t_src_model, n_sub_problems);
@@ -113,7 +117,7 @@ void idol::ADM::Formulation::dispatch_ctr(const idol::Model &t_src_model, const 
         return;
     }
 
-    if (m_initial_penalty_parameters && t_ctr.get(*m_initial_penalty_parameters) > 1e-4) {
+    if (m_initial_penalty_parameters && t_ctr.get(*m_initial_penalty_parameters) > 0.) {
         lhs += add_l1_vars(t_ctr, type, t_sub_problem_id);
     }
 
@@ -197,7 +201,8 @@ idol::ADM::Formulation::dispatch(const idol::LinExpr<idol::Var> &t_expr, unsigne
 
 bool
 idol::ADM::Formulation::update_penalty_parameters(const std::vector<PrimalPoint> &t_primals,
-                                                  PenaltyUpdate& t_penalty_update) {
+                                                  PenaltyUpdate& t_penalty_update,
+                                                  double t_tol_feasibility) {
 
     const unsigned int n_sub_problems = m_sub_problems.size();
 
@@ -219,7 +224,7 @@ idol::ADM::Formulation::update_penalty_parameters(const std::vector<PrimalPoint>
 
         }
 
-        if (argmax == -1 || max <= 1e-4) {
+        if (argmax == -1 || max <= t_tol_feasibility) {
             continue;
         }
 
@@ -335,11 +340,11 @@ void idol::ADM::Formulation::update(unsigned int t_sub_problem_id, const std::ve
 }
 
 bool idol::ADM::Formulation::is_penalized(const Ctr& t_ctr) const {
-    return m_initial_penalty_parameters.has_value() && t_ctr.get(*m_initial_penalty_parameters) > 1e-4;
+    return m_initial_penalty_parameters.has_value() && t_ctr.get(*m_initial_penalty_parameters) > 0.;
 }
 
 bool idol::ADM::Formulation::is_penalized(const QCtr& t_ctr) const {
-    return m_initial_penalty_parameters.has_value() && t_ctr.get(*m_initial_penalty_parameters) > 1e-4;
+    return m_initial_penalty_parameters.has_value() && t_ctr.get(*m_initial_penalty_parameters) > 0.;
 }
 
 idol::ADM::Formulation::SubProblem &idol::ADM::Formulation::sub_problem(const idol::Var &t_var) {
@@ -369,7 +374,7 @@ void idol::ADM::Formulation::dispatch_qctr(const idol::Model &t_src_model,
     auto [lhs, rhs] = dispatch(expr.affine().linear(), t_sub_problem_id);
     rhs.constant() -= expr.affine().constant();
 
-    if (m_initial_penalty_parameters && t_ctr.get(*m_initial_penalty_parameters) > 1e-4) {
+    if (m_initial_penalty_parameters && t_ctr.get(*m_initial_penalty_parameters) > 0.) {
         lhs += add_l1_vars(t_ctr, type, t_sub_problem_id);
     }
 
@@ -450,7 +455,9 @@ void idol::ADM::Formulation::dispatch_qctr(const idol::Model &t_src_model,
             // we have to add a quadratic constraint here
             const auto new_quad_ctr = sub_problem.model.add_qctr(QuadExpr(), type, t_ctr.name());
             sub_problem.row_fixations.emplace_back(new_quad_ctr, std::move(*full_row));
-            new_quad_ctr.set(*m_initial_penalty_parameters, t_ctr.get(*m_initial_penalty_parameters));
+            if (m_initial_penalty_parameters) {
+                new_quad_ctr.set(*m_initial_penalty_parameters, t_ctr.get(*m_initial_penalty_parameters));
+            }
         } else {
             new_linear_ctr = sub_problem.model.add_ctr(TempCtr(LinExpr<Var>(), type, 0.), t_ctr.name());
             sub_problem.row_fixations.emplace_back(*new_linear_ctr, std::move(*full_row));
@@ -503,7 +510,6 @@ idol::LinExpr<idol::Var> idol::ADM::Formulation::add_l1_vars(unsigned int t_ctr_
             var = Var(model.env(), 0, Inf, Continuous, 0, "l1_epigraph_" + std::to_string(t_ctr_id));
             var->set(*m_initial_penalty_parameters, t_initial_penalty_parameter);
             m_l1_epigraph_vars.emplace_hint(it, t_ctr_id, *var);
-            m_sub_problems[t_sub_problem_id].l1_epigraph_vars.emplace_back(*var);
         }
 
         model.add(*var);
@@ -519,7 +525,7 @@ idol::LinExpr<idol::Var> idol::ADM::Formulation::add_l1_vars(unsigned int t_ctr_
             const auto s = get_or_create_l1_var(0);
             const auto s_minus = model.add_var(0, Inf, Continuous, 0);
             const auto s_plus = model.add_var(0, Inf, Continuous, 0);
-            model.add_ctr(s == s_minus - s_plus);
+            model.add_ctr(s == s_minus + s_plus);
             result += s_plus - s_minus;
         } break;
         case LessOrEqual: get_or_create_l1_var(-1); break;

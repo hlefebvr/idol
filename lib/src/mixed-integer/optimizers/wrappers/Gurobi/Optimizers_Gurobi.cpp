@@ -126,6 +126,8 @@ idol::Optimizers::Gurobi::DynamicLib::DynamicLib() {
         GUROBI_SYM_LOAD(GRBloadenv);
     }
     GUROBI_SYM_LOAD(GRBgetintattr);
+    GUROBI_SYM_LOAD(GRBgetintattrarray);
+    GUROBI_SYM_LOAD(GRBcomputeIIS);
     GUROBI_SYM_LOAD(GRBgeterrormsg);
     GUROBI_SYM_LOAD(GRBfreeenv);
     GUROBI_SYM_LOAD(GRBgetenv);
@@ -211,32 +213,31 @@ char idol::Optimizers::Gurobi::gurobi_ctr_type(int t_type) {
     throw Exception("Unsupported constraint type: " + std::to_string(t_type));
 }
 
-char idol::Optimizers::Gurobi::gurobi_obj_sense(int t_sense) {
-    switch (t_sense) {
-        case Minimize: return 1;
-        case Maximize: return -1;
-        default:;
-    }
-    throw Exception("Unsupported objective sense: " + std::to_string(t_sense));
-}
-
 std::pair<idol::SolutionStatus, idol::SolutionReason> idol::Optimizers::Gurobi::gurobi_status(int t_status) const {
     auto& lib = get_dynamic_lib();
+    const auto status_with_incumbent = [&](SolutionReason t_reason) {
+        int n_solutions = 0;
+        GUROBI_CATCH(m_model, GRBgetintattr(m_model, "SolCount", &n_solutions));
+        return std::make_pair(n_solutions > 0 ? Feasible : Unknown, t_reason);
+    };
     switch (t_status) {
-        case idol_GRB_SUBOPTIMAL: return { SubOptimal, Proved };
+        case idol_GRB_LOADED: return { Loaded, NotSpecified };
+        case idol_GRB_SUBOPTIMAL: return status_with_incumbent(Numerical);
         case idol_GRB_OPTIMAL: return { Optimal, Proved };
         case idol_GRB_INFEASIBLE: return { Infeasible, Proved };
         case idol_GRB_INF_OR_UNBD: return {InfOrUnbnd, Proved };
         case idol_GRB_UNBOUNDED: return { Unbounded, Proved };
-        case idol_GRB_CUTOFF: [[fallthrough]];
-        case idol_GRB_USER_OBJ_LIMIT: return {Feasible, ObjLimit };
-        case idol_GRB_TIME_LIMIT: {
-            int n_solutions;
-            GUROBI_CATCH(m_model, GRBgetintattr(m_model, "SolCount", &n_solutions));
-            return { n_solutions > 0 ? Feasible : Infeasible, TimeLimit };
-        }
-        case idol_GRB_NUMERIC: return {Fail, NotSpecified };
-        case idol_GRB_SOLUTION_LIMIT: return {Feasible, SolutionLimit };
+        case idol_GRB_CUTOFF: return { Unknown, ObjLimit };
+        case idol_GRB_USER_OBJ_LIMIT: return status_with_incumbent(ObjLimit);
+        case idol_GRB_TIME_LIMIT: return status_with_incumbent(TimeLimit);
+        case idol_GRB_ITERATION_LIMIT: return status_with_incumbent(IterLimit);
+        case idol_GRB_NODE_LIMIT: return status_with_incumbent(NodeLimit);
+        case idol_GRB_INTERRUPTED: return status_with_incumbent(Interrupted);
+        case idol_GRB_NUMERIC: return status_with_incumbent(Numerical);
+        case idol_GRB_SOLUTION_LIMIT: return status_with_incumbent(SolutionLimit);
+        case idol_GRB_MEM_LIMIT: return status_with_incumbent(MemoryLimit);
+        case idol_GRB_WORK_LIMIT: return status_with_incumbent(NotSpecified);
+        case idol_GRB_INPROGRESS: return { Unknown, NotSpecified };
         default:;
     }
     throw Exception("Unsupported Gurobi status: " + std::to_string(t_status));
@@ -299,7 +300,8 @@ void idol::Optimizers::Gurobi::hook_build() {
     const auto& objective = model.get_obj_expr();
 
     if (!objective.has_quadratic()) {
-        hook_update_objective_sense();
+        auto& lib = get_dynamic_lib();
+        GUROBI_CATCH(m_model, GRBsetintattr(m_model, "ModelSense", 1))
         update_objective_constant();
         set_objective_as_updated();
     }
@@ -513,8 +515,6 @@ void idol::Optimizers::Gurobi::hook_update_objective() {
     auto& lib = get_dynamic_lib();
     const auto& model = parent();
     const auto& objective = model.get_obj_expr();
-    const auto sense = gurobi_obj_sense(model.get_obj_sense());
-
     // Linear part
     const auto& linear_terms = objective.affine().linear();
     std::vector<int> linear_indices;
@@ -546,7 +546,7 @@ void idol::Optimizers::Gurobi::hook_update_objective() {
     GUROBI_CATCH(
                 m_model,
                 GRBsetobjective(m_model,
-                              sense,
+                              1,
                               linear_constant,
                               (int) linear_indices.size(),
                               linear_indices.data(),
@@ -616,23 +616,16 @@ void idol::Optimizers::Gurobi::hook_optimize() {
 
 }
 
+void idol::Optimizers::Gurobi::terminate() {
+    OptimizerWithLazyUpdates<int, int, int, int>::terminate();
+    if (m_model) get_dynamic_lib().GRBterminate(m_model);
+}
+
 void idol::Optimizers::Gurobi::hook_write(const std::string &t_name) {
     auto& lib = get_dynamic_lib();
     GUROBI_CATCH(
         m_model,
         GRBwrite(m_model, t_name.c_str())
-    )
-}
-
-void idol::Optimizers::Gurobi::hook_update_objective_sense() {
-    auto& lib = get_dynamic_lib();
-    GUROBI_CATCH(
-        m_model,
-        GRBsetintattr(
-            m_model,
-            "ModelSense",
-            gurobi_obj_sense(parent().get_obj_sense())
-        )
     )
 }
 
@@ -712,7 +705,7 @@ void idol::Optimizers::Gurobi::set_param_infeasible_or_unbounded_info(bool t_val
     auto& lib = get_dynamic_lib();
     GUROBI_CATCH(
         m_model,
-        GRBsetintparam(lib.GRBgetenv(m_model), "DualReductions", t_value)
+        GRBsetintparam(lib.GRBgetenv(m_model), "DualReductions", !t_value)
     )
     GUROBI_CATCH(
         m_model,
@@ -766,6 +759,60 @@ idol::SolutionStatus idol::Optimizers::Gurobi::get_status() const {
     return gurobi_status(status).first;
 }
 
+idol::IIS idol::Optimizers::Gurobi::get_iis() const {
+    if (get_status() != Infeasible) {
+        throw Exception("IIS requires a model proven infeasible by Gurobi.");
+    }
+
+    auto& lib = get_dynamic_lib();
+    GUROBI_CATCH(m_model, GRBcomputeIIS(m_model))
+
+    IIS result;
+    int minimal = 0;
+    GUROBI_CATCH(m_model, GRBgetintattr(m_model, "IISMinimal", &minimal))
+    result.minimal = minimal != 0;
+
+    const auto flags = [&](const char* attribute, std::size_t count) {
+        std::vector<int> values(count);
+        if (count > 0) {
+            GUROBI_CATCH(m_model, GRBgetintattrarray(m_model, attribute, 0, static_cast<int>(count), values.data()))
+        }
+        return values;
+    };
+
+    const auto& model = parent();
+    const auto lower = flags("IISLB", model.vars().size());
+    const auto upper = flags("IISUB", model.vars().size());
+    for (const auto& var : model.vars()) {
+        const auto index = lazy(var).impl();
+        if (lower[index]) { result.lower_bounds.push_back(var); }
+        if (upper[index]) { result.upper_bounds.push_back(var); }
+    }
+
+    const auto rows = flags("IISConstr", model.ctrs().size());
+    for (const auto& ctr : model.ctrs()) {
+        if (rows[lazy(ctr).impl()]) { result.constraints.push_back(ctr); }
+    }
+
+    const auto quadratic_rows = flags("IISQConstr", model.qctrs().size());
+    for (const auto& ctr : model.qctrs()) {
+        if (quadratic_rows[lazy(ctr).impl()]) { result.quadratic_constraints.push_back(ctr); }
+    }
+
+    const auto sos_rows = flags("IISSOS", model.sosctrs().size());
+    for (const auto& ctr : model.sosctrs()) {
+        if (sos_rows[lazy(ctr).impl()]) { result.sos_constraints.push_back(ctr); }
+    }
+
+    if (result.lower_bounds.empty() && result.upper_bounds.empty() &&
+        result.constraints.empty() && result.quadratic_constraints.empty() &&
+        result.sos_constraints.empty()) {
+        throw Exception("Gurobi returned no IIS members.");
+    }
+
+    return result;
+}
+
 idol::SolutionReason idol::Optimizers::Gurobi::get_reason() const {
     auto& lib = get_dynamic_lib();
     int status = 0;
@@ -785,7 +832,7 @@ double idol::Optimizers::Gurobi::get_best_obj() const {
         return -Inf;
     }
 
-    if (status == Infeasible || status == InfOrUnbnd) {
+    if (status == Infeasible || status == InfOrUnbnd || status == Unknown || status == Loaded) {
         return +Inf;
     }
 
@@ -827,6 +874,10 @@ double idol::Optimizers::Gurobi::get_best_bound() const {
         return +Inf;
     }
 
+    if (status == Loaded || status == InfOrUnbnd) {
+        return -Inf;
+    }
+
     auto& lib = get_dynamic_lib();
 
     int solution_index = 0;
@@ -855,7 +906,7 @@ double idol::Optimizers::Gurobi::get_best_bound() const {
 
 double idol::Optimizers::Gurobi::get_var_primal(const Var &t_var) const {
 
-    if (const auto status = get_status() ; status != Optimal && status != Feasible && status != SubOptimal) {
+    if (const auto status = get_status() ; status != Optimal && status != Feasible) {
         throw Exception("Primal solution not available.");
     }
 
@@ -905,7 +956,7 @@ double idol::Optimizers::Gurobi::get_var_ray(const Var &t_var) const {
 
 double idol::Optimizers::Gurobi::get_ctr_dual(const Ctr &t_ctr) const {
 
-    if (const auto status = get_status() ; status != Optimal && status != Feasible && status != SubOptimal) {
+    if (const auto status = get_status() ; status != Optimal && status != Feasible) {
         throw Exception("Dual solution not available.");
     }
 
@@ -940,11 +991,11 @@ double idol::Optimizers::Gurobi::get_ctr_farkas(const Ctr &t_ctr) const {
 }
 
 double idol::Optimizers::Gurobi::get_relative_gap() const {
-    throw Exception("Not implemented");
+    return relative_gap(get_best_bound(), get_best_obj());
 }
 
 double idol::Optimizers::Gurobi::get_absolute_gap() const {
-    throw Exception("Not implemented");
+    return absolute_gap(get_best_bound(), get_best_obj());
 }
 
 unsigned int idol::Optimizers::Gurobi::get_n_solutions() const {
@@ -1116,6 +1167,10 @@ idol::Model idol::Optimizers::Gurobi::read_from_file(Env& t_env, const std::stri
 
     }
 
+    double objective_constant = 0.;
+    GUROBI_CATCH(model, GRBgetdblattr(model, "ObjCon", &objective_constant));
+    result.set_obj_const(objective_constant);
+
     std::vector<double> rhs(n_ctrs);
     std::vector<char> sense(n_ctrs);
     std::vector<char*> ctr_names(n_ctrs);
@@ -1205,17 +1260,6 @@ idol::CtrType idol::Optimizers::Gurobi::idol_ctr_type(char t_type) {
     throw Exception("Unexpected constraint type.");
 }
 
-idol::ObjectiveSense idol::Optimizers::Gurobi::idol_obj_sense(int t_sense) {
-
-    switch (t_sense) {
-        case 1: return Minimize;
-        case -1: return Maximize;
-        default:;
-    }
-
-    throw Exception("Unexpected constraint type.");
-}
-
 void idol::Optimizers::Gurobi::update_objective_constant() {
     auto& lib = get_dynamic_lib();
     const double constant = parent().get_obj_expr().affine().constant();
@@ -1227,7 +1271,7 @@ void idol::Optimizers::Gurobi::update_objective_constant() {
 
 double idol::Optimizers::Gurobi::get_var_reduced_cost(const idol::Var &t_var) const {
 
-    if (const auto status = get_status() ; status != Optimal && status != Feasible && status != SubOptimal) {
+    if (const auto status = get_status() ; status != Optimal && status != Feasible) {
         throw Exception("Reduced cost not available.");
     }
 

@@ -29,7 +29,7 @@ public:
 
         BranchingRules::VariableBranching<NodeInfoT> *
         operator()(const Optimizers::BranchAndBound<NodeInfoT> &t_parent) const override {
-            return new BranchingRules::Diver<BranchingRuleT>(t_parent, idol::VariableBranching::Strategy<NodeInfoT>::create_branching_candidates(t_parent.parent()));
+            return new BranchingRules::Diver<BranchingRuleT, NodeInfoT>(t_parent, idol::VariableBranching::Strategy<NodeInfoT>::create_branching_candidates(t_parent.parent()));
         }
 
         VariableBranching::Strategy<NodeInfoT> *clone() const override {

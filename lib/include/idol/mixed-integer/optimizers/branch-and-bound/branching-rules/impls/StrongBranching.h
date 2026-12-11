@@ -10,6 +10,7 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/branching-rules/impls/strong-branching/StrongBranchingPhase.h"
 #include "MostInfeasible.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/branching-rules/factories/StrongBranching.h"
+#include "idol/mixed-integer/optimizers/branch-and-bound/NodeEvaluation.h"
 
 namespace idol::BranchingRules {
     template<class NodeInfoT> class StrongBranching;
@@ -20,6 +21,8 @@ class idol::BranchingRules::StrongBranching : public VariableBranching<NodeInfoT
     std::unique_ptr<VariableBranching<NodeInfoT>> m_inner_variable_branching_rule;
     std::unique_ptr<NodeScoreFunction> m_score_function;
     std::list<StrongBranchingPhase> m_phases;
+    std::list<std::pair<Var, std::vector<NodeProbeResult>>> m_probed_children;
+    double m_probed_parent_bound = -Inf;
 
     std::vector<std::pair<Var, double>> sort_variables_by_score(const std::list<std::pair<Var, double>>& t_scores);
 
@@ -27,9 +30,9 @@ class idol::BranchingRules::StrongBranching : public VariableBranching<NodeInfoT
 
     StrongBranchingPhase& current_phase(const Node<NodeInfoT>& t_node);
 
-    void solve_nodes(StrongBranchingPhase& t_phase, std::list<Node<NodeInfoT>>& t_nodes);
+    std::vector<NodeProbeResult> solve_nodes(StrongBranchingPhase& t_phase, std::list<Node<NodeInfoT>>& t_nodes);
 
-    double compute_score(double t_parent_objective, std::list<Node<NodeInfoT>>& t_nodes);
+    double compute_score(double t_parent_bound, std::list<Node<NodeInfoT>>& t_nodes);
 public:
     explicit StrongBranching(const Optimizers::BranchAndBound<NodeInfoT>& t_parent,
                              std::list<Var> t_branching_candidates,
@@ -38,6 +41,9 @@ public:
                              const std::list<StrongBranchingPhase>& t_phases);
 
     std::list<std::pair<Var, double>> scoring_function(const std::list<Var> &t_var, const Node<NodeInfoT> &t_node) override;
+
+    std::list<NodeInfoT*> create_child_nodes_for_selected_variable(const Node<NodeInfoT>& t_node,
+                                                                    const Var& t_var) override;
 };
 
 template<class NodeInfoT>
@@ -67,6 +73,8 @@ std::list<std::pair<idol::Var, double>>
 idol::BranchingRules::StrongBranching<NodeInfoT>::scoring_function(const std::list<idol::Var> &t_variables,
                                                                    const Node<NodeInfoT> &t_node) {
 
+    m_probed_children.clear();
+    m_probed_parent_bound = -Inf;
     std::list<std::pair<Var, double>> result;
 
     auto& phase = current_phase(t_node);
@@ -74,7 +82,9 @@ idol::BranchingRules::StrongBranching<NodeInfoT>::scoring_function(const std::li
     const auto sorted_scores = sort_variables_by_score(scores);
     const unsigned int n_nodes_to_solve = std::min<unsigned int>(phase.max_n_variables(), sorted_scores.size());
 
-    const double objective_value_parent_node = t_node.info().objective_value();
+    // The strong-branching score compares LP relaxation bounds (dual side),
+    // not primal objective values; see compute_score.
+    const double parent_bound = t_node.info().best_bound();
 
     for (unsigned int k = 0 ; k < n_nodes_to_solve ; ++k) {
 
@@ -83,13 +93,47 @@ idol::BranchingRules::StrongBranching<NodeInfoT>::scoring_function(const std::li
         auto node_infos = m_inner_variable_branching_rule->create_child_nodes_for_selected_variable(t_node, branching_candidate);
         auto nodes = make_nodes(node_infos, t_node);
 
-        solve_nodes(phase, nodes);
+        auto probes = solve_nodes(phase, nodes);
+        if (probes.size() == 2 && probes[0].certified_lower_bound && probes[1].certified_lower_bound) {
+            // Either branch covers the parent, so their minimum bounds its whole subtree.
+            m_probed_parent_bound = std::max(m_probed_parent_bound,
+                                             std::min(*probes[0].certified_lower_bound,
+                                                      *probes[1].certified_lower_bound));
+        }
+        m_probed_children.emplace_back(branching_candidate, std::move(probes));
 
-        result.emplace_back(branching_candidate, compute_score(objective_value_parent_node, nodes));
+        result.emplace_back(branching_candidate, compute_score(parent_bound, nodes));
 
     }
 
     return result;
+}
+
+template<class NodeInfoT>
+std::list<NodeInfoT*> idol::BranchingRules::StrongBranching<NodeInfoT>::create_child_nodes_for_selected_variable(
+        const Node<NodeInfoT>& t_node, const Var& t_var) {
+    auto children = VariableBranching<NodeInfoT>::create_child_nodes_for_selected_variable(t_node, t_var);
+
+    if (!is_neg_inf(m_probed_parent_bound)) {
+        for (auto* child : children) {
+            apply_node_probe_result(*child, NodeProbeResult{ m_probed_parent_bound, std::nullopt, false });
+        }
+    }
+
+    for (const auto& [candidate, probes] : m_probed_children) {
+        if (candidate.id() != t_var.id()) { continue; }
+        auto child = children.begin();
+        for (const auto& probe : probes) {
+            if (child == children.end()) { break; }
+            apply_node_probe_result(**child, probe);
+            ++child;
+        }
+        break;
+    }
+
+    m_probed_children.clear();
+    m_probed_parent_bound = -Inf;
+    return children;
 }
 
 template<class NodeInfoT>
@@ -124,39 +168,57 @@ idol::BranchingRules::StrongBranching<NodeInfoT>::make_nodes(const std::list<Nod
 }
 
 template<class NodeInfoT>
-void idol::BranchingRules::StrongBranching<NodeInfoT>::solve_nodes(StrongBranchingPhase& t_phase, std::list<Node<NodeInfoT>>& t_nodes) {
+std::vector<idol::NodeProbeResult> idol::BranchingRules::StrongBranching<NodeInfoT>::solve_nodes(
+        StrongBranchingPhase& t_phase, std::list<Node<NodeInfoT>>& t_nodes) {
 
     auto& branch_and_bound = const_cast<Optimizers::BranchAndBound<NodeInfoT>&>(this->parent());
     auto& optimizer = const_cast<Optimizer&>(branch_and_bound.relaxation().optimizer());
+    std::vector<NodeProbeResult> results;
+    results.reserve(t_nodes.size());
 
     for (auto& node : t_nodes) {
 
         t_phase.type().build(optimizer);
 
-        branch_and_bound.solve(node, 0);
+        try {
+            branch_and_bound.solve(node, 0);
+            results.emplace_back(node_probe_result(branch_and_bound.relaxation()));
+        } catch (...) {
+            t_phase.type().clean(optimizer);
+            throw;
+        }
 
         t_phase.type().clean(optimizer);
     }
 
+    return results;
+
 }
 
 template<class NodeInfoT>
-double idol::BranchingRules::StrongBranching<NodeInfoT>::compute_score(double t_parent_objective,
+double idol::BranchingRules::StrongBranching<NodeInfoT>::compute_score(double t_parent_bound,
                                                                        std::list<Node<NodeInfoT>>& t_nodes) {
 
     if (t_nodes.size() != 2) {
         throw Exception("Strong branching expected two nodes, got " + std::to_string(t_nodes.size()) + ".");
     }
 
-    const auto& left_node_info = t_nodes.front().info();
-    const auto& right_node_info = t_nodes.back().info();
+    // The gain of a trial branch is its LP-relaxation lower bound minus the
+    // parent's. Use best_bound() rather than best_obj(): best_obj() is a
+    // primal value (possibly from an iterate under an iteration limit),
+    // whereas best_bound() is a valid dual bound even for an incomplete LP.
+    // An infeasible trial is treated as an infinite gain since that branch
+    // is fathomed.
+    const auto bound_of = [](const NodeInfoT& t_info) {
+        return t_info.status() == Infeasible ? Inf : t_info.best_bound();
+    };
 
-    const double left_objective_value = left_node_info.has_objective_value() ? left_node_info.objective_value() : Inf;
-    const double right_objective_value = right_node_info.has_objective_value() ? right_node_info.objective_value() : Inf;
+    const double left_bound  = bound_of(t_nodes.front().info());
+    const double right_bound = bound_of(t_nodes.back().info());
 
     return m_score_function->operator()(
-            left_objective_value - t_parent_objective,
-            right_objective_value - t_parent_objective);
+            left_bound  - t_parent_bound,
+            right_bound - t_parent_bound);
 
 }
 

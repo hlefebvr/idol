@@ -114,6 +114,9 @@ public:
     void debug_print() const;
 
     static DynamicLib& get_dynamic_lib(bool t_throw_on_fail = true);
+    void validate_edit(ModelEdit, const Var* = nullptr, const Ctr* = nullptr) const override {
+        throw Exception("Editing an active JuMP optimizer is not supported.");
+    }
 protected:
     void hook_optimize() override;
 
@@ -126,7 +129,6 @@ protected:
     bool hook_add(const Ctr &t_ctr) override;
     bool hook_add(const QCtr &t_ctr) override;
     bool hook_add(const SOSCtr &t_ctr) override;
-    void hook_update_objective_sense() override;
     void hook_update_matrix(const Ctr &t_ctr, const Var &t_var, double t_constant) override;
     void hook_update() override;
     void hook_update(const Var &t_var) override;

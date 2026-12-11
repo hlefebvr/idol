@@ -3,6 +3,7 @@
 //
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/Optimizers_DantzigWolfeDecomposition.h"
 #include "idol/mixed-integer/modeling/objects/Versions.h"
+#include "idol/general/optimizers/NestedOptimizer.h"
 
 idol::Optimizers::DantzigWolfeDecomposition::DantzigWolfeDecomposition(const Model& t_model,
                                                                        idol::DantzigWolfe::Formulation &&t_formulation,
@@ -34,6 +35,13 @@ void idol::Optimizers::DantzigWolfeDecomposition::set_master_optimizer_factory(c
     m_master_optimizer_factory.reset(t_factory.clone());
 }
 
+void idol::Optimizers::DantzigWolfeDecomposition::build() {
+    validate_objective(parent().get_obj_expr());
+    if (parent().qctrs().size() > 0 || parent().sosctrs().size() > 0) {
+        throw Exception("Quadratic and SOS constraints are not supported by Dantzig-Wolfe decomposition.");
+    }
+}
+
 void idol::Optimizers::DantzigWolfeDecomposition::hook_before_optimize() {
 
     Optimizer::hook_before_optimize();
@@ -43,6 +51,10 @@ void idol::Optimizers::DantzigWolfeDecomposition::hook_before_optimize() {
     set_best_bound(-Inf);
     set_best_obj(+Inf);
     m_original_space_solution.reset();
+    m_original_space_ray.reset();
+    m_n_total_cg_iterations = 0;
+    m_n_root_cg_iterations = 0;
+    m_is_root_node = true;
 
     auto& master = m_formulation.master();
 
@@ -53,15 +65,14 @@ void idol::Optimizers::DantzigWolfeDecomposition::hook_before_optimize() {
 }
 
 void idol::Optimizers::DantzigWolfeDecomposition::hook_optimize() {
-
-    m_formulation.load_columns_from_pool();
-
     m_strategy->execute(*this);
 
     set_status(m_strategy->status());
     set_reason(m_strategy->reason());
     set_best_obj(m_strategy->best_obj());
     set_best_bound(m_strategy->best_bound());
+
+    m_is_root_node = false;
 
 }
 
@@ -71,6 +82,46 @@ void idol::Optimizers::DantzigWolfeDecomposition::hook_after_optimize() {
 
 std::string idol::Optimizers::DantzigWolfeDecomposition::name() const {
     return "Column Generation";
+}
+
+void idol::Optimizers::DantzigWolfeDecomposition::validate_objective(const QuadExpr<Var>& t_objective) const {
+    if (t_objective.has_quadratic()) {
+        throw Exception("Quadratic objectives are not supported by an active Dantzig-Wolfe formulation.");
+    }
+}
+
+void idol::Optimizers::DantzigWolfeDecomposition::validate_edit(ModelEdit t_edit, const Var* t_var, const Ctr* t_ctr) const {
+    switch (t_edit) {
+        case ModelEdit::AddVar:
+            throw Exception("Adding a variable to an active Dantzig-Wolfe formulation is not supported.");
+        case ModelEdit::AddCtr:
+            if (t_ctr && t_ctr->get(m_formulation.decomposition()) != MasterId) {
+                throw Exception("Adding a subproblem constraint to an active Dantzig-Wolfe formulation is not supported.");
+            }
+            return;
+        case ModelEdit::RemoveVar:
+            if (t_var && t_var->get(m_formulation.decomposition()) != MasterId) {
+                throw Exception("Removing a decomposed variable from an active Dantzig-Wolfe formulation is not supported.");
+            }
+            return;
+        case ModelEdit::VarObj:
+            if (t_var && t_var->get(m_formulation.decomposition()) != MasterId) {
+                throw Exception("Updating the objective of a decomposed variable is not supported by an active Dantzig-Wolfe formulation.");
+            }
+            return;
+        case ModelEdit::AddQCtr:
+        case ModelEdit::AddSOSCtr:
+        case ModelEdit::RemoveQCtr:
+        case ModelEdit::RemoveSOSCtr:
+        case ModelEdit::Rhs:
+        case ModelEdit::Matrix:
+        case ModelEdit::CtrType:
+        case ModelEdit::CtrRhs:
+        case ModelEdit::VarType:
+            throw Exception("This edit is not supported by an active Dantzig-Wolfe formulation.");
+        default:
+            return;
+    }
 }
 
 void idol::Optimizers::DantzigWolfeDecomposition::add(const idol::Var &t_var) {
@@ -153,7 +204,17 @@ double idol::Optimizers::DantzigWolfeDecomposition::get_var_primal(const idol::V
 }
 
 double idol::Optimizers::DantzigWolfeDecomposition::get_var_ray(const idol::Var &t_var) const {
-    throw Exception("Not implemented get_var_ray");
+
+    if (get_status() != Unbounded) {
+        throw Exception("Ray not available.");
+    }
+
+    if (!m_original_space_ray) {
+        const_cast<DantzigWolfeDecomposition*>(this)->m_original_space_ray =
+            m_formulation.build_original_space_ray(m_strategy->ray());
+    }
+
+    return m_original_space_ray->get(t_var);
 }
 
 double idol::Optimizers::DantzigWolfeDecomposition::get_ctr_dual(const idol::Ctr &t_ctr) const {
@@ -183,10 +244,6 @@ void idol::Optimizers::DantzigWolfeDecomposition::set_solution_index(unsigned in
         return;
     }
     throw Exception("Solution index out of bounds.");
-}
-
-void idol::Optimizers::DantzigWolfeDecomposition::update_obj_sense() {
-    throw Exception("Not implemented update_obj_sense");
 }
 
 void idol::Optimizers::DantzigWolfeDecomposition::update_obj() {
@@ -234,13 +291,84 @@ double idol::Optimizers::DantzigWolfeDecomposition::get_var_reduced_cost(const i
     if (t_var.get(m_formulation.decomposition()) == MasterId) {
         return master.get_var_reduced_cost(t_var);
     }
-    //throw Exception("Not implemented get_var_reduced_cost");
-    const auto& generation_pattern = m_formulation.generation_pattern(t_var);
-    double result = generation_pattern.constant().linear().get(t_var);
-    for (const auto& [ctr, coefficient] : generation_pattern.linear()) {
-        result -= master.get_ctr_dual(ctr) * (coefficient.constant() + coefficient.linear().get(t_var));
+
+    if (get_status() != Optimal || parent().get_var_type(t_var) == Continuous) {
+        return 0.;
     }
-    return result;
+
+    const unsigned int sub_problem_id = t_var.get(m_formulation.decomposition());
+    const auto& specification = m_sub_problem_specifications[sub_problem_id];
+    const double tol_feasibility = get_tol_feasibility();
+    if (!equals(specification.lower_multiplicity(), 1., tol_feasibility) ||
+        !equals(specification.upper_multiplicity(), 1., tol_feasibility)) {
+        return 0.;
+    }
+
+    const double primal = get_var_primal(t_var);
+    const double lb = parent().get_var_lb(t_var);
+    const double ub = parent().get_var_ub(t_var);
+    const bool at_lower = !is_neg_inf(lb) && equals(primal, lb, get_tol_integer());
+    const bool at_upper = !is_pos_inf(ub) && equals(primal, ub, get_tol_integer());
+    if (at_lower == at_upper) {
+        return 0.;
+    }
+
+    if ((at_lower && lb + 1. > ub + tol_feasibility) ||
+        (at_upper && ub - 1. < lb - tol_feasibility)) {
+        return at_lower ? Inf : -Inf;
+    }
+
+    const auto& sub_problem = m_formulation.sub_problem(sub_problem_id);
+    if (!sub_problem.has_optimizer_factory()) {
+        return 0.;
+    }
+
+    Model conditional = sub_problem.copy();
+    if (at_lower) {
+        conditional.set_var_lb(t_var, lb + 1.);
+    } else {
+        conditional.set_var_ub(t_var, ub - 1.);
+    }
+    conditional.use(sub_problem.optimizer_factory());
+    with_nested_resource_limits(*this, conditional.optimizer(), [&] { conditional.optimize(); });
+
+    double conditional_pricing_bound = -Inf;
+    if (conditional.get_status() == Infeasible && conditional.get_reason() == Proved) {
+        conditional_pricing_bound = Inf;
+    } else if (conditional.get_status() == Optimal) {
+        conditional_pricing_bound = conditional.get_best_obj();
+    } else if (conditional.get_status() == Feasible) {
+        conditional_pricing_bound = conditional.get_best_bound();
+    }
+
+    double degradation = conditional_pricing_bound;
+    for (unsigned int i = 0; i < m_formulation.n_sub_problems(); ++i) {
+        if (i == sub_problem_id) {
+            continue;
+        }
+        const auto& other = m_formulation.sub_problem(i);
+        double pricing_bound = -Inf;
+        if (other.get_status() == Optimal) {
+            pricing_bound = other.get_best_obj();
+        } else if (other.get_status() == Feasible &&
+                   other.get_best_bound() <= other.get_best_obj() + get_tol_optimality()) {
+            pricing_bound = other.get_best_bound();
+        } else {
+            return 0.;
+        }
+        if (pricing_bound < 0.) {
+            const double upper_multiplicity = m_sub_problem_specifications[i].upper_multiplicity();
+            if (is_pos_inf(upper_multiplicity)) {
+                return 0.;
+            }
+            degradation += upper_multiplicity * pricing_bound;
+        }
+    }
+
+    if (degradation <= get_tol_optimality()) {
+        return 0.;
+    }
+    return at_lower ? degradation : -degradation;
 }
 
 void idol::Optimizers::DantzigWolfeDecomposition::add_sub_problem() {

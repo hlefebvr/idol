@@ -54,6 +54,7 @@ idol::Optimizer *idol::PADM::create(const idol::Model &t_model) const {
                 std::move(formulation),
                 std::move(sub_problem_specs),
                 penalty_update,
+                m_style,
                 m_feasible_solution_status ? *m_feasible_solution_status : Feasible,
                 m_plot_manager ? *m_plot_manager : nullptr
             );
@@ -118,6 +119,7 @@ idol::PADM::PADM(const idol::PADM &t_src)
       m_sub_problem_specs(t_src.m_sub_problem_specs),
       m_rescaling(t_src.m_rescaling),
       m_penalty_update(t_src.m_penalty_update ? t_src.m_penalty_update->clone() : nullptr),
+      m_style(t_src.m_style),
       m_feasible_solution_status(t_src.m_feasible_solution_status),
       m_plot_manager(t_src.m_plot_manager) {
 
@@ -131,6 +133,14 @@ idol::PADM &idol::PADM::with_feasible_solution_status(idol::SolutionStatus t_sta
 
     m_feasible_solution_status = t_status;
 
+    return *this;
+}
+
+idol::PADM& idol::PADM::with_style(ADM::Style t_style) {
+    if (t_style != ADM::GaussSeidel && t_style != ADM::Jacobi) {
+        throw Exception("Unknown PADM style.");
+    }
+    m_style = t_style;
     return *this;
 }
 

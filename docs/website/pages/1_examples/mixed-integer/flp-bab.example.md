@@ -3,13 +3,13 @@
     Each node is solved by GLPK. Reduced cost fixing is used.
 
 We consider the capacitated Facility Location Problem (FLP).
-Given a set of potential facility locations \\(V_1\\) and a set of customers \\(V_2\\), the goal is to select
+Given a set of potential facility locations \f$V_1\f$ and a set of customers \f$V_2\f$, the goal is to select
 a subset of facility location to activate so as to serve the customers' demand. In doing so, costs should be minimized.
 
 The data of this problem reads:
-- Each facility \\(i\in V_1\\) has an opening cost \\(f_i\\) and a maximum capacity \\(q_i\\);
-- Each customer \\(j\in V_2\\) has a demand \\(d_j\\);
-- The unitary cost for serving customer \\(j\in V_2\\) from facility \\(i\in V_1\\) is \\(c_{ij}\\).
+- Each facility \f$i\in V_1\f$ has an opening cost \f$f_i\f$ and a maximum capacity \f$q_i\f$;
+- Each customer \f$j\in V_2\f$ has a demand \f$d_j\f$;
+- The unitary cost for serving customer \f$j\in V_2\f$ from facility \f$i\in V_1\f$ is \f$c_{ij}\f$.
 
 We model the capacitated FLP as the MILP
 

@@ -17,31 +17,31 @@ jobs:
       - name: Install lcov
         run: sudo apt-get install lcov
 
+      - name: Install free solvers
+        run: |
+          sudo apt-get install libglpk-dev
+          git clone --depth 1 --branch v1.16.0 https://github.com/ERGO-Code/HiGHS.git
+          cmake -S HiGHS -B HiGHS/build
+          cmake --build HiGHS/build -j 6
+          sudo cmake --install HiGHS/build
+          sudo ldconfig
+
       - name: Configure CMake
-        run: cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DWITH_TEST_COVERAGE=YES
+        run: cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES
 
       - name: Build
         run: (cd ${{github.workspace}}/build && make -j 6)
 
       - name: Test
-        working-directory: ${{github.workspace}}/build/tests/mixed-integer/modeling
-        run: ./test_modeling_interface
+        run: ctest --test-dir ${{github.workspace}}/build -L modeling -LE Cplex --output-on-failure
 
       - name: Build coverage report
         run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info
 
-      - name: Hash the string in matrix.test
-        id: hash
-        run: |
-          echo "Hashing: ${{ matrix.test }}"
-          HASHED_STRING=$(echo -n "${{ matrix.test }}" | sha256sum | awk '{print $1}')
-          echo "Hashed string: $HASHED_STRING"
-          echo "hashed_string=${HASHED_STRING}" >> $GITHUB_OUTPUT
-
       - name: Upload coverage
         uses: actions/upload-artifact@v4
         with:
-          name: coverage__${{ github.job }}__${{ github.run_id }}__${{ steps.hash.outputs.hashed_string }}
+          name: coverage__${{ github.job }}__${{ github.run_id }}
           path: "coverage__*.info"
 
   Wrappers:
@@ -63,7 +63,7 @@ jobs:
 
       - name: Build idol
         run: |
-          cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DWITH_TEST_COVERAGE=YES
+          cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES
           (cd ${{github.workspace}}/build && make -j 6)
 
       - name: Install GLPK
@@ -74,8 +74,11 @@ jobs:
       - name: Install HiGHS
         if: matrix.test == 'HiGHS'
         run: |
-          git clone --depth 1 --branch v1.9.0 https://github.com/ERGO-Code/HiGHS.git
-          (mkdir HiGHS/build && cd HiGHS/build && cmake .. && make && sudo make install)
+          git clone --depth 1 --branch v1.16.0 https://github.com/ERGO-Code/HiGHS.git
+          cmake -S HiGHS -B HiGHS/build
+          cmake --build HiGHS/build -j 6
+          sudo cmake --install HiGHS/build
+          sudo ldconfig
 
       - name: Set up Julia
         if: matrix.test == 'JuMP'
@@ -104,7 +107,7 @@ jobs:
             UPPER_CASE=${{ matrix.test }}
             UPPER_CASE=$(echo "$UPPER_CASE" | tr 'a-z' 'A-Z')
             echo "UPPER_CASE: $UPPER_CASE"
-            cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DWITH_TEST_COVERAGE=YES -DCOIN_OR_DIR=${{github.workspace}}/dist -DUSE_OSI=YES -DUSE_OSI_${UPPER_CASE}=YES
+            cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES -DCOIN_OR_DIR=${{github.workspace}}/dist -DUSE_OSI=YES -DUSE_OSI_${UPPER_CASE}=YES
           
           elif [ "${{ matrix.test }}" == "MibS" ]; then
           
@@ -114,7 +117,7 @@ jobs:
             ./coinbrew --no-prompt --tests=none build MibS
           
             # Configure CMake
-            cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DWITH_TEST_COVERAGE=YES -DCOIN_OR_DIR=${{github.workspace}}/dist -DUSE_MIBS=YES
+            cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES -DCOIN_OR_DIR=${{github.workspace}}/dist -DUSE_MIBS=YES
           
           elif [ "${{ matrix.test }}" == "JuMP" ]; then
           else
@@ -122,22 +125,10 @@ jobs:
           fi
 
       - name: Run tests
-        continue-on-error: true
-        run: |
-          
-          OPTIMIZER=${{ matrix.test }}
-          
-          if [ "${{ matrix.test }}" == "Clp" ] || [ "${{ matrix.test }}" == "Symphony" ]; then
-            OPTIMIZER=Osi${{ matrix.test }}
-          fi
-          
-          if [ "${{ matrix.test }}" == "MibS" ]; then
-            WORKSPACE=${{github.workspace}}/build/tests/bilevel/wrappers
-          else
-            WORKSPACE=${{github.workspace}}/build/tests/mixed-integer/wrappers
-          fi
-          
-          (cd $WORKSPACE && ./test_wrapper_${OPTIMIZER} )
+        run: ctest --test-dir ${{github.workspace}}/build -R '^wrapper\.${{ matrix.test }}\.(lp|milp|thread_limit|callbacks)$' --output-on-failure
+
+      - name: Run strict basic free-solver tests
+        run: ctest --test-dir ${{github.workspace}}/build -R '^(wrapper\.${{ matrix.test }}\.(basic|file_import)|bab\.${{ matrix.test }}\.(node_info|best_estimate|strong_branching))$' --output-on-failure
 
       - name: Build coverage report
         run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info

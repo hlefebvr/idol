@@ -2,10 +2,8 @@
 
 enable_testing()
 
-if (${WITH_TEST_COVERAGE})
+if (${TEST_COVERAGE})
     target_compile_options(idol PRIVATE -fprofile-arcs -ftest-coverage -g -O0 --coverage)
-    set(CMAKE_C_COMPILER gcc)
-    set(CMAKE_CPP_COMPILER g++)
     target_link_libraries(idol PUBLIC gcov)
 endif()
 
@@ -34,3 +32,4 @@ file(COPY ${CMAKE_SOURCE_DIR}/tests/data DESTINATION ${CMAKE_BINARY_DIR}/) # Nec
 # Define tests
 add_subdirectory(mixed-integer)
 add_subdirectory(bilevel)
+add_subdirectory(robust)

@@ -1,23 +1,25 @@
 \page cli_tutorials Tutorials for the Command Line Interface
-\brief Describes the available tutorials for the `idol_cl` tool.
+\brief The available tutorials for the `idol_cl` tool.
 
-The tutorials are organized by problem type and detailed below.
+The tutorials are organized by problem type. For the full option
+listing, see the \ref cli_reference.
 
-\subsection cli_tutorials_milp Mixed-Integer Optimization
+<span style="font-weight:500;">Mixed-Integer Optimization</span>
 
 <div id="cards">
-    \card{cli_milp_basics||milp||Basic Usage and Input Format||Learn more about the input format for mixed-integer linear problems and how to use the basic features of the command line interface of `idol_cl`.}
+\card{cli_milp_basics||milp||Basics||Solve a MILP from the command line with `idol_cl`: `.lp` / `.mps` input, `idol_cl milp solve`, method selection, time and thread limits, saving the incumbent.}
 </div>
 
-\subsection cli_tutorials_bilevel Bilevel Optimization
+<span style="font-weight:500;">Bilevel Optimization</span>
 
 <div id="cards">
-    \card{cli_bilevel_basics||bilevel||Basic Usage and Input Format||Learn more about the input format for bilevel problem and how to use the basic features of the command line interface.}
-    \card{cli_bilevel_kkt||bilevel_kkt||KKT Reformulation||Solve bilevel problems with continuous lower-level problem via their KKT-based single-level reformulation.}
+\card{cli_bilevel_basics||bilevel||Basics||Solve a bilevel program from the command line: `.mps` single-level relaxation and `.aux` lower-level structure, `idol_cl bilevel solve`, optimistic and pessimistic modes.}
+\card{cli_bilevel_kkt||bilevel_kkt||KKT Reformulation||Solve a bilevel program with a continuous lower level via its KKT single-level reformulation: `KKT_NLP`, `KKT_SOS1`, `KKT_BigM`, and the dual-bound reference.}
+\card{cli_bilevel_mibs||bilevel_integer||MibS||Solve a mixed-integer bilevel program with the MibS branch-and-cut backend through `--method MibS`.}
 </div>
 
-\subsection cli_tutorials_robust Robust Optimization
+<span style="font-weight:500;">Robust Optimization</span>
 
 <div id="cards">
-    \card{cli_robust_basics||robust||Basic Usage and Input Format||Learn more about the input format for (decision-dependent) static and two-stage robust problem and how to use the basic features of the command line interface.}
+\card{cli_robust_basics||robust||Basics||Solve a static or two-stage robust program from the command line: `.mps`, `.par`, and `.aux` files; `CG_Indicator` for static; `CCG_KKT_SOS1`, `CCG_Farkas`, `CCG_MibS` for two-stage.}
 </div>

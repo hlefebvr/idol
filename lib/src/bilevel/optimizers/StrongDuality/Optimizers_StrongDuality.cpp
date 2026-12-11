@@ -3,6 +3,7 @@
 //
 #include "idol/bilevel/optimizers/StrongDuality/Optimizers_StrongDuality.h"
 #include "idol/bilevel/optimizers/StrongDuality/StrongDuality.h"
+#include "idol/general/optimizers/NestedOptimizer.h"
 
 
 idol::Optimizers::Bilevel::StrongDuality::StrongDuality(const Model& t_parent,
@@ -93,33 +94,15 @@ void idol::Optimizers::Bilevel::StrongDuality::hook_optimize() {
         m_deterministic_model->use(*m_deterministic_optimizer);
     }
 
-    // Parameters
-    m_deterministic_model->optimizer().set_param_logs(get_param_logs());
-    m_deterministic_model->optimizer().set_param_time_limit(get_remaining_time());
-    m_deterministic_model->optimizer().set_param_threads(get_param_thread_limit());
-    m_deterministic_model->optimizer().set_param_best_bound_stop(get_param_best_bound_stop());
-    m_deterministic_model->optimizer().set_param_best_obj_stop(get_param_best_obj_stop());
-    m_deterministic_model->optimizer().set_param_presolve(get_param_presolve());
-    m_deterministic_model->optimizer().set_param_infeasible_or_unbounded_info(get_param_infeasible_or_unbounded_info());
-
-    // Tolerances
-    m_deterministic_model->optimizer().set_tol_feasibility(get_tol_feasibility());
-    m_deterministic_model->optimizer().set_tol_integer(get_tol_integer());
-    m_deterministic_model->optimizer().set_tol_mip_absolute_gap(get_tol_mip_absolute_gap());
-    m_deterministic_model->optimizer().set_tol_mip_relative_gap(get_tol_mip_relative_gap());
-    m_deterministic_model->optimizer().set_tol_optimality(get_tol_optimality());
-
-    m_deterministic_model->optimize();
+    auto& optimizer = m_deterministic_model->optimizer();
+    inherit_reformulation_parameters(*this, optimizer);
+    with_nested_resource_limits(*this, optimizer, [&] { m_deterministic_model->optimize(); });
 
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::set_solution_index(unsigned int t_index) {
     throw_if_no_deterministic_model();
     m_deterministic_model->set_solution_index(t_index);
-}
-
-void idol::Optimizers::Bilevel::StrongDuality::update_obj_sense() {
-    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_obj() {
@@ -131,8 +114,7 @@ void idol::Optimizers::Bilevel::StrongDuality::update_rhs() {
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_obj_constant() {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_obj_const(parent().get_obj_expr().affine().constant());
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_mat_coeff(const idol::Ctr &t_ctr, const idol::Var &t_var) {
@@ -144,32 +126,27 @@ void idol::Optimizers::Bilevel::StrongDuality::update_ctr_type(const idol::Ctr &
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_ctr_rhs(const idol::Ctr &t_ctr) {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_ctr_rhs(t_ctr, parent().get_ctr_rhs(t_ctr));
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_var_type(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_var_type(t_var, parent().get_var_type(t_var));
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_var_lb(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_var_lb(t_var, parent().get_var_lb(t_var));
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_var_ub(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_var_ub(t_var, parent().get_var_ub(t_var));
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::update_var_obj(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_var_obj(t_var, parent().get_var_obj(t_var));
+    m_deterministic_model.reset();
 }
 
 void idol::Optimizers::Bilevel::StrongDuality::throw_if_no_deterministic_model() const {
-    if (!m_deterministic_optimizer) {
+    if (!m_deterministic_model) {
         throw Exception("Not available.");
     }
 }

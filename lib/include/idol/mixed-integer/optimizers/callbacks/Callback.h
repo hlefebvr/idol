@@ -21,7 +21,8 @@ namespace idol {
         NodeLoaded, /*!< Occurs when a node is about to be solved */
         IncumbentSolution, /*!< Occurs when an incumbent solution has been found */
         InvalidSolution, /*!< Occurs when a solution of the relaxation is not valid (e.g., not integer) */
-        PrunedSolution
+        PrunedSolution,
+        RootCheckpoint /*!< Occurs when a root relaxation is paused at an artificial limit */
     };
 
     static std::ostream &operator<<(std::ostream& t_os, idol::CallbackEvent t_event) {
@@ -29,6 +30,7 @@ namespace idol {
         switch (t_event) {
             case IncumbentSolution: return t_os << "IncumbentSolution";
             case InvalidSolution: return t_os << "InvalidSolution";
+            case RootCheckpoint: return t_os << "RootCheckpoint";
             case NodeLoaded: return t_os << "NodeLoaded";
             case PrunedSolution: return t_os << "PrunedSolution";
             default:;
@@ -60,6 +62,8 @@ protected:
     [[nodiscard]] virtual double best_bound() const = 0;
 
     [[nodiscard]] virtual unsigned int node_count() const = 0;
+
+    [[nodiscard]] virtual bool is_temporary_point() const { return false; }
 
     virtual void terminate() = 0;
 
@@ -102,6 +106,9 @@ protected:
     [[nodiscard]] virtual PrimalPoint primal_solution() const;
 
     [[nodiscard]] virtual unsigned int node_count() const;
+
+    /** True when branch-and-bound is calling back on an incomplete root relaxation. */
+    [[nodiscard]] virtual bool is_temporary_point() const;
 
     /**
      * Returns the current time

@@ -7,6 +7,8 @@
 
 #include "AbstractPresolver.h"
 #include "idol/mixed-integer/modeling/expressions/LinExpr.h"
+#include "idol/mixed-integer/modeling/annotations/Annotation.h"
+#include <optional>
 
 namespace idol::Presolvers {
     class OneRowBoundTightening;
@@ -14,9 +16,18 @@ namespace idol::Presolvers {
 
 class idol::Presolvers::OneRowBoundTightening : public AbstractPresolver {
     unsigned int m_n_total_changes = 0;
-    static unsigned int do_single_row_bound_tightening(Model& t_model, const LinExpr<Var>& t_row, CtrType t_type, double t_rhs);
+    std::optional<Annotation<bool>> m_protected_variables;
+    std::optional<Annotation<bool>> m_protected_constraints;
+    std::pair<unsigned int, bool> process_less_or_equal(Model& t_model, const LinExpr<Var>& t_row, double t_rhs);
 public:
-    bool execute(Model& t_model) override;
+    OneRowBoundTightening& with_protected_variables(Annotation<bool> t_annotation) {
+        m_protected_variables = std::move(t_annotation); return *this;
+    }
+    OneRowBoundTightening& with_protected_constraints(Annotation<bool> t_annotation) {
+        m_protected_constraints = std::move(t_annotation); return *this;
+    }
+    Status execute(Model& t_model) override;
+    void reset() override { m_n_total_changes = 0; }
     void log_after_termination() const override;
     [[nodiscard]] AbstractPresolver* clone() const override;
 };

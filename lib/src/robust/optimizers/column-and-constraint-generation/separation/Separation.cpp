@@ -59,6 +59,9 @@ idol::Robust::CCG::Separation::build_separation_problem() {
 
     // Add uncertainty variables
     const auto& uncertainty_set = robust_description.uncertainty_set();
+    if (uncertainty_set.qctrs().size() > 0 || uncertainty_set.sosctrs().size() > 0) {
+        throw Exception("This CCG separation builder does not copy quadratic or SOS uncertainty-set constraints.");
+    }
     for (const auto& var : uncertainty_set.vars()) {
 
         const double lb = uncertainty_set.get_var_lb(var);

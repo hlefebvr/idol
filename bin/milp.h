@@ -16,6 +16,7 @@ inline void milp(const Arguments& t_args) {
     using namespace idol;
 
     Env env;
+    env.set_param_thread_limit(t_args.n_threads);
 
     // Read model
     std::optional<Model> model;
@@ -76,6 +77,7 @@ inline void milp(const Arguments& t_args) {
         model->optimize();
 
         report_standard_output(*model, t_args);
+        save_primal_output(*model, t_args);
 
         exit(0);
     }

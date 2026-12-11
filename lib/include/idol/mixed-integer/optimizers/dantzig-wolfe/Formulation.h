@@ -9,6 +9,7 @@
 #include "idol/general/utils/GeneratorPool.h"
 #include "idol/general/utils/GenerationPattern.h"
 #include "idol/general/utils/Map.h"
+#include <unordered_set>
 
 namespace idol::DantzigWolfe {
     class Formulation;
@@ -24,6 +25,8 @@ class idol::DantzigWolfe::Formulation {
     std::vector<Model> m_sub_problems;
     std::vector<GenerationPattern<Var>> m_generation_patterns;
     std::vector<GeneratorPool<Var>> m_pools;
+    std::vector<std::unordered_set<std::size_t>> m_generator_fingerprints;
+    std::vector<double> m_point_upper_multiplicities;
     std::vector<PresentGeneratorsList> m_present_generators;
 
     Map<Var, Ctr> m_soft_branching_lower_bound_constraints;
@@ -41,6 +44,9 @@ class idol::DantzigWolfe::Formulation {
     std::pair<LinExpr<Var>, std::vector<LinExpr<Var>>> decompose_expression(const LinExpr<Var> &t_linear);
     void dispatch_objective_function(const Model& t_original_formulation);
     bool is_feasible(const PrimalPoint& t_primal, unsigned int t_sub_problem_id);
+    void activate_column(unsigned int t_sub_problem_id, const Var& t_var, const PrimalPoint& t_generator);
+    std::size_t generator_fingerprint(const PrimalPoint& t_generator) const;
+    const std::pair<Var, PrimalPoint>* find_matching_generator(unsigned int t_sub_problem_id, const PrimalPoint& t_generator) const;
 
     void apply_sub_problem_bound_on_master(bool t_is_lb, const idol::Var &t_var, unsigned int t_sub_problem_id, double t_value);
     LinExpr<Var> reformulate_sub_problem_variable(const Var &t_var, unsigned int t_sub_problem_id);
@@ -80,13 +86,33 @@ public:
 
     void generate_column(unsigned int t_sub_problem_id, PrimalPoint t_generator);
 
+    void generate_ray(unsigned int t_sub_problem_id, PrimalPoint t_ray);
+
     double compute_reduced_cost(unsigned int t_sub_problem_id, const DualPoint& t_master_dual, const PrimalPoint& t_generator);
 
+    unsigned int activate_improving_columns(unsigned int t_sub_problem_id, const DualPoint& t_master_dual,
+                                            bool t_use_farkas, unsigned int t_max_columns,
+                                            double t_tolerance);
+
+    double compute_sub_problem_variable_cost(unsigned int t_sub_problem_id,
+                                             const DualPoint& t_master_dual,
+                                             const Var& t_var) const;
+
+    double compute_ray_reduced_cost(unsigned int t_sub_problem_id, const DualPoint& t_master_dual, const PrimalPoint& t_ray, bool t_use_farkas = false);
+
+    bool is_recession_direction(const PrimalPoint& t_ray, unsigned int t_sub_problem_id) const;
+
     const GenerationPattern<Var>& generation_pattern(const Var& t_var) const;
+
+    const GenerationPattern<Var>& generation_pattern(unsigned int t_sub_problem_id) const {
+        return m_generation_patterns[t_sub_problem_id];
+    }
 
     double get_original_space_var_primal(const Var& t_var, const PrimalPoint& t_master_primal) const;
 
     PrimalPoint build_original_space_solution(const PrimalPoint& t_master_primal) const;
+
+    PrimalPoint build_original_space_ray(const PrimalPoint& t_master_ray) const;
 
     void update_var_lb(const Var& t_var, double t_lb, bool t_hard, bool t_remove_infeasible_columns);
 

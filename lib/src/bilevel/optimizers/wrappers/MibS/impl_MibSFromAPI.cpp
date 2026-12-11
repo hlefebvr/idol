@@ -45,24 +45,40 @@ idol::impl::MibSFromAPI::MibSFromAPI(const idol::Model &t_model,
                        : m_model(t_model),
                          m_description(t_description),
                          m_callbacks(t_callbacks),
-                         m_use_native_feasibility_checker(!t_optimizer_factory),
-                         m_native_feasibility_checker(std::move(t_native_feasibility_checker)),
                          m_logs(t_logs),
-#ifdef IDOL_USE_MIBS
-                         m_mibs(new IdolMibSModel(m_model.env(), t_optimizer_factory)),
-                         m_osi_solver(new OsiClpSolverInterface())
-#else
-                         m_mibs(nullptr)
-#endif
+                         m_native_feasibility_checker(std::move(t_native_feasibility_checker)),
+                         m_use_native_feasibility_checker(!t_optimizer_factory),
+                         m_mibs(nullptr),
+                         m_broker(nullptr),
+                         m_osi_solver(nullptr)
 {
-
-    load_auxiliary_data();
-    load_problem_data();
-
+#ifdef IDOL_USE_MIBS
+    // Allocate the two owned objects sequentially inside the body, so that
+    // if the second `new` throws the first allocation is released. Using the
+    // init list would leak `m_mibs` on exception.
+    m_mibs = new IdolMibSModel(m_model.env(), t_optimizer_factory);
+    try {
+        m_osi_solver = new OsiClpSolverInterface();
+    } catch (...) {
+        delete static_cast<IdolMibSModel*>(m_mibs);
+        m_mibs = nullptr;
+        throw;
+    }
+    try {
+        load_auxiliary_data();
+        load_problem_data();
+    } catch (...) {
+        delete static_cast<OsiClpSolverInterface*>(m_osi_solver);
+        m_osi_solver = nullptr;
+        delete static_cast<IdolMibSModel*>(m_mibs);
+        m_mibs = nullptr;
+        throw;
+    }
+#endif
 }
 
 idol::impl::MibSFromAPI::~MibSFromAPI() {
-#ifdef IDOL_USE_CPLEX
+#ifdef IDOL_USE_MIBS
     auto* mibs = static_cast<IdolMibSModel*>(m_mibs);
     delete mibs;
     m_mibs = nullptr;
@@ -471,16 +487,17 @@ idol::SolutionStatus idol::impl::MibSFromAPI::get_status() const {
 #ifdef IDOL_USE_MIBS
     const auto* broker = static_cast<AlpsKnowledgeBroker*>(m_broker);
     switch (broker->getSolStatus()) {
-        case AlpsExitStatusUnknown: return Fail;
+        case AlpsExitStatusUnknown: return Unknown;
         case AlpsExitStatusOptimal: return Optimal;
         case AlpsExitStatusFeasible: return Feasible;
         case AlpsExitStatusInfeasible: return Infeasible;
-        case AlpsExitStatusFailed: return Fail;
+        case AlpsExitStatusFailed: return Unknown;
         case AlpsExitStatusUnbounded: return Unbounded;
         case AlpsExitStatusNodeLimit: [[fallthrough]];
         case AlpsExitStatusTimeLimit: [[fallthrough]];
         case AlpsExitStatusNoMemory: [[fallthrough]];
-        case AlpsExitStatusSolLimit: return broker->getBestNode() ? Feasible : Infeasible;
+        case AlpsExitStatusSolLimit:
+            return broker->getNumKnowledges(AlpsKnowledgeTypeSolution) > 0 ? Feasible : Unknown;
     }
 
     throw Exception("enum out of bounds.");
@@ -493,16 +510,16 @@ idol::SolutionReason idol::impl::MibSFromAPI::get_reason() const {
 #ifdef IDOL_USE_MIBS
     const auto* broker = static_cast<AlpsKnowledgeBroker*>(m_broker);
     switch (broker->getSolStatus()) {
-        case AlpsExitStatusOptimal:  [[fallthrough]];
-        case AlpsExitStatusFeasible: [[fallthrough]];
+        case AlpsExitStatusOptimal:
         case AlpsExitStatusUnbounded: [[fallthrough]];
         case AlpsExitStatusInfeasible: return Proved;
+        case AlpsExitStatusFeasible: return NotSpecified;
         case AlpsExitStatusUnknown: [[fallthrough]];
         case AlpsExitStatusFailed: return NotSpecified;
-        case AlpsExitStatusNodeLimit: return IterLimit;
+        case AlpsExitStatusNodeLimit: return NodeLimit;
         case AlpsExitStatusTimeLimit: return TimeLimit;
         case AlpsExitStatusNoMemory: return MemoryLimit;
-        case AlpsExitStatusSolLimit: return ObjLimit;
+        case AlpsExitStatusSolLimit: return SolutionLimit;
     }
 
     throw Exception("enum out of bounds.");

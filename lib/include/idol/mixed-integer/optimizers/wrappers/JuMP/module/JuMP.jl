@@ -111,16 +111,18 @@ module IdolJuMP
         term_status = MOI.get(model, MOI.TerminationStatus())
         primal_status = MOI.get(model, MOI.PrimalStatus())
 
-        if term_status == MOI.OPTIMAL
+        if term_status == MOI.OPTIMIZE_NOT_CALLED
+            return 0
+        elseif term_status == MOI.OPTIMAL
             return 1
         elseif term_status == MOI.INFEASIBLE
             return 3
-        elseif term_status == MOI.DUAL_INFEASIBLE
-            return 5
+        elseif term_status == MOI.INFEASIBLE_OR_UNBOUNDED || term_status == MOI.DUAL_INFEASIBLE
+            return 4
         elseif primal_status == MOI.FEASIBLE_POINT
             return 2
         else
-            return 0
+            return 6
         end
     end
 
@@ -128,18 +130,33 @@ module IdolJuMP
         model = _registry[t_id].model
         term_status = MOI.get(model, MOI.TerminationStatus())
 
-        if term_status == MOI.OPTIMAL
-            return 1
-        elseif term_status == MOI.INFEASIBLE
-            return 1
-        elseif term_status == MOI.DUAL_INFEASIBLE
+        if term_status == MOI.OPTIMAL ||
+           term_status == MOI.INFEASIBLE ||
+           term_status == MOI.INFEASIBLE_OR_UNBOUNDED ||
+           term_status == MOI.DUAL_INFEASIBLE
             return 1
         elseif term_status == MOI.TIME_LIMIT
             return 2
         elseif term_status == MOI.ITERATION_LIMIT
             return 3
         elseif term_status == MOI.NODE_LIMIT
-            return 3
+            return 9
+        elseif term_status == MOI.SOLUTION_LIMIT
+            return 8
+        elseif term_status == MOI.OBJECTIVE_LIMIT
+            return 4
+        elseif term_status == MOI.MEMORY_LIMIT
+            return 6
+        elseif term_status == MOI.INTERRUPTED
+            return 10
+        elseif term_status == MOI.NUMERICAL_ERROR ||
+               term_status == MOI.SLOW_PROGRESS ||
+               term_status == MOI.ALMOST_OPTIMAL ||
+               term_status == MOI.ALMOST_INFEASIBLE ||
+               term_status == MOI.ALMOST_DUAL_INFEASIBLE ||
+               term_status == MOI.OTHER_ERROR ||
+               term_status == MOI.INVALID_MODEL
+            return 5
         else
             return 0
         end
@@ -171,11 +188,11 @@ module IdolJuMP
         return objective_bound(model)
     end
 
-    function idol_update_objective_sense(t_id::UInt64, t_sense::UInt16)
+    function idol_set_minimization(t_id::UInt64)
         obj = _registry[t_id]
         model = obj.model
 
-        MOI.set(model, MOI.ObjectiveSense(), t_sense == 0 ? MOI.MIN_SENSE : MOI.MAX_SENSE)
+        MOI.set(model, MOI.ObjectiveSense(), MOI.MIN_SENSE)
     end
 
     export idol_create_model,
@@ -190,7 +207,7 @@ module IdolJuMP
            idol_get_ctr_dual,
            idol_get_best_obj,
            idol_get_best_bound,
-           idol_update_objective_sense
+           idol_set_minimization
 end
 
 using ..IdolJuMP

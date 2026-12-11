@@ -1,0 +1,11 @@
+add_executable(test_robust_ccg ccg.cpp)
+target_link_libraries(test_robust_ccg PRIVATE idol Catch2::Catch2WithMain)
+add_test(NAME robust.ccg COMMAND test_robust_ccg)
+set_tests_properties(robust.ccg PROPERTIES LABELS "robust;CCG;GLPK;free-solver" TIMEOUT 60)
+
+if (DEFINED ENV{GUROBI_HOME} AND NOT "$ENV{GUROBI_HOME}" STREQUAL "")
+    add_executable(test_robust_ccg_gurobi ccg-gurobi.cpp)
+    target_link_libraries(test_robust_ccg_gurobi PRIVATE idol Catch2::Catch2WithMain)
+    add_test(NAME robust.ccg.Gurobi COMMAND test_robust_ccg_gurobi)
+    set_tests_properties(robust.ccg.Gurobi PROPERTIES LABELS "robust;CCG;Gurobi;commercial-solver" TIMEOUT 60)
+endif ()

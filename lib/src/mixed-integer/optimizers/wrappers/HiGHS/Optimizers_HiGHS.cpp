@@ -24,6 +24,16 @@ idol::Optimizers::HiGHS::HiGHS(const Model &t_model, bool t_continuous_relaxatio
     auto& lib = get_dynamic_lib();
     m_model = lib.Highs_create();
     lib.Highs_setBoolOptionValue(m_model, "output_flag", get_param_logs());
+    if (lib.Highs_setCallback && lib.Highs_startCallback) {
+        if (lib.Highs_setCallback(m_model, interruption_callback, this) != kHighsStatusOk ||
+            lib.Highs_startCallback(m_model, kHighsCallbackSimplexInterrupt) != kHighsStatusOk ||
+            lib.Highs_startCallback(m_model, kHighsCallbackIpmInterrupt) != kHighsStatusOk ||
+            lib.Highs_startCallback(m_model, kHighsCallbackMipInterrupt) != kHighsStatusOk) {
+            lib.Highs_destroy(m_model);
+            m_model = nullptr;
+            throw Exception("Could not register HiGHS interruption callbacks.");
+        }
+    }
 
 }
 
@@ -115,9 +125,24 @@ idol::Optimizers::HiGHS::DynamicLib::DynamicLib() {
     HIGHS_SYM_LOAD(Highs_writeModel);
     HIGHS_SYM_LOAD(Highs_version);
     HIGHS_SYM_LOAD(Highs_getDoubleInfoValue);
+    HIGHS_SYM_LOAD(Highs_getIntInfoValue);
     HIGHS_SYM_LOAD(Highs_setIntOptionValue);
     HIGHS_SYM_LOAD(Highs_destroy);
     HIGHS_SYM_LOAD(Highs_readModel);
+    Highs_setCallback = reinterpret_cast<Highs_setCallback_t>(dlsym(m_handle, "Highs_setCallback"));
+    Highs_startCallback = reinterpret_cast<Highs_startCallback_t>(dlsym(m_handle, "Highs_startCallback"));
+}
+
+void idol::Optimizers::HiGHS::interruption_callback(int, const char*,
+        const HighsCallbackDataOut*, HighsCallbackDataIn* t_input, void* t_user) {
+    t_input->user_interrupt = static_cast<HiGHS*>(t_user)->is_terminated() ? 1 : 0;
+}
+
+void idol::Optimizers::HiGHS::terminate() {
+    auto& lib = get_dynamic_lib();
+    if (!lib.Highs_setCallback || !lib.Highs_startCallback)
+        throw Exception("This HiGHS library does not support interruption callbacks.");
+    OptimizerWithLazyUpdates<int, int, int, int>::terminate();
 }
 
 idol::Optimizers::HiGHS::DynamicLib::~DynamicLib() {
@@ -131,7 +156,7 @@ idol::Optimizers::HiGHS::DynamicLib& idol::Optimizers::HiGHS::get_dynamic_lib(bo
         m_dynamic_lib = std::make_unique<DynamicLib>();
     }
     if (t_throw_on_fail && !m_dynamic_lib->is_available()) {
-        throw Exception("Gurobi library is not available");
+        throw Exception("HiGHS library is not available");
     }
     return *m_dynamic_lib;
 }
@@ -140,7 +165,7 @@ void idol::Optimizers::HiGHS::hook_build() {
 
     auto& lib = get_dynamic_lib();
 
-    hook_update_objective_sense();
+    lib.Highs_changeObjectiveSense(m_model, 1);
     update_objective_constant();
     set_objective_as_updated();
     set_rhs_as_updated();
@@ -327,11 +352,6 @@ int idol::Optimizers::HiGHS::hook_add(const Ctr &t_ctr) {
     return index;
 }
 
-void idol::Optimizers::HiGHS::hook_update_objective_sense() {
-    auto& lib = get_dynamic_lib();
-    lib.Highs_changeObjectiveSense(m_model, parent().get_obj_sense() == Minimize ? 1 : -1 );
-}
-
 void idol::Optimizers::HiGHS::hook_update_matrix(const Ctr &t_ctr, const Var &t_var, double t_constant) {
     auto& lib = get_dynamic_lib();
     const auto& coeff = parent().get_mat_coeff(t_ctr, t_var);
@@ -423,11 +443,20 @@ void idol::Optimizers::HiGHS::hook_optimize() {
     delete[] m_farkas_certificate;
     m_farkas_certificate = nullptr;
 
+    delete[] m_col_dual;
+    m_col_dual = nullptr;
+    delete[] m_col_value;
+    m_col_value = nullptr;
+    delete[] m_row_value;
+    m_row_value = nullptr;
+    delete[] m_row_dual;
+    m_row_dual = nullptr;
+
     auto result = lib.Highs_run(m_model);
 
     analyze_status(result);
 
-    if (m_solution_status == Fail) {
+    if (m_solution_status == Unknown && m_solution_reason == Numerical && !is_terminated()) {
         lib.Highs_clearSolver(m_model);
         result = lib.Highs_run(m_model);
         analyze_status(result);
@@ -470,13 +499,19 @@ void idol::Optimizers::HiGHS::hook_optimize() {
 void idol::Optimizers::HiGHS::analyze_status(HighsInt t_status) {
 
     if (t_status < 0) {
-        m_solution_status = Fail;
-        m_solution_reason = NotSpecified;
+        m_solution_status = Unknown;
+        m_solution_reason = Numerical;
         return;
     }
 
     auto& lib = get_dynamic_lib();
     const auto status = (HighsModelStatus) lib.Highs_getModelStatus(m_model);
+    HighsInt primal_solution_status = kHighsSolutionStatusNone;
+    lib.Highs_getIntInfoValue(m_model, "primal_solution_status", &primal_solution_status);
+    const auto limited_status = [&](SolutionReason t_reason) {
+        m_solution_status = primal_solution_status == kHighsSolutionStatusFeasible ? Feasible : Unknown;
+        m_solution_reason = t_reason;
+    };
 
     switch (status) {
         case HighsModelStatus::kNotset:
@@ -489,8 +524,8 @@ void idol::Optimizers::HiGHS::analyze_status(HighsInt t_status) {
         case HighsModelStatus::kModelError:
         case HighsModelStatus::kPresolveError:
         case HighsModelStatus::kUnknown:
-            m_solution_status = Fail;
-            m_solution_reason = NotSpecified;
+            m_solution_status = Unknown;
+            m_solution_reason = Numerical;
             break;
         case HighsModelStatus::kModelEmpty:
         case HighsModelStatus::kOptimal:
@@ -510,21 +545,25 @@ void idol::Optimizers::HiGHS::analyze_status(HighsInt t_status) {
             m_solution_reason = Proved;
             break;
         case HighsModelStatus::kTimeLimit:
-        {
-            const double obj = lib.Highs_getObjectiveValue(m_model);
-            m_solution_status = obj < lib.Highs_getInfinity(m_model) ? Feasible : Infeasible;
-            m_solution_reason = TimeLimit;
+            limited_status(TimeLimit);
             break;
-        }
-        case HighsModelStatus::kObjectiveBound: {
-            m_solution_status = Feasible;
-            m_solution_reason = ObjLimit;
-            break;
-        }
+        case HighsModelStatus::kObjectiveBound:
         case HighsModelStatus::kObjectiveTarget:
+            limited_status(ObjLimit);
+            break;
         case HighsModelStatus::kIterationLimit:
+            limited_status(IterLimit);
+            break;
         case HighsModelStatus::kSolutionLimit:
+            limited_status(SolutionLimit);
+            break;
         case HighsModelStatus::kInterrupt:
+        case HighsModelStatus::kHighsInterrupt:
+            limited_status(Interrupted);
+            break;
+        case HighsModelStatus::kMemoryLimit:
+            limited_status(MemoryLimit);
+            break;
         default:
             throw Exception("Unhandled status: " + std::to_string((int) status));
     }
@@ -555,8 +594,8 @@ void idol::Optimizers::HiGHS::run_without_presolve() {
     lib.Highs_setBoolOptionValue(m_model, "presolve", old_presolve_setting);
 
     if (result != 0) {
-        m_solution_status = Fail;
-        m_solution_reason = NotSpecified;
+        m_solution_status = Unknown;
+        m_solution_reason = Numerical;
     }
 }
 
@@ -622,7 +661,8 @@ double idol::Optimizers::HiGHS::get_best_obj() const {
         return -Inf;
     }
 
-    if (m_solution_status == Infeasible) {
+    if (m_solution_status == Infeasible || m_solution_status == InfOrUnbnd ||
+        m_solution_status == Unknown || m_solution_status == Loaded) {
         return +Inf;
     }
 
@@ -632,6 +672,23 @@ double idol::Optimizers::HiGHS::get_best_obj() const {
 }
 
 double idol::Optimizers::HiGHS::get_best_bound() const {
+    if (m_solution_status == Optimal) {
+        return get_best_obj();
+    }
+    if (m_solution_status == Infeasible) {
+        return Inf;
+    }
+    if (m_solution_status == Unbounded) {
+        return -Inf;
+    }
+    if (m_solution_status == Loaded || m_solution_status == InfOrUnbnd) {
+        return -Inf;
+    }
+    const bool is_mip = !m_continuous_relaxation && std::any_of(parent().vars().begin(), parent().vars().end(),
+        [this](const auto& var) { return parent().get_var_type(var) != Continuous; });
+    if (!is_mip) {
+        return -Inf;
+    }
     auto& lib = get_dynamic_lib();
     double result;
     lib.Highs_getDoubleInfoValue(m_model, "mip_dual_bound", &result);
@@ -672,11 +729,11 @@ double idol::Optimizers::HiGHS::get_ctr_farkas(const Ctr &t_ctr) const {
 }
 
 double idol::Optimizers::HiGHS::get_relative_gap() const {
-    return 0;
+    return relative_gap(get_best_bound(), get_best_obj());
 }
 
 double idol::Optimizers::HiGHS::get_absolute_gap() const {
-    return 0;
+    return absolute_gap(get_best_bound(), get_best_obj());
 }
 
 unsigned int idol::Optimizers::HiGHS::get_n_solutions() const {

@@ -21,7 +21,9 @@ class idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration {
     SolutionStatus m_status = Loaded;
     SolutionReason m_reason = NotSpecified;
     std::optional<PrimalPoint> m_master_primal_solution;
+    std::optional<PrimalPoint> m_master_primal_ray;
     std::optional<DualPoint> m_master_dual_solution;
+    std::optional<DualPoint> m_pricing_dual_solution;
     std::vector<DantzigWolfe::SubProblem::PhaseId> m_sub_problems_phases;
     double m_best_obj = -Inf;
     double m_best_bound = +Inf;
@@ -32,6 +34,15 @@ class idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration {
     bool m_solve_dual_master = false;
     bool m_is_terminated = false;
     bool m_current_iteration_is_using_farkas = false;
+    bool m_current_pricing_uses_raw_dual = true;
+    bool m_stabilization_was_called = false;
+    bool m_force_raw_pricing = false;
+
+    // Without this periodic refresh, Wentges-style dual smoothing can keep
+    // generating columns from smoothed duals forever while never producing a
+    // valid Lagrangian bound (see analyze_sub_problems).
+    unsigned int m_iterations_since_bound_refresh = 0;
+    static constexpr unsigned int m_bound_refresh_period = 10;
 
     void initialize_sub_problem_phases();
     void solve_dual_master();
@@ -40,9 +51,12 @@ class idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration {
     void update_sub_problems();
     void solve_sub_problems_in_parallel();
     void analyze_sub_problems();
-    void enrich_master();
+    void update_adaptive_stabilization();
+    bool enrich_master();
+    PrimalPoint compute_mixed_integer_pricing_ray(const Model& t_pricing_problem,
+                                                 const OptimizerFactory& t_ray_optimizer);
     bool check_numerical_stability();
-    void pool_clean_up();
+    bool pool_clean_up();
 
     void next_numerical_policy();
 
@@ -68,6 +82,8 @@ public:
     [[nodiscard]] double best_bound() const { return m_best_bound; }
 
     [[nodiscard]] const PrimalPoint& primal_solution() const { return m_master_primal_solution.value(); }
+
+    [[nodiscard]] const PrimalPoint& ray() const { return m_master_primal_ray.value(); }
 
     void set_best_bound_stop(double t_best_bound_stop) { m_best_bound_stop = t_best_bound_stop; }
 
