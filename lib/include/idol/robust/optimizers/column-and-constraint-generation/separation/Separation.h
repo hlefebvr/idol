@@ -20,6 +20,11 @@ namespace idol {
 
     namespace Robust::CCG {
         class Separation;
+        enum class ValidationResult {
+            Verified,
+            Corrected,
+            Inconclusive
+        };
     }
 
     namespace Optimizers::Robust {
@@ -53,6 +58,7 @@ public:
     [[nodiscard]] auto scenarios() const { return ConstIteratorForward(m_scenarios); }
 
     [[nodiscard]] virtual Separation* clone() const = 0;
+    [[nodiscard]] virtual ValidationResult validate();
 
     // An optimal solve with no new scenario certifies the current recourse value.
     [[nodiscard]] virtual bool certifies_optimality() const { return false; }

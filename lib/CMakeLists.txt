@@ -235,6 +235,7 @@ add_library(idol STATIC
         include/idol/bilevel/optimizers/PessimisticAsOptimistic/PessimisticAsOptimistic.h
         src/bilevel/optimizers/PessimisticAsOptimistic/PessimisticAsOptimistic.cpp
         include/idol/bilevel/optimizers/BilevelOptimizerInterface.h
+        include/idol/bilevel/optimizers/MultiplierValidation.h
         src/bilevel/optimizers/PessimisticAsOptimistic/Optimizers_PessimisticAsOptimistic.cpp
         include/idol/bilevel/optimizers/PessimisticAsOptimistic/Optimizers_PessimisticAsOptimistic.h
         include/idol/mixed-integer/optimizers/wrappers/Cplex/Cplex.h

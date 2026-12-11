@@ -13,6 +13,9 @@ namespace idol::Robust::CCG {
 
 class idol::Robust::CCG::OptimalitySeparation : public idol::Robust::CCG::Separation {
     std::unique_ptr<OptimizerFactory> m_bilevel_optimizer;
+    std::optional<bool> m_deferred_verification;
+    std::unique_ptr<Model> m_pending_model;
+    std::unique_ptr<Bilevel::Description> m_pending_description;
 
     OptimalitySeparation(const OptimalitySeparation& t_src);
 public:
@@ -24,6 +27,8 @@ public:
     [[nodiscard]] Separation* clone() const override { return new OptimalitySeparation(*this); }
 
     OptimalitySeparation& with_bilevel_optimizer(const OptimizerFactory& t_optimizer);
+    OptimalitySeparation& with_deferred_verification(bool t_value);
+    [[nodiscard]] ValidationResult validate() override;
 };
 
 #endif //IDOL_CCG_OPTIMALITYSEPARATION_H

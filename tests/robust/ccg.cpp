@@ -135,6 +135,30 @@ protected:
     }
 };
 
+class DeferredValidationSeparation final : public Robust::CCG::Separation {
+    unsigned int* m_validation_calls;
+    bool m_inconclusive;
+public:
+    DeferredValidationSeparation(unsigned int& t_validation_calls, bool t_inconclusive = false)
+        : m_validation_calls(&t_validation_calls), m_inconclusive(t_inconclusive) {}
+
+    Separation* clone() const override { return new DeferredValidationSeparation(*this); }
+    bool certifies_optimality() const override { return true; }
+
+    Robust::CCG::ValidationResult validate() override {
+        ++*m_validation_calls;
+        if (m_inconclusive) {
+            return Robust::CCG::ValidationResult::Inconclusive;
+        }
+        return *m_validation_calls == 1
+            ? Robust::CCG::ValidationResult::Corrected
+            : Robust::CCG::ValidationResult::Verified;
+    }
+
+protected:
+    void operator()() override { set_status(Optimal, Proved); }
+};
+
 class TwoStepSeparation final : public Robust::CCG::Separation {
     Var m_u;
     unsigned int m_calls = 0;
@@ -200,6 +224,45 @@ TEST_CASE("CCG generates an uncertain RHS row with no recourse variable", "[robu
     CHECK(model.get_status() == Optimal);
     CHECK(model.get_best_obj() == Approx(1.));
     CHECK(model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>().get_n_scenarios() == 2);
+}
+
+TEST_CASE("CCG retries after corrected validation and does not certify inconclusive validation",
+          "[robust][ccg]") {
+    SECTION("correction continues CCG until validation succeeds") {
+        Env env;
+        Model model(env), uncertainty(env);
+        model.add_var(0., 1., Continuous, 1., "x");
+        Robust::Description robust(uncertainty);
+        Bilevel::Description stages(env);
+        unsigned int validation_calls = 0;
+
+        model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
+                      .with_master_optimizer(GLPK())
+                      .add_initial_scenario(PrimalPoint())
+                      .add_separation(DeferredValidationSeparation(validation_calls)));
+        model.optimize();
+
+        CHECK(model.get_status() == Optimal);
+        CHECK(validation_calls == 2);
+    }
+
+    SECTION("inconclusive validation preserves a non-certified status") {
+        Env env;
+        Model model(env), uncertainty(env);
+        model.add_var(0., 1., Continuous, 1., "x");
+        Robust::Description robust(uncertainty);
+        Bilevel::Description stages(env);
+        unsigned int validation_calls = 0;
+
+        model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
+                      .with_master_optimizer(GLPK())
+                      .add_initial_scenario(PrimalPoint())
+                      .add_separation(DeferredValidationSeparation(validation_calls, true)));
+        model.optimize();
+
+        CHECK(model.get_status() == Unknown);
+        CHECK(validation_calls == 1);
+    }
 }
 
 TEST_CASE("CCG matches enumeration with recourse and an objective constant", "[robust][ccg]") {

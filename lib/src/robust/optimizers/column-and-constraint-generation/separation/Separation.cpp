@@ -6,6 +6,10 @@
 #include "idol/mixed-integer/modeling/variables/TempVar.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 
+idol::Robust::CCG::ValidationResult idol::Robust::CCG::Separation::validate() {
+    return ValidationResult::Verified;
+}
+
 void idol::Robust::CCG::Separation::submit_upper_bound(double t_value) {
 
     if (!m_submitted_upper_bound || *m_submitted_upper_bound > t_value) {
@@ -139,15 +143,18 @@ idol::Robust::CCG::Separation::build_separation_problem() {
             objective += coeff * var;
         }
     }
+    for (const auto& [var, coeff] : robust_description.uncertain_obj()) {
+        if (bilevel_description.is_upper(var)) {
+            objective += first_stage_solution.get(var) * coeff;
+        } else {
+            objective += var * coeff;
+        }
+    }
     result_model.set_obj_expr(-objective);
     result_description.set_lower_level_obj(std::move(objective));
 
     if (original_objective_function.has_quadratic()) {
         throw Exception("Uncertain quadratic objectives not yet implemented.");
-    }
-
-    if (!robust_description.uncertain_obj().empty()) {
-        throw Exception("Uncertain objectives not yet implemented.");
     }
 
     return {

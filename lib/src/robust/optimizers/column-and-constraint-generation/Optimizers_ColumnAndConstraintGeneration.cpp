@@ -470,6 +470,34 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
             return;
         }
 
+        const bool tentative_convergence = is_last_separation &&
+                                           scenarios_to_add.size() == 0 &&
+                                           separation.certifies_optimality();
+        if (tentative_convergence) {
+            const auto validation = separation.validate();
+            if (validation == idol::Robust::CCG::ValidationResult::Inconclusive) {
+                set_status(m_incumbent_solution ? Feasible : Unknown);
+                set_reason(separation.m_reason == Proved ? NotSpecified : separation.m_reason);
+                terminate();
+                return;
+            }
+            if (validation == idol::Robust::CCG::ValidationResult::Corrected) {
+                if (separation.m_submitted_upper_bound &&
+                    *separation.m_submitted_upper_bound < get_best_obj()) {
+                    set_best_obj(*separation.m_submitted_upper_bound);
+                    set_status(Feasible);
+                    m_incumbent_solution = *m_last_master_solution;
+                }
+                for (const auto& scenario : separation.scenarios()) {
+                    m_formulation->add_scenario_to_master(scenario,
+                                                          m_with_annotation_for_infeasible_scenario,
+                                                          m_check_for_repeated_scenarios);
+                }
+                log_iteration();
+                return;
+            }
+        }
+
         if (check_termination_criteria() ; is_terminated()) {
             return;
         }
