@@ -17,4 +17,5 @@ for file in "${report_files[@]}"; do
     lcov_args+=(--add-tracefile "$file")
 done
 
-lcov "${lcov_args[@]}" --output-file coverage.info
+# Preserve line coverage when a report has inconsistent function counters.
+lcov --ignore-errors inconsistent "${lcov_args[@]}" --output-file coverage.info
