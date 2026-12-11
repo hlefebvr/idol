@@ -1,0 +1,590 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Presolvers::StandardScaling Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Presolvers</b></li><li class="navelem"><a href="classidol_1_1Presolvers_1_1StandardScaling.html">StandardScaling</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#nested-classes">Classes</a> &#124;
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="#pro-methods">Protected Methods</a> &#124;
+<a href="#pro-static-methods">Protected Static Methods</a> &#124;
+<a href="classidol_1_1Presolvers_1_1StandardScaling-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Presolvers::StandardScaling Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="StandardScaling_8h_source.html">idol/mixed-integer/optimizers/presolve/StandardScaling.h</a>&gt;</code></p>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock"><p>Implements power-of-two row and continuous-column equilibration.</p>
+<p>Row scaling is enabled by default and column scaling is disabled by default. The convention is <span class="tt">x = D z</span>, <span class="tt">scaled_A = R A D</span>, <span class="tt">scaled_b = R b</span>, and <span class="tt">scaled_c = D c</span>. <span class="tt">Info::get_row_scale</span> returns the row divisor <span class="tt">s</span>, so <span class="tt">R_ii = 1 / s</span>; <span class="tt">Info::get_column_scale</span> returns <span class="tt">D_jj</span>. Missing entries have factor one. Integer and binary variables are never column-scaled. </p>
+
+<p class="definition">Definition at line <a class="el" href="StandardScaling_8h_source.html#l00026">26</a> of file <a class="el" href="StandardScaling_8h_source.html">StandardScaling.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:Info" id="r_Info"><td class="memItemLeft">class &#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Presolvers_1_1StandardScaling_1_1Info.html">Info</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:a265d95d7d7dd862e955e28f0283ee661" id="r_a265d95d7d7dd862e955e28f0283ee661"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a265d95d7d7dd862e955e28f0283ee661">StandardScaling</a> (const StandardScaling &amp;t_src)</td></tr>
+<tr class="memitem:a61dafdd59c06926b521f64fe38d34826" id="r_a61dafdd59c06926b521f64fe38d34826"><td class="memItemLeft">StandardScaling &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a61dafdd59c06926b521f64fe38d34826">with_row_scaling</a> (bool t_value)</td></tr>
+<tr class="memitem:a47fda8a7548d57baa2f9846db0b1c703" id="r_a47fda8a7548d57baa2f9846db0b1c703"><td class="memItemLeft">StandardScaling &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a47fda8a7548d57baa2f9846db0b1c703">with_column_scaling</a> (bool t_value)</td></tr>
+<tr class="memitem:a459f6aae9dc9340cfb50c4e343f4ca1d" id="r_a459f6aae9dc9340cfb50c4e343f4ca1d"><td class="memItemLeft">StandardScaling &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a459f6aae9dc9340cfb50c4e343f4ca1d">with_protected_variables</a> (<a class="el" href="classidol_1_1Annotation.html">Annotation</a>&lt; bool &gt; t_annotation)</td></tr>
+<tr class="memitem:ad7533a38fd0ddeb52ee7bea352159c28" id="r_ad7533a38fd0ddeb52ee7bea352159c28"><td class="memItemLeft">StandardScaling &amp;&#160;</td><td class="memItemRight"><a class="el" href="#ad7533a38fd0ddeb52ee7bea352159c28">with_protected_constraints</a> (<a class="el" href="classidol_1_1Annotation.html">Annotation</a>&lt; bool &gt; t_annotation)</td></tr>
+<tr class="memitem:a3ff35ba2b58807415c5499d58915f9c0" id="r_a3ff35ba2b58807415c5499d58915f9c0"><td class="memItemLeft">Status&#160;</td><td class="memItemRight"><a class="el" href="#a3ff35ba2b58807415c5499d58915f9c0">execute</a> (<a class="el" href="classidol_1_1Model.html">Model</a> &amp;t_model) override</td></tr>
+<tr class="memitem:a1cb901b7277930ef68abf013dc6c4dbc" id="r_a1cb901b7277930ef68abf013dc6c4dbc"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a1cb901b7277930ef68abf013dc6c4dbc">reset</a> () override</td></tr>
+<tr class="memitem:a3180fbac8f3550353370b70ba5cabc66" id="r_a3180fbac8f3550353370b70ba5cabc66"><td class="memItemLeft">std::unique_ptr&lt; <a class="el" href="classidol_1_1Presolvers_1_1Transformation.html">Transformation</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a3180fbac8f3550353370b70ba5cabc66">take_transformation</a> () override</td></tr>
+<tr class="memitem:a6faa2c9c8c19963e890ccef79ef1a15b" id="r_a6faa2c9c8c19963e890ccef79ef1a15b"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a6faa2c9c8c19963e890ccef79ef1a15b">is_repeatable</a> () const override</td></tr>
+<tr class="memitem:a533c92ae3ea111de205b64efa5d241e9" id="r_a533c92ae3ea111de205b64efa5d241e9"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a533c92ae3ea111de205b64efa5d241e9">log_after_termination</a> () const override</td></tr>
+<tr class="memitem:a00fed7f47931709d1fd4708b90040c4e" id="r_a00fed7f47931709d1fd4708b90040c4e"><td class="memItemLeft"><a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">AbstractPresolver</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a00fed7f47931709d1fd4708b90040c4e">clone</a> () const override</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Methods</h2></td></tr>
+<tr class="memitem:a0ec8eb3889077f6df6ba40bab0d67703" id="r_a0ec8eb3889077f6df6ba40bab0d67703"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html#a0ec8eb3889077f6df6ba40bab0d67703">is_interrupted</a> () const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-static-methods" class="groupheader"><a id="pro-static-methods" name="pro-static-methods"></a>
+Protected Static Methods</h2></td></tr>
+<tr class="memitem:aa5efd6413ab03a109e9403ed60c595ff" id="r_aa5efd6413ab03a109e9403ed60c595ff"><td class="memItemLeft"><a id="aa5efd6413ab03a109e9403ed60c595ff" name="aa5efd6413ab03a109e9403ed60c595ff"></a>
+static double&#160;</td><td class="memItemRight"><b>get_min_activity</b> (const <a class="el" href="classidol_1_1Model.html">Model</a> &amp;t_model, const <a class="el" href="classidol_1_1LinExpr.html">LinExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_expr)</td></tr>
+<tr class="memitem:a4e6f2d59c149f742389ae586f80b4533" id="r_a4e6f2d59c149f742389ae586f80b4533"><td class="memItemLeft"><a id="a4e6f2d59c149f742389ae586f80b4533" name="a4e6f2d59c149f742389ae586f80b4533"></a>
+static double&#160;</td><td class="memItemRight"><b>get_max_activity</b> (const <a class="el" href="classidol_1_1Model.html">Model</a> &amp;t_model, const <a class="el" href="classidol_1_1LinExpr.html">LinExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_expr)</td></tr>
+<tr class="memitem:ab146e3e9dd5306e4924f2a17c1a0f82c" id="r_ab146e3e9dd5306e4924f2a17c1a0f82c"><td class="memItemLeft"><a id="ab146e3e9dd5306e4924f2a17c1a0f82c" name="ab146e3e9dd5306e4924f2a17c1a0f82c"></a>
+static <a class="el" href="classidol_1_1Presolvers_1_1InfoAccess.html">InfoAccess</a>&#160;</td><td class="memItemRight"><b>info_access</b> ()</td></tr>
+</table>
+<a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
+<a id="a265d95d7d7dd862e955e28f0283ee661" name="a265d95d7d7dd862e955e28f0283ee661"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a265d95d7d7dd862e955e28f0283ee661">&#9670;&#160;</a></span>StandardScaling()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">idol::Presolvers::StandardScaling::StandardScaling </td>
+          <td>(</td>
+          <td class="paramtype">const StandardScaling &amp;</td>          <td class="paramname"><span class="paramname"><em>t_src</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="StandardScaling_8h_source.html#l00045">45</a> of file <a class="el" href="StandardScaling_8h_source.html">StandardScaling.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="a00fed7f47931709d1fd4708b90040c4e" name="a00fed7f47931709d1fd4708b90040c4e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a00fed7f47931709d1fd4708b90040c4e">&#9670;&#160;</a></span>clone()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">AbstractPresolver</a> * idol::Presolvers::StandardScaling::clone </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">idol::Presolvers::AbstractPresolver</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="StandardScaling_8h_source.html#l00067">67</a> of file <a class="el" href="StandardScaling_8h_source.html">StandardScaling.h</a>.</p>
+
+</div>
+</div>
+<a id="a3ff35ba2b58807415c5499d58915f9c0" name="a3ff35ba2b58807415c5499d58915f9c0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3ff35ba2b58807415c5499d58915f9c0">&#9670;&#160;</a></span>execute()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Status idol::Presolvers::StandardScaling::execute </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classidol_1_1Model.html">Model</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_model</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">idol::Presolvers::AbstractPresolver</a>.</p>
+
+</div>
+</div>
+<a id="a0ec8eb3889077f6df6ba40bab0d67703" name="a0ec8eb3889077f6df6ba40bab0d67703"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0ec8eb3889077f6df6ba40bab0d67703">&#9670;&#160;</a></span>is_interrupted()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Presolvers::AbstractPresolver::is_interrupted </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="AbstractPresolver_8h_source.html#l00030">30</a> of file <a class="el" href="AbstractPresolver_8h_source.html">AbstractPresolver.h</a>.</p>
+
+</div>
+</div>
+<a id="a6faa2c9c8c19963e890ccef79ef1a15b" name="a6faa2c9c8c19963e890ccef79ef1a15b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6faa2c9c8c19963e890ccef79ef1a15b">&#9670;&#160;</a></span>is_repeatable()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Presolvers::StandardScaling::is_repeatable </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">idol::Presolvers::AbstractPresolver</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="StandardScaling_8h_source.html#l00063">63</a> of file <a class="el" href="StandardScaling_8h_source.html">StandardScaling.h</a>.</p>
+
+</div>
+</div>
+<a id="a533c92ae3ea111de205b64efa5d241e9" name="a533c92ae3ea111de205b64efa5d241e9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a533c92ae3ea111de205b64efa5d241e9">&#9670;&#160;</a></span>log_after_termination()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Presolvers::StandardScaling::log_after_termination </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">idol::Presolvers::AbstractPresolver</a>.</p>
+
+</div>
+</div>
+<a id="a1cb901b7277930ef68abf013dc6c4dbc" name="a1cb901b7277930ef68abf013dc6c4dbc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1cb901b7277930ef68abf013dc6c4dbc">&#9670;&#160;</a></span>reset()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Presolvers::StandardScaling::reset </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">idol::Presolvers::AbstractPresolver</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="StandardScaling_8h_source.html#l00061">61</a> of file <a class="el" href="StandardScaling_8h_source.html">StandardScaling.h</a>.</p>
+
+</div>
+</div>
+<a id="a3180fbac8f3550353370b70ba5cabc66" name="a3180fbac8f3550353370b70ba5cabc66"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3180fbac8f3550353370b70ba5cabc66">&#9670;&#160;</a></span>take_transformation()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::unique_ptr&lt; <a class="el" href="classidol_1_1Presolvers_1_1Transformation.html">Transformation</a> &gt; idol::Presolvers::StandardScaling::take_transformation </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">idol::Presolvers::AbstractPresolver</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="StandardScaling_8h_source.html#l00062">62</a> of file <a class="el" href="StandardScaling_8h_source.html">StandardScaling.h</a>.</p>
+
+</div>
+</div>
+<a id="a47fda8a7548d57baa2f9846db0b1c703" name="a47fda8a7548d57baa2f9846db0b1c703"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a47fda8a7548d57baa2f9846db0b1c703">&#9670;&#160;</a></span>with_column_scaling()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">StandardScaling &amp; idol::Presolvers::StandardScaling::with_column_scaling </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>t_value</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="StandardScaling_8h_source.html#l00052">52</a> of file <a class="el" href="StandardScaling_8h_source.html">StandardScaling.h</a>.</p>
+
+</div>
+</div>
+<a id="ad7533a38fd0ddeb52ee7bea352159c28" name="ad7533a38fd0ddeb52ee7bea352159c28"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad7533a38fd0ddeb52ee7bea352159c28">&#9670;&#160;</a></span>with_protected_constraints()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">StandardScaling &amp; idol::Presolvers::StandardScaling::with_protected_constraints </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classidol_1_1Annotation.html">Annotation</a>&lt; bool &gt;</td>          <td class="paramname"><span class="paramname"><em>t_annotation</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="StandardScaling_8h_source.html#l00056">56</a> of file <a class="el" href="StandardScaling_8h_source.html">StandardScaling.h</a>.</p>
+
+</div>
+</div>
+<a id="a459f6aae9dc9340cfb50c4e343f4ca1d" name="a459f6aae9dc9340cfb50c4e343f4ca1d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a459f6aae9dc9340cfb50c4e343f4ca1d">&#9670;&#160;</a></span>with_protected_variables()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">StandardScaling &amp; idol::Presolvers::StandardScaling::with_protected_variables </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classidol_1_1Annotation.html">Annotation</a>&lt; bool &gt;</td>          <td class="paramname"><span class="paramname"><em>t_annotation</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="StandardScaling_8h_source.html#l00053">53</a> of file <a class="el" href="StandardScaling_8h_source.html">StandardScaling.h</a>.</p>
+
+</div>
+</div>
+<a id="a61dafdd59c06926b521f64fe38d34826" name="a61dafdd59c06926b521f64fe38d34826"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a61dafdd59c06926b521f64fe38d34826">&#9670;&#160;</a></span>with_row_scaling()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">StandardScaling &amp; idol::Presolvers::StandardScaling::with_row_scaling </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>t_value</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="StandardScaling_8h_source.html#l00051">51</a> of file <a class="el" href="StandardScaling_8h_source.html">StandardScaling.h</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

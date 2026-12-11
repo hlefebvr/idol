@@ -1,0 +1,265 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Cutting Planes</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Cutting Planes </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#lib_milp_bnb_cutting_planes_cut_pool">The Cut Pool </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_cutting_planes_cgl">Using the Coin-OR Cut Generation Library </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_cutting_planes_user_cuts">Adding Your Own User Cuts </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_cutting_planes_lazy_cuts">Adding Your Own Lazy Cuts </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Tighten relaxations and separate omitted constraints.</p>
+<p>A linear inequality \(a^\top x \le b\) is a <em>valid inequality</em> for a MILP when it is satisfied by every integer-feasible point. Adding a valid inequality to the LP relaxation tightens the relaxation bound without removing any feasible solution. Two complementary roles are supported.</p>
+<ul>
+<li>A <b>user cut</b> is a valid inequality separated at <span class="tt">InvalidSolution</span> with the aim of strengthening the LP relaxation. Dropping a user cut at any time preserves correctness of the MILP solution.</li>
+<li>A <b>lazy cut</b> encodes a constraint of the original problem that was omitted from the initial formulation (typically because the family is exponentially large). It is separated at <span class="tt">IncumbentSolution</span> when an integer candidate \(x^\star\) violates it, which rejects the candidate and triggers re-optimization. A lazy cut must remain active once added.</li>
+</ul>
+<p>Cuts are submitted from callbacks as temporary linear constraints, through <span class="tt">add_user_cut</span> and <span class="tt">add_lazy_cut</span> on both callback interfaces.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_cutting_planes_cut_pool"></a>
+The Cut Pool</h1>
+<p>User cuts pass through the branch-and-bound <span class="tt">CutPool</span>. The pool rejects duplicate or nearly parallel cuts, keeps accepted cuts available at later nodes, recycles violated cuts before branching, and periodically removes inactive cuts from the current relaxation. An accepted or recycled user cut triggers a re-optimization of the node relaxation before branching. The pool is owned by the branch-and-bound optimizer and shared across nodes; it is not stored as per-node metadata.</p>
+<p>Lazy cuts do not currently pass through the pool. The implementation adds them directly to the first relaxation.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_cutting_planes_cgl"></a>
+Using the Coin-OR Cut Generation Library</h1>
+<p>When idol is built with Cgl support, <span class="tt">CglCutCallback&lt;NodeInfoT&gt;</span> separates standard Cgl families at <span class="tt">InvalidSolution</span> events and submits accepted inequalities as user cuts.</p>
+<div class="fragment"><div class="line">branch_and_bound.add_callback(CglCutCallback());</div>
+</div><!-- fragment --><p>The default configuration includes cover, flow-cover, zero-half, mixed-integer-rounding, and residual-capacity generators. If idol was not linked with Cgl, initialization of this callback throws.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_cutting_planes_user_cuts"></a>
+Adding Your Own User Cuts</h1>
+<p>A user cut separates \(x^\star\) at <span class="tt">InvalidSolution</span>. The following universal callback separates the valid inequality \(x + y \le 1\) whenever the current relaxation violates it.</p>
+<div class="fragment"><div class="line"><span class="keyword">class </span>MyUserCutCallback : <span class="keyword">public</span> Callback {</div>
+<div class="line">    Var m_x;</div>
+<div class="line">    Var m_y;</div>
+<div class="line"><span class="keyword">public</span>:</div>
+<div class="line">    MyUserCutCallback(Var x, Var y) : m_x(x), m_y(y) {}</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">protected</span>:</div>
+<div class="line">    <span class="keywordtype">void</span> operator()(CallbackEvent event)<span class="keyword"> override </span>{</div>
+<div class="line">        <span class="keywordflow">if</span> (event != InvalidSolution) {</div>
+<div class="line">            <span class="keywordflow">return</span>;</div>
+<div class="line">        }</div>
+<div class="line">        <span class="keyword">const</span> <span class="keyword">auto</span> point = primal_solution();</div>
+<div class="line">        <span class="keywordflow">if</span> (point.get(m_x) + point.get(m_y) &gt; 1) {</div>
+<div class="line">            add_user_cut(m_x + m_y &lt;= 1);</div>
+<div class="line">        }</div>
+<div class="line">    }</div>
+<div class="line">};</div>
+</div><!-- fragment --><p>A <span class="tt">CallbackFactory</span> wraps the strategy before it is passed to <span class="tt">BranchAndBound::add_callback</span>. When the separation is expressed as an optimization model, the built-in <span class="tt">UserCutCallback</span> factory handles this wiring and requires a separation optimizer configured through <span class="tt">with_separation_optimizer</span>.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_cutting_planes_lazy_cuts"></a>
+Adding Your Own Lazy Cuts</h1>
+<p>A lazy cut is separated at <span class="tt">IncumbentSolution</span>. A violated lazy cut rejects the candidate and triggers re-optimization. The pattern is identical to the user-cut example above, with <span class="tt">IncumbentSolution</span> as the triggering event and <span class="tt">add_lazy_cut</span> as the submission call.</p>
+<p>The built-in <span class="tt">LazyCutCallback</span> expresses separation as an auxiliary optimization model. It is configured with the separation model, a <span class="tt">GenerationPattern&lt;Ctr&gt;</span>, an optional constraint type, and an optimizer through <span class="tt">with_separation_optimizer</span>. Its strategy fires only at <span class="tt">IncumbentSolution</span>. </p>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

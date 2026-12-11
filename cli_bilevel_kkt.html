@@ -1,0 +1,419 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: KKT-Based Single-Level Reformulation</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">KKT-Based Single-Level Reformulation </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#cli_bilevel_kkt_formulation">The KKT Reformulation </a>
+  </li>
+  <li class="level1">
+    <a href="#cli_bilevel_kkt_nlp">The NLP Variant </a>
+  </li>
+  <li class="level1">
+    <a href="#cli_bilevel_kkt_sos1">The SOS1 Variant </a>
+  </li>
+  <li class="level1">
+    <a href="#cli_bilevel_kkt_bigm">The Big-M Variant </a>
+    <ul>
+      <li class="level2">
+        <a href="#cli_bilevel_kkt_bigm_file">The bounds file </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_bilevel_kkt_bigm_reference">Dual variable bounds — reference </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#cli_bilevel_kkt_milp">Changing the Underlying MILP Solver </a>
+  </li>
+  <li class="level1">
+    <a href="#cli_bilevel_kkt_kleinert">Disabling the Kleinert et al. Valid Inequality </a>
+  </li>
+  <li class="level1">
+    <a href="#cli_bilevel_kkt_next">Next Steps </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Solve a bilevel problem with a continuous lower level via its KKT reformulation.</p>
+<p>The purpose of this page is to solve a bilevel program with a continuous lower level by passing its KKT single-level reformulation to a MILP or NLP solver. idol provides three variants: a direct nonlinear formulation (<span class="tt">KKT_NLP</span>), an SOS1 linearization (<span class="tt">KKT_SOS1</span>), and a big-M linearization (<span class="tt">KKT_BigM</span>).</p>
+<p>The running example is the Moore-Bard instance of <a class="el" href="cli_bilevel_basics.html" title="Basics">Basics</a>, with the integrality on the follower variable \(z\) relaxed so that the KKT conditions of the lower level are necessary and sufficient. Files <span class="tt">moore-and-bard.mps</span> and <span class="tt">moore-and-bard.aux</span> are assumed to be in the current directory.</p>
+<h1 class="doxsection"><a class="anchor" id="cli_bilevel_kkt_formulation"></a>
+The KKT Reformulation</h1>
+<p>Consider an LP-LP bilevel program</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\min_{x, y}\quad &amp; c^\top x + d^\top y \\
+\text{s.t.}\quad &amp; A x + B y \ge a, \\
+                 &amp; y \in S(x),
+\end{aligned}
+\]
+</p>
+<p>where \(S(x)\) is the set of optimal solutions of the \(x\)-parameterised linear follower</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\min_{y}\quad &amp; f^\top y \\
+\text{s.t.}\quad &amp; C x + D y \ge b.
+\end{aligned}
+\]
+</p>
+<p>Because the follower is linear, its KKT conditions are necessary and sufficient. Replacing the bilevel constraint by those conditions yields the single-level reformulation</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\min_{x, y, \lambda}\quad &amp; c^\top x + d^\top y \\
+\text{s.t.}\quad &amp; A x + B y \ge a, \\
+                 &amp; C x + D y \ge b, \\
+                 &amp; D^\top \lambda = f, \\
+                 &amp; \lambda \ge 0, \\
+                 &amp; \lambda^\top (C x + D y - b) = 0.
+\end{aligned}
+\]
+</p>
+<p>The only nonlinearity is the complementarity constraint. The three methods below differ in how they handle it.</p>
+<h1 class="doxsection"><a class="anchor" id="cli_bilevel_kkt_nlp"></a>
+The NLP Variant</h1>
+<p><span class="tt">--method KKT_NLP</span> passes the reformulation to a nonlinear solver as is. The attached solver must support nonlinear constraints.</p>
+<div class="fragment"><div class="line">idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \</div>
+<div class="line">    --method KKT_NLP</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="cli_bilevel_kkt_sos1"></a>
+The SOS1 Variant</h1>
+<p>Introducing the slack \(s = C x + D y - b \ge 0\), the complementarity \(\lambda^\top s = 0\) decomposes row-wise into the disjunctions \(\lambda_i = 0 \;\lor\; s_i = 0\), each encoded as an SOS1 pair \(\{\lambda_i, s_i\}\). The resulting formulation is</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\min_{x, y, \lambda, s}\quad &amp; c^\top x + d^\top y \\
+\text{s.t.}\quad &amp; A x + B y \ge a, \\
+                 &amp; C x + D y - b = s, \\
+                 &amp; D^\top \lambda = f, \\
+                 &amp; \lambda,\, s \ge 0, \\
+                 &amp; \mathrm{SOS1}(\lambda_i, s_i), &amp;&amp; i = 1, \dots, m_y.
+\end{aligned}
+\]
+</p>
+<p><span class="tt">--method KKT_SOS1</span> uses this formulation; the attached solver must support SOS1 constraints (Gurobi, CPLEX).</p>
+<div class="fragment"><div class="line">idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \</div>
+<div class="line">    --method KKT_SOS1</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="cli_bilevel_kkt_bigm"></a>
+The Big-M Variant</h1>
+<p><span class="tt">--method KKT_BigM</span> linearises each complementarity row with a binary switch controlled by two big-M constants — one for the dual bound, one for the slack bound. Both constants must be supplied per row via a bounds file passed with <span class="tt">--bound-provider</span>:</p>
+<div class="fragment"><div class="line">idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \</div>
+<div class="line">    --method KKT_BigM --bound-provider bounds.txt</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="cli_bilevel_kkt_bigm_file"></a>
+The bounds file</h2>
+<p>Consider the toy follower</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\min_{y_1, y_2}\quad &amp; y_1 + 2 y_2 \\
+\text{s.t.}\quad &amp; y_1 + y_2 \ge 1, &amp;&amp; (\lambda \ge 0) \\
+                 &amp; y_1 \ge 0, &amp;&amp; (\alpha \ge 0) \\
+                 &amp; y_2 \ge 0. &amp;&amp; (\beta \ge 0)
+\end{aligned}
+\]
+</p>
+<p>Its dual variables admit the bounds \(0 \le \lambda \le 1,\; 0 \le \alpha \le 1,\; 0 \le \beta \le 2\), and its primal slacks admit \(0 \le y_1 + y_2 - 1 \le 2,\; 0 \le y_1 \le 1,\; 0 \le y_2 \le 2\). The corresponding bounds file is</p>
+<div class="fragment"><div class="line">@CTR_DUAL</div>
+<div class="line">c1 1</div>
+<div class="line">@CTR_PRIMAL</div>
+<div class="line">c1 2</div>
+<div class="line">@LB_DUAL</div>
+<div class="line">y1 1</div>
+<div class="line">y2 2</div>
+<div class="line">@LB_PRIMAL</div>
+<div class="line">@UB_DUAL</div>
+<div class="line">@UB_PRIMAL</div>
+<div class="line">y1 1</div>
+<div class="line">y2 2</div>
+</div><!-- fragment --><p>The supported tags are:</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Tag  </th><th class="markdownTableHeadNone">Role  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">@CTR_DUAL</span>  </td><td class="markdownTableBodyNone">Bound on the dual variable of a (primal) constraint  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">@CTR_PRIMAL</span>  </td><td class="markdownTableBodyNone">Bound on the slack of a (primal) constraint  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">@LB_DUAL</span>  </td><td class="markdownTableBodyNone">Bound on the dual variable of the lower-bound constraint of a variable  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">@LB_PRIMAL</span>  </td><td class="markdownTableBodyNone">Lower bound of a variable (optional when it is already in the model)  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">@UB_DUAL</span>  </td><td class="markdownTableBodyNone">Bound on the dual variable of the upper-bound constraint of a variable  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">@UB_PRIMAL</span>  </td><td class="markdownTableBodyNone">Upper bound of a variable (optional when it is already in the model)  </td></tr>
+</table>
+<p>Each non-empty line inside a section has the form <span class="tt">&lt;NAME&gt; &lt;VALUE&gt;</span> where <span class="tt">&lt;NAME&gt;</span> is a constraint (in <span class="tt">@CTR_*</span> sections) or variable (in <span class="tt">@LB_*</span> and <span class="tt">@UB_*</span> sections) name from the deterministic model, and <span class="tt">&lt;VALUE&gt;</span> is the bound used by the big-M linearisation. A section may be empty if no bound of that type is provided.</p>
+<h2 class="doxsection"><a class="anchor" id="cli_bilevel_kkt_bigm_reference"></a>
+Dual variable bounds — reference</h2>
+<p>For a general follower with mixed row senses and variable bounds,</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\min_y\quad &amp; f^\top y \\
+\text{s.t.}\quad &amp; C^= x + D^= y = b^=, &amp;&amp; (\lambda^= \in \mathbb{R}^{m_=}) \\
+                 &amp; C^\le x + D^\le y \le b^\le, &amp;&amp; (\lambda^\le \in \mathbb{R}^{m_\le}_{\le 0}) \\
+                 &amp; C^\ge x + D^\ge y \ge b^\ge, &amp;&amp; (\lambda^\ge \in \mathbb{R}^{m_\ge}_{\ge 0}) \\
+                 &amp; y \le y^\le, &amp;&amp; (\pi^\le \in \mathbb{R}^{n}_{\le 0}) \\
+                 &amp; y \ge y^\ge, &amp;&amp; (\pi^\ge \in \mathbb{R}^{n}_{\ge 0})
+\end{aligned}
+\]
+</p>
+<p>the dual reads</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\max_{\lambda^=,\, \lambda^\ge,\, \lambda^\le,\, \pi^\le,\, \pi^\ge}\quad &amp;
+    (b^= - C^= x)^\top \lambda^=
+    + (b^\le - C^\le x)^\top \lambda^\le
+    + (b^\ge - C^\ge x)^\top \lambda^\ge
+    + (y^\le)^\top \pi^\le
+    + (y^\ge)^\top \pi^\ge \\
+\text{s.t.}\quad &amp; (D^=)^\top \lambda^= + (D^\le)^\top \lambda^\le + (D^\ge)^\top \lambda^\ge
+                   + \pi^\le + \pi^\ge = f, \\
+                 &amp; \lambda^\le \le 0,\;\lambda^\ge \ge 0,\;\pi^\le \le 0,\;\pi^\ge \ge 0,
+\end{aligned}
+\]
+</p>
+<p>and the row-wise linearised complementarities are</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+    &amp; M_i^\le\, u_i^\le \le \lambda_i^\le \le 0,
+      \;\; N_i^\le (1 - u_i^\le) \le (C^\le x + D^\le y - b^\le)_i \le 0,
+      &amp;&amp; i = 1, \dots, m_\le, \\
+    &amp; M_i^\ge\, u_i^\ge \ge \lambda_i^\ge \ge 0,
+      \;\; N_i^\ge (1 - u_i^\ge) \ge (C^\ge x + D^\ge y - b^\ge)_i \ge 0,
+      &amp;&amp; i = 1, \dots, m_\ge, \\
+    &amp; O_j^\le\, v_j^\le \le \pi_j^\le \le 0,
+      \;\; P_j^\le (1 - v_j^\le) \le (y - y^\le)_j \le 0,
+      &amp;&amp; j = 1, \dots, n, \\
+    &amp; O_j^\ge\, v_j^\ge \ge \pi_j^\ge \ge 0,
+      \;\; P_j^\ge (1 - v_j^\ge) \ge (y - y^\ge)_j \ge 0,
+      &amp;&amp; j = 1, \dots, n, \\
+    &amp; u^\le \in \{0, 1\}^{m_\le},\;
+      u^\ge \in \{0, 1\}^{m_\ge},\;
+      v^\le \in \{0, 1\}^{n},\;
+      v^\ge \in \{0, 1\}^{n}.
+\end{aligned}
+\]
+</p>
+<p>Each inequality row needs one bound on the dual variable ( \(M^\le, M^\ge\)) and one on the slack ( \(N^\le, N^\ge\)). For less-or-equal rows the big-M values are non-positive; for greater-or-equal rows they are non-negative.</p>
+<h1 class="doxsection"><a class="anchor" id="cli_bilevel_kkt_milp"></a>
+Changing the Underlying MILP Solver</h1>
+<p><span class="tt">--default-method</span> selects the MILP solver used on the single-level reformulation:</p>
+<div class="fragment"><div class="line">idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \</div>
+<div class="line">    --method KKT_BigM --bound-provider bounds.txt --default-method GLPK</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="cli_bilevel_kkt_kleinert"></a>
+Disabling the Kleinert et al. Valid Inequality</h1>
+<p>When every upper-level variable is bounded, the KKT single-level reformulation includes the primal-dual valid inequality of <a href="https://doi.org/10.1007/s11590-020-01660-6" target="_blank">Kleinert et al. (2020)</a></p>
+<p class="formulaDsp">
+\[f^\top y \le \lambda^\top (b - C^- x),
+\]
+</p>
+<p>with \(C^-_i \ge \min\{\, C_i x \,:\, x \in [\, x^\ge, x^\le \,] \,\}\) for all \(i\). The cut is on by default and is disabled with <span class="tt">--no-kleinert-vi</span>:</p>
+<div class="fragment"><div class="line">idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \</div>
+<div class="line">    --method KKT_SOS1 --no-kleinert-vi</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="cli_bilevel_kkt_next"></a>
+Next Steps</h1>
+<ul>
+<li><a class="el" href="cli_bilevel_basics.html" title="Basics">Basics</a> — the input files and the generic <span class="tt">idol_cl bilevel solve</span> command.</li>
+<li><a class="el" href="cli_bilevel_mibs.html" title="Solving with MibS">Solving with MibS</a> — solve mixed-integer bilevel programs with the MibS branch-and-cut backend. </li>
+</ul>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

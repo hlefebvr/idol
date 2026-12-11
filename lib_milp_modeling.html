@@ -1,0 +1,611 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Modeling Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Modeling Reference </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#lib_milp_modeling_env">The Optimization Environment </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_milp_modeling_env_role">Role and lifetime </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_env_defaults">Default tolerances and parameters </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_modeling_model">Models </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_milp_modeling_model_import">Importing from a file </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_model_inspect">Inspection </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_model_copy">Copying and moving </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_modeling_vars">Variables </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_milp_modeling_vars_create">Creating variables </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_vars_multi">Indexed sets of variables </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_vars_access">Accessing variables </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_vars_modify">Modifying variables </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_vars_remove">Removing variables </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_modeling_expr">Expressions </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_milp_modeling_expr_build">Building expressions </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_expr_sum">Indexed sums </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_expr_inspect">Inspecting and modifying terms </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_modeling_ctrs">Constraints </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_milp_modeling_ctrs_linear">Linear constraints </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_ctrs_quadratic">Quadratic constraints </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_ctrs_sos">Special-ordered-set constraints </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_modeling_obj">The Objective Function </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_modeling_annotations">Annotations </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_milp_modeling_annotations_create">Creating an annotation </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_annotations_use">Reading and writing </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_modeling_annotations_decomp">Decomposition convention </a>
+      </li>
+    </ul>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Environments, models, variables, expressions, constraints, objectives, and annotations.</p>
+<p>This page documents the modeling layer of idol. The objects introduced here — <span class="tt">Env</span>, <span class="tt">Model</span>, <span class="tt">Var</span>, <span class="tt">LinExpr&lt;T&gt;</span>, <span class="tt">AffExpr&lt;T&gt;</span>, <span class="tt">QuadExpr&lt;T&gt;</span>, <span class="tt">Ctr</span>, <span class="tt">QCtr</span>, <span class="tt">SOSCtr</span>, and <span class="tt">Annotation&lt;T&gt;</span> — are the primitives used to describe every optimization problem supported by the library.</p>
+<p>The optimizer interface is covered separately in <a class="el" href="lib_milp_optimizers.html" title="Optimizers and Solutions">Optimizers and Solutions</a>.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_modeling_env"></a>
+The Optimization Environment</h1>
+<p>Every optimization object managed by idol belongs to an environment of type <span class="tt">Env</span>. The environment acts both as an owner of the objects' storage and as a registry of their model-specific versions.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_env_role"></a>
+Role and lifetime</h2>
+<p>The environment serves two purposes.</p>
+<ul>
+<li><b>Object ownership.</b> When an environment is destroyed, every object created within it is destroyed as well. Variables and constraints must therefore not be referenced after their environment has gone out of scope. In practice, a single environment is created at the top of <span class="tt">main</span> and outlives every model, variable, and constraint.</li>
+<li><b>Version storage.</b> A given <span class="tt">Var</span> or <span class="tt">Ctr</span> may appear in several models with model-specific bounds, coefficients, types, or indices. These versions are stored in the environment and keyed by the model identifier. Mixing objects from different environments in the same model is undefined behavior.</li>
+</ul>
+<p>Creating an environment is a single declaration,</p>
+<div class="fragment"><div class="line">Env env;</div>
+</div><!-- fragment --><p>after which models, variables, and constraints can be built within it.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_env_defaults"></a>
+Default tolerances and parameters</h2>
+<p>The environment stores the default tolerances and parameters inherited by optimizers created within it. These defaults can be overridden locally on an optimizer factory (see <a class="el" href="lib_milp_optimizers.html#lib_milp_optimizers_config" title="Configuring Factories">Configuring Factories</a>), but setting them on the environment is often convenient when the same configuration applies to every solve. The call</p>
+<div class="fragment"><div class="line">env.set_tol_mip_relative_gap(1e-3);</div>
+</div><!-- fragment --><p>changes the default relative gap used by every optimizer attached to a model of <span class="tt">env</span>. Locally, the same change on a single optimizer reads</p>
+<div class="fragment"><div class="line"><span class="keyword">auto</span> glpk = GLPK();</div>
+<div class="line">glpk.with_tol_mip_relative_gap(1e-3);</div>
+<div class="line">model.use(glpk);</div>
+</div><!-- fragment --><p>The exposed tolerances and parameters are the following.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Tolerance  </th><th class="markdownTableHeadNone">Role  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">tol_mip_relative_gap</span>  </td><td class="markdownTableBodyNone">Relative optimality gap  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">tol_mip_absolute_gap</span>  </td><td class="markdownTableBodyNone">Absolute optimality gap  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">tol_integer</span>  </td><td class="markdownTableBodyNone">Integrality tolerance  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">tol_feasibility</span>  </td><td class="markdownTableBodyNone">Feasibility tolerance  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">tol_optimality</span>  </td><td class="markdownTableBodyNone">Reduced-cost test tolerance  </td></tr>
+</table>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Parameter  </th><th class="markdownTableHeadNone">Role  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">param_logs</span>  </td><td class="markdownTableBodyNone">Enable or disable solver logs  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">param_presolve</span>  </td><td class="markdownTableBodyNone">Enable or disable presolve  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">param_time_limit</span>  </td><td class="markdownTableBodyNone">Wall-clock time limit (seconds)  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">param_thread_limit</span>  </td><td class="markdownTableBodyNone">Thread count limit  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">param_best_bound_stop</span>  </td><td class="markdownTableBodyNone">Stop when the best bound is reached  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">param_best_obj_stop</span>  </td><td class="markdownTableBodyNone">Stop when the best objective is reached  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">param_iteration_limit</span>  </td><td class="markdownTableBodyNone">Iteration limit  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">param_infeasible_or_unbounded_info</span>  </td><td class="markdownTableBodyNone">Request detailed infeasibility information  </td></tr>
+</table>
+<p>Each entry is read with <span class="tt">env.get_&lt;name&gt;()</span> and written with <span class="tt">env.set_&lt;name&gt;(value)</span>.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_modeling_model"></a>
+Models</h1>
+<p>A <span class="tt">Model</span> is the container for a set of variables, a set of constraints, and an objective function. It is created from an environment,</p>
+<div class="fragment"><div class="line">Env env;</div>
+<div class="line">Model model(env);</div>
+</div><!-- fragment --><p>and extended by adding variables and constraints. Every model is interpreted as a minimization problem; a maximization objective is expressed by negating the objective expression. Since \(\max_{x \in X} f(x) = -\min_{x \in X} -f(x)\) holds unconditionally, this is not a modeling restriction.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_model_import"></a>
+Importing from a file</h2>
+<p>A model can also be built from an <span class="tt">.lp</span> or <span class="tt">.mps</span> file through an external solver. For instance, with GLPK,</p>
+<div class="fragment"><div class="line">Env env;</div>
+<div class="line"><span class="keyword">auto</span> model = GLPK::read_from_file(env, <span class="stringliteral">&quot;/path/to/some/file.mps&quot;</span>);</div>
+</div><!-- fragment --><p>If the file declares a maximization objective, the reader negates the objective during import so that the resulting idol model remains a minimization. Objective values reported by idol are then the negatives of the values reported by the original file.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_model_inspect"></a>
+Inspection</h2>
+<p>The methods <span class="tt">Model::vars()</span>, <span class="tt">Model::ctrs()</span>, <span class="tt">Model::qctrs()</span>, and <span class="tt">Model::sosctrs()</span> iterate over the model's variables, linear constraints, quadratic constraints, and SOS constraints. They expose a standard forward range,</p>
+<div class="fragment"><div class="line"><span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; var : model.vars()) {</div>
+<div class="line">    std::cout &lt;&lt; var.name() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">}</div>
+<div class="line">std::cout &lt;&lt; <span class="stringliteral">&quot;N. vars        : &quot;</span> &lt;&lt; model.vars().size()    &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">          &lt;&lt; <span class="stringliteral">&quot;N. linear ctrs : &quot;</span> &lt;&lt; model.ctrs().size()    &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">          &lt;&lt; <span class="stringliteral">&quot;N. quad. ctrs  : &quot;</span> &lt;&lt; model.qctrs().size()   &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">          &lt;&lt; <span class="stringliteral">&quot;N. SOS ctrs    : &quot;</span> &lt;&lt; model.sosctrs().size() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+</div><!-- fragment --><p>Model-specific attributes of an object are read through methods of the form <span class="tt">model.get_&lt;object&gt;_&lt;attribute&gt;(obj)</span>, where <span class="tt">&lt;object&gt;</span> is one of <span class="tt">var</span>, <span class="tt">ctr</span>, <span class="tt">qctr</span>, <span class="tt">sosctr</span>, or <span class="tt">obj</span>. For example,</p>
+<div class="fragment"><div class="line"><span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> n_binary = 0;</div>
+<div class="line"><span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; var : model.vars()) {</div>
+<div class="line">    <span class="keywordflow">if</span> (model.get_var_type(var) == Binary) {</div>
+<div class="line">        ++n_binary;</div>
+<div class="line">    }</div>
+<div class="line">}</div>
+</div><!-- fragment --><p>The output stream operator <span class="tt">operator&lt;&lt;(std::ostream&amp;, const Model&amp;)</span> writes a human-readable representation of the model and is useful for debugging.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_model_copy"></a>
+Copying and moving</h2>
+<p>The copy constructor of <span class="tt">Model</span> is private. A deep copy is produced by the explicit <span class="tt">Model::copy()</span> method, and models are movable. This convention makes copies visible in the source code and avoids accidental model duplication across function arguments. For example,</p>
+<div class="fragment"><div class="line">Model copy_and_relax(<span class="keyword">const</span> Model&amp; t_model) {</div>
+<div class="line">    <span class="keyword">auto</span> result = t_model.copy();</div>
+<div class="line">    <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; var : result.vars()) {</div>
+<div class="line">        result.set_var_type(var, Continuous);</div>
+<div class="line">    }</div>
+<div class="line">    <span class="keywordflow">return</span> std::move(result);</div>
+<div class="line">}</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">auto</span> model                 = GLPK::read_from_file(env, <span class="stringliteral">&quot;problem.lp&quot;</span>);</div>
+<div class="line"><span class="keyword">auto</span> continuous_relaxation = copy_and_relax(model);</div>
+</div><!-- fragment --><p>The returned model is independent of its source and may be modified without altering it.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_modeling_vars"></a>
+Variables</h1>
+<p>A decision variable is represented by the <span class="tt">Var</span> class. A variable has a lower bound, an upper bound, a type (<span class="tt">Continuous</span>, <span class="tt">Integer</span>, or <span class="tt">Binary</span>), an objective coefficient, and an optional name. All bounds may lie in \([-\mathtt{Inf}, \mathtt{Inf}]\) where <span class="tt">Inf</span> is the sentinel <span class="tt">1e20</span> (not IEEE infinity). The default name of a variable not given explicitly is <span class="tt">x_i</span> where <span class="tt">i</span> is the variable's identifier.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_vars_create"></a>
+Creating variables</h2>
+<p>Two equivalent entry points are provided. The first constructs the variable through <span class="tt">Model::add_var</span>,</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> x = model.add_var(0, Inf, Continuous, 2, <span class="stringliteral">&quot;x&quot;</span>);</div>
+</div><!-- fragment --><p>The second constructs the variable in the environment first and attaches it to a model afterwards,</p>
+<div class="fragment"><div class="line">Var x(env, 0, Inf, Continuous, 2, <span class="stringliteral">&quot;x&quot;</span>);</div>
+<div class="line">model.add(x);</div>
+</div><!-- fragment --><p>The second form exposes the <em>default version</em> mechanism: a variable constructed in an environment carries an initial configuration — here, bounds \([0, +\infty)\), type <span class="tt">Continuous</span>, objective coefficient <span class="tt">2</span>, and empty column — that is used when the variable is added to a model without an override. The variable can then join further models, each with its own version of bounds, type, and objective coefficient.</p>
+<p>A variable can also be added together with a column of coefficients in the constraint matrix. The column is a <span class="tt">LinExpr&lt;Ctr&gt;</span>, which is built with the same arithmetic operators as a <span class="tt">LinExpr&lt;Var&gt;</span>,</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> std::vector&lt;Ctr&gt; ctrs = <span class="comment">/* ... */</span>;</div>
+<div class="line">LinExpr&lt;Ctr&gt; column = -ctrs[0] + 2 * ctrs[1] + 3 * ctrs[2];</div>
+<div class="line">Var x(env, 0, Inf, Integer, -1, std::move(column), <span class="stringliteral">&quot;x&quot;</span>);</div>
+<div class="line">model.add(x);</div>
+</div><!-- fragment --><p>A per-model override is given to <span class="tt">Model::add</span> by passing a <span class="tt">TempVar</span>,</p>
+<div class="fragment"><div class="line">model.add(x, TempVar(0, Inf, Continuous, 2, LinExpr&lt;Ctr&gt;()));</div>
+</div><!-- fragment --><p><span class="tt">TempVar</span> is a lightweight carrier for the attributes used to instantiate a model-specific version.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_vars_multi"></a>
+Indexed sets of variables</h2>
+<p>Multidimensional variable sets are built with <span class="tt">Var::make_vector</span> or <span class="tt">Model::add_vars</span> and a <span class="tt">Dim&lt;N&gt;</span> descriptor for their shape. For example, a \(2 \times 3\) grid of continuous variables,</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> x = model.add_vars(Dim&lt;2&gt;(2, 3), 0, Inf, Continuous, 0, <span class="stringliteral">&quot;x&quot;</span>);</div>
+<div class="line">std::cout &lt;&lt; x[0][0].name() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+</div><!-- fragment --><p>The equivalent environment-first form is</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> x = Var::make_vector(env, Dim&lt;2&gt;(2, 3), 0, Inf, Continuous, 0, <span class="stringliteral">&quot;x&quot;</span>);</div>
+<div class="line">model.add_vector&lt;Var, 2&gt;(x);</div>
+</div><!-- fragment --><p>The result supports <span class="tt">x[i][j]</span>-style indexing and can be iterated over dimension by dimension.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_vars_access"></a>
+Accessing variables</h2>
+<p>A <span class="tt">Var</span> carries two immutable attributes — its name and its environment identifier — while every other attribute is model-specific and accessed through the owning <span class="tt">Model</span>.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Method  </th><th class="markdownTableHeadNone">Attribute  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">model.get_var_lb(x)</span>  </td><td class="markdownTableBodyNone">Lower bound  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">model.get_var_ub(x)</span>  </td><td class="markdownTableBodyNone">Upper bound  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">model.get_var_obj(x)</span>  </td><td class="markdownTableBodyNone">Objective coefficient  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">model.get_var_type(x)</span>  </td><td class="markdownTableBodyNone"><span class="tt">Continuous</span>, <span class="tt">Integer</span>, or <span class="tt">Binary</span>  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">model.get_var_column(x)</span>  </td><td class="markdownTableBodyNone">Column in the constraint matrix  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">model.get_var_index(x)</span>  </td><td class="markdownTableBodyNone">Current model index  </td></tr>
+</table>
+<p>For example,</p>
+<div class="fragment"><div class="line"><span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; var : model.vars()) {</div>
+<div class="line">    <span class="keyword">const</span> <span class="keywordtype">double</span> lb = model.get_var_lb(var);</div>
+<div class="line">    <span class="keyword">const</span> <span class="keywordtype">double</span> ub = model.get_var_ub(var);</div>
+<div class="line">    <span class="keywordflow">if</span> (is_neg_inf(lb) &amp;&amp; is_pos_inf(ub)) {</div>
+<div class="line">        std::cout &lt;&lt; var.name() &lt;&lt; <span class="stringliteral">&quot; is free.\n&quot;</span>;</div>
+<div class="line">    }</div>
+<div class="line">}</div>
+</div><!-- fragment --><p>Indices are stable as long as no variable is removed. The call <span class="tt">model.get_var_by_index(i)</span> recovers the variable with current index <span class="tt">i</span>.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_vars_modify"></a>
+Modifying variables</h2>
+<p>Model-specific attributes are modified through <span class="tt">model.set_var_&lt;attr&gt;</span> methods. For instance,</p>
+<div class="fragment"><div class="line">model.set_var_obj(x[0], 5);</div>
+<div class="line">model.set_var_lb(x[1], -Inf);</div>
+<div class="line">model.set_var_type(x[2], Binary);</div>
+</div><!-- fragment --><p>The modifications propagate to the attached optimizer; see <a class="el" href="lib_milp_optimizers.html#lib_milp_optimizers_reoptimize" title="Modifying and Re-solving">Modifying and Re-solving</a> for the re-optimization contract.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_vars_remove"></a>
+Removing variables</h2>
+<p><span class="tt">Model::remove(var)</span> removes the variable from the model and updates every linear and quadratic constraint that references it. <span class="tt">Model::has(var)</span> tests membership. A variable involved in an SOS constraint cannot be removed directly; the enclosing SOS constraint must be removed first.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_modeling_expr"></a>
+Expressions</h1>
+<p>Objective functions, constraint rows, and variable columns are built from three expression types.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Type  </th><th class="markdownTableHeadNone">Content  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">LinExpr&lt;T&gt;</span>  </td><td class="markdownTableBodyNone">Linear combination of objects of type <span class="tt">T</span>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">AffExpr&lt;T&gt;</span>  </td><td class="markdownTableBodyNone">Linear expression plus a scalar constant  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">QuadExpr&lt;T&gt;</span>  </td><td class="markdownTableBodyNone">Quadratic terms plus an affine expression  </td></tr>
+</table>
+<p>For model expressions, the template parameter is <span class="tt">Var</span>. The specialization <span class="tt">LinExpr&lt;Ctr&gt;</span> represents a column of the linear constraint matrix.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_expr_build"></a>
+Building expressions</h2>
+<p>The idiomatic construction uses overloaded arithmetic operators. With <span class="tt">x</span>, <span class="tt">y</span>, <span class="tt">z</span> declared as <span class="tt">Var</span>,</p>
+<div class="fragment"><div class="line">LinExpr&lt;Var&gt;  linear    = 2 * x - 3 * y + z;</div>
+<div class="line">AffExpr&lt;Var&gt;  affine    = 4 + linear;</div>
+<div class="line">QuadExpr&lt;Var&gt; quadratic = x * x + 2 * x * y + affine;</div>
+</div><!-- fragment --><p>Addition and subtraction combine compatible expressions; scalar multiplication preserves the expression category; the product of two variables, or of a variable and a linear/affine expression, produces a <span class="tt">QuadExpr</span>.</p>
+<p>Expressions are value types and can also be built incrementally,</p>
+<div class="fragment"><div class="line">LinExpr&lt;Var&gt; activity;</div>
+<div class="line">activity += 2 * x;</div>
+<div class="line">activity -= y;</div>
+<div class="line">activity += z;</div>
+<div class="line"> </div>
+<div class="line">AffExpr&lt;Var&gt; shifted = activity;</div>
+<div class="line">shifted.constant() = 5;</div>
+</div><!-- fragment --><p>The accessors <span class="tt">AffExpr::linear()</span> and <span class="tt">AffExpr::constant()</span> give access to the two parts of an affine expression. The affine part of a quadratic expression is <span class="tt">QuadExpr::affine()</span>.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_expr_sum"></a>
+Indexed sums</h2>
+<p>The macro <span class="tt">idol_Sum</span> builds an expression by evaluating a term over an iterable range. For example, \(\sum_{i=0}^{n-1} c_i x_i\),</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span>        n    = 4;</div>
+<div class="line"><span class="keyword">const</span> std::vector&lt;double&gt; cost = { 1, 3, 2, 5 };</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> x = model.add_vars(Dim&lt;1&gt;(n), 0, Inf, Continuous, 0, <span class="stringliteral">&quot;x&quot;</span>);</div>
+<div class="line"> </div>
+<div class="line">model.set_obj_expr(idol_Sum(i, Range(n), cost[i] * x[i]));</div>
+</div><!-- fragment --><p><span class="tt">Range(n)</span> iterates over \(\{0, 1, \dots, n-1\}\). Any non-destructive iterable may be used; an empty range produces a zero expression of the inferred type.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_expr_inspect"></a>
+Inspecting and modifying terms</h2>
+<p>A linear expression is a sparse container, iterable in term order,</p>
+<div class="fragment"><div class="line">LinExpr&lt;Var&gt; expression = 2 * x + 3 * y;</div>
+<div class="line"> </div>
+<div class="line">std::cout &lt;&lt; <span class="stringliteral">&quot;coefficient of x: &quot;</span> &lt;&lt; expression.get(x) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">expression.set(y, -1);</div>
+<div class="line"> </div>
+<div class="line"><span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; [var, coefficient] : expression) {</div>
+<div class="line">    std::cout &lt;&lt; coefficient &lt;&lt; <span class="stringliteral">&quot; * &quot;</span> &lt;&lt; var.name() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">}</div>
+</div><!-- fragment --><p>Querying a missing term with <span class="tt">get</span> returns zero; setting a coefficient to zero removes the sparse term. Quadratic terms follow the same iteration pattern; each key is a <span class="tt">CommutativePair&lt;Var&gt;</span> with <span class="tt">first</span> and <span class="tt">second</span> members.</p>
+<p>Expressions are not attached to any model by themselves; they become part of a model only when passed to <span class="tt">set_obj_expr</span>, <span class="tt">add_ctr</span>, <span class="tt">add_qctr</span>, or a variable column.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_modeling_ctrs"></a>
+Constraints</h1>
+<p>idol represents linear constraints with <span class="tt">Ctr</span>, quadratic constraints with <span class="tt">QCtr</span>, and special-ordered-set constraints with <span class="tt">SOSCtr</span>. As with variables, each constraint has an environment-wide identity and model-specific attributes.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_ctrs_linear"></a>
+Linear constraints</h2>
+<p>A linear constraint \(a^\top x \le b\) is written as a comparison of affine expressions, and passed to <span class="tt">Model::add_ctr</span>,</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> capacity = model.add_ctr(2 * x + y &lt;= 10, <span class="stringliteral">&quot;capacity&quot;</span>);</div>
+<div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> balance  = model.add_ctr(x - y == 0, <span class="stringliteral">&quot;balance&quot;</span>);</div>
+<div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> demand   = model.add_ctr(x + y &gt;= 3, <span class="stringliteral">&quot;demand&quot;</span>);</div>
+</div><!-- fragment --><p>Constants may appear on either side of the comparison; variable terms are moved to the left-hand side, constants to the right. The sense of a constraint is one of <span class="tt">LessOrEqual</span>, <span class="tt">GreaterOrEqual</span>, or <span class="tt">Equal</span>.</p>
+<p>As with variables, a constraint can also be constructed in the environment and added to a model afterwards,</p>
+<div class="fragment"><div class="line">Ctr linking(env, x + 2 * y &lt;= 8, <span class="stringliteral">&quot;linking&quot;</span>);</div>
+<div class="line">model.add(linking);</div>
+</div><!-- fragment --><p>The expression must reference variables that already belong to the model.</p>
+<p>Row, right-hand side, sense, and index are read and written through the model,</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keyword">auto</span>   row  = model.get_ctr_row(capacity);</div>
+<div class="line"><span class="keyword">const</span> <span class="keywordtype">double</span> rhs  = model.get_ctr_rhs(capacity);</div>
+<div class="line"><span class="keyword">const</span> <span class="keyword">auto</span>   type = model.get_ctr_type(capacity);</div>
+<div class="line"> </div>
+<div class="line">model.set_mat_coeff(capacity, y, 4);</div>
+<div class="line">model.set_ctr_rhs(capacity, 12);</div>
+<div class="line">model.set_ctr_type(capacity, GreaterOrEqual);</div>
+<div class="line">model.set_ctr_row(capacity, 3 * x + 4 * y);</div>
+</div><!-- fragment --><p>Dual multipliers and Farkas certificates are exposed through <span class="tt">model.get_ctr_dual(ctr)</span> and <span class="tt">model.get_ctr_farkas(ctr)</span> when the attached optimizer and the current status provide them; see <a class="el" href="lib_milp_optimizers.html#lib_milp_optimizers_results" title="Querying Results">Querying Results</a>.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_ctrs_quadratic"></a>
+Quadratic constraints</h2>
+<p>A quadratic constraint stores a <span class="tt">QuadExpr&lt;Var&gt;</span> and a sense; the expression is interpreted relative to zero. For instance, \(x^2 + y \le 10\) is</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> quadratic = model.add_qctr(x * x + y - 10, LessOrEqual, <span class="stringliteral">&quot;quadratic&quot;</span>);</div>
+</div><!-- fragment --><p>The current <span class="tt">Model</span> API does not expose setters for the expression or sense of an existing quadratic constraint. A different quadratic constraint is obtained by removing the existing one and adding a new one. Solver support for quadratic constraints depends on the attached optimizer.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_ctrs_sos"></a>
+Special-ordered-set constraints</h2>
+<p>An SOS1 constraint requires that at most one of its variables is nonzero; an SOS2 constraint requires that at most two adjacent variables, in weight order, are nonzero. The constructor takes a Boolean whose value is <span class="tt">true</span> for SOS1 and <span class="tt">false</span> for SOS2,</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> lambda = model.add_vars(Dim&lt;1&gt;(3), 0, 1, Continuous, 0, <span class="stringliteral">&quot;lambda&quot;</span>);</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> sos1 = model.add_sosctr(</div>
+<div class="line">    <span class="keyword">true</span>,</div>
+<div class="line">    { lambda[0], lambda[1], lambda[2] },</div>
+<div class="line">    { 1, 2, 3 },</div>
+<div class="line">    <span class="stringliteral">&quot;choose_one&quot;</span></div>
+<div class="line">);</div>
+</div><!-- fragment --><p>An SOS constraint must contain at least two variables that already belong to the model, and its variable and weight vectors must have equal length. Solver support for SOS constraints is optimizer-specific.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_modeling_obj"></a>
+The Objective Function</h1>
+<p>The objective of a model is stored as a <span class="tt">QuadExpr&lt;Var&gt;</span> so that linear, affine, and quadratic objectives share one interface. A fresh model has the zero objective. The complete expression is set through <span class="tt">Model::set_obj_expr</span>,</p>
+<div class="fragment"><div class="line">model.set_obj_expr(2 * x + 3 * y + 5);</div>
+<div class="line">model.set_obj_expr(x * x + 2 * x * y + y * y - 4 * x);</div>
+</div><!-- fragment --><p>The objective is read through <span class="tt">Model::get_obj_expr()</span>, and its linear coefficient and constant can be updated in place,</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keyword">auto</span>&amp; objective = model.get_obj_expr();</div>
+<div class="line"><span class="keyword">const</span> <span class="keywordtype">double</span> constant    = objective.affine().constant();</div>
+<div class="line"><span class="keyword">const</span> <span class="keywordtype">double</span> coefficient = model.get_var_obj(x);</div>
+<div class="line"> </div>
+<div class="line">model.set_var_obj(x, -2);</div>
+<div class="line">model.set_obj_const(10);</div>
+</div><!-- fragment --><p>Whether a particular objective can be solved depends on the attached optimizer. The model may represent a quadratic objective even if the selected solver does not support it.</p>
+<p>Every model minimizes its objective. To maximize a quantity, negate it explicitly in the objective expression.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_modeling_annotations"></a>
+Annotations</h1>
+<p>An annotation is a typed label that associates a value with each optimization object. It is the primary mechanism used by idol to communicate problem structure to algorithmic optimizers such as Dantzig-Wolfe decomposition or PADM.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_annotations_create"></a>
+Creating an annotation</h2>
+<p>An annotation is an instance of <span class="tt">Annotation&lt;ValueT&gt;</span>, created in an environment with a name and, optionally, a default value returned when the annotation has not been set on an object,</p>
+<div class="fragment"><div class="line">Annotation&lt;unsigned int&gt; block(env, <span class="stringliteral">&quot;block&quot;</span>);                <span class="comment">// no default</span></div>
+<div class="line">Annotation&lt;unsigned int&gt; block_with_default(env, <span class="stringliteral">&quot;block&quot;</span>, 0u); <span class="comment">// default 0</span></div>
+</div><!-- fragment --><p>The annotation object must outlive every object it labels, and must share the environment of those objects.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_annotations_use"></a>
+Reading and writing</h2>
+<p>Any optimization object derived from <span class="tt">Object</span> — including <span class="tt">Var</span> and <span class="tt">Ctr</span> — exposes <span class="tt">object.set(annotation, value)</span> and <span class="tt">object.get(annotation)</span>. The value is stored in the object's version inside the environment, not in a specific model,</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> x = model.add_var(0, Inf, Continuous, 0, <span class="stringliteral">&quot;x&quot;</span>);</div>
+<div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> y = model.add_var(0, Inf, Continuous, 0, <span class="stringliteral">&quot;y&quot;</span>);</div>
+<div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> c = model.add_ctr(x + y &lt;= 10, <span class="stringliteral">&quot;c&quot;</span>);</div>
+<div class="line"> </div>
+<div class="line">Annotation&lt;unsigned int&gt; block(env, <span class="stringliteral">&quot;block&quot;</span>, 0u);</div>
+<div class="line"> </div>
+<div class="line">x.set(block, 1u);</div>
+<div class="line">c.set(block, 1u);</div>
+<div class="line"> </div>
+<div class="line">std::cout &lt;&lt; x.get(block) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>; <span class="comment">// 1</span></div>
+<div class="line">std::cout &lt;&lt; y.get(block) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>; <span class="comment">// 0 (default)</span></div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="lib_milp_modeling_annotations_decomp"></a>
+Decomposition convention</h2>
+<p>Decomposition algorithms such as <span class="tt">DantzigWolfeDecomposition</span> and <span class="tt">PADM</span> read annotations to assign variables and constraints to subproblems. The convention for Dantzig-Wolfe is to leave master objects at the special value <span class="tt">MasterId</span> and label subproblem objects with an integer identifier starting from zero,</p>
+<div class="fragment"><div class="line">Annotation&lt;unsigned int&gt; decomposition(env, <span class="stringliteral">&quot;decomposition&quot;</span>, MasterId);</div>
+<div class="line"> </div>
+<div class="line">x.set(decomposition, 0u);</div>
+<div class="line">linking_ctr.set(decomposition, 0u);</div>
+</div><!-- fragment --><p>An annotation itself carries no algorithmic semantics; its interpretation is defined by the optimizer that reads it. A complete Dantzig-Wolfe setup is given in <a class="el" href="lib_milp_branch_and_price.html" title="Branch-and-Price">Branch-and-Price</a>. </p>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

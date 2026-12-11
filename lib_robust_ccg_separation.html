@@ -1,0 +1,394 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: CCG (2/2): Solving the Adversarial Problem</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">CCG (2/2): Solving the Adversarial Problem </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#lib_robust_ccg_separation_problem">The adversarial problem </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_robust_ccg_separation_problem_optimality">OptimalitySeparation </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_robust_ccg_separation_problem_feasibility">FeasibilitySeparation </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_robust_ccg_separation_problem_unified">UnifiedSeparation (Ayoub and Poss) </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#lib_robust_ccg_separation_backend">Bilevel Backend </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_robust_ccg_separation_slack_bounds">Bounds on Slack Variables </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_robust_ccg_separation_dual_bounds">Bounds on Dual Variables </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_robust_ccg_separation_next">Next Steps </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>The three CCG separators shipped with idol, their bilevel backends, and the slack and dual bounds they require.</p>
+<p>The purpose of this page is to choose a separator for the adversarial problem inside <a class="el" href="lib_robust_ccg_basics.html" title="CCG (1/2): Robust Facility Location, End to End">CCG (1/2): Robust Facility Location, End to End</a>, configure its bilevel backend, and set the slack and dual bounds the backend needs.</p>
+<p>The three separators (<span class="tt">OptimalitySeparation</span>, <span class="tt">FeasibilitySeparation</span>, <span class="tt">UnifiedSeparation</span>) differ in which kind of violation they detect and in how they express the adversarial problem as a bilevel. The bilevel backend (<span class="tt">Bilevel::KKT</span>, <span class="tt">Bilevel::StrongDuality</span>, <span class="tt">Bilevel::MibS</span>) determines how the bilevel is reformulated and solved; some backends require bounds on the follower's slacks or duals.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_robust_ccg_separation_problem"></a>
+The adversarial problem</h1>
+<p>Let \(x^\star\) be the current master solution and \(\eta^\star\) its recorded value. The recourse set supported by <span class="tt">Robust::Description</span> is</p>
+<p class="formulaDsp">
+\[Y(x, u) \;=\; \{\, y \in \bar Y \;:\; W y \ge h(u) - T x \,\},
+\]
+</p>
+<p>with \(h(u)\) affine in \(u\). Writing \(\tilde h(u) := h(u) - T x^\star\), the adversarial problem</p>
+<p class="formulaDsp">
+\[\max_{u \in U}\;\min_{y \in Y(x^\star, u)}\; f(x^\star, y, u)
+\]
+</p>
+<p>is a bilevel program — the leader picks \(u \in U\), the follower picks \(y\) in the recourse set. Each separator rewrites it as a bilevel model built from <span class="tt">Robust::Description</span> and <span class="tt">Bilevel::Description</span>.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_robust_ccg_separation_problem_optimality"></a>
+OptimalitySeparation</h2>
+<p>Detects \(u\) worsening the recourse cost. Direct bilevel rewrite of the adversarial problem:</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+    \max_{u}\quad &amp; f(x^\star, y^\dagger, u) \\
+    \text{s.t.}\quad &amp; u\in U, \\
+                     &amp; y^\dagger\in\arg\min_{y\in\bar Y}\big\{\; f(x^\star, y, u) \;:\; W y \ge \tilde h(u) \;\big\}.
+\end{aligned}
+\]
+</p>
+<p>It does not detect infeasibility of the recourse — when \(Y(x^\star,u) = \emptyset\) the inner \(\min\) is \(+\infty\) and the bilevel solver returns an unusable certificate.</p>
+<p>When <span class="tt">OptimalitySeparation</span> is used without <span class="tt">FeasibilitySeparation</span>, CCG assumes <b>complete recourse</b>: for every first-stage decision considered and every \(u\in U\), a feasible second-stage decision exists. This is a modeling assumption supplied by the caller; CCG does not prove it. With incomplete recourse, add feasibility separation before optimality separation. <span class="tt">UnifiedSeparation</span> is a separate joint feasibility-and-optimality oracle.</p>
+<p>A feasible but unfinished adversarial solve may supply a scenario. It does not certify that no infeasible or worse scenario exists. If feasibility separation stops without such a certificate, CCG does not use a subsequent optimality separation to claim a robust upper bound.</p>
+<div class="fragment"><div class="line">ccg.add_separation(Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(backend));</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="lib_robust_ccg_separation_problem_feasibility"></a>
+FeasibilitySeparation</h2>
+<p>Detects \(u\) such that \(Y(x^\star,u) = \emptyset\). For each recourse row we introduce a non-negative slack \(s_k\ge 0\):</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+    \max_{u}\quad &amp; \textstyle\sum_{k=1}^m s_k^\dagger \\
+    \text{s.t.}\quad &amp; u\in U, \\
+                     &amp; (y^\dagger, s^\dagger)\in\arg\min_{y\in\bar Y,\,s\ge 0}\Big\{\; \textstyle\sum_k s_k \;:\;
+                                 W y + s \ge \tilde h(u) \;\Big\}.
+\end{aligned}
+\]
+</p>
+<p>Equality rows get one slack per direction; <span class="tt">LessOrEqual</span> rows are first brought back to \(\ge\) form by flipping signs. A violation is a strictly positive leader optimum.</p>
+<div class="fragment"><div class="line">ccg.add_separation(Robust::CCG::FeasibilitySeparation().with_bilevel_optimizer(backend));</div>
+</div><!-- fragment --><p>Options:</p><ul>
+<li><span class="tt">with_integer_slack_variables(bool)</span> — force integer slacks (off by default).</li>
+<li><span class="tt">with_bounds_on_slack_variables(bool)</span> — upper-bound each slack (see <a class="el" href="#lib_robust_ccg_separation_slack_bounds" title="Bounds on Slack Variables">Bounds on Slack Variables</a>).</li>
+</ul>
+<h2 class="doxsection"><a class="anchor" id="lib_robust_ccg_separation_problem_unified"></a>
+UnifiedSeparation (Ayoub and Poss)</h2>
+<p>Joint feasibility and optimality in a single bilevel, with no big-M. On top of the recourse-row slacks \(s_k\), we attach one slack per finite variable bound ( \(s_j^\mathrm{lb}, s_j^\mathrm{ub}\)) and one on the master value \(\eta^\star\) ( \(s_0\)). With \(M&gt;0\) large enough, the bilevel model is</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+    \max_{u}\quad    &amp; M\sum_k s_k^\dagger
+                     + M\sum_j \bigl(s_j^{\mathrm{lb},\dagger} + s_j^{\mathrm{ub},\dagger}\bigr)
+                     + s_0^\dagger \\[2pt]
+    \text{s.t.}\quad &amp; u \in U, \\[2pt]
+                     &amp; \bigl(y^\dagger, s^\dagger, s^{\mathrm{lb},\dagger},
+                             s^{\mathrm{ub},\dagger}, s_0^\dagger\bigr)
+                       \in \arg\min_{y,\, s,\, s^{\mathrm{lb}},\, s^{\mathrm{ub}},\, s_0 \,\ge\, 0}
+                       \left\{\;
+                           M\!\sum_k s_k
+                         + M\!\sum_j \bigl(s_j^{\mathrm{lb}} + s_j^{\mathrm{ub}}\bigr)
+                         + s_0
+                       \;:\;
+                       \begin{array}{l}
+                           W y + s \ge \tilde h(u), \\
+                           y_j + s_j^{\mathrm{lb}}  \ge \underline{y}_j, \\
+                           -y_j + s_j^{\mathrm{ub}} \ge -\overline{y}_j, \\
+                           f(x^\star, y, u) - s_0  \le \eta^\star
+                       \end{array}
+                       \;\right\}.
+\end{aligned}
+\]
+</p>
+<p>When \(Y(x^\star,u) \neq \emptyset\) the follower drives \(s, s^\mathrm{lb}, s^\mathrm{ub}\) to zero and the leader value reduces to \(s_0^\dagger = \max\{0,\, f(x^\star, y^\dagger, u) - \eta^\star\}\); when \(Y(x^\star,u) = \emptyset\) the leader value is of order \(M\). A single call thus separates on both criteria. Every second-stage variable must carry finite bounds.</p>
+<div class="fragment"><div class="line">ccg.add_separation(Robust::CCG::UnifiedSeparation()</div>
+<div class="line">    .with_single_level_optimizer(Gurobi()));          <span class="comment">// no bilevel backend needed</span></div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="lib_robust_ccg_separation_backend"></a>
+Bilevel Backend</h1>
+<p>For <span class="tt">FeasibilitySeparation</span> and <span class="tt">OptimalitySeparation</span>, the bilevel factory is passed via <span class="tt">with_bilevel_optimizer(...)</span>:</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Backend  </th><th class="markdownTableHeadNone">Recourse  </th><th class="markdownTableHeadNone">Produces  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">Bilevel::StrongDuality</span>  </td><td class="markdownTableBodyNone">LP  </td><td class="markdownTableBodyNone">primal feasibility \(+\) dual feasibility \(+\) primal-dual equality on \((y, \lambda)\); bilinear in \(\tilde h(u)^\top\lambda\).  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">Bilevel::KKT</span>  </td><td class="markdownTableBodyNone">LP  </td><td class="markdownTableBodyNone">KKT system; complementarity linearised by SOS1 or by big-M; requires dual and slack bounds (see <a class="el" href="#lib_robust_ccg_separation_dual_bounds" title="Bounds on Dual Variables">Bounds on Dual Variables</a>).  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">Bilevel::MibS</span>  </td><td class="markdownTableBodyNone">integer allowed  </td><td class="markdownTableBodyNone">hands off the bilevel to MibS; requires a bounded high-point relaxation (see <a class="el" href="#lib_robust_ccg_separation_slack_bounds" title="Bounds on Slack Variables">Bounds on Slack Variables</a>).  </td></tr>
+</table>
+<p><span class="tt">UnifiedSeparation</span> performs its own bilevel-to-single-level reformulation and takes a single-level MILP optimizer:</p>
+<ul>
+<li><b>Default:</b> <span class="tt">Bilevel::KKT</span> with Kleinart cuts \(\lambda_k \le M_k^\lambda(1 - z_k),\; W_k^\top y - \tilde h_k(u) \le M_k^g z_k,\; z_k\in\{0,1\}\), where \(M_k^\lambda, M_k^g\) are finite constants derived from the dual and slack bounds — no big-M is introduced.</li>
+<li><b>Binary uncertainty:</b> when \(U\subseteq\{0,1\}^{n_u}\), setting <span class="tt">with_binary_uncertainty_set(true)</span> switches the reformulation to <span class="tt">Bilevel::MinMax::Dualize</span>, which dualises the follower LP and linearises \(u \odot \lambda\) exactly (binary times continuous).</li>
+</ul>
+<div class="fragment"><div class="line">Robust::CCG::UnifiedSeparation()</div>
+<div class="line">    .with_single_level_optimizer(Gurobi())</div>
+<div class="line">    .with_binary_uncertainty_set(<span class="keyword">true</span>);               <span class="comment">// if U is binary</span></div>
+</div><!-- fragment --><p>A heuristic bilevel backend is allowed, but its failure to find a violation does not certify robustness — pair it with an exact separator.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_robust_ccg_separation_slack_bounds"></a>
+Bounds on Slack Variables</h1>
+<p>Toggled on <span class="tt">FeasibilitySeparation</span>:</p>
+<div class="fragment"><div class="line">Robust::CCG::FeasibilitySeparation()</div>
+<div class="line">    .with_bounds_on_slack_variables(<span class="keyword">true</span>);            <span class="comment">// default</span></div>
+</div><!-- fragment --><p>For a row \(a^\top y \ge b\) with \(\underline y_j \le y_j \le \overline y_j\), set</p>
+<p class="formulaDsp">
+\[L := \sum_j \min(a_j\underline y_j,\, a_j\overline y_j),\qquad
+U_* := \sum_j \max(a_j\underline y_j,\, a_j\overline y_j),\qquad
+\overline s := \max\{0,\, b - L\}.
+\]
+</p>
+<p>For <span class="tt">LessOrEqual</span> rows, \(\overline s := \max\{0,\, U_* - b\}\). This bound is required by <span class="tt">Bilevel::MibS</span> (bounded high-point relaxation) and throws if any follower variable has an infinite bound. Set the flag to <span class="tt">false</span> when the backend does not need the bound, e.g. <span class="tt">Bilevel::StrongDuality</span> or <span class="tt">Bilevel::KKT</span> with SOS1.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_robust_ccg_separation_dual_bounds"></a>
+Bounds on Dual Variables</h1>
+<p>Both <span class="tt">Bilevel::KKT</span> and <span class="tt">Bilevel::MinMax::Dualize</span> require finite bounds on the follower duals. For the LP follower \(\min_y\{\, f(x^\star, y, u) \;:\; W y \ge \tilde h(u),\; \underline y \le y \le \overline y \,\}\), denote \(\lambda_k \ge 0\) the row dual, \(\mu_j^-, \mu_j^+ \ge 0\) the duals of \(y_j \ge \underline y_j\) and \(y_j \le \overline y_j\), and \(\sigma_k := W_k^\top y - \tilde h_k(u) \ge 0\) the row slack. KKT:</p>
+<p class="formulaDsp">
+\[W^\top\lambda - \mu^- + \mu^+ = \nabla_y f,\qquad
+\lambda_k \sigma_k = 0,\qquad
+\mu_j^-(y_j - \underline y_j) = 0,\qquad
+\mu_j^+(\overline y_j - y_j) = 0.
+\]
+</p>
+<p>The bounds are supplied through a <span class="tt">Reformulators::KKT::BoundProvider</span> (concrete subclass <span class="tt">BoundProviderMap</span>):</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Method  </th><th class="markdownTableHeadNone">Bound on  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">get_ctr_dual_ub(k)</span>  </td><td class="markdownTableBodyNone">\(\overline\lambda_k\)  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">get_ctr_slack_ub(k)</span>  </td><td class="markdownTableBodyNone">\(\overline\sigma_k\)  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">get_var_lb_dual_ub(j)</span>  </td><td class="markdownTableBodyNone">\(\overline{\mu_j^-}\)  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">get_var_ub_dual_lb(j)</span>  </td><td class="markdownTableBodyNone">\(\overline{\mu_j^+}\)  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">get_var_lb(j)</span>, <span class="tt">get_var_ub(j)</span>  </td><td class="markdownTableBodyNone">\(\underline y_j,\;\overline y_j\)  </td></tr>
+</table>
+<p>Wired into the bilevel backend and inherited by <span class="tt">FeasibilitySeparation</span> / <span class="tt">OptimalitySeparation</span>:</p>
+<div class="fragment"><div class="line">Reformulators::KKT::BoundProviderMap bounds;</div>
+<div class="line">bounds.set_ctr_dual_ub(my_row,  1e3);</div>
+<div class="line">bounds.set_ctr_slack_ub(my_row, 1e3);</div>
+<div class="line"><span class="comment">// ... or ...</span></div>
+<div class="line"><span class="keyword">auto</span> bounds = Reformulators::KKT::BoundProviderMap::from_file(<span class="stringliteral">&quot;bounds.txt&quot;</span>);</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">auto</span> kkt = Bilevel::KKT().with_bound_provider(bounds).with_single_level_optimizer(Gurobi());</div>
+<div class="line"> </div>
+<div class="line">ccg.add_separation(Robust::CCG::FeasibilitySeparation().with_bilevel_optimizer(kkt))</div>
+<div class="line">   .add_separation(Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(kkt));</div>
+</div><!-- fragment --><p><span class="tt">UnifiedSeparation</span> ships its own <span class="tt">UnifiedSeparation::BoundProvider</span> auto-derived from the deterministic model. Subclass it when tighter problem-specific bounds are available.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_robust_ccg_separation_next"></a>
+Next Steps</h1>
+<ul>
+<li><a class="el" href="lib_robust_ccg_basics.html" title="CCG (1/2): Robust Facility Location, End to End">CCG (1/2): Robust Facility Location, End to End</a> — the full CCG program and the two description objects. </li>
+</ul>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

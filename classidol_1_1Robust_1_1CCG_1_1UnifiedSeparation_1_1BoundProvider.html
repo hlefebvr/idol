@@ -1,0 +1,506 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Robust::CCG::UnifiedSeparation::BoundProvider Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Robust</b></li><li class="navelem"><b>CCG</b></li><li class="navelem"><a href="classidol_1_1Robust_1_1CCG_1_1UnifiedSeparation.html">UnifiedSeparation</a></li><li class="navelem"><a href="classidol_1_1Robust_1_1CCG_1_1UnifiedSeparation_1_1BoundProvider.html">BoundProvider</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="classidol_1_1Robust_1_1CCG_1_1UnifiedSeparation_1_1BoundProvider-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Robust::CCG::UnifiedSeparation::BoundProvider Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="UnifiedSeparation_8h_source.html#l00048">48</a> of file <a class="el" href="UnifiedSeparation_8h_source.html">UnifiedSeparation.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:a7730fd2d268a51b6aab95c29e4ab8536" id="r_a7730fd2d268a51b6aab95c29e4ab8536"><td class="memItemLeft"><a id="a7730fd2d268a51b6aab95c29e4ab8536" name="a7730fd2d268a51b6aab95c29e4ab8536"></a>
+&#160;</td><td class="memItemRight"><b>BoundProvider</b> (const UnifiedSeparation &amp;t_parent)</td></tr>
+<tr class="memitem:ab67d6de63138fcd6f1a2c5f5b61bcda6" id="r_ab67d6de63138fcd6f1a2c5f5b61bcda6"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#ab67d6de63138fcd6f1a2c5f5b61bcda6">get_var_lb</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:adbef0b51759ecb294eeaec0464342a73" id="r_adbef0b51759ecb294eeaec0464342a73"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#adbef0b51759ecb294eeaec0464342a73">get_var_ub</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a5a7b3358561783763b122cd971c6ad36" id="r_a5a7b3358561783763b122cd971c6ad36"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a5a7b3358561783763b122cd971c6ad36">get_ctr_dual_lb</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a76fd0569fb5d302d027fda178f8b6054" id="r_a76fd0569fb5d302d027fda178f8b6054"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a76fd0569fb5d302d027fda178f8b6054">get_ctr_dual_ub</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:afec30f1fd15293d04912ee271b56933c" id="r_afec30f1fd15293d04912ee271b56933c"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#afec30f1fd15293d04912ee271b56933c">get_ctr_slack_lb</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:aee7605d32a4fc37a645943e99c8bd578" id="r_aee7605d32a4fc37a645943e99c8bd578"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#aee7605d32a4fc37a645943e99c8bd578">get_ctr_slack_ub</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a4b7e2673e6bc5f308ecc4a1331256b74" id="r_a4b7e2673e6bc5f308ecc4a1331256b74"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a4b7e2673e6bc5f308ecc4a1331256b74">get_var_lb_dual_ub</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a59dfe0c83db076dc2c73a6715b55f844" id="r_a59dfe0c83db076dc2c73a6715b55f844"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a59dfe0c83db076dc2c73a6715b55f844">get_var_ub_dual_lb</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:aab6c856b319ad080304859b7e7090104" id="r_aab6c856b319ad080304859b7e7090104"><td class="memItemLeft">BoundProvider *&#160;</td><td class="memItemRight"><a class="el" href="#aab6c856b319ad080304859b7e7090104">clone</a> () const override</td></tr>
+<tr class="memitem:aeaded75a71b257260e9daad98c6d02cb" id="r_aeaded75a71b257260e9daad98c6d02cb"><td class="memItemLeft">const <a class="el" href="classidol_1_1Model.html">Model</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Reformulators_1_1KKT_1_1BoundProvider.html#aeaded75a71b257260e9daad98c6d02cb">model</a> () const</td></tr>
+</table>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="aab6c856b319ad080304859b7e7090104" name="aab6c856b319ad080304859b7e7090104"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aab6c856b319ad080304859b7e7090104">&#9670;&#160;</a></span>clone()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">BoundProvider * idol::Robust::CCG::UnifiedSeparation::BoundProvider::clone </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Reformulators_1_1KKT_1_1BoundProvider.html">idol::Reformulators::KKT::BoundProvider</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="UnifiedSeparation_8h_source.html#l00061">61</a> of file <a class="el" href="UnifiedSeparation_8h_source.html">UnifiedSeparation.h</a>.</p>
+
+</div>
+</div>
+<a id="a5a7b3358561783763b122cd971c6ad36" name="a5a7b3358561783763b122cd971c6ad36"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5a7b3358561783763b122cd971c6ad36">&#9670;&#160;</a></span>get_ctr_dual_lb()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_ctr_dual_lb </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Reformulators_1_1KKT_1_1BoundProvider.html">idol::Reformulators::KKT::BoundProvider</a>.</p>
+
+</div>
+</div>
+<a id="a76fd0569fb5d302d027fda178f8b6054" name="a76fd0569fb5d302d027fda178f8b6054"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a76fd0569fb5d302d027fda178f8b6054">&#9670;&#160;</a></span>get_ctr_dual_ub()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_ctr_dual_ub </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Reformulators_1_1KKT_1_1BoundProvider.html">idol::Reformulators::KKT::BoundProvider</a>.</p>
+
+</div>
+</div>
+<a id="afec30f1fd15293d04912ee271b56933c" name="afec30f1fd15293d04912ee271b56933c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afec30f1fd15293d04912ee271b56933c">&#9670;&#160;</a></span>get_ctr_slack_lb()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_ctr_slack_lb </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Reformulators_1_1KKT_1_1BoundProvider.html">idol::Reformulators::KKT::BoundProvider</a>.</p>
+
+</div>
+</div>
+<a id="aee7605d32a4fc37a645943e99c8bd578" name="aee7605d32a4fc37a645943e99c8bd578"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aee7605d32a4fc37a645943e99c8bd578">&#9670;&#160;</a></span>get_ctr_slack_ub()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_ctr_slack_ub </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Reformulators_1_1KKT_1_1BoundProvider.html">idol::Reformulators::KKT::BoundProvider</a>.</p>
+
+</div>
+</div>
+<a id="ab67d6de63138fcd6f1a2c5f5b61bcda6" name="ab67d6de63138fcd6f1a2c5f5b61bcda6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab67d6de63138fcd6f1a2c5f5b61bcda6">&#9670;&#160;</a></span>get_var_lb()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_lb </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Reformulators_1_1KKT_1_1BoundProvider.html">idol::Reformulators::KKT::BoundProvider</a>.</p>
+
+</div>
+</div>
+<a id="a4b7e2673e6bc5f308ecc4a1331256b74" name="a4b7e2673e6bc5f308ecc4a1331256b74"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4b7e2673e6bc5f308ecc4a1331256b74">&#9670;&#160;</a></span>get_var_lb_dual_ub()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_lb_dual_ub </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Reformulators_1_1KKT_1_1BoundProvider.html">idol::Reformulators::KKT::BoundProvider</a>.</p>
+
+</div>
+</div>
+<a id="adbef0b51759ecb294eeaec0464342a73" name="adbef0b51759ecb294eeaec0464342a73"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adbef0b51759ecb294eeaec0464342a73">&#9670;&#160;</a></span>get_var_ub()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_ub </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Reformulators_1_1KKT_1_1BoundProvider.html">idol::Reformulators::KKT::BoundProvider</a>.</p>
+
+</div>
+</div>
+<a id="a59dfe0c83db076dc2c73a6715b55f844" name="a59dfe0c83db076dc2c73a6715b55f844"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a59dfe0c83db076dc2c73a6715b55f844">&#9670;&#160;</a></span>get_var_ub_dual_lb()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_ub_dual_lb </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Reformulators_1_1KKT_1_1BoundProvider.html">idol::Reformulators::KKT::BoundProvider</a>.</p>
+
+</div>
+</div>
+<a id="aeaded75a71b257260e9daad98c6d02cb" name="aeaded75a71b257260e9daad98c6d02cb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeaded75a71b257260e9daad98c6d02cb">&#9670;&#160;</a></span>model()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Model.html">Model</a> &amp; idol::Reformulators::KKT::BoundProvider::model </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="mixed-integer_2modeling_2models_2KKT_8h_source.html#l00128">128</a> of file <a class="el" href="mixed-integer_2modeling_2models_2KKT_8h_source.html">KKT.h</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

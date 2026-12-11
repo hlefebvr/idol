@@ -1,0 +1,449 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Command Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Command Reference </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#cli_ref_global">Global Options </a>
+  </li>
+  <li class="level1">
+    <a href="#cli_ref_milp">milp </a>
+    <ul>
+      <li class="level2">
+        <a href="#cli_ref_milp_solve">milp solve &lt;file&gt; </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_ref_milp_list">milp list &lt;file&gt; </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#cli_ref_bilevel">bilevel </a>
+    <ul>
+      <li class="level2">
+        <a href="#cli_ref_bilevel_solve">bilevel solve &lt;file&gt; </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_ref_bilevel_list">bilevel list &lt;file&gt; </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#cli_ref_robust">robust </a>
+    <ul>
+      <li class="level2">
+        <a href="#cli_ref_robust_solve">robust solve &lt;file&gt; </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_ref_robust_list">robust list &lt;file&gt; </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#cli_ref_formats">File Formats </a>
+  </li>
+  <li class="level1">
+    <a href="#cli_ref_exit">Exit Codes </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Complete reference for all idol_cl commands, options and exit codes.</p>
+<p><span class="tt">idol_cl</span> is the command-line interface for idol. It is organised as a two-level hierarchy: a <b>problem class</b> (<span class="tt">milp</span>, <span class="tt">bilevel</span>, <span class="tt">robust</span>) followed by a <b>subcommand</b> (<span class="tt">solve</span> or <span class="tt">list</span>).</p>
+<div class="fragment"><div class="line">idol_cl [GLOBAL OPTIONS] &lt;problem&gt; &lt;subcommand&gt; [file] [OPTIONS]</div>
+</div><!-- fragment --><hr  />
+<h1 class="doxsection"><a class="anchor" id="cli_ref_global"></a>
+Global Options</h1>
+<p>These options are accepted before the problem class and apply to every invocation.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Option  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">-h</span>, <span class="tt">--help</span>  </td><td class="markdownTableBodyLeft">Print help and exit.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--help-all</span>  </td><td class="markdownTableBodyLeft">Print help for all subcommands and exit.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">-v</span>, <span class="tt">--version</span>  </td><td class="markdownTableBodyLeft">Print the version and detected solver versions.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">-c FILE</span>, <span class="tt">--config FILE</span>  </td><td class="markdownTableBodyLeft">Load options from an <span class="tt">.ini</span> configuration file.  </td></tr>
+</table>
+<p>Any option that appears in a subcommand (e.g. <span class="tt">--method</span>, <span class="tt">--time-limit</span>) may also be stored in the <span class="tt">.ini</span> file and loaded with <span class="tt">--config</span>. Command-line flags override file values.</p>
+<hr  />
+<h1 class="doxsection"><a class="anchor" id="cli_ref_milp"></a>
+milp</h1>
+<p>Solves or lists methods for a mixed-integer linear program stored in an <span class="tt">.lp</span> or <span class="tt">.mps</span> file.</p>
+<h2 class="doxsection"><a class="anchor" id="cli_ref_milp_solve"></a>
+milp solve &lt;file&gt;</h2>
+<div class="fragment"><div class="line">idol_cl milp solve model.lp [OPTIONS]</div>
+<div class="line">idol_cl milp solve model.mps [OPTIONS]</div>
+</div><!-- fragment --><table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Option  </th><th class="markdownTableHeadLeft">Type  </th><th class="markdownTableHeadLeft">Default  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--method</span>  </td><td class="markdownTableBodyLeft">string  </td><td class="markdownTableBodyLeft">auto  </td><td class="markdownTableBodyLeft">Solver: <span class="tt">Gurobi</span>, <span class="tt">HiGHS</span>, <span class="tt">GLPK</span>, <span class="tt">Cplex</span>, <span class="tt">JuMP</span>.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--time-limit</span>  </td><td class="markdownTableBodyLeft">seconds  </td><td class="markdownTableBodyLeft">none  </td><td class="markdownTableBodyLeft">Wall-clock time limit.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--thread-limit</span>  </td><td class="markdownTableBodyLeft">integer  </td><td class="markdownTableBodyLeft">1  </td><td class="markdownTableBodyLeft">Maximum number of threads.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--tol-feasibility</span>  </td><td class="markdownTableBodyLeft">float  </td><td class="markdownTableBodyLeft">solver default  </td><td class="markdownTableBodyLeft">Feasibility tolerance.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--save-primal</span>  </td><td class="markdownTableBodyLeft">file  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">Write the incumbent to a <span class="tt">.sol</span> file.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--csv-report</span>  </td><td class="markdownTableBodyLeft">flag  </td><td class="markdownTableBodyLeft">off  </td><td class="markdownTableBodyLeft">Print a one-line CSV summary after solving.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--default-method</span>  </td><td class="markdownTableBodyLeft">string  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">MILP solver used for internal sub-problems (e.g. inside decompositions).  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--julia-using</span>  </td><td class="markdownTableBodyLeft">string  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">Comma-separated Julia modules to load (JuMP only).  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--jump-optimizer</span>  </td><td class="markdownTableBodyLeft">string  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">JuMP optimizer name (required with <span class="tt">--method JuMP</span>).  </td></tr>
+</table>
+<h2 class="doxsection"><a class="anchor" id="cli_ref_milp_list"></a>
+milp list &lt;file&gt;</h2>
+<div class="fragment"><div class="line">idol_cl milp list model.lp</div>
+</div><!-- fragment --><p>Lists all methods that are applicable to the detected problem type, together with their requirements and whether each requirement is currently satisfied. Accepts the same file and common options as <span class="tt">solve</span> (except <span class="tt">--save-primal</span>).</p>
+<hr  />
+<h1 class="doxsection"><a class="anchor" id="cli_ref_bilevel"></a>
+bilevel</h1>
+<p>Solves or lists methods for a bilevel problem described by an <span class="tt">.lp</span>/<span class="tt">.mps</span> file (the single-level relaxation) and an <span class="tt">.aux</span> file (the follower structure).</p>
+<h2 class="doxsection"><a class="anchor" id="cli_ref_bilevel_solve"></a>
+bilevel solve &lt;file&gt;</h2>
+<div class="fragment"><div class="line">idol_cl bilevel solve model.mps --aux follower.aux [OPTIONS]</div>
+</div><!-- fragment --><table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Option  </th><th class="markdownTableHeadLeft">Type  </th><th class="markdownTableHeadLeft">Default  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--aux</span>  </td><td class="markdownTableBodyLeft">file  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft"><span class="tt">.aux</span> file describing the lower-level structure. Mutually exclusive with <span class="tt">--ce</span>.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--method</span>  </td><td class="markdownTableBodyLeft">string  </td><td class="markdownTableBodyLeft">auto  </td><td class="markdownTableBodyLeft">Bilevel method (see table below).  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--default-method</span>  </td><td class="markdownTableBodyLeft">string  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">MILP solver for internal sub-problems.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--time-limit</span>  </td><td class="markdownTableBodyLeft">seconds  </td><td class="markdownTableBodyLeft">none  </td><td class="markdownTableBodyLeft">Wall-clock time limit.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--thread-limit</span>  </td><td class="markdownTableBodyLeft">integer  </td><td class="markdownTableBodyLeft">1  </td><td class="markdownTableBodyLeft">Maximum number of threads.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--save-primal</span>  </td><td class="markdownTableBodyLeft">file  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">Write the incumbent to a <span class="tt">.sol</span> file.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--csv-report</span>  </td><td class="markdownTableBodyLeft">flag  </td><td class="markdownTableBodyLeft">off  </td><td class="markdownTableBodyLeft">Print a one-line CSV summary.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--pessimistic</span>  </td><td class="markdownTableBodyLeft">flag  </td><td class="markdownTableBodyLeft">off  </td><td class="markdownTableBodyLeft">Solve the pessimistic variant (requires no coupling constraints).  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--no-kleinert-vi</span>  </td><td class="markdownTableBodyLeft">flag  </td><td class="markdownTableBodyLeft">off  </td><td class="markdownTableBodyLeft">Disable the Kleinert et al. (2020) valid inequality for KKT methods.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--bound-provider</span>  </td><td class="markdownTableBodyLeft">file  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">Big-M bounds file for <span class="tt">KKT_BigM</span>.  </td></tr>
+</table>
+<p><b>Available methods:</b></p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft"><span class="tt">--method</span>  </th><th class="markdownTableHeadLeft">Lower level  </th><th class="markdownTableHeadLeft">Requirements  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">MibS</span>  </td><td class="markdownTableBodyLeft">Integer  </td><td class="markdownTableBodyLeft">MibS installed  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">KKT_SOS1</span>  </td><td class="markdownTableBodyLeft">Continuous LP  </td><td class="markdownTableBodyLeft">Solver with SOS1 (Gurobi, CPLEX)  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">KKT_BigM</span>  </td><td class="markdownTableBodyLeft">Continuous LP  </td><td class="markdownTableBodyLeft"><span class="tt">--bound-provider</span> file  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">KKT_NLP</span>  </td><td class="markdownTableBodyLeft">Continuous LP  </td><td class="markdownTableBodyLeft">Nonlinear-capable solver  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">StrongDuality</span>  </td><td class="markdownTableBodyLeft">Continuous LP  </td><td class="markdownTableBodyLeft">—  </td></tr>
+</table>
+<h2 class="doxsection"><a class="anchor" id="cli_ref_bilevel_list"></a>
+bilevel list &lt;file&gt;</h2>
+<div class="fragment"><div class="line">idol_cl bilevel list model.mps --aux follower.aux</div>
+</div><!-- fragment --><p>Lists all applicable methods for the problem, with requirement checks.</p>
+<hr  />
+<h1 class="doxsection"><a class="anchor" id="cli_ref_robust"></a>
+robust</h1>
+<p>Solves or lists methods for a static or two-stage robust problem. Problem type is inferred from the presence of <span class="tt">--aux</span>:</p>
+<ul>
+<li><b>No <span class="tt">--aux</span></b> → static (single-stage) robust problem.</li>
+<li><b>With <span class="tt">--aux</span></b> → two-stage robust problem.</li>
+</ul>
+<h2 class="doxsection"><a class="anchor" id="cli_ref_robust_solve"></a>
+robust solve &lt;file&gt;</h2>
+<div class="fragment"><div class="line"># Static robust</div>
+<div class="line">idol_cl robust solve model.mps --par params.par --unc uncertainty.mps [OPTIONS]</div>
+<div class="line"> </div>
+<div class="line"># Two-stage robust</div>
+<div class="line">idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps [OPTIONS]</div>
+</div><!-- fragment --><table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Option  </th><th class="markdownTableHeadLeft">Type  </th><th class="markdownTableHeadLeft">Default  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--aux</span>  </td><td class="markdownTableBodyLeft">file  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft"><span class="tt">.aux</span> file marking second-stage variables and constraints.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--par</span>, <span class="tt">--uncertainty-param</span>  </td><td class="markdownTableBodyLeft">file  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft"><span class="tt">.par</span> file describing where uncertainty enters the model. Required together with <span class="tt">--unc</span>.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--unc</span>, <span class="tt">--uncertainty-set</span>  </td><td class="markdownTableBodyLeft">file  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft"><span class="tt">.mps</span>/<span class="tt">.lp</span> file for the uncertainty set. Required together with <span class="tt">--par</span>.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--method</span>  </td><td class="markdownTableBodyLeft">string  </td><td class="markdownTableBodyLeft">auto  </td><td class="markdownTableBodyLeft">Separation method (see table below).  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--default-method</span>  </td><td class="markdownTableBodyLeft">string  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">MILP solver for internal sub-problems.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--time-limit</span>  </td><td class="markdownTableBodyLeft">seconds  </td><td class="markdownTableBodyLeft">none  </td><td class="markdownTableBodyLeft">Wall-clock time limit.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--thread-limit</span>  </td><td class="markdownTableBodyLeft">integer  </td><td class="markdownTableBodyLeft">1  </td><td class="markdownTableBodyLeft">Maximum number of threads.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--complete-recourse</span>  </td><td class="markdownTableBodyLeft">flag  </td><td class="markdownTableBodyLeft">off  </td><td class="markdownTableBodyLeft">Signal that the second stage always has a feasible solution (required by <span class="tt">CCG_MibS</span>).  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--n-policies</span>  </td><td class="markdownTableBodyLeft">integer  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">Number of policies for K-adaptability approaches.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--save-primal</span>  </td><td class="markdownTableBodyLeft">file  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">Write the incumbent to a <span class="tt">.sol</span> file.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">--csv-report</span>  </td><td class="markdownTableBodyLeft">flag  </td><td class="markdownTableBodyLeft">off  </td><td class="markdownTableBodyLeft">Print a one-line CSV summary.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">--bound-provider</span>  </td><td class="markdownTableBodyLeft">file  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">Big-M bounds file for KKT-based separation.  </td></tr>
+</table>
+<p><b>Available methods:</b></p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft"><span class="tt">--method</span>  </th><th class="markdownTableHeadLeft">Problem  </th><th class="markdownTableHeadLeft">Uncertainty  </th><th class="markdownTableHeadLeft">2nd stage  </th><th class="markdownTableHeadLeft">Requirements  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">CG_Indicator</span>  </td><td class="markdownTableBodyLeft">Static  </td><td class="markdownTableBodyLeft">Any  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">—  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">CCG_KKT_SOS1</span>  </td><td class="markdownTableBodyLeft">Two-stage  </td><td class="markdownTableBodyLeft">Any integer/continuous  </td><td class="markdownTableBodyLeft">Continuous  </td><td class="markdownTableBodyLeft">Solver with SOS1  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">CCG_Farkas</span>  </td><td class="markdownTableBodyLeft">Two-stage  </td><td class="markdownTableBodyLeft">Binary / {0,1} polytope  </td><td class="markdownTableBodyLeft">Continuous  </td><td class="markdownTableBodyLeft">—  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">CCG_MibS</span>  </td><td class="markdownTableBodyLeft">Two-stage  </td><td class="markdownTableBodyLeft">General integer  </td><td class="markdownTableBodyLeft">Any  </td><td class="markdownTableBodyLeft">MibS, <span class="tt">--complete-recourse</span>  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">Convexification</span>  </td><td class="markdownTableBodyLeft">Two-stage  </td><td class="markdownTableBodyLeft">Continuous, objective only  </td><td class="markdownTableBodyLeft">Continuous  </td><td class="markdownTableBodyLeft">—  </td></tr>
+</table>
+<h2 class="doxsection"><a class="anchor" id="cli_ref_robust_list"></a>
+robust list &lt;file&gt;</h2>
+<div class="fragment"><div class="line">idol_cl robust list model.mps --par params.par --unc uncertainty.mps</div>
+<div class="line">idol_cl robust list model.mps --aux stages.aux --par params.par --unc uncertainty.mps</div>
+</div><!-- fragment --><hr  />
+<h1 class="doxsection"><a class="anchor" id="cli_ref_formats"></a>
+File Formats</h1>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Extension  </th><th class="markdownTableHeadLeft">Used for  </th><th class="markdownTableHeadLeft">Reference  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">.lp</span> / <span class="tt">.mps</span>  </td><td class="markdownTableBodyLeft">MILP model (single-level relaxation for bilevel/robust)  </td><td class="markdownTableBodyLeft"><a class="el" href="cli_milp_basics.html" title="Basics">Basics</a>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">.aux</span>  </td><td class="markdownTableBodyLeft">Bilevel follower structure; two-stage second-stage assignments  </td><td class="markdownTableBodyLeft"><a class="el" href="cli_bilevel_basics.html" title="Basics">Basics</a>  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">.par</span>  </td><td class="markdownTableBodyLeft">Uncertainty parameterization (where \(u\) enters the model)  </td><td class="markdownTableBodyLeft"><a class="el" href="cli_robust_basics.html" title="Basics">Basics</a>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">.sol</span>  </td><td class="markdownTableBodyLeft">Primal solution output (Gurobi SOL format, written by <span class="tt">--save-primal</span>)  </td><td class="markdownTableBodyLeft">—  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">.ini</span>  </td><td class="markdownTableBodyLeft">Configuration file for <span class="tt">--config</span>  </td><td class="markdownTableBodyLeft">—  </td></tr>
+</table>
+<hr  />
+<h1 class="doxsection"><a class="anchor" id="cli_ref_exit"></a>
+Exit Codes</h1>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Code  </th><th class="markdownTableHeadLeft">Meaning  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">0</span>  </td><td class="markdownTableBodyLeft">Solve completed (status may be <span class="tt">Optimal</span>, <span class="tt">Feasible</span>, <span class="tt">Infeasible</span>, <span class="tt">Unknown</span>, etc.)  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">1</span>  </td><td class="markdownTableBodyLeft">Fatal error (bad arguments, missing file, solver exception)  </td></tr>
+</table>
+<p>A non-optimal or time-limited result exits with code <span class="tt">0</span>; code <span class="tt">1</span> is reserved for failures that prevented the solver from running at all. </p>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

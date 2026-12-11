@@ -1,0 +1,371 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Basics</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Basics </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#cli_bilevel_basics_problem">A First Bilevel Problem </a>
+  </li>
+  <li class="level1">
+    <a href="#cli_bilevel_basics_files">The input files </a>
+    <ul>
+      <li class="level2">
+        <a href="#cli_bilevel_basics_mps">The single-level relaxation </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_bilevel_basics_aux">The <span class="tt">.aux</span> file </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#cli_bilevel_basics_solve">Solving the Problem </a>
+    <ul>
+      <li class="level2">
+        <a href="#cli_bilevel_basics_list">Listing applicable methods </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_bilevel_basics_method">Choosing a method </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_bilevel_basics_pessimistic">Pessimistic solve </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#cli_bilevel_basics_next">Next Steps </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Solve a bilevel program from the command line with <span class="tt">idol_cl</span>.</p>
+<p>The purpose of this page is to solve a mixed-integer bilevel program from the command line with <span class="tt">idol_cl</span>. It describes the two input files (a <span class="tt">.mps</span> or <span class="tt">.lp</span> for the single-level relaxation and a <span class="tt">.aux</span> for the lower-level structure), the <span class="tt">idol_cl bilevel solve</span> and <span class="tt">idol_cl bilevel list</span> commands, and the optimistic and pessimistic solve modes.</p>
+<p>The KKT and MibS backends are documented separately on <a class="el" href="cli_bilevel_kkt.html" title="KKT-Based Single-Level Reformulation">KKT-Based Single-Level Reformulation</a> and <a class="el" href="cli_bilevel_mibs.html" title="Solving with MibS">Solving with MibS</a>.</p>
+<h1 class="doxsection"><a class="anchor" id="cli_bilevel_basics_problem"></a>
+A First Bilevel Problem</h1>
+<p>Consider the mixed-integer bilevel program</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\min_{x, y}\quad &amp; -x - 10 y \\
+\text{s.t.}\quad &amp; y \in \arg\min_{z}\;\Big\{\, z \;:\;
+            -25 x + 20 z \le 30,\;
+            x + 2 z \le 10,\;
+            2 x - z \le 15,\;
+            2 x + 10 z \ge 15,\;
+            z \in \mathbb{Z}_{\ge 0} \,\Big\}, \\
+                 &amp; x \in \mathbb{Z}_{\ge 0}.
+\end{aligned}
+\]
+</p>
+<p>This is the instance of <a href="https://doi.org/10.1287/opre.38.5.911" target="_blank">Moore and Bard (1990)</a>. Its optimum is \((x^\star, y^\star) = (2, 2)\) with value \(-22\).</p>
+<h1 class="doxsection"><a class="anchor" id="cli_bilevel_basics_files"></a>
+The input files</h1>
+<p><span class="tt">idol_cl</span> uses the file format of the <a href="https://github.com/coin-or/MibS" target="_blank">MibS solver</a>: a <span class="tt">.mps</span> or <span class="tt">.lp</span> file that stores the single-level relaxation and a <span class="tt">.aux</span> file that identifies the lower-level variables, constraints and objective. Without the <span class="tt">.aux</span> file, the model is interpreted as a standard single-level MILP.</p>
+<h2 class="doxsection"><a class="anchor" id="cli_bilevel_basics_mps"></a>
+The single-level relaxation</h2>
+<p>The <span class="tt">.mps</span> file stores the model with every variable and constraint treated as if they were upper-level. For the Moore-Bard instance:</p>
+<div class="fragment"><div class="line">NAME moore-and-bard</div>
+<div class="line">ROWS</div>
+<div class="line"> N  OBJ</div>
+<div class="line"> L  c_2</div>
+<div class="line"> L  c_3</div>
+<div class="line"> L  c_4</div>
+<div class="line"> G  c_5</div>
+<div class="line">COLUMNS</div>
+<div class="line">    __constant OBJ        1</div>
+<div class="line">    MARKER    &#39;MARKER&#39;                 &#39;INTORG&#39;</div>
+<div class="line">    x          OBJ        -1</div>
+<div class="line">    x          c_5        2</div>
+<div class="line">    x          c_4        2</div>
+<div class="line">    x          c_3        1</div>
+<div class="line">    x          c_2        -25</div>
+<div class="line">    y          OBJ        -10</div>
+<div class="line">    y          c_5        10</div>
+<div class="line">    y          c_4        -1</div>
+<div class="line">    y          c_3        2</div>
+<div class="line">    y          c_2        20</div>
+<div class="line">    MARKER    &#39;MARKER&#39;                 &#39;INTEND&#39;</div>
+<div class="line">RHS</div>
+<div class="line">    RHS       c_2        30</div>
+<div class="line">    RHS       c_3        10</div>
+<div class="line">    RHS       c_4        15</div>
+<div class="line">    RHS       c_5        15</div>
+<div class="line">BOUNDS</div>
+<div class="line"> FX BND       __constant 0</div>
+<div class="line"> LI BND       x          0</div>
+<div class="line"> LI BND       y          0</div>
+<div class="line">ENDATA</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="cli_bilevel_basics_aux"></a>
+The <span class="tt">.aux</span> file</h2>
+<p>The <span class="tt">.aux</span> file is plain text composed of sections, each identified by a keyword starting with <span class="tt">@</span>. For the Moore-Bard instance:</p>
+<div class="fragment"><div class="line">@NUMVARS</div>
+<div class="line">1</div>
+<div class="line">@NUMCONSTRS</div>
+<div class="line">4</div>
+<div class="line">@VARSBEGIN</div>
+<div class="line">y   1</div>
+<div class="line">@VARSEND</div>
+<div class="line">@CONSTRSBEGIN</div>
+<div class="line">c_2</div>
+<div class="line">c_3</div>
+<div class="line">c_4</div>
+<div class="line">c_5</div>
+<div class="line">@CONSTRSEND</div>
+<div class="line">@NAME</div>
+<div class="line">moore-and-bard</div>
+<div class="line">@MPS</div>
+<div class="line">moore-and-bard.mps</div>
+</div><!-- fragment --><p>The supported tags are:</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Tag  </th><th class="markdownTableHeadNone">Meaning  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">@NUMVARS</span>  </td><td class="markdownTableBodyNone">Next line: number of lower-level variables  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">@NUMCONSTRS</span>  </td><td class="markdownTableBodyNone">Next line: number of lower-level constraints  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">@VARSBEGIN</span> / <span class="tt">@VARSEND</span>  </td><td class="markdownTableBodyNone">Delimits the lower-level variables, each followed by its objective coefficient  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">@CONSTRSBEGIN</span> / <span class="tt">@CONSTRSEND</span>  </td><td class="markdownTableBodyNone">Delimits the names of the lower-level constraints  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">@NAME</span>  </td><td class="markdownTableBodyNone">Next line: instance name (optional)  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">@MPS</span>, <span class="tt">@LP</span>  </td><td class="markdownTableBodyNone">Next line: companion model filename (ignored to avoid path corruption; the model file must be passed on the command line)  </td></tr>
+</table>
+<p>Any variable or constraint not listed is implicitly upper-level. Bounds on lower-level variables are always treated as lower-level constraints.</p>
+<p>Further references: <a href="https://coin-or.github.io/MibS/input.html" target="_blank">MibS input documentation</a> and <a href="https://bobilib.org/" target="_blank">BOBILib</a>, the mixed-integer bilevel instance library that uses this format.</p>
+<h1 class="doxsection"><a class="anchor" id="cli_bilevel_basics_solve"></a>
+Solving the Problem</h1>
+<p>With the two files <span class="tt">moore-and-bard.mps</span> and <span class="tt">moore-and-bard.aux</span>, the default solve is</p>
+<div class="fragment"><div class="line">idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux</div>
+</div><!-- fragment --><p>The expected output:</p>
+<div class="fragment"><div class="line">-- Problem type is bilevel problem.</div>
+<div class="line">...</div>
+<div class="line">Status: Optimal</div>
+<div class="line">Reason: Proved</div>
+<div class="line">Objective value: -22</div>
+<div class="line">x = 2</div>
+<div class="line">y = 2</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="cli_bilevel_basics_list"></a>
+Listing applicable methods</h2>
+<p><span class="tt">idol_cl bilevel list</span> reports every method applicable to the instance, together with the assumptions each method relies on:</p>
+<div class="fragment"><div class="line">idol_cl bilevel list moore-and-bard.mps --aux moore-and-bard.aux</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="cli_bilevel_basics_method"></a>
+Choosing a method</h2>
+<p>Pass <span class="tt">--method</span> to select a specific bilevel method (for example, <span class="tt">KKT_SOS1</span>, <span class="tt">KKT_BigM</span>, <span class="tt">MibS</span>). When a method invokes an internal MILP optimizer, the choice of that MILP optimizer is controlled by <span class="tt">--default-method</span>:</p>
+<div class="fragment"><div class="line">idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \</div>
+<div class="line">    --default-method HiGHS</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="cli_bilevel_basics_pessimistic"></a>
+Pessimistic solve</h2>
+<p>When the bilevel program has <b>no coupling constraints</b>, the pessimistic version is obtained by appending <span class="tt">--pessimistic</span>. The relaxation-and-correction scheme of <a href="https://doi.org/10.1287/ijoc.2019.0927" target="_blank">Zeng (2020)</a> is applied:</p>
+<div class="fragment"><div class="line">idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \</div>
+<div class="line">    --method KKT_SOS1 --pessimistic</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="cli_bilevel_basics_next"></a>
+Next Steps</h1>
+<ul>
+<li><a class="el" href="cli_bilevel_kkt.html" title="KKT-Based Single-Level Reformulation">KKT-Based Single-Level Reformulation</a> — solve with a KKT reformulation (SOS1 or big-M complementarity).</li>
+<li><a class="el" href="cli_bilevel_mibs.html" title="Solving with MibS">Solving with MibS</a> — solve with the MibS branch-and-cut backend. </li>
+</ul>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

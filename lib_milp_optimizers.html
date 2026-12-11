@@ -1,0 +1,525 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Optimizers and Solutions</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Optimizers and Solutions </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#lib_milp_optimizers_lifecycle">Lifecycle </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_optimizers_config">Configuring Factories </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_optimizers_results">Querying Results </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_results_primal">Primal values </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_results_dual">Dual values and reduced costs </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_results_ray">Primal rays </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_results_farkas">Farkas certificates </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_results_pool">Solution pool </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_optimizers_reoptimize">Modifying and Re-solving </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_reoptimize_example">Example </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_reoptimize_add">Adding and removing objects </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_reoptimize_switch">Switching optimizers </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_optimizers_access">Accessing the Runtime Optimizer </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_optimizers_composition">Composing Algorithms </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_optimizers_custom">Writing a Custom Optimizer </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_custom_factory">The factory </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_custom_runtime">The runtime optimizer </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_custom_patterns">Patterns </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_custom_lazy">Lazy-update support </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_optimizers_custom_checklist">Checklist </a>
+      </li>
+    </ul>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Configure optimizers, read results, re-solve after model changes, compose algorithms, and implement a custom optimizer.</p>
+<p>Formulating a <span class="tt">Model</span> and solving it are separate concerns in idol. A model stores variables, constraints, and an objective function, but it can only be solved once an optimizer has been attached. This page covers the optimizer interface — configuration, result access, re-optimization, algorithmic composition, and the extension points used to implement a new optimizer.</p>
+<p>The content splits into two layers.</p>
+<ul>
+<li><em>Factories</em> are reusable configuration objects of type <span class="tt">OptimizerFactory</span>. They encode the choice of solver or algorithm, its parameters, and — for algorithmic factories — subordinate optimizer factories.</li>
+<li><em>Optimizers</em> are runtime objects of type <span class="tt">Optimizer</span> bound to one <span class="tt">Model</span>. They synchronize the model with a solver, perform the solve, and expose the status and solution interface.</li>
+</ul>
+<p>Users normally configure factories and let <span class="tt">Model</span> own the created optimizer.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_optimizers_lifecycle"></a>
+Lifecycle</h1>
+<p>The usual sequence is: construct a model, configure a factory, attach the factory with <span class="tt">Model::use</span>, and call <span class="tt">Model::optimize</span>.</p>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &quot;idol/modeling.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/wrappers/HiGHS/HiGHS.h&quot;</span></div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">using namespace </span>idol;</div>
+<div class="line"> </div>
+<div class="line"><a class="code hl_class" href="classidol_1_1Env.html">Env</a> env;</div>
+<div class="line"><a class="code hl_class" href="classidol_1_1Model.html">Model</a> model(env);</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> x = model.add_var(0, Inf, Continuous, -1, <span class="stringliteral">&quot;x&quot;</span>);</div>
+<div class="line">model.add_ctr(x &lt;= 4);</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">auto</span> highs = <a class="code hl_class" href="classidol_1_1HiGHS.html">HiGHS</a>();</div>
+<div class="line">highs.with_time_limit(60).with_logs(<span class="keyword">true</span>);</div>
+<div class="line"> </div>
+<div class="line">model.use(highs);</div>
+<div class="line">model.optimize();</div>
+<div class="ttc" id="aclassidol_1_1Env_html"><div class="ttname"><a href="classidol_1_1Env.html">idol::Env</a></div><div class="ttdef"><b>Definition</b> <a href="Env_8h_source.html#l00217">Env.h:217</a></div></div>
+<div class="ttc" id="aclassidol_1_1HiGHS_html"><div class="ttname"><a href="classidol_1_1HiGHS.html">idol::HiGHS</a></div><div class="ttdef"><b>Definition</b> <a href="HiGHS_8h_source.html#l00015">HiGHS.h:15</a></div></div>
+<div class="ttc" id="aclassidol_1_1Model_html"><div class="ttname"><a href="classidol_1_1Model.html">idol::Model</a></div><div class="ttdef"><b>Definition</b> <a href="Model_8h_source.html#l00055">Model.h:55</a></div></div>
+</div><!-- fragment --><p><span class="tt">Model::use(factory)</span> asks the factory to construct an optimizer for the model, stores it, and clones the factory into the model so that the original <span class="tt">highs</span> variable does not need to outlive the model. The call <span class="tt">Model::optimize</span> synchronizes pending updates with the attached optimizer and invokes its solve routine.</p>
+<p>Calling <span class="tt">optimize</span> without an attached optimizer throws an exception. The companion methods</p>
+<div class="fragment"><div class="line">model.has_optimizer();     <span class="comment">// true if an optimizer is attached</span></div>
+<div class="line">model.unuse();             <span class="comment">// detach the optimizer and the stored factory</span></div>
+<div class="line">model.use(another);        <span class="comment">// replace the currently attached optimizer</span></div>
+</div><!-- fragment --><p>cover the rest of the lifecycle.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_optimizers_config"></a>
+Configuring Factories</h1>
+<p>Every factory derived from <span class="tt">OptimizerFactoryWithDefaultParameters&lt;Factory&gt;</span> provides a fluent interface for common parameters,</p>
+<div class="fragment"><div class="line"><span class="keyword">auto</span> optimizer = <a class="code hl_class" href="classidol_1_1HiGHS.html">HiGHS</a>()</div>
+<div class="line">    .with_time_limit(300)</div>
+<div class="line">    .with_thread_limit(4)</div>
+<div class="line">    .with_tol_mip_relative_gap(1e-4)</div>
+<div class="line">    .with_presolve(<span class="keyword">true</span>)</div>
+<div class="line">    .with_logs(<span class="keyword">true</span>);</div>
+<div class="line"> </div>
+<div class="line">model.use(optimizer);</div>
+</div><!-- fragment --><p>Values explicitly set on the factory take precedence over the defaults stored in the environment. A factory may also accept its own solver-specific options; an optimizer may reject an unsupported option at <span class="tt">create</span> time rather than silently ignoring it.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_optimizers_results"></a>
+Querying Results</h1>
+<p>The model forwards the common result interface to its attached optimizer. What is available depends on the status, the reason, and the capabilities of the optimizer. The status should always be checked before result values are read.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_results_primal"></a>
+Primal values</h2>
+<p>Primal variable values are available when <span class="tt">status == Optimal</span> or <span class="tt">status == Feasible</span>.</p>
+<div class="fragment"><div class="line">model.optimize();</div>
+<div class="line"> </div>
+<div class="line"><span class="keywordflow">if</span> (model.get_status() == Optimal || model.get_status() == Feasible) {</div>
+<div class="line">    <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; var : model.vars()) {</div>
+<div class="line">        std::cout &lt;&lt; var.name() &lt;&lt; <span class="stringliteral">&quot; = &quot;</span></div>
+<div class="line">                  &lt;&lt; model.get_var_primal(var) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">    }</div>
+<div class="line">    std::cout &lt;&lt; <span class="stringliteral">&quot;Objective: &quot;</span> &lt;&lt; model.get_best_obj()   &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;Bound:     &quot;</span> &lt;&lt; model.get_best_bound() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">}</div>
+</div><!-- fragment --><p><span class="tt">Model::get_best_obj</span> returns the objective value of the best known feasible point; <span class="tt">Model::get_best_bound</span> returns the optimizer's valid bound on the optimal value. In a proven optimum, the two coincide.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_results_dual"></a>
+Dual values and reduced costs</h2>
+<p>Dual multipliers and reduced costs are produced by LP solvers for continuous models, and by MIP solvers for the continuous relaxation only. They are therefore typically available when <span class="tt">status == Optimal</span> and the model contains only continuous variables.</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keywordtype">double</span> dual = model.get_ctr_dual(c);          <span class="comment">// shadow price of c</span></div>
+<div class="line"><span class="keyword">const</span> <span class="keywordtype">double</span> rc   = model.get_var_reduced_cost(x);  <span class="comment">// reduced cost of x</span></div>
+</div><!-- fragment --><p>A MIP optimizer usually does not expose duals after solving the integer program; it may expose them after solving the root relaxation. The individual optimizer interface documents the specific availability.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_results_ray"></a>
+Primal rays</h2>
+<p>An unbounded linear program admits a direction of unbounded improvement. When <span class="tt">status == Unbounded</span>, idol exposes such a direction through <span class="tt">get_var_ray</span>,</p>
+<div class="fragment"><div class="line"><span class="keywordflow">if</span> (model.get_status() == Unbounded) {</div>
+<div class="line">    <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; var : model.vars()) {</div>
+<div class="line">        std::cout &lt;&lt; var.name() &lt;&lt; <span class="stringliteral">&quot; ray = &quot;</span></div>
+<div class="line">                  &lt;&lt; model.get_var_ray(var) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">    }</div>
+<div class="line">}</div>
+</div><!-- fragment --><p>The ray is a vector \(d\) such that, for every feasible \(x\) and every \(\lambda \ge 0\), the point \(x + \lambda d\) is feasible and has objective value tending to \(-\infty\).</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_results_farkas"></a>
+Farkas certificates</h2>
+<p>An infeasible linear program admits a Farkas certificate — a vector of dual multipliers \(y\) witnessing infeasibility. idol exposes it through <span class="tt">get_ctr_farkas</span> when <span class="tt">status == Infeasible</span> and <span class="tt">reason == Proved</span>,</p>
+<div class="fragment"><div class="line"><span class="keywordflow">if</span> (model.get_status() == Infeasible &amp;&amp; model.get_reason() == Proved) {</div>
+<div class="line">    <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; ctr : model.ctrs()) {</div>
+<div class="line">        std::cout &lt;&lt; ctr.name() &lt;&lt; <span class="stringliteral">&quot; Farkas = &quot;</span></div>
+<div class="line">                  &lt;&lt; model.get_ctr_farkas(ctr) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">    }</div>
+<div class="line">}</div>
+</div><!-- fragment --><p>A certificate is not guaranteed even when the solver proves infeasibility. Where the solver supports it, the detailed infeasibility information can be enabled on the factory with <span class="tt">.with_infeasible_or_unbounded_info(true)</span>.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_results_pool"></a>
+Solution pool</h2>
+<p>Some branch-and-bound solvers retain multiple feasible solutions found during search. The pool is indexed from zero, index zero being the incumbent,</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> n = model.get_n_solutions();</div>
+<div class="line"> </div>
+<div class="line"><span class="keywordflow">for</span> (<span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> i = 0; i &lt; n; ++i) {</div>
+<div class="line">    model.set_solution_index(i);</div>
+<div class="line">    std::cout &lt;&lt; <span class="stringliteral">&quot;Solution &quot;</span> &lt;&lt; i</div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;: obj = &quot;</span> &lt;&lt; model.get_best_obj() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">}</div>
+<div class="line"> </div>
+<div class="line">model.set_solution_index(0); <span class="comment">// reset to the incumbent</span></div>
+</div><!-- fragment --><p>Pool support is optimizer-specific. When only the incumbent is retained, <span class="tt">get_n_solutions</span> returns <span class="tt">1</span> and <span class="tt">set_solution_index(0)</span> is a no-op.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_optimizers_reoptimize"></a>
+Modifying and Re-solving</h1>
+<p>An optimizer stays bound to its model across successive calls to <span class="tt">Model::optimize</span>. Modifications applied to the model are forwarded to the optimizer and, when possible, resolved incrementally rather than triggering a full rebuild. The forwarded modifications are</p>
+<ul>
+<li>variable bounds (<span class="tt">set_var_lb</span>, <span class="tt">set_var_ub</span>),</li>
+<li>variable type (<span class="tt">set_var_type</span>),</li>
+<li>objective coefficients and constant (<span class="tt">set_var_obj</span>, <span class="tt">set_obj_const</span>, <span class="tt">set_obj_expr</span>),</li>
+<li>constraint right-hand side (<span class="tt">set_ctr_rhs</span>),</li>
+<li>constraint sense (<span class="tt">set_ctr_type</span>),</li>
+<li>single matrix coefficients and complete rows (<span class="tt">set_mat_coeff</span>, <span class="tt">set_ctr_row</span>),</li>
+<li>additions and removals of variables and constraints.</li>
+</ul>
+<p>If a modification is unsupported by the attached optimizer, an exception is thrown; the model is not silently left inconsistent.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_reoptimize_example"></a>
+Example</h2>
+<p>The following program solves the same LP twice, tightening an upper bound between solves.</p>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &quot;idol/modeling.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/wrappers/HiGHS/HiGHS.h&quot;</span></div>
+<div class="line"><span class="keyword">using namespace </span>idol;</div>
+<div class="line"> </div>
+<div class="line"><a class="code hl_class" href="classidol_1_1Env.html">Env</a> env;</div>
+<div class="line"><a class="code hl_class" href="classidol_1_1Model.html">Model</a> model(env);</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> x = model.add_var(0, 10, Continuous, -1, <span class="stringliteral">&quot;x&quot;</span>);</div>
+<div class="line">model.add_ctr(x &lt;= 8);</div>
+<div class="line"> </div>
+<div class="line">model.use(<a class="code hl_class" href="classidol_1_1HiGHS.html">HiGHS</a>());</div>
+<div class="line"> </div>
+<div class="line">model.optimize();</div>
+<div class="line">std::cout &lt;&lt; <span class="stringliteral">&quot;First solve: x = &quot;</span> &lt;&lt; model.get_var_primal(x) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line"> </div>
+<div class="line">model.set_var_ub(x, 5);</div>
+<div class="line">model.optimize();</div>
+<div class="line">std::cout &lt;&lt; <span class="stringliteral">&quot;Second solve: x = &quot;</span> &lt;&lt; model.get_var_primal(x) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+</div><!-- fragment --><p>The optimizer applies the updated bound before the second solve. The underlying problem representation is not rebuilt.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_reoptimize_add"></a>
+Adding and removing objects</h2>
+<p>Variables and constraints can be added or removed between solves. The optimizer adjusts its internal representation accordingly.</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keyword">auto</span> cut = model.add_ctr(x &lt;= 3);</div>
+<div class="line">model.optimize();</div>
+<div class="line">std::cout &lt;&lt; <span class="stringliteral">&quot;With cut: x = &quot;</span> &lt;&lt; model.get_var_primal(x) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line"> </div>
+<div class="line">model.remove(cut);</div>
+<div class="line">model.optimize();</div>
+<div class="line">std::cout &lt;&lt; <span class="stringliteral">&quot;After removal: x = &quot;</span> &lt;&lt; model.get_var_primal(x) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_reoptimize_switch"></a>
+Switching optimizers</h2>
+<p>Calling <span class="tt">Model::use</span> with a new factory replaces the attached optimizer. The new optimizer is built from scratch; previous warm-start data is not transferred. This is the appropriate operation when switching between solvers, or between a continuous relaxation and the integer program,</p>
+<div class="fragment"><div class="line">model.use(<a class="code hl_class" href="classidol_1_1HiGHS.html">HiGHS</a>());</div>
+<div class="line">model.optimize();</div>
+<div class="line"> </div>
+<div class="line">model.use(<a class="code hl_class" href="classidol_1_1Gurobi.html">Gurobi</a>());</div>
+<div class="line">model.optimize();</div>
+<div class="ttc" id="aclassidol_1_1Gurobi_html"><div class="ttname"><a href="classidol_1_1Gurobi.html">idol::Gurobi</a></div><div class="ttdef"><b>Definition</b> <a href="Gurobi_8h_source.html#l00020">Gurobi.h:20</a></div></div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="lib_milp_optimizers_access"></a>
+Accessing the Runtime Optimizer</h1>
+<p>For algorithms that interact with the optimizer beyond the common interface — for instance, a branch-and-bound that reads node-specific information — the model exposes the runtime object through <span class="tt">Model::optimizer()</span>. The returned type is <span class="tt">Optimizer&amp;</span>.</p>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/wrappers/HiGHS/Optimizers_HiGHS.h&quot;</span></div>
+<div class="line"> </div>
+<div class="line"><span class="keywordflow">if</span> (model.optimizer().is&lt;<a class="code hl_class" href="classidol_1_1Optimizers_1_1HiGHS.html">Optimizers::HiGHS</a>&gt;()) {</div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span>&amp; highs = model.optimizer().as&lt;<a class="code hl_class" href="classidol_1_1Optimizers_1_1HiGHS.html">Optimizers::HiGHS</a>&gt;();</div>
+<div class="line">    std::cout &lt;&lt; <span class="stringliteral">&quot;Optimizer: &quot;</span> &lt;&lt; highs.name() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">}</div>
+<div class="ttc" id="aclassidol_1_1Optimizers_1_1HiGHS_html"><div class="ttname"><a href="classidol_1_1Optimizers_1_1HiGHS.html">idol::Optimizers::HiGHS</a></div><div class="ttdef"><b>Definition</b> <a href="Optimizers__HiGHS_8h_source.html#l00018">Optimizers_HiGHS.h:18</a></div></div>
+</div><!-- fragment --><p>Note that the runtime type is <span class="tt">Optimizers::HiGHS</span>, while the factory type is <span class="tt">HiGHS</span>. The methods <span class="tt">is&lt;T&gt;</span> and <span class="tt">as&lt;T&gt;</span> test and return the concrete runtime type, respectively; a mismatched cast throws. In most situations, the <span class="tt">Model</span>-level methods suffice and the runtime optimizer need not be accessed directly.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_optimizers_composition"></a>
+Composing Algorithms</h1>
+<p>Algorithmic factories accept other factories for the optimizers of their subproblems. The choice of subordinate solver is therefore part of the configuration, not hard-coded in the algorithm. The native branch-and-bound factory is the canonical example,</p>
+<div class="fragment"><div class="line"><span class="keyword">auto</span> bnb = <a class="code hl_class" href="classidol_1_1BranchAndBound.html">BranchAndBound&lt;DefaultNodeInfo&gt;</a>()</div>
+<div class="line">    .<a class="code hl_function" href="classidol_1_1BranchAndBound.html#a8ece634603121d7f538e0a5a5e47312b">with_node_optimizer</a>(HiGHS::ContinuousRelaxation())</div>
+<div class="line">    .with_branching_rule(<a class="code hl_class" href="classidol_1_1MostInfeasible.html">MostInfeasible</a>())</div>
+<div class="line">    .with_node_selection_rule(<a class="code hl_class" href="classidol_1_1BestBound.html">BestBound</a>())</div>
+<div class="line">    .with_time_limit(300);</div>
+<div class="line"> </div>
+<div class="line">model.use(bnb);</div>
+<div class="ttc" id="aclassidol_1_1BestBound_html"><div class="ttname"><a href="classidol_1_1BestBound.html">idol::BestBound</a></div><div class="ttdef"><b>Definition</b> <a href="factories_2BestBound_8h_source.html#l00015">BestBound.h:15</a></div></div>
+<div class="ttc" id="aclassidol_1_1BranchAndBound_html"><div class="ttname"><a href="classidol_1_1BranchAndBound.html">idol::BranchAndBound</a></div><div class="ttdef"><b>Definition</b> <a href="BranchAndBound_8h_source.html#l00031">BranchAndBound.h:31</a></div></div>
+<div class="ttc" id="aclassidol_1_1BranchAndBound_html_a8ece634603121d7f538e0a5a5e47312b"><div class="ttname"><a href="classidol_1_1BranchAndBound.html#a8ece634603121d7f538e0a5a5e47312b">idol::BranchAndBound::with_node_optimizer</a></div><div class="ttdeci">BranchAndBound&lt; NodeT &gt; &amp; with_node_optimizer(const OptimizerFactory &amp;t_node_optimizer)</div><div class="ttdef"><b>Definition</b> <a href="BranchAndBound_8h_source.html#l00413">BranchAndBound.h:413</a></div></div>
+<div class="ttc" id="aclassidol_1_1MostInfeasible_html"><div class="ttname"><a href="classidol_1_1MostInfeasible.html">idol::MostInfeasible</a></div><div class="ttdef"><b>Definition</b> <a href="factories_2MostInfeasible_8h_source.html#l00015">MostInfeasible.h:15</a></div></div>
+</div><!-- fragment --><p>Each component remains a factory or strategy object until the owning algorithm instantiates it. Composition is specific to the configuration methods exposed by each algorithm; it does not imply that arbitrary factories can be substituted through a universal interface.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_optimizers_custom"></a>
+Writing a Custom Optimizer</h1>
+<p>A new optimizer is implemented by two cooperating classes: a public factory derived from <span class="tt">OptimizerFactory</span>, and a model-bound runtime class derived from <span class="tt">Optimizer</span> or one of its helpers. The factory holds configuration; the runtime class executes the solve and reads the model through <span class="tt">Optimizer::parent()</span>. This section documents the extension points; translating idol objects to a particular solver is necessarily backend-specific and falls outside the scope of this page.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_custom_factory"></a>
+The factory</h2>
+<p>A factory implements two operations.</p>
+<ul>
+<li><span class="tt">create(const Model&amp;) const</span> allocates and returns a new runtime optimizer bound to the supplied model.</li>
+<li><span class="tt">clone() const</span> returns an independent copy of the factory, which <span class="tt">Model::use</span> stores alongside the runtime optimizer.</li>
+</ul>
+<p>Most factories derive from <span class="tt">OptimizerFactoryWithDefaultParameters&lt;Factory&gt;</span> rather than directly from <span class="tt">OptimizerFactory</span>. This CRTP helper supplies the standard fluent setters (<span class="tt">with_time_limit</span>, <span class="tt">with_logs</span>, tolerance configuration, …). A factory may add its own <span class="tt">with_*</span> methods for options specific to its algorithm or wrapped solver.</p>
+<p>The <span class="tt">HiGHS</span> factory is a minimal representative pattern: it stores the continuous-relaxation option, builds an <span class="tt">Optimizers::HiGHS</span> from the model and that option, and implements <span class="tt">clone</span> by copying itself. The base <span class="tt">OptimizerFactory::operator()</span> subsequently applies factory-level values, or environment defaults when none was set, to the newly created optimizer.</p>
+<p>A factory should own or clone the subordinate factories used by its algorithm. References to temporary factories passed in <span class="tt">with_*</span> configuration must never outlive the call site.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_custom_runtime"></a>
+The runtime optimizer</h2>
+<p>Every runtime optimizer is constructed from a <span class="tt">const Model&amp;</span>, which is forwarded to the <span class="tt">Optimizer</span> base constructor. The method <span class="tt">Optimizer::parent()</span> then provides model-specific access to rows, columns, bounds, objective coefficients, and object indices.</p>
+<p>The virtual methods implemented by a concrete optimizer are grouped as follows.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Responsibility  </th><th class="markdownTableHeadNone">Core virtual methods  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Initial construction  </td><td class="markdownTableBodyNone"><span class="tt">build()</span>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Solve lifecycle  </td><td class="markdownTableBodyNone"><span class="tt">hook_optimize()</span> and, optionally, <span class="tt">hook_before_optimize()</span> and <span class="tt">hook_after_optimize()</span>  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Object changes  </td><td class="markdownTableBodyNone"><span class="tt">add(...)</span>, <span class="tt">remove(...)</span>, and <span class="tt">update()</span>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Attribute changes  </td><td class="markdownTableBodyNone"><span class="tt">update_obj</span>, <span class="tt">update_rhs</span>, <span class="tt">update_obj_constant</span>, and the matrix/constraint/variable update methods  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Common results  </td><td class="markdownTableBodyNone"><span class="tt">get_status</span>, <span class="tt">get_reason</span>, <span class="tt">get_best_obj</span>, <span class="tt">get_best_bound</span>, primal, dual, ray, Farkas, and gap methods  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Solution pool  </td><td class="markdownTableBodyNone"><span class="tt">get_n_solutions</span>, <span class="tt">get_solution_index</span>, <span class="tt">set_solution_index</span>  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Utilities  </td><td class="markdownTableBodyNone"><span class="tt">name()</span> and <span class="tt">write(...)</span>  </td></tr>
+</table>
+<p>The overloads for adding and removing <span class="tt">Var</span>, <span class="tt">Ctr</span>, and <span class="tt">QCtr</span> are mandatory. The base implementation of SOS add/remove throws an unsupported-feature exception; override those methods only when SOS support is actually provided. A result method or update path that is unsupported must throw explicitly; it must not return invented data.</p>
+<p>The method <span class="tt">Optimizer::optimize()</span> is final in the base class. It calls <span class="tt">update()</span>, starts the timer, invokes the before/solve/after hooks, and stops the timer. Concrete implementations place the actual solve in <span class="tt">hook_optimize()</span> rather than overriding the whole lifecycle.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_custom_patterns"></a>
+Patterns</h2>
+<p>Two patterns are used throughout the existing codebase.</p>
+<ul>
+<li><b>Solver wrappers.</b> A wrapper such as <span class="tt">Optimizers::HiGHS</span> derives from <span class="tt">OptimizerWithLazyUpdates</span>. It maps idol objects to solver-side handles, translates pending additions and changes in <span class="tt">hook_add</span> and <span class="tt">hook_update</span>, invokes the external solver in <span class="tt">hook_optimize</span>, and translates the solver's status and solution back to the common interface.</li>
+<li><b>Algorithmic optimizers.</b> A native algorithm may derive from <span class="tt">Optimizer</span> directly, or from <span class="tt">Algorithm</span>, which already stores the common status, reason, best objective, and best bound and implements the gap computation. Such an optimizer typically constructs its own internal models and attaches subordinate optimizers to solve them. It must still define how modifications to its parent model affect its internal state.</li>
+</ul>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_custom_lazy"></a>
+Lazy-update support</h2>
+<p>The helper template <span class="tt">OptimizerWithLazyUpdates&lt;VarImplT, CtrImplT, QCtrImplT, SOSCtrImplT&gt;</span> is used by wrappers that defer synchronization with the solver until <span class="tt">update</span>, <span class="tt">optimize</span>, or <span class="tt">write</span> requires it. The template parameters are the solver-side handle types corresponding to idol variables and constraints.</p>
+<p>A derived class overrides the hooks <span class="tt">hook_build</span>, <span class="tt">hook_add</span>, <span class="tt">hook_update</span>, <span class="tt">hook_remove</span>, <span class="tt">hook_update_objective</span>, <span class="tt">hook_update_rhs</span>, and <span class="tt">hook_update_matrix</span>. The helper tracks pending objects and exposes <span class="tt">operator[]</span> for retrieving the solver-side handles associated with the variables and linear constraints of the parent model.</p>
+<p>Updates to an existing quadratic or SOS constraint are not supported by the lazy-update path; they currently throw. A new optimizer should document the object types and update operations it actually supports rather than inheriting the base signature unchanged.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_optimizers_custom_checklist"></a>
+Checklist</h2>
+<p>Before a new optimizer is exposed through its factory, its implementation is expected to:</p>
+<ol type="1">
+<li>construct and clone the factory without lifetime leaks;</li>
+<li>bind each runtime optimizer to exactly one parent model;</li>
+<li>translate every supported model object and the minimization objective correctly;</li>
+<li>handle additions, removals, and attribute changes consistently;</li>
+<li>report unsupported quadratic or SOS features explicitly through <span class="tt"><a class="el" href="classidol_1_1Exception.html">idol::Exception</a></span>;</li>
+<li>map status, reason, bounds, solutions, rays, and certificates faithfully, without manufacturing unavailable values;</li>
+<li>apply the common parameters and tolerances supported by the backend;</li>
+<li>include tests for initial construction, re-optimization after each supported modification, result access, and unsupported operations.</li>
+</ol>
+<p>Representative existing implementations are the <span class="tt">HiGHS</span> factory with <span class="tt">Optimizers::HiGHS</span> for a solver integration, and <span class="tt">LambdaOptimizer</span> with <span class="tt">Optimizers::LambdaOptimizer</span> for a small algorithmic optimizer built on the <span class="tt">Algorithm</span> base class. </p>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

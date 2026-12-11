@@ -1,0 +1,341 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Penalty Alternating Direction Method (Bilevel Problems)</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Penalty Alternating Direction Method (Bilevel Problems) </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#lib_padm_bilevel_problem">A First Bilevel Problem </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_padm_bilevel_program">The idol Program </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_padm_bilevel_compose">Composing the strong-duality reformulation with PADM </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_padm_bilevel_blocks">Block decomposition </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_padm_bilevel_penalty">Penalties </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_padm_bilevel_result">Reading the result </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#lib_padm_bilevel_next">Next Steps </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Solve a bilevel program by combining a strong-duality reformulation with PADM.</p>
+<p>The purpose of this page is to solve a bilevel program by composing <span class="tt">Bilevel::StrongDuality</span> with the penalty alternating direction method (PADM) exposed as <span class="tt"><a class="el" href="classidol_1_1PADM.html">idol::PADM</a></span>. The strong-duality reformulation of a linear follower introduces a bilinearity in the leader's right-hand side times the follower's duals; PADM alternates between the two blocks and penalises the dual-feasibility violation.</p>
+<p>This page assumes familiarity with <span class="tt">Bilevel::Description</span> (<a class="el" href="lib_bilevel_linear.html#lib_bilevel_linear_description" title="Describing the leader and the follower">Describing the leader and the follower</a>) and with the PADM configuration documented in <a class="el" href="lib_padm_nonlinear.html" title="Penalty Alternating Direction Method (Nonlinear Problems)">Penalty Alternating Direction Method (Nonlinear Problems)</a>.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_padm_bilevel_problem"></a>
+A First Bilevel Problem</h1>
+<p>Consider the parametric bilevel program</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\min_{x, y, \delta}\quad &amp; \delta^2 \\
+\text{s.t.}\quad &amp; y = 1, \\
+                 &amp; (x, y) \in \arg\min_{x&#39;, y&#39;}\;\bigl\{\, -2 x&#39; - y&#39; \;:\;
+                     (1 + \delta)\, x&#39; + y&#39; \le 1,\; x&#39;, y&#39; \ge 0 \,\bigr\}, \\
+                 &amp; \delta \in \mathbb{R}.
+\end{aligned}
+\]
+</p>
+<p>The leader picks \(\delta\); the follower reacts by solving a small LP whose right-hand-side data depends linearly on \(\delta\). The coupling constraint \(y = 1\) forces the follower's response to include \(y = 1\).</p>
+<h1 class="doxsection"><a class="anchor" id="lib_padm_bilevel_program"></a>
+The idol Program</h1>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &lt;iostream&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/modeling.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/bilevel/modeling/Description.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/bilevel/optimizers/StrongDuality/StrongDuality.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/padm/PADM.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/padm/SubProblem.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/padm/PenaltyUpdates.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h&quot;</span></div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">using namespace </span>idol;</div>
+<div class="line"> </div>
+<div class="line"><span class="keywordtype">int</span> main() {</div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Env.html">Env</a> env;</div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Model.html">Model</a> model(env);</div>
+<div class="line"> </div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> x     = model.add_var(0,    Inf, Continuous, 0, <span class="stringliteral">&quot;x&quot;</span>);</div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> y     = model.add_var(0,    Inf, Continuous, 0, <span class="stringliteral">&quot;y&quot;</span>);</div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> delta = model.add_var(-Inf, Inf, Continuous, 0, <span class="stringliteral">&quot;delta&quot;</span>);</div>
+<div class="line"> </div>
+<div class="line">    model.set_obj_expr(delta * delta);</div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> c        = model.add_qctr((1 + delta) * x + y - 1, LessOrEqual);</div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> coupling = model.add_ctr(y == 1);</div>
+<div class="line"> </div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Bilevel_1_1Description.html">Bilevel::Description</a> description(env);</div>
+<div class="line">    description.make_lower_level(x);</div>
+<div class="line">    description.make_lower_level(y);</div>
+<div class="line">    description.make_lower_level(c);</div>
+<div class="line">    description.set_lower_level_obj(-2 * x - y);</div>
+<div class="line"> </div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Annotation.html">Annotation&lt;unsigned int&gt;</a> decomposition(env, <span class="stringliteral">&quot;block&quot;</span>, 0);</div>
+<div class="line">    delta.set(decomposition, 1);</div>
+<div class="line"> </div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Annotation.html">Annotation&lt;double&gt;</a> initial_penalties(env, <span class="stringliteral">&quot;initial_penalty&quot;</span>, 1e2);</div>
+<div class="line"> </div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> strong_duality = <a class="code hl_class" href="classidol_1_1Bilevel_1_1StrongDuality.html">Bilevel::StrongDuality</a>(description);</div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> padm = <a class="code hl_class" href="classidol_1_1PADM.html">PADM</a>(decomposition, initial_penalties)</div>
+<div class="line">                        .with_default_sub_problem_spec(</div>
+<div class="line">                            <a class="code hl_class" href="classidol_1_1ADM_1_1SubProblem.html">ADM::SubProblem</a>().with_optimizer(<a class="code hl_class" href="classidol_1_1Gurobi.html">Gurobi</a>()))</div>
+<div class="line">                        .with_penalty_update(<a class="code hl_class" href="classidol_1_1PenaltyUpdates_1_1Multiplicative.html">PenaltyUpdates::Multiplicative</a>(2))</div>
+<div class="line">                        .with_rescaling_threshold(1e4)</div>
+<div class="line">                        .with_logs(<span class="keyword">true</span>);</div>
+<div class="line"> </div>
+<div class="line">    model.use(strong_duality + padm);</div>
+<div class="line">    model.optimize();</div>
+<div class="line"> </div>
+<div class="line">    std::cout &lt;&lt; <span class="stringliteral">&quot;Status:    &quot;</span> &lt;&lt; model.get_status()     &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;Objective: &quot;</span> &lt;&lt; model.get_best_obj()   &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;delta = &quot;</span>    &lt;&lt; model.get_var_primal(delta) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;x = &quot;</span>        &lt;&lt; model.get_var_primal(x)     &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;y = &quot;</span>        &lt;&lt; model.get_var_primal(y)     &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">    <span class="keywordflow">return</span> 0;</div>
+<div class="line">}</div>
+<div class="ttc" id="aclassidol_1_1ADM_1_1SubProblem_html"><div class="ttname"><a href="classidol_1_1ADM_1_1SubProblem.html">idol::ADM::SubProblem</a></div><div class="ttdef"><b>Definition</b> <a href="padm_2SubProblem_8h_source.html#l00016">SubProblem.h:16</a></div></div>
+<div class="ttc" id="aclassidol_1_1Annotation_html"><div class="ttname"><a href="classidol_1_1Annotation.html">idol::Annotation</a></div><div class="ttdef"><b>Definition</b> <a href="Annotation_8h_source.html#l00016">Annotation.h:16</a></div></div>
+<div class="ttc" id="aclassidol_1_1Bilevel_1_1Description_html"><div class="ttname"><a href="classidol_1_1Bilevel_1_1Description.html">idol::Bilevel::Description</a></div><div class="ttdef"><b>Definition</b> <a href="bilevel_2modeling_2Description_8h_source.html#l00019">Description.h:19</a></div></div>
+<div class="ttc" id="aclassidol_1_1Bilevel_1_1StrongDuality_html"><div class="ttname"><a href="classidol_1_1Bilevel_1_1StrongDuality.html">idol::Bilevel::StrongDuality</a></div><div class="ttdef"><b>Definition</b> <a href="StrongDuality_8h_source.html#l00016">StrongDuality.h:16</a></div></div>
+<div class="ttc" id="aclassidol_1_1Env_html"><div class="ttname"><a href="classidol_1_1Env.html">idol::Env</a></div><div class="ttdef"><b>Definition</b> <a href="Env_8h_source.html#l00217">Env.h:217</a></div></div>
+<div class="ttc" id="aclassidol_1_1Gurobi_html"><div class="ttname"><a href="classidol_1_1Gurobi.html">idol::Gurobi</a></div><div class="ttdef"><b>Definition</b> <a href="Gurobi_8h_source.html#l00020">Gurobi.h:20</a></div></div>
+<div class="ttc" id="aclassidol_1_1Model_html"><div class="ttname"><a href="classidol_1_1Model.html">idol::Model</a></div><div class="ttdef"><b>Definition</b> <a href="Model_8h_source.html#l00055">Model.h:55</a></div></div>
+<div class="ttc" id="aclassidol_1_1PADM_html"><div class="ttname"><a href="classidol_1_1PADM.html">idol::PADM</a></div><div class="ttdef"><b>Definition</b> <a href="mixed-integer_2optimizers_2padm_2PADM_8h_source.html#l00025">PADM.h:25</a></div></div>
+<div class="ttc" id="aclassidol_1_1PenaltyUpdates_1_1Multiplicative_html"><div class="ttname"><a href="classidol_1_1PenaltyUpdates_1_1Multiplicative.html">idol::PenaltyUpdates::Multiplicative</a></div><div class="ttdef"><b>Definition</b> <a href="PenaltyUpdates_8h_source.html#l00058">PenaltyUpdates.h:58</a></div></div>
+</div><!-- fragment --><p>The remaining paragraphs walk through the composition <span class="tt">strong_duality + padm</span> and its configuration.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_padm_bilevel_compose"></a>
+Composing the strong-duality reformulation with PADM</h2>
+<p><span class="tt">Bilevel::StrongDuality(description)</span> turns the bilevel program into a single-level program in \((x, y, \lambda)\) augmented with the follower's dual-feasibility and primal-dual equality constraints. The primal-dual equality is bilinear in \(\delta\) and the follower's duals, which prevents a direct MILP solve.</p>
+<p><span class="tt">operator+</span> attaches an inner single-level optimizer to the reformulation. Passing <span class="tt">PADM(...)</span> as that inner optimizer tells idol to solve the reformulation by PADM:</p>
+<div class="fragment"><div class="line">model.use(strong_duality + padm);</div>
+</div><!-- fragment --><p>Equivalent to <span class="tt">strong_duality.with_single_level_optimizer(padm)</span>.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_padm_bilevel_blocks"></a>
+Block decomposition</h2>
+<p>Block 0 contains everything except \(\delta\): the original leader and follower variables, and the follower's duals introduced by the strong-duality reformulation. Block 1 contains \(\delta\) alone.</p>
+<div class="fragment"><div class="line"><a class="code hl_class" href="classidol_1_1Annotation.html">Annotation&lt;unsigned int&gt;</a> decomposition(env, <span class="stringliteral">&quot;block&quot;</span>, 0);</div>
+<div class="line">delta.set(decomposition, 1);</div>
+</div><!-- fragment --><p>With that split, the primal-dual equality becomes linear within each block: fixing \(\delta\) makes block 0 an LP; fixing block 0 makes block 1 a one-variable QP.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_padm_bilevel_penalty"></a>
+Penalties</h2>
+<p><span class="tt">Annotation&lt;double&gt; initial_penalties(env, "initial_penalty", 1e2)</span> sets the initial penalty of every coupling constraint to \(100\). The primal-dual equality produced by <span class="tt">Bilevel::StrongDuality</span> is automatically included among the coupling constraints and is penalised; <span class="tt">PenaltyUpdates::Multiplicative(2)</span> doubles the penalty of every violated coupling constraint after each sweep.</p>
+<p>A per-constraint override is used when the application needs to keep a specific coupling constraint exact. For instance, when the dual-feasibility equation must be enforced by the inner solver rather than penalised, its annotation can be set to a strictly negative value.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_padm_bilevel_result"></a>
+Reading the result</h2>
+<p>Status, objective, and primal values are queried on the model exactly as for any other optimizer; see <a class="el" href="lib_milp_basics.html#lib_milp_basics_status" title="Status and Reason">Status and Reason</a>. PADM reports <span class="tt">Optimal / NotSpecified</span> when every coupling constraint is satisfied within tolerance; it does not certify global optimality of the bilevel program.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_padm_bilevel_next"></a>
+Next Steps</h1>
+<ul>
+<li><a class="el" href="lib_padm_nonlinear.html" title="Penalty Alternating Direction Method (Nonlinear Problems)">Penalty Alternating Direction Method (Nonlinear Problems)</a> — PADM on a decomposable nonlinear program, with a full walk-through of the block annotation, the penalty annotation, and the penalty-update schemes.</li>
+<li><a class="el" href="lib_bilevel_linear.html" title="Linear Bilevel Optimization">Linear Bilevel Optimization</a> — exact alternatives for linear bilevel programs (KKT, strong duality with a MIQP solver, min–max dualization). </li>
+</ul>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

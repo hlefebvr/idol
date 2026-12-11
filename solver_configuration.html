@@ -1,0 +1,418 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: External Solver Configuration</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">External Solver Configuration </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#solver_config_runtime">Runtime-Configured Solvers </a>
+    <ul>
+      <li class="level2">
+        <a href="#solver_config_gurobi">Gurobi </a>
+      </li>
+      <li class="level2">
+        <a href="#solver_config_highs">HiGHS </a>
+      </li>
+      <li class="level2">
+        <a href="#solver_config_glpk">GLPK </a>
+      </li>
+      <li class="level2">
+        <a href="#solver_config_cplex">CPLEX </a>
+      </li>
+      <li class="level2">
+        <a href="#solver_config_julia">JuMP / Julia </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#solver_config_buildtime">Build-Time-Configured Solvers </a>
+    <ul>
+      <li class="level2">
+        <a href="#solver_config_mibs">MibS </a>
+      </li>
+      <li class="level2">
+        <a href="#solver_config_cgl">Cgl </a>
+      </li>
+      <li class="level2">
+        <a href="#solver_config_osi">Osi </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#solver_config_troubleshooting">Troubleshooting </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Configure external solvers for use with idol and idol_cl.</p>
+<p>For a summary of which problem classes and capabilities each solver supports through idol, see <a class="el" href="solver_compatibility.html" title="Solver Compatibility">Solver Compatibility</a>.</p>
+<p>idol supports external solvers in two ways:</p>
+<ul>
+<li><b>Runtime loading</b> — the solver library is located and loaded when you first call it, without recompiling idol. Configuration is done via environment variables. This applies to Gurobi, HiGHS, GLPK, CPLEX and Julia/JuMP.</li>
+<li><b>Build-time linking</b> — solver support is compiled into idol. You enable it with a CMake option and must rebuild. This applies to MibS, Cgl and Osi.</li>
+</ul>
+<p>Package manager installations (<span class="tt">apt-get</span>, <span class="tt">brew</span>) include Gurobi, HiGHS, GLPK, CPLEX, MibS and Cgl automatically. For source builds, see <a class="el" href="build_from_source.html" title="Manual Build from Source">Manual Build from Source</a>.</p>
+<hr  />
+<h1 class="doxsection"><a class="anchor" id="solver_config_runtime"></a>
+Runtime-Configured Solvers</h1>
+<p>These solvers are located and loaded at runtime via <span class="tt">dlopen</span>. No rebuild is required — set the environment variable and restart.</p>
+<p>For each solver, idol checks an <span class="tt">IDOL_*_PATH</span> variable first. If that is not set, it falls back to a solver-specific home variable or a list of common system paths. All variables are <b>case-sensitive</b>.</p>
+<h2 class="doxsection"><a class="anchor" id="solver_config_gurobi"></a>
+Gurobi</h2>
+<dl class="section note"><dt>Note</dt><dd>Requires a valid Gurobi license. See <a href="https://www.gurobi.com/documentation/" target="_blank">gurobi.com</a>.</dd></dl>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Variable  </th><th class="markdownTableHeadLeft">Type  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">IDOL_GUROBI_PATH</span>  </td><td class="markdownTableBodyLeft">File path  </td><td class="markdownTableBodyLeft">Explicit path to <span class="tt">libgurobi*.dylib</span> / <span class="tt">libgurobi*.so</span>. Takes priority over all other variables.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">GUROBI_HOME</span>  </td><td class="markdownTableBodyLeft">Directory  </td><td class="markdownTableBodyLeft">Root of the Gurobi installation. idol looks for the library in <span class="tt">$GUROBI_HOME/lib/</span>. Normally set automatically by the Gurobi installer.  </td></tr>
+</table>
+<p>There are no other fallback paths. If neither variable is set and Gurobi is not in a standard system location, idol will not find it.</p>
+<p><b>Examples:</b> </p><div class="fragment"><div class="line"># Option 1 — explicit library file (highest priority)</div>
+<div class="line">export IDOL_GUROBI_PATH=/Library/gurobi1100/macos_universal2/lib/libgurobi110.dylib</div>
+<div class="line"> </div>
+<div class="line"># Option 2 — installation root (set by Gurobi installer)</div>
+<div class="line">export GUROBI_HOME=/Library/gurobi1100/macos_universal2</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="solver_config_highs"></a>
+HiGHS</h2>
+<p>HiGHS is free and open-source (MIT license). See <a href="https://highs.dev" target="_blank">highs.dev</a>.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Variable  </th><th class="markdownTableHeadLeft">Type  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">IDOL_HiGHS_PATH</span>  </td><td class="markdownTableBodyLeft">File path  </td><td class="markdownTableBodyLeft">Explicit path to <span class="tt">libhighs.dylib</span> / <span class="tt">libhighs.so</span>. Takes priority over all fallbacks.  </td></tr>
+</table>
+<p>If <span class="tt">IDOL_HiGHS_PATH</span> is not set, idol searches these locations in order:</p>
+<div class="fragment"><div class="line">/opt/homebrew/opt/highs/lib/libhighs.dylib   (macOS, Homebrew)</div>
+<div class="line">/usr/local/opt/highs/lib/libhighs.dylib</div>
+<div class="line">/opt/homebrew/lib/libhighs.dylib</div>
+<div class="line">/usr/local/lib/libhighs.dylib</div>
+<div class="line">/usr/lib/libhighs.so                          (Linux)</div>
+<div class="line">/usr/lib64/libhighs.so</div>
+<div class="line">/usr/local/lib/libhighs.so</div>
+<div class="line">/usr/local/lib64/libhighs.so</div>
+<div class="line">/lib/x86_64-linux-gnu/libhighs.so</div>
+<div class="line">/usr/lib/x86_64-linux-gnu/libhighs.so</div>
+<div class="line">libhighs.dylib                                (system library path)</div>
+<div class="line">libhighs.so</div>
+</div><!-- fragment --><p><b>Example:</b> </p><div class="fragment"><div class="line">export IDOL_HiGHS_PATH=/opt/homebrew/opt/highs/lib/libhighs.dylib</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="solver_config_glpk"></a>
+GLPK</h2>
+<p>GLPK is free and open-source (GPL v3). See <a href="https://www.gnu.org/software/glpk/" target="_blank">gnu.org/software/glpk</a>.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Variable  </th><th class="markdownTableHeadLeft">Type  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">IDOL_GLPK_PATH</span>  </td><td class="markdownTableBodyLeft">File path  </td><td class="markdownTableBodyLeft">Explicit path to <span class="tt">libglpk.dylib</span> / <span class="tt">libglpk.so</span>. Takes priority over all fallbacks.  </td></tr>
+</table>
+<p>If <span class="tt">IDOL_GLPK_PATH</span> is not set, idol searches these locations in order:</p>
+<div class="fragment"><div class="line">/opt/homebrew/opt/glpk/lib/libglpk.dylib     (macOS, Homebrew)</div>
+<div class="line">/usr/local/opt/glpk/lib/libglpk.dylib</div>
+<div class="line">/opt/homebrew/lib/libglpk.dylib</div>
+<div class="line">/usr/local/lib/libglpk.dylib</div>
+<div class="line">/usr/lib/libglpk.so                           (Linux)</div>
+<div class="line">/usr/lib64/libglpk.so</div>
+<div class="line">/usr/local/lib/libglpk.so</div>
+<div class="line">/usr/local/lib64/libglpk.so</div>
+<div class="line">/lib/x86_64-linux-gnu/libglpk.so</div>
+<div class="line">/usr/lib/x86_64-linux-gnu/libglpk.so</div>
+<div class="line">libglpk.dylib                                 (system library path)</div>
+<div class="line">libglpk.so</div>
+</div><!-- fragment --><p><b>Example:</b> </p><div class="fragment"><div class="line">export IDOL_GLPK_PATH=/opt/homebrew/lib/libglpk.dylib</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="solver_config_cplex"></a>
+CPLEX</h2>
+<dl class="section note"><dt>Note</dt><dd>Requires a valid CPLEX license. See <a href="https://www.ibm.com/products/ilog-cplex-optimization-studio" target="_blank">ibm.com</a>.</dd></dl>
+<p>CPLEX is configured via environment variables at runtime.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Variable  </th><th class="markdownTableHeadLeft">Type  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">IDOL_CPLEX_PATH</span>  </td><td class="markdownTableBodyLeft">File path  </td><td class="markdownTableBodyLeft">Explicit path to <span class="tt">libcplex*.dylib</span> / <span class="tt">libcplex*.so</span> / <span class="tt">cplex*.dll</span>. Takes priority.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">CPLEX_STUDIO_DIR2211</span>  </td><td class="markdownTableBodyLeft">Directory  </td><td class="markdownTableBodyLeft">Root of a CPLEX Studio 22.1.1 installation.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">CPLEX_STUDIO_DIR</span>  </td><td class="markdownTableBodyLeft">Directory  </td><td class="markdownTableBodyLeft">Root of any CPLEX Studio installation.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">CPLEX_HOME</span>  </td><td class="markdownTableBodyLeft">Directory  </td><td class="markdownTableBodyLeft">Alternative CPLEX root directory.  </td></tr>
+</table>
+<p>When a home directory is found, idol recursively searches <span class="tt">{home}/cplex/bin/</span> and <span class="tt">{home}/bin/</span> for a file matching <span class="tt">libcplex[0-9]+.dylib</span> (macOS), <span class="tt">libcplex[0-9]+.so</span> (Linux) or <span class="tt">cplex[0-9]+.dll</span> (Windows).</p>
+<p><b>Examples:</b> </p><div class="fragment"><div class="line"># Option 1 — explicit library file</div>
+<div class="line">export IDOL_CPLEX_PATH=/opt/ibm/ILOG/CPLEX_Studio2211/cplex/bin/x86-64_linux/libcplex2211.so</div>
+<div class="line"> </div>
+<div class="line"># Option 2 — studio root directory</div>
+<div class="line">export CPLEX_STUDIO_DIR=/opt/ibm/ILOG/CPLEX_Studio2211</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="solver_config_julia"></a>
+JuMP / Julia</h2>
+<p>JuMP is free and open-source (MIT license). See <a href="https://jump.dev" target="_blank">jump.dev</a>.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Variable  </th><th class="markdownTableHeadLeft">Type  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">IDOL_JULIA_PATH</span>  </td><td class="markdownTableBodyLeft">File path  </td><td class="markdownTableBodyLeft">Explicit path to <span class="tt">libjulia.dylib</span> / <span class="tt">libjulia.so</span>. Takes priority over all fallbacks.  </td></tr>
+</table>
+<p>If <span class="tt">IDOL_JULIA_PATH</span> is not set, idol searches these locations in order:</p>
+<div class="fragment"><div class="line">/opt/homebrew/opt/julia/lib/libjulia.dylib   (macOS, Homebrew)</div>
+<div class="line">/usr/local/opt/julia/lib/libjulia.dylib</div>
+<div class="line">/opt/homebrew/lib/libjulia.dylib</div>
+<div class="line">/usr/local/lib/libjulia.dylib</div>
+<div class="line">/usr/lib/libjulia.so                          (Linux)</div>
+<div class="line">/usr/lib64/libjulia.so</div>
+<div class="line">/usr/local/lib/libjulia.so</div>
+<div class="line">/usr/local/lib64/libjulia.so</div>
+<div class="line">/lib/x86_64-linux-gnu/libjulia.so</div>
+<div class="line">/usr/lib/x86_64-linux-gnu/libjulia.so</div>
+<div class="line">libjulia.so                                   (system library path)</div>
+<div class="line">libjulia.dylib</div>
+</div><!-- fragment --><hr  />
+<h1 class="doxsection"><a class="anchor" id="solver_config_buildtime"></a>
+Build-Time-Configured Solvers</h1>
+<p>These solvers are compiled into idol at build time. You must pass the appropriate CMake option and rebuild. All of them use a COIN-OR installation pointed to by <span class="tt">COIN_OR_DIR</span> (CMake variable) or <span class="tt">COIN_OR_HOME</span> (environment variable); both must point to the COIN-OR <span class="tt">dist/</span> directory.</p>
+<h2 class="doxsection"><a class="anchor" id="solver_config_mibs"></a>
+MibS</h2>
+<p>MibS is the mixed-integer bilevel solver, published under the Eclipse Public License v2.0.</p>
+<dl class="section note"><dt>Note</dt><dd>idol requires the customized fork <a href="https://github.com/hlefebvr/MibS" target="_blank">hlefebvr/MibS</a> (branch <span class="tt">idol</span>), not the upstream coin-or/MibS release. The fork enables using any idol-compatible solver (e.g., Gurobi) as a feasibility checker inside MibS.</dd></dl>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">CMake option  </th><th class="markdownTableHeadLeft">Default  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">USE_MIBS=ON</span>  </td><td class="markdownTableBodyLeft">OFF  </td><td class="markdownTableBodyLeft">Enable MibS support. Automatically enables <span class="tt">USE_CGL</span>, <span class="tt">USE_OSI_CLP</span> and <span class="tt">USE_OSI</span>.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">COIN_OR_DIR</span>  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">Path to the COIN-OR <span class="tt">dist/</span> directory. Falls back to <span class="tt">$COIN_OR_HOME</span>.  </td></tr>
+</table>
+<div class="fragment"><div class="line">cmake -DUSE_MIBS=ON -DCOIN_OR_DIR=/path/to/coin-or/dist ..</div>
+</div><!-- fragment --><p>For build instructions, see <a class="el" href="build_from_source.html#cmake_mibs" title="Enable MibS support">Enable MibS support</a>.</p>
+<h2 class="doxsection"><a class="anchor" id="solver_config_cgl"></a>
+Cgl</h2>
+<p>Cgl is the COIN-OR cut generation library, published under the Eclipse Public License.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">CMake option  </th><th class="markdownTableHeadLeft">Default  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">USE_CGL=ON</span>  </td><td class="markdownTableBodyLeft">OFF  </td><td class="markdownTableBodyLeft">Enable Cgl support. Automatically enables <span class="tt">USE_OSI</span>.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">COIN_OR_DIR</span>  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">Path to the COIN-OR <span class="tt">dist/</span> directory. Falls back to <span class="tt">$COIN_OR_HOME</span>.  </td></tr>
+</table>
+<div class="fragment"><div class="line">cmake -DUSE_CGL=ON -DCOIN_OR_DIR=/path/to/coin-or/dist ..</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="solver_config_osi"></a>
+Osi</h2>
+<p>Osi is the COIN-OR solver interface, giving access to any Osi-compatible solver.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">CMake option  </th><th class="markdownTableHeadLeft">Default  </th><th class="markdownTableHeadLeft">Description  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">USE_OSI=ON</span>  </td><td class="markdownTableBodyLeft">OFF  </td><td class="markdownTableBodyLeft">Enable the base Osi wrapper.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">USE_OSI_CLP=ON</span>  </td><td class="markdownTableBodyLeft">OFF  </td><td class="markdownTableBodyLeft">Enable the CLP sub-solver.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">USE_OSI_SYMPHONY=ON</span>  </td><td class="markdownTableBodyLeft">OFF  </td><td class="markdownTableBodyLeft">Enable SYMPHONY.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">COIN_OR_DIR</span>  </td><td class="markdownTableBodyLeft">—  </td><td class="markdownTableBodyLeft">Path to the COIN-OR <span class="tt">dist/</span> directory.  </td></tr>
+</table>
+<hr  />
+<h1 class="doxsection"><a class="anchor" id="solver_config_troubleshooting"></a>
+Troubleshooting</h1>
+<p>If idol reports that a solver cannot be found after setting the variables above, see <a class="el" href="cannot_find_solver.html" title="Cannot find solver">Cannot find solver</a>. </p>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

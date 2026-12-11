@@ -1,0 +1,476 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Basics</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Basics </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#cli_robust_basics_static">Static Robust Optimization </a>
+    <ul>
+      <li class="level2">
+        <a href="#cli_robust_basics_static_problem">Formulation </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_robust_basics_static_example">A first example </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_robust_basics_static_par">The <span class="tt">.par</span> file </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_robust_basics_static_solve">Solving </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#cli_robust_basics_aro">Two-Stage Robust Optimization </a>
+    <ul>
+      <li class="level2">
+        <a href="#cli_robust_basics_aro_problem">Formulation </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_robust_basics_aro_example">A first example </a>
+      </li>
+      <li class="level2">
+        <a href="#cli_robust_basics_aro_solve">Solving </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#cli_robust_ccg_methods">CCG Separation Methods </a>
+  </li>
+  <li class="level1">
+    <a href="#cli_robust_static_method">Static Robust: <span class="tt">CG_Indicator</span> </a>
+  </li>
+  <li class="level1">
+    <a href="#cli_robust_basics_next">Next Steps </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Solve a static or two-stage robust program from the command line with <span class="tt">idol_cl</span>.</p>
+<p>The purpose of this page is to solve a robust program from the command line with <span class="tt">idol_cl</span> and read the output. Two problem classes are covered: static robust optimization (a single stage, decisions taken before the uncertainty is revealed) and two-stage robust optimization (a first-stage decision followed by a worst-case recourse decision).</p>
+<p>Each class needs a different file set. The sections below describe the formulation, the files, and the available methods.</p>
+<h1 class="doxsection"><a class="anchor" id="cli_robust_basics_static"></a>
+Static Robust Optimization</h1>
+<h2 class="doxsection"><a class="anchor" id="cli_robust_basics_static_problem"></a>
+Formulation</h2>
+<p>A static robust optimization problem has the form</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\min_{x \in X}\quad &amp; c^\top x \\
+\text{s.t.}\quad    &amp; \sum_{j=1}^n \bigl(\bar a_j + \hat a_j u_j\bigr)\, x_j \ge b, &amp;&amp; \forall u \in U,
+\end{aligned}
+\]
+</p>
+<p>where \(U\) is the uncertainty set — a (possibly infinite) family of scenarios for the uncertain parameters \(u\). idol represents a static robust instance by three files: the <em>deterministic model</em> (an <span class="tt">.mps</span> or <span class="tt">.lp</span> file for the nominal problem), the <em>uncertainty set</em> (an <span class="tt">.mps</span> or <span class="tt">.lp</span> file for \(U\)), and a <em>parameterisation</em> file (<span class="tt">.par</span>) that connects the two.</p>
+<h2 class="doxsection"><a class="anchor" id="cli_robust_basics_static_example"></a>
+A first example</h2>
+<p>Consider the robust binary problem</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\min_{x, y}\quad &amp; -x - 2 y \\
+\text{s.t.}\quad &amp; (1 + u_1) x + (1 + u_2) y \le 2, &amp;&amp; \forall u \in U, \\
+                 &amp; x, y \in \{0, 1\},
+\end{aligned}
+\]
+</p>
+<p>with uncertainty set \(U = \bigl\{ u \in \{0, 1\}^2 \;:\; u_1 + u_2 \le 1 \bigr\}\).</p>
+<p>The deterministic model goes into <span class="tt">model.mps</span>:</p>
+<div class="fragment"><div class="line">NAME instance</div>
+<div class="line">ROWS</div>
+<div class="line"> N  OBJ</div>
+<div class="line"> L  c</div>
+<div class="line">COLUMNS</div>
+<div class="line">    __constant OBJ        1</div>
+<div class="line">    MARKER    &#39;MARKER&#39;                 &#39;INTORG&#39;</div>
+<div class="line">    x          OBJ        -1</div>
+<div class="line">    x          c          1</div>
+<div class="line">    y          OBJ        -2</div>
+<div class="line">    y          c          1</div>
+<div class="line">    MARKER    &#39;MARKER&#39;                 &#39;INTEND&#39;</div>
+<div class="line">RHS</div>
+<div class="line">    RHS       c          2</div>
+<div class="line">BOUNDS</div>
+<div class="line"> FX BND       __constant 0</div>
+<div class="line"> LI BND       x          0</div>
+<div class="line"> UI BND       x          1</div>
+<div class="line"> LI BND       y          0</div>
+<div class="line"> UI BND       y          1</div>
+<div class="line">ENDATA</div>
+</div><!-- fragment --><p>The uncertainty set goes into <span class="tt">uncertainty.mps</span>:</p>
+<div class="fragment"><div class="line">NAME instance-unc</div>
+<div class="line">ROWS</div>
+<div class="line"> N  OBJ</div>
+<div class="line"> L  budget</div>
+<div class="line">COLUMNS</div>
+<div class="line">    __constant OBJ        1</div>
+<div class="line">    MARKER    &#39;MARKER&#39;                 &#39;INTORG&#39;</div>
+<div class="line">    u_1        OBJ        0</div>
+<div class="line">    u_1        budget     1</div>
+<div class="line">    u_2        OBJ        0</div>
+<div class="line">    u_2        budget     1</div>
+<div class="line">    MARKER    &#39;MARKER&#39;                 &#39;INTEND&#39;</div>
+<div class="line">RHS</div>
+<div class="line">    RHS       budget     2</div>
+<div class="line">BOUNDS</div>
+<div class="line"> FX BND       __constant 0</div>
+<div class="line"> LI BND       u_1        0</div>
+<div class="line"> UI BND       u_1        1</div>
+<div class="line"> LI BND       u_2        0</div>
+<div class="line"> UI BND       u_2        1</div>
+<div class="line">ENDATA</div>
+</div><!-- fragment --><p>The parameterisation file <span class="tt">params.par</span> tells idol where the uncertain parameters enter the deterministic model. Here, they modify the constraint matrix:</p>
+<div class="fragment"><div class="line">@RHS</div>
+<div class="line">@OBJ</div>
+<div class="line">@MAT</div>
+<div class="line">c   y   u_2 1</div>
+<div class="line">c   x   u_1 1</div>
+</div><!-- fragment --><p>For example, the line <span class="tt">c x u_1 1</span> states that the coefficient of <span class="tt">x</span> in constraint <span class="tt">c</span> has an uncertain contribution equal to \(1 \cdot u_1\).</p>
+<h2 class="doxsection"><a class="anchor" id="cli_robust_basics_static_par"></a>
+The <span class="tt">.par</span> file</h2>
+<p>The <span class="tt">.par</span> file is plain text composed of three tagged sections. A section may be empty when no uncertainty of that type appears.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Tag  </th><th class="markdownTableHeadNone">Role  </th><th class="markdownTableHeadNone">Entry format  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">@RHS</span>  </td><td class="markdownTableBodyNone">uncertain right-hand sides  </td><td class="markdownTableBodyNone"><span class="tt">&lt;CTR&gt;  &lt;UNC_VAR&gt;  &lt;COEFF&gt;</span>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">@OBJ</span>  </td><td class="markdownTableBodyNone">uncertain objective coefficients  </td><td class="markdownTableBodyNone"><span class="tt">&lt;VAR&gt;  &lt;UNC_VAR&gt;  &lt;COEFF&gt;</span>  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">@MAT</span>  </td><td class="markdownTableBodyNone">uncertain constraint-matrix coefficients  </td><td class="markdownTableBodyNone"><span class="tt">&lt;CTR&gt;  &lt;VAR&gt;  &lt;UNC_VAR&gt;  &lt;COEFF&gt;</span>  </td></tr>
+</table>
+<p><span class="tt">&lt;CTR&gt;</span> is a constraint name of the deterministic model, <span class="tt">&lt;VAR&gt;</span> is a variable name of the deterministic model, <span class="tt">&lt;UNC_VAR&gt;</span> is a variable name of the uncertainty-set model, and <span class="tt">&lt;COEFF&gt;</span> is a numeric contribution.</p>
+<p>See <a class="el" href="cli_milp_basics.html" title="Basics">Basics</a> for the <span class="tt">.mps</span> and <span class="tt">.lp</span> file formats.</p>
+<h2 class="doxsection"><a class="anchor" id="cli_robust_basics_static_solve"></a>
+Solving</h2>
+<p>With the three files <span class="tt">model.mps</span>, <span class="tt">uncertainty.mps</span>, <span class="tt">params.par</span>, the default solve is</p>
+<div class="fragment"><div class="line">idol_cl robust solve model.mps --par params.par --unc uncertainty.mps</div>
+</div><!-- fragment --><p>The short aliases <span class="tt">--par</span> and <span class="tt">--unc</span> are equivalent to <span class="tt">--uncertainty-param</span> and <span class="tt">--uncertainty-set</span>. To attach a time limit and a specific method:</p>
+<div class="fragment"><div class="line">idol_cl robust solve model.mps --par params.par --unc uncertainty.mps \</div>
+<div class="line">    --time-limit 300 --method CG_Indicator</div>
+</div><!-- fragment --><p><span class="tt">idol_cl robust list model.mps --par params.par --unc uncertainty.mps</span> reports every applicable method on the instance.</p>
+<h1 class="doxsection"><a class="anchor" id="cli_robust_basics_aro"></a>
+Two-Stage Robust Optimization</h1>
+<h2 class="doxsection"><a class="anchor" id="cli_robust_basics_aro_problem"></a>
+Formulation</h2>
+<p>A two-stage robust optimization problem has the form</p>
+<p class="formulaDsp">
+\[\min_{x \in X}\; c_x^\top x \;+\; \max_{u \in U}\; \min_{y \in Y(x, u)}\; c_y^\top y,
+\]
+</p>
+<p>where \(U\) is the uncertainty set, \(X\) the first-stage feasible region, and \(Y(x, u)\) the recourse feasible region. The format reuses the static-robust files above and adds a fourth file — a <span class="tt">.aux</span> file — that identifies the second-stage variables and constraints.</p>
+<h2 class="doxsection"><a class="anchor" id="cli_robust_basics_aro_example"></a>
+A first example</h2>
+<p>Consider</p>
+<p class="formulaDsp">
+\[\min_{x \in \mathbb{Z} \cap [0, 5]}\; 3 x
+\;+\; \max_{u \in [0, 3]}\; \min_{y \ge 0}\;
+\bigl\{\, 10 y \;:\; x + y \ge 5 + u \,\bigr\}.
+\]
+</p>
+<p>The deterministic model (<span class="tt">model.mps</span>):</p>
+<div class="fragment"><div class="line">NAME instance</div>
+<div class="line">ROWS</div>
+<div class="line"> N  OBJ</div>
+<div class="line"> G  demand</div>
+<div class="line">COLUMNS</div>
+<div class="line">    __constant OBJ        1</div>
+<div class="line">    x          OBJ        3</div>
+<div class="line">    x          demand     1</div>
+<div class="line">    y          OBJ        10</div>
+<div class="line">    y          demand     1</div>
+<div class="line">RHS</div>
+<div class="line">    RHS       demand     5</div>
+<div class="line">BOUNDS</div>
+<div class="line"> FX BND       __constant 0</div>
+<div class="line"> LI BND       x          0</div>
+<div class="line"> UI BND       x          5</div>
+<div class="line"> LO BND       y          0</div>
+<div class="line">ENDATA</div>
+</div><!-- fragment --><p>The uncertainty set (<span class="tt">instance-unc.mps</span>):</p>
+<div class="fragment"><div class="line">NAME instance-unc</div>
+<div class="line">ROWS</div>
+<div class="line"> N  OBJ</div>
+<div class="line">COLUMNS</div>
+<div class="line">    __constant OBJ        1</div>
+<div class="line">    u          OBJ        0</div>
+<div class="line">RHS</div>
+<div class="line">BOUNDS</div>
+<div class="line"> FX BND       __constant 0</div>
+<div class="line"> LO BND       u          0</div>
+<div class="line"> UP BND       u          3</div>
+<div class="line">ENDATA</div>
+</div><!-- fragment --><p>The parameterisation (<span class="tt">params.par</span>), with uncertainty only on the right-hand side of <span class="tt">demand</span>:</p>
+<div class="fragment"><div class="line">@RHS</div>
+<div class="line">demand u 1</div>
+<div class="line">@OBJ</div>
+<div class="line">@MAT</div>
+</div><!-- fragment --><p>The second-stage structure (<span class="tt">instance.aux</span>):</p>
+<div class="fragment"><div class="line">@NUMVARS</div>
+<div class="line">1</div>
+<div class="line">@NUMCONSTRS</div>
+<div class="line">1</div>
+<div class="line">@VARSBEGIN</div>
+<div class="line">y    0</div>
+<div class="line">@VARSEND</div>
+<div class="line">@CONSTRSBEGIN</div>
+<div class="line">demand</div>
+<div class="line">@CONSTRSEND</div>
+<div class="line">@NAME</div>
+<div class="line">instance</div>
+<div class="line">@MPS</div>
+<div class="line">instance.mps</div>
+</div><!-- fragment --><p>The <span class="tt">.aux</span> file format is documented in <a class="el" href="cli_bilevel_basics.html" title="Basics">Basics</a> (same format as for bilevel). Second-stage objective coefficients must be stored in the deterministic model and set to zero in the <span class="tt">.aux</span> file. If a non-zero follower objective is supplied in <span class="tt">.aux</span>, the problem is interpreted as a <em>robust bilevel</em> program with a wait-and-see follower,</p>
+<p class="formulaDsp">
+\[\min_{x \in X}\; c_x^\top x \;+\;
+\max_{u \in U}\; \min_{y \in S(x, u)}\; c_y^\top y,
+\]
+</p>
+<p>where \(S(x, u) = \arg\min_{y&#39;}\{\, d^\top y&#39; \;:\; y&#39; \in Y(x, u) \,\}\).</p>
+<h2 class="doxsection"><a class="anchor" id="cli_robust_basics_aro_solve"></a>
+Solving</h2>
+<p>With the four files <span class="tt">model.mps</span>, <span class="tt">instance-unc.mps</span>, <span class="tt">params.par</span>, <span class="tt">instance.aux</span>:</p>
+<div class="fragment"><div class="line">idol_cl robust solve model.mps \</div>
+<div class="line">    --aux instance.aux --par params.par --unc instance-unc.mps</div>
+</div><!-- fragment --><p>A specific CCG method is selected with <span class="tt">--method</span>:</p>
+<div class="fragment"><div class="line">idol_cl robust solve model.mps \</div>
+<div class="line">    --aux instance.aux --par params.par --unc instance-unc.mps \</div>
+<div class="line">    --method CCG_KKT_SOS1</div>
+</div><!-- fragment --><p><span class="tt">idol_cl robust list model.mps --aux instance.aux --par params.par --unc instance-unc.mps</span> reports every applicable method.</p>
+<h1 class="doxsection"><a class="anchor" id="cli_robust_ccg_methods"></a>
+CCG Separation Methods</h1>
+<p>Column-and-constraint generation iteratively adds adversarial scenarios and their recourse constraints until the gap closes. idol ships three separation methods for two-stage problems; they differ in their assumptions on the uncertainty set and the second stage.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Method  </th><th class="markdownTableHeadLeft">Uncertainty set  </th><th class="markdownTableHeadLeft">Second stage  </th><th class="markdownTableHeadLeft">Extra requirement  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">CCG_KKT_SOS1</span>  </td><td class="markdownTableBodyLeft">Any (continuous or integer)  </td><td class="markdownTableBodyLeft">Continuous LP  </td><td class="markdownTableBodyLeft">Solver with SOS1 (Gurobi, CPLEX)  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">CCG_Farkas</span>  </td><td class="markdownTableBodyLeft">Binary or \(\{0,1\}\) polytope  </td><td class="markdownTableBodyLeft">Continuous LP  </td><td class="markdownTableBodyLeft">—  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">CCG_MibS</span>  </td><td class="markdownTableBodyLeft">General integer  </td><td class="markdownTableBodyLeft">LP or MIP  </td><td class="markdownTableBodyLeft">MibS; <span class="tt">--complete-recourse</span> when the recourse is always feasible  </td></tr>
+</table>
+<p><b><span class="tt">CCG_KKT_SOS1</span></b> solves the adversarial problem via its KKT single-level reformulation with SOS1 complementarities. Requires a solver with SOS1 support and a continuous recourse.</p>
+<div class="fragment"><div class="line">idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \</div>
+<div class="line">    --method CCG_KKT_SOS1</div>
+</div><!-- fragment --><p><b><span class="tt">CCG_Farkas</span></b> uses <span class="tt">UnifiedSeparation</span>, a Farkas-based separation valid when \(U\) is binary or a \(\{0,1\}\) polytope. No commercial solver required.</p>
+<div class="fragment"><div class="line">idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \</div>
+<div class="line">    --method CCG_Farkas</div>
+</div><!-- fragment --><p><b><span class="tt">CCG_MibS</span></b> hands the adversarial problem to MibS when \(U\) has general integer variables. Pass <span class="tt">--complete-recourse</span> when the recourse is always feasible.</p>
+<div class="fragment"><div class="line">idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \</div>
+<div class="line">    --method CCG_MibS --complete-recourse</div>
+</div><!-- fragment --><dl class="section note"><dt>Note</dt><dd>No separation method certifies robustness from a heuristic failure alone. <span class="tt">idol_cl</span> reports <span class="tt">Status: Optimal / Reason: Proved</span> only when a separator exits with no violated scenario.</dd></dl>
+<h1 class="doxsection"><a class="anchor" id="cli_robust_static_method"></a>
+Static Robust: <span class="tt">CG_Indicator</span></h1>
+<p>For a static robust problem (no <span class="tt">.aux</span> file), <span class="tt">idol_cl</span> applies <span class="tt">CG_Indicator</span>, a cutting-plane loop that enumerates extreme scenarios. It handles both decision-independent and decision-dependent uncertainty sets.</p>
+<div class="fragment"><div class="line">idol_cl robust solve model.mps --par params.par --unc uncertainty.mps \</div>
+<div class="line">    --method CG_Indicator</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="cli_robust_basics_next"></a>
+Next Steps</h1>
+<ul>
+<li><a class="el" href="cli_milp_basics.html" title="Basics">Basics</a> — the <span class="tt">.mps</span> and <span class="tt">.lp</span> file formats and the options shared by every <span class="tt">idol_cl</span> solve.</li>
+<li><a class="el" href="cli_bilevel_basics.html" title="Basics">Basics</a> — the <span class="tt">.aux</span> file format, shared with the two-stage robust tutorial above. </li>
+</ul>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

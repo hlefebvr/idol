@@ -1,0 +1,319 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Presolve</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Presolve </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#lib_milp_bnb_presolve_BoundRounding">Bound Rounding </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_presolve_OneRowBoundTightening">One-Row Bound Tightening </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_presolve_scaling">Row and Column Scaling </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_presolve_fixing">Variable Fixing </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_presolve_protection">Per-Presolver Protection </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_presolve_coordinates">Original and Working Coordinates </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_presolve_info">Typed Presolve Information </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_presolve_custom_pricing">Custom Pricing after Presolve </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Simplify the model before and during the search.</p>
+<p>Presolve analyses the model to simplify it and reduce the search space, typically by tightening variable bounds, removing redundant rows, or fixing variables. A presolver is attached with <span class="tt">add_presolver</span>. Presolvers run in registration order; repeatable presolvers are revisited in that order until a pass makes no change or a pass limit of 200 is reached. Nonrepeatable presolvers, such as <span class="tt">StandardScaling</span>, run only on their first scheduled visit. Reaching the pass limit is not a proof of infeasibility. Each optimization starts from a fresh copy of the current original model; the original model and its object versions remain unchanged.</p>
+<div class="fragment"><div class="line">branch_and_bound.add_presolver(Presolvers::OneRowBoundTightening());</div>
+</div><!-- fragment --><p>A survey of MIP presolve is given by <a href="https://doi.org/10.1287/ijoc.2018.0857">Achterberg et al. (2019)</a>.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_presolve_BoundRounding"></a>
+Bound Rounding</h1>
+<p><span class="tt">BoundRounding</span> rounds the bounds of integer and binary variables outward to the nearest integer. It is useful in combination with other presolvers that modify variable bounds.</p>
+<div class="fragment"><div class="line">branch_and_bound.add_presolver(Presolvers::BoundRounding());</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_presolve_OneRowBoundTightening"></a>
+One-Row Bound Tightening</h1>
+<p>One-row bound tightening derives variable bounds from each linear constraint individually. For a row</p>
+<p class="formulaDsp">
+\[    A_{iS}\,x_S + a_{ik}\,x_k \le b_i,
+\]
+</p>
+<p>with \(S = \mathrm{supp}(A_{i\cdot}) \setminus \{k\}\) and \(a_{ik} \ne 0\), the residual activity is</p>
+<p class="formulaDsp">
+\[    \ell_{iS} = \inf \{\, A_{iS}\,x_S \,\}.
+\]
+</p>
+<p>Depending on the sign of \(a_{ik}\), the bound of \(x_k\) is tightened,</p>
+<p class="formulaDsp">
+\[    a_{ik} &gt; 0: \quad u_k \leftarrow \min\Big\{ u_k,\; \tfrac{b_i - \ell_{iS}}{a_{ik}} \Big\}, \qquad
+    a_{ik} &lt; 0: \quad \ell_k \leftarrow \max\Big\{ \ell_k,\; \tfrac{b_i - \ell_{iS}}{a_{ik}} \Big\}.
+\]
+</p>
+<p>Computing the residual activity without the target variable allows a bound to be derived even when \(x_k\) is the row's only infinite contributor. Feasibility and integrality tolerances control accepted improvements and safe rounding; no fixed coefficient or bound-magnitude threshold is hardcoded. Integer bounds are rounded outward, so <span class="tt">BoundRounding</span> is still useful downstream.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_presolve_scaling"></a>
+Row and Column Scaling</h1>
+<p><span class="tt">StandardScaling</span> performs geometric row scaling by default; column scaling is enabled explicitly.</p>
+<div class="fragment"><div class="line">branch_and_bound.add_presolver(</div>
+<div class="line">    Presolvers::StandardScaling()</div>
+<div class="line">        .with_row_scaling(<span class="keyword">true</span>)</div>
+<div class="line">        .with_column_scaling(<span class="keyword">true</span>)</div>
+<div class="line">);</div>
+</div><!-- fragment --><p>The convention is</p>
+<p class="formulaDsp">
+\[    x = D z, \qquad \widetilde A = R A D, \qquad
+    \widetilde b = R b, \qquad \widetilde c = D c,
+\]
+</p>
+<p>with \(R\) and \(D\) positive diagonal matrices. The method <span class="tt">get_row_scale(c)</span> returns the row divisor \(s_i\), i.e. \(R_{ii} = 1/s_i\); the method <span class="tt">get_column_scale(x)</span> returns \(D_{jj}\). Factors are bounded powers of two. Finite bounds are divided by \(D_{jj}\); infinite bounds and the objective constant are preserved. Only continuous variables are column-scaled, so integer and binary domains are unchanged. Column scaling rejects quadratic and SOS structures rather than silently modifying their linear parts.</p>
+<p>Primal solutions and rays are recovered with \(x = D z\). Row duals and row Farkas multipliers are recovered with \(\pi = R^\top \widetilde\pi\), and reduced costs with \(r = D^{-1} \widetilde r\). An original-coordinate cut \(a^\top x \le b\) becomes \(a^\top D z \le b\) in working coordinates.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_presolve_fixing"></a>
+Variable Fixing</h1>
+<p><span class="tt">VariableFixing</span> substitutes the fixed value into every linear row and into the objective constant, then removes the fixed variable from the working model. Postsolve restores its value. Original-coordinate cuts are translated by substituting the fixed value into their right-hand side; a submitted point that disagrees with the fixed value is rejected. Quadratic and SOS models are rejected. A reduced cost for an eliminated variable is not available and throws; row duals and certificates remain in the unchanged row coordinates.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_presolve_protection"></a>
+Per-Presolver Protection</h1>
+<p>Protection is configured independently on each presolver with <span class="tt">Annotation&lt;bool&gt;</span> objects whose default value is <span class="tt">false</span>.</p>
+<div class="fragment"><div class="line">Annotation&lt;bool&gt; protected_variables(env,   <span class="stringliteral">&quot;protected variables&quot;</span>,   <span class="keyword">false</span>);</div>
+<div class="line">Annotation&lt;bool&gt; protected_constraints(env, <span class="stringliteral">&quot;protected constraints&quot;</span>, <span class="keyword">false</span>);</div>
+<div class="line"> </div>
+<div class="line">x.set(protected_variables,       <span class="keyword">true</span>);</div>
+<div class="line">capacity.set(protected_constraints, <span class="keyword">true</span>);</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">auto</span> scaling = Presolvers::StandardScaling()</div>
+<div class="line">    .with_column_scaling(<span class="keyword">true</span>)</div>
+<div class="line">    .with_protected_variables(protected_variables)</div>
+<div class="line">    .with_protected_constraints(protected_constraints);</div>
+</div><!-- fragment --><p>Protection semantics are defined by each presolver. In <span class="tt">StandardScaling</span>, a protected variable is not column-scaled; a protected row is not row-scaled, and every variable with a nonzero coefficient in such a row is also excluded from column scaling — protecting only a variable does not prevent its incident rows from being row-scaled. <span class="tt">VariableFixing</span> preserves protected variables. <span class="tt">BoundRounding</span> and <span class="tt">OneRowBoundTightening</span> preserve protected variables; the latter can also skip protected constraints. Constraint protection in these presolvers applies to linear constraints only; it does not advertise protection semantics for quadratic or SOS constraints.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_presolve_coordinates"></a>
+Original and Working Coordinates</h1>
+<p>The branch-and-bound engine maintains a separate presolved model and an ordered history of the transformations actually applied, including interleaved repeated passes. Forward translations follow that order; postsolve traverses it in reverse. Public <span class="tt">Model</span> solution access and the generic <span class="tt">Callback</span> primal point use original coordinates. Generic callback cuts, lazy constraints, and submitted incumbents are translated to working coordinates. The branch-and-bound-specific callback interface, including <span class="tt">relaxation()</span> and <span class="tt">node()</span>, exposes the working relaxation and its node state. An incumbent recovered from the working model is checked against the original bounds, integrality, and rows before being published.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_presolve_info"></a>
+Typed Presolve Information</h1>
+<p>Presolvers may attach model-specific typed information without any central registry change.</p>
+<div class="fragment"><div class="line"><span class="keywordflow">if</span> (model.has_presolve_info&lt;Presolvers::StandardScaling&gt;()) {</div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span>&amp;  info          = model.presolve_info&lt;Presolvers::StandardScaling&gt;();</div>
+<div class="line">    <span class="keyword">const</span> <span class="keywordtype">double</span> column_factor = info.get_column_scale(x);         <span class="comment">// D_jj</span></div>
+<div class="line">    <span class="keyword">const</span> <span class="keywordtype">double</span> row_divisor   = info.get_row_scale(capacity);     <span class="comment">// 1 / R_ii</span></div>
+<div class="line">}</div>
+</div><!-- fragment --><p>A missing entry is detected with <span class="tt">has_presolve_info</span>; direct retrieval then throws. A missing scale entry means identity ( \(D_{jj} = 1\) or \(R_{ii} = 1\)) for objects in the relevant ancestor coordinate space. Copies and explicitly derived models in the same <span class="tt">Env</span> share immutable information. Only a presolver can publish mutable construction data, and no mutable alias is retained after publication. A user-defined <span class="tt">Info</span> type must follow the same immutability and lifetime contract. New variables or rows do not acquire historical factors automatically.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_presolve_custom_pricing"></a>
+Custom Pricing after Presolve</h1>
+<p>A Dantzig–Wolfe pricing model inherits the ancestor's typed metadata generically; the decomposition itself does not interpret it. A specialized <span class="tt">LambdaOptimizer</span> must use the <em>current</em> pricing objective and return a point in the pricing model's coordinates. With \(x = D z\),</p>
+<p class="formulaDsp">
+\[    c_{\mathrm{pricing},\,x} = D^{-1}\,c_{\mathrm{pricing},\,z},
+    \qquad
+    z = D^{-1}\,x.
+\]
+</p>
+<p>For a historically scaled row, \(A_{ij} = \widetilde A_{ij} / (R_{ii} D_{jj})\) and \(b_i = \widetilde b_i / R_{ii}\), provided no later structural transformation changed that row. Scaling metadata is not a complete inverse for arbitrary reductions: the pricer must still respect current branching bounds, added pricing rows, and its current objective constant. Protecting domain-specific variables or rows is often simpler.</p>
+<p>The complete <a class="el" href="example_mixed_integer_presolve_bap.html" title="Custom pricing with presolve">Custom pricing with presolve</a> demonstrates a presolve-aware custom pricer. Its <span class="tt">LambdaOptimizer</span> reads the current pricing model, uses <span class="tt">StandardScaling::Info</span> to reconstruct that pricing problem in original coordinates, solves it with CPLEX, and maps the solution back to the scaled coordinates expected by column generation. The toy production model has objective \(-16\) at \(\mathrm{production} = 2\). </p>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

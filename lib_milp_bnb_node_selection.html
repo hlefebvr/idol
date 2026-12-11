@@ -1,0 +1,310 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Node Selection Rules</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Node Selection Rules </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#lib_milp_bnb_node_selection_BestBound">Best Bound </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_node_selection_BestEstimate">Best Estimate </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_node_selection_BreadthFirst">Breadth First </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_node_selection_DepthFirst">Depth First </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_node_selection_WorstBound">Worst Bound </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_node_selection_writing">Writing a Custom Node Selection Rule </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Decide which active node is processed next.</p>
+<p>The node-selection rule returns the next node from the set of active nodes. Different rules trade off bound improvement, speed to a first incumbent, and memory consumption. A rule is attached with <span class="tt">with_node_selection_rule</span>.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Rule  </th><th class="markdownTableHeadNone">Objective  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><b>Best Bound</b>  </td><td class="markdownTableBodyNone">Pick the node with the smallest relaxation value.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><b>Best Estimate</b>  </td><td class="markdownTableBodyNone">Combine the relaxation value with an integrality-infeasibility term.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><b>Breadth First</b>  </td><td class="markdownTableBodyNone">Explore level by level.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><b>Depth First</b>  </td><td class="markdownTableBodyNone">Explore one root-to-leaf path before backtracking.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><b>Worst Bound</b>  </td><td class="markdownTableBodyNone">Pick the node with the largest relaxation value.  </td></tr>
+</table>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_node_selection_BestBound"></a>
+Best Bound</h1>
+<p>Selects the active node</p>
+<p class="formulaDsp">
+\[    v^\star \in \arg\min_{v \in \mathcal{A}} z_v,
+\]
+</p>
+<p>where \(z_v\) is the relaxation value at node \(v\). The induced global lower bound is \(\min_{v \in \mathcal{A}} z_v\), which is the tightest bound available from the current tree. This strategy minimises the number of nodes required to prove optimality but may retain a large active set in memory.</p>
+<div class="fragment"><div class="line">branch_and_bound.with_node_selection_rule(BestBound());</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_node_selection_BestEstimate"></a>
+Best Estimate</h1>
+<p>Introduced by <a href="https://doi.org/10.1287/mnsc.20.5.736">Forrest et al. (1974)</a> under the name <em>best projection</em>, this rule picks the node minimising</p>
+<p class="formulaDsp">
+\[    s_v = z_v + (z_0 - \bar z)\,\frac{I_v}{I_0},
+\]
+</p>
+<p>where \(z_v, I_v\) are the relaxation value and the sum of integrality infeasibilities at node \(v\), \(z_0, I_0\) are their root-node counterparts, and \(\bar z\) is the incumbent value. Under minimization, \(z_0 \le \bar z\) typically holds, which makes \(z_0 - \bar z\) non-positive, so \(s_v\) decreases as \(I_v\) grows — the rule favours nodes with more infeasibility when there is room to improve the incumbent. In the absence of an incumbent, the rule falls back to <span class="tt">BestBound</span>. It works with <span class="tt">DefaultNodeInfo</span>.</p>
+<div class="fragment"><div class="line">branch_and_bound.with_node_selection_rule(BestEstimate());</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_node_selection_BreadthFirst"></a>
+Breadth First</h1>
+<p>Processes every node at depth \(d\) before moving to depth \(d+1\). The first integer-feasible node reached has minimum depth, but optimality is not guaranteed at that point. Memory consumption grows exponentially with depth.</p>
+<div class="fragment"><div class="line">branch_and_bound.with_node_selection_rule(BreadthFirst());</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_node_selection_DepthFirst"></a>
+Depth First</h1>
+<p>Follows one root-to-leaf path before backtracking. Because each step restricts a single variable, a feasible point is typically reached in \(O(n)\) LP solves, where \(n\) is the number of integer variables. The global lower bound improves slowly, so the rule is well suited to locating a first incumbent but inefficient at proving optimality.</p>
+<div class="fragment"><div class="line">branch_and_bound.with_node_selection_rule(DepthFirst());</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_node_selection_WorstBound"></a>
+Worst Bound</h1>
+<p>Selects the node with the largest relaxation value. Mostly a baseline for experimental comparisons.</p>
+<div class="fragment"><div class="line">branch_and_bound.with_node_selection_rule(WorstBound());</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_node_selection_writing"></a>
+Writing a Custom Node Selection Rule</h1>
+<p>A custom rule derives from <span class="tt">NodeSelectionRule&lt;NodeInfoT&gt;</span> and returns an iterator into the <span class="tt">NodeSet&lt;Node&lt;NodeInfoT&gt;&gt;</span> passed to <span class="tt">operator()</span>. Two ordered views are exposed: <span class="tt">by_objective_value()</span> and <span class="tt">by_level()</span>. The returned iterator must belong to one of these views, because the branch-and-bound engine erases the selected node through that iterator.</p>
+<p>The rule is produced by a <span class="tt">NodeSelectionRuleFactory&lt;NodeInfoT&gt;</span>, which is cloned when the enclosing <span class="tt">BranchAndBound</span> factory is cloned. A custom factory must therefore implement both <span class="tt">operator()</span> and <span class="tt">clone()</span>. The following rule selects the deepest active node.</p>
+<div class="fragment"><div class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> NodeInfoT&gt;</div>
+<div class="line"><span class="keyword">class </span>DeepestNodeSelection : <span class="keyword">public</span> NodeSelectionRule&lt;NodeInfoT&gt; {</div>
+<div class="line"><span class="keyword">public</span>:</div>
+<div class="line">    <span class="keyword">explicit</span> DeepestNodeSelection(Optimizers::BranchAndBound&lt;NodeInfoT&gt;&amp; parent)</div>
+<div class="line">        : NodeSelectionRule&lt;NodeInfoT&gt;(parent) {}</div>
+<div class="line"> </div>
+<div class="line">    <span class="keyword">typename</span> NodeSet&lt;Node&lt;NodeInfoT&gt;&gt;::const_iterator</div>
+<div class="line">    operator()(<span class="keyword">const</span> NodeSet&lt;Node&lt;NodeInfoT&gt;&gt;&amp; active_nodes)<span class="keyword"> override </span>{</div>
+<div class="line">        <span class="keyword">auto</span> result = active_nodes.by_level().end();</div>
+<div class="line">        --result;</div>
+<div class="line">        <span class="keywordflow">return</span> result;</div>
+<div class="line">    }</div>
+<div class="line">};</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> NodeInfoT&gt;</div>
+<div class="line"><span class="keyword">class </span>DeepestNodeSelectionFactory : <span class="keyword">public</span> NodeSelectionRuleFactory&lt;NodeInfoT&gt; {</div>
+<div class="line"><span class="keyword">public</span>:</div>
+<div class="line">    NodeSelectionRule&lt;NodeInfoT&gt;*</div>
+<div class="line">    operator()(Optimizers::BranchAndBound&lt;NodeInfoT&gt;&amp; parent)<span class="keyword"> const override </span>{</div>
+<div class="line">        <span class="keywordflow">return</span> <span class="keyword">new</span> DeepestNodeSelection&lt;NodeInfoT&gt;(parent);</div>
+<div class="line">    }</div>
+<div class="line"> </div>
+<div class="line">    DeepestNodeSelectionFactory* clone()<span class="keyword"> const override </span>{</div>
+<div class="line">        <span class="keywordflow">return</span> <span class="keyword">new</span> DeepestNodeSelectionFactory(*<span class="keyword">this</span>);</div>
+<div class="line">    }</div>
+<div class="line">};</div>
+</div><!-- fragment --><p>The custom factory is passed to the algorithm like any built-in rule.</p>
+<div class="fragment"><div class="line">branch_and_bound.with_node_selection_rule(</div>
+<div class="line">    DeepestNodeSelectionFactory&lt;DefaultNodeInfo&gt;()</div>
+<div class="line">);</div>
+</div><!-- fragment --> </div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>
