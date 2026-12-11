@@ -2,14 +2,14 @@
 // Created by Henri on 21/01/2026.
 //
 
-#ifndef IDOL_CCG_BIGMFREESEPARATION_H
-#define IDOL_CCG_BIGMFREESEPARATION_H
+#ifndef IDOL_CCG_UNIFIEDSEPARATION_H
+#define IDOL_CCG_UNIFIEDSEPARATION_H
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/mixed-integer/modeling/models/KKT.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/Separation.h"
 
 namespace idol::Robust::CCG {
-    class BigMFreeSeparation;
+    class UnifiedSeparation;
 }
 
 namespace idol {
@@ -21,7 +21,7 @@ namespace idol {
         const std::function<double(const Var&)>& t_get_var_ub);
 }
 
-class idol::Robust::CCG::BigMFreeSeparation : public idol::Robust::CCG::Separation {
+class idol::Robust::CCG::UnifiedSeparation : public idol::Robust::CCG::Separation {
     std::unique_ptr<OptimizerFactory> m_single_level_optimizer;
     std::optional<bool> m_with_zero_one_uncertainty_set;
     double m_M = 1;
@@ -29,26 +29,26 @@ class idol::Robust::CCG::BigMFreeSeparation : public idol::Robust::CCG::Separati
     std::vector<Var> m_slack_for_constraints;
     std::optional<Var> m_slack_for_objective;
 
-    BigMFreeSeparation(const BigMFreeSeparation& t_src);
+    UnifiedSeparation(const UnifiedSeparation& t_src);
     void compute_kappa(const Model& t_separation_model, const Bilevel::Description& t_separation_bilevel_description);
 public:
     [[nodiscard]] bool certifies_optimality() const override { return true; }
     [[nodiscard]] bool checks_feasibility() const override { return true; }
-    BigMFreeSeparation() = default;
+    UnifiedSeparation() = default;
 
     void operator()() override;
-    [[nodiscard]] Separation* clone() const override { return new BigMFreeSeparation(*this); }
+    [[nodiscard]] Separation* clone() const override { return new UnifiedSeparation(*this); }
 
-    BigMFreeSeparation& with_single_level_optimizer(const OptimizerFactory& t_optimizer);
+    UnifiedSeparation& with_single_level_optimizer(const OptimizerFactory& t_optimizer);
 
-    BigMFreeSeparation& with_binary_uncertainty_set(bool t_value);
+    UnifiedSeparation& with_binary_uncertainty_set(bool t_value);
 
     std::pair<idol::Model, idol::Bilevel::Description> build_separation_problem() override;
 
     class BoundProvider : public idol::Reformulators::KKT::BoundProvider {
-        const BigMFreeSeparation& m_parent;
+        const UnifiedSeparation& m_parent;
     public:
-        BoundProvider(const BigMFreeSeparation& t_parent);
+        BoundProvider(const UnifiedSeparation& t_parent);
 
         double get_var_lb(const Var& t_var) override;
         double get_var_ub(const Var& t_var) override;
@@ -62,4 +62,4 @@ public:
     };
 };
 
-#endif //IDOL_CCG_BIGMFREESEPARATION_H
+#endif //IDOL_CCG_UNIFIEDSEPARATION_H

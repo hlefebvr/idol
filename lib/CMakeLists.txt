@@ -271,8 +271,8 @@ add_library(idol STATIC
         include/idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h
         src/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.cpp
         src/robust/optimizers/column-and-constraint-generation/separation/Separation.cpp
-        include/idol/robust/optimizers/column-and-constraint-generation/separation/BigMFreeSeparation.h
-        src/robust/optimizers/column-and-constraint-generation/separation/BigMFreeSeparation.cpp
+        include/idol/robust/optimizers/column-and-constraint-generation/separation/UnifiedSeparation.h
+        src/robust/optimizers/column-and-constraint-generation/separation/UnifiedSeparation.cpp
         include/idol/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.h
         src/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.cpp
         include/idol/mixed-integer/optimizers/callbacks/cutting-planes/CglCutCallback.h

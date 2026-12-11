@@ -10,7 +10,7 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h"
-#include "idol/robust/optimizers/column-and-constraint-generation/separation/BigMFreeSeparation.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/separation/UnifiedSeparation.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
 
 using namespace idol;
@@ -152,7 +152,7 @@ TEST_CASE("CCG feasibility separator enforces first-stage-only uncertain RHS", "
     CHECK(model.get_var_primal(x) == Approx(1.));
 }
 
-TEST_CASE("CCG joint BigMFree separator solves tiny LP recourse", "[robust][ccg]") {
+TEST_CASE("CCG UnifiedSeparation solves tiny LP recourse", "[robust][ccg]") {
     Env env;
     Model model(env), uncertainty(env);
     const auto x = model.add_var(0., 1., Binary, 1., "x");
@@ -167,7 +167,7 @@ TEST_CASE("CCG joint BigMFree separator solves tiny LP recourse", "[robust][ccg]
 
     model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
                   .with_master_optimizer(Gurobi()).add_initial_scenario(PrimalPoint())
-                  .add_separation(Robust::CCG::BigMFreeSeparation().with_single_level_optimizer(Gurobi())));
+                  .add_separation(Robust::CCG::UnifiedSeparation().with_single_level_optimizer(Gurobi())));
     model.optimize();
 
     CHECK(model.get_status() == Optimal);

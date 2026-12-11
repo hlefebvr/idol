@@ -273,5 +273,5 @@ does not certify robustness: pair it with an exact separator.
 
 - \subpage lib_robust_ccg_separation — the three separators shipped
   with idol (`OptimalitySeparation`, `FeasibilitySeparation`,
-  `BigMFreeSeparation`), their bilevel backends, and the slack and
+  `UnifiedSeparation`), their bilevel backends, and the slack and
   dual bounds they require.

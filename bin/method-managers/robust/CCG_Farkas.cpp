@@ -6,7 +6,7 @@
 
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
-#include "idol/robust/optimizers/column-and-constraint-generation/separation/BigMFreeSeparation.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/separation/UnifiedSeparation.h"
 #include "../milp/MILPMethodManager.h"
 
 std::string RobustMethods::CCG_Farkas::description() const {
@@ -53,7 +53,7 @@ void RobustMethods::CCG_Farkas::set_optimizer(idol::Model& t_model, const Robust
     ccg.with_initial_scenario_by_maximization(*sub_milp_optimizer);
     ccg.with_master_optimizer(*sub_milp_optimizer);
 
-    auto farkas = idol::Robust::CCG::BigMFreeSeparation();
+    auto farkas = idol::Robust::CCG::UnifiedSeparation();
     farkas.with_single_level_optimizer(*sub_milp_optimizer);
     farkas.with_binary_uncertainty_set(!uncertainty_analysis.has_continuous || uncertainty_analysis.is_zero_one_polytope);
 
