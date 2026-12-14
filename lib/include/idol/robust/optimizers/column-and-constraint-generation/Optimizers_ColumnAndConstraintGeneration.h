@@ -38,6 +38,13 @@ class idol::Optimizers::Robust::ColumnAndConstraintGeneration : public Algorithm
     std::optional<PrimalPoint> m_last_master_solution;
     std::optional<PrimalPoint> m_incumbent_solution;
 
+    // Deferred certification: estimated upper bound and its first-stage solution, distinct from the certified ones.
+    double m_estimated_upper_bound = Inf;
+    std::optional<PrimalPoint> m_estimated_incumbent;
+    idol::Robust::CCG::Separation* m_estimate_separation = nullptr;
+    bool m_estimate_certified = false;
+    unsigned int m_n_certifications = 0;
+
     // Timers
     Timer m_master_timer;
     Timer m_separation_timer;
@@ -68,6 +75,10 @@ public:
     [[nodiscard]] unsigned int get_n_solutions() const override;
     [[nodiscard]] unsigned int get_solution_index() const override;
     [[nodiscard]] unsigned int get_n_scenarios() const { return m_formulation->n_added_scenarios(); }
+    /** The best uncertified estimate of the robust value (deferred certification); not a certified upper bound. */
+    [[nodiscard]] double get_estimated_upper_bound() const { return m_estimated_upper_bound; }
+    /** The number of deferred certifications performed during the last solve. */
+    [[nodiscard]] unsigned int get_n_certifications() const { return m_n_certifications; }
     [[nodiscard]] unsigned int get_n_iterations() const { return m_n_iterations; }
     [[nodiscard]] const Timer& get_master_timer() const { return m_master_timer; }
     [[nodiscard]] const Timer& get_separation_timer() const { return m_separation_timer; }
@@ -104,6 +115,8 @@ protected:
     void add_initial_scenario_by_min_or_max(const OptimizerFactory& t_optimizer, double t_coefficient);
     void solve_master_problem();
     void check_termination_criteria();
+    bool certify_estimate();
+    void certify_if_estimated_gap_closed();
     [[nodiscard]] std::optional<double> evaluate_first_stage_objective(const PrimalPoint& t_first_stage) const;
 
     void log_banner();

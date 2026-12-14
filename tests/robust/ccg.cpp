@@ -30,6 +30,63 @@ public:
     [[nodiscard]] OptimizerFactory* clone() const override { return new PrescribedBilevelOptimizer(*this); }
 };
 
+// Separation with prescribed uncertified estimates for deferred certification. On the instance below, the master
+// solutions are x = 0, 1, 2, 3 in turn, and the robust value of x is 6 - x.
+struct DeferredRecord {
+    unsigned int n_calls = 0;
+    std::vector<double> certified_x;              // estimated incumbent targeted by each certification
+    std::vector<double> best_obj_at_certification; // certified UB of CCG when certification starts
+    std::vector<unsigned int> calls_at_certification;
+    std::vector<unsigned int> scenarios_at_certification;
+    bool interrupt = false;
+};
+
+class DeferredTestSeparation final : public Robust::CCG::Separation {
+    Var m_x, m_u;
+    DeferredRecord* m_record;
+    double m_best_estimate = Inf;
+    double m_best_x = -1.;
+public:
+    DeferredTestSeparation(Var t_x, Var t_u, DeferredRecord& t_record) : m_x(std::move(t_x)), m_u(std::move(t_u)), m_record(&t_record) {}
+    Separation* clone() const override { return new DeferredTestSeparation(*this); }
+protected:
+    void initialize() override { m_best_estimate = Inf; m_best_x = -1.; }
+    void operator()() override {
+        ++m_record->n_calls;
+        const double x = std::round(get_master_solution().get(m_x));
+        static const double estimates[] = { 9., 3., 5., 3. };
+        const double estimate = estimates[(int) x];
+        submit_estimated_upper_bound(estimate);
+        if (estimate < m_best_estimate) {
+            m_best_estimate = estimate;
+            m_best_x = x;
+        }
+        set_status(Feasible, NotSpecified);
+        if (x < 3.) {
+            PrimalPoint scenario;
+            scenario.set(m_u, x + 1.);
+            add_scenario(std::move(scenario));
+        }
+    }
+    Certification certify_best_estimate() override {
+        m_record->certified_x.push_back(m_best_x);
+        m_record->best_obj_at_certification.push_back(get_parent().get_best_obj());
+        m_record->calls_at_certification.push_back(m_record->n_calls);
+        m_record->scenarios_at_certification.push_back(get_formulation().n_added_scenarios());
+        Certification result;
+        if (m_record->interrupt) {
+            result.status = Feasible;
+            result.reason = TimeLimit;
+            return result;
+        }
+        result.status = Optimal;
+        result.reason = Proved;
+        result.upper_bound = 6. - m_best_x;
+        m_best_estimate = *result.upper_bound;
+        return result;
+    }
+};
+
 // min x + max_{u in {0,1}} min_{y >= 0} { 2y : x + y >= u },  x binary; the optimum is 1, at x = 1.
 struct GapInstance {
     Env env;
@@ -513,6 +570,80 @@ TEST_CASE("Feasibility separation distinguishes small violations from certified 
         instance.model.optimize();
         CHECK(instance.model.get_status() == Infeasible);
         CHECK(instance.model.get_reason() == Proved);
+    }
+}
+
+// min x + max_{u in {0,...,3}} min_{y >= 0} { 2y : x + y >= u }, x integer in [0, 3]: the robust value is 6 - x.
+struct DeferredInstance {
+    Env env;
+    Model model { env };
+    Model uncertainty { env };
+    std::unique_ptr<Robust::Description> robust;
+    Bilevel::Description stages { env };
+    Var x, y, u;
+    Ctr row;
+
+    DeferredInstance()
+        : x(model.add_var(0., 3., Integer, 1., "x")),
+          y(model.add_var(0., Inf, Continuous, 2., "y")),
+          u(uncertainty.add_var(0., 3., Integer, 0., "u")),
+          row(model.add_ctr(x + y >= 0., "row")) {
+        robust = std::make_unique<Robust::Description>(uncertainty);
+        robust->set_uncertain_rhs(row, u);
+        stages.make_lower_level(y);
+        stages.make_lower_level(row);
+    }
+
+    void use(DeferredRecord& t_record) {
+        PrimalPoint initial;
+        initial.set(u, 0.);
+        model.use(Robust::ColumnAndConstraintGeneration(*robust, stages)
+                          .with_master_optimizer(GLPK())
+                          .add_initial_scenario(initial)
+                          .add_separation(DeferredTestSeparation(x, u, t_record)));
+    }
+};
+
+TEST_CASE("CCG certifies the best estimated incumbent when the estimated gap closes", "[robust][ccg]") {
+
+    SECTION("a too optimistic estimate is replaced, then the best estimate is certified") {
+        DeferredInstance instance;
+        DeferredRecord record;
+        instance.use(record);
+        instance.model.optimize();
+
+        const auto& ccg = instance.model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+        REQUIRE(record.certified_x.size() == 2);
+
+        // The estimated gap closes after the master solve at x = 3 (LB = 3, estimate 3 at x = 1), before separating it:
+        // the certification targets x = 1, not the last master solution, and no estimate was exposed as certified.
+        CHECK(record.certified_x[0] == Approx(1.));
+        CHECK(record.calls_at_certification[0] == 3);
+        CHECK(is_pos_inf(record.best_obj_at_certification[0]));
+
+        // The certified value 5 replaces the estimate; scenarios are preserved and the algorithm continues.
+        CHECK(record.best_obj_at_certification[1] == Approx(5.));
+        CHECK(record.scenarios_at_certification[1] == record.scenarios_at_certification[0]);
+        CHECK(record.certified_x[1] == Approx(3.));
+
+        CHECK(instance.model.get_status() == Optimal);
+        CHECK(instance.model.get_best_obj() == Approx(3.));
+        CHECK(instance.model.get_best_bound() == Approx(3.));
+        CHECK(instance.model.get_var_primal(instance.x) == Approx(3.));
+        CHECK(ccg.get_n_certifications() == 2);
+    }
+
+    SECTION("an interrupted certification stops without proof") {
+        DeferredInstance instance;
+        DeferredRecord record;
+        record.interrupt = true;
+        instance.use(record);
+        instance.model.optimize();
+
+        CHECK(record.certified_x.size() == 1);
+        CHECK(instance.model.get_status() == Unknown);
+        CHECK(instance.model.get_reason() == TimeLimit);
+        CHECK(is_pos_inf(instance.model.get_best_obj()));
     }
 }
 

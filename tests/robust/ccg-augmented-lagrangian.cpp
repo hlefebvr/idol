@@ -99,7 +99,7 @@ void make_emergency_instance(RobustInstance& t_instance) {
     t_instance.stages.make_lower_level(capacity);
 }
 
-void make_random_instance(RobustInstance& t_instance, std::mt19937& t_engine, bool t_complete_recourse = false) {
+void make_random_instance(RobustInstance& t_instance, std::mt19937& t_engine, bool t_complete_recourse = false, unsigned int t_n_discrete = 2) {
     std::uniform_int_distribution<int> coefficient(-2, 2), cost(1, 6), rhs(-1, 2);
     auto& model = t_instance.model;
 
@@ -112,7 +112,7 @@ void make_random_instance(RobustInstance& t_instance, std::mt19937& t_engine, bo
     }
     t_instance.uncertainty.add_ctr(n_failures <= 2.);
     for (unsigned int i = 0 ; i < 3 ; ++i) {
-        const bool discrete = i < 2;
+        const bool discrete = i < t_n_discrete;
         y.emplace_back(model.add_var(0., discrete ? 1. : 3., discrete ? Binary : Continuous, cost(t_engine), "y_" + std::to_string(i)));
     }
 
@@ -248,4 +248,126 @@ TEST_CASE("Consecutive CCG runs with augmented Lagrangian separations start from
         CHECK(instance.model.get_best_bound() == Approx(11.));
         CHECK(ccg.get_n_iterations() == n_iterations);
     }
+}
+
+namespace {
+
+enum class Certification { Systematic, Lazy, Deferred };
+
+// Solves with the given certification strategy for the optimality separation; the feasibility separation always uses
+// the exact penalty deduced from its slack variables and no verification optimizer, so it can never verify a penalty.
+const Optimizers::Robust::ColumnAndConstraintGeneration& solve_with(RobustInstance& t_instance, Certification t_certification, bool t_complete_recourse) {
+
+    const auto feasibility_solver = Bilevel::MinMax::AugmentedLagrangian()
+            .with_master_optimizer(Gurobi())
+            .with_sub_problem_optimizer(Gurobi())
+            .with_follower_feasibility_check(false);
+
+    auto optimality_solver = Bilevel::MinMax::AugmentedLagrangian()
+            .with_master_optimizer(Gurobi())
+            .with_sub_problem_optimizer(Gurobi())
+            .with_verification_optimizer(Gurobi())
+            .with_follower_feasibility_check(false);
+    auto optimality_separation = Robust::CCG::OptimalitySeparation();
+    if (t_certification == Certification::Deferred) {
+        optimality_solver.with_penalty_verification(false);
+        optimality_separation.with_deferred_certification(true);
+    } else if (t_certification == Certification::Lazy) {
+        optimality_separation.with_lazy_certification(true);
+    }
+    optimality_separation.with_bilevel_optimizer(optimality_solver);
+
+    auto ccg = Robust::ColumnAndConstraintGeneration(*t_instance.robust, t_instance.stages);
+    ccg.with_master_optimizer(Gurobi().with_infeasible_or_unbounded_info(true));
+    if (!t_complete_recourse) {
+        ccg.add_separation(Robust::CCG::FeasibilitySeparation()
+                .with_bilevel_optimizer(feasibility_solver)
+                .with_bounds_on_slack_variables(true));
+    }
+    ccg.add_separation(optimality_separation);
+    t_instance.model.use(ccg);
+    t_instance.model.optimize();
+
+    return t_instance.model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+}
+
+}
+
+TEST_CASE("Systematic, lazy and deferred certification agree with enumeration", "[ccg-augmented-lagrangian]") {
+    std::mt19937 engine(27182818);
+    unsigned int n_iterations = 0, n_certifications = 0;
+    for (const unsigned int n_discrete : { 0u, 2u, 3u }) {          // continuous, mixed-integer, pure integer recourse
+        for (const bool complete_recourse : { false, true }) {
+            for (unsigned int seed = 0 ; seed < 6 ; ++seed) {
+                const auto instance_seed = engine();
+                for (const auto certification : { Certification::Systematic, Certification::Lazy, Certification::Deferred }) {
+                    std::mt19937 instance_engine(instance_seed);
+                    RobustInstance instance;
+                    make_random_instance(instance, instance_engine, complete_recourse, n_discrete);
+                    const auto expected = brute_force(instance);
+
+                    const auto& ccg = solve_with(instance, certification, complete_recourse);
+
+                    INFO("discrete " << n_discrete << ", complete recourse " << complete_recourse << ", instance " << seed
+                         << ", certification " << (int) certification);
+                    if (!expected) {
+                        CHECK(instance.model.get_status() == Infeasible);
+                        continue;
+                    }
+                    // The certified bound is valid, and within the relative MIP gap of the master problem.
+                    CHECK(instance.model.get_status() == Optimal);
+                    CHECK(instance.model.get_best_obj() == Approx(*expected).margin(1e-6));
+                    CHECK(instance.model.get_best_bound() <= *expected + 1e-6);
+                    CHECK(instance.model.get_best_bound() >= *expected - 1e-4 * std::max(1., std::abs(*expected)));
+                    if (certification == Certification::Deferred) {
+                        n_iterations += ccg.get_n_iterations() + 1;
+                        n_certifications += ccg.get_n_certifications();
+                    } else {
+                        CHECK(ccg.get_n_certifications() == 0);
+                    }
+                }
+            }
+        }
+    }
+    // Deferred certification does not verify the penalty at every iteration.
+    CHECK(n_certifications < n_iterations);
+}
+
+TEST_CASE("The three certification strategies solve the robust counterexample", "[ccg-augmented-lagrangian]") {
+    for (const auto certification : { Certification::Systematic, Certification::Lazy, Certification::Deferred }) {
+        // min_x 0 + max_{u in {0,1}} min_{y in {0,1}} { -y : y <= 3/2 - u }: the worst case is u = 1, with value 0.
+        RobustInstance instance;
+        instance.x.emplace_back(instance.model.add_var(0., 1., Binary, 0., "x"));
+        const auto y = instance.model.add_var(0., 1., Binary, -1., "y");
+        const auto row = instance.model.add_ctr(y <= 1.5, "row");
+        instance.uncertain_rows.emplace_back(row);
+        instance.u.emplace_back(instance.uncertainty.add_var(0., 1., Binary, 0., "u"));
+        instance.robust = std::make_unique<Robust::Description>(instance.uncertainty);
+        instance.robust->set_uncertain_rhs(row, -1. * instance.u[0]);
+        instance.stages.make_lower_level(y);
+        instance.stages.make_lower_level(row);
+        REQUIRE(*brute_force(instance) == Approx(0.).margin(1e-6));
+
+        solve_with(instance, certification, true);
+
+        INFO("certification " << (int) certification);
+        CHECK(instance.model.get_status() == Optimal);
+        CHECK(instance.model.get_best_obj() == Approx(0.).margin(1e-6));
+    }
+}
+
+TEST_CASE("Consecutive deferred CCG runs start from a fresh state", "[ccg-augmented-lagrangian]") {
+    RobustInstance instance;
+    make_emergency_instance(instance);
+    const auto& first = solve_with(instance, Certification::Deferred, false);
+    REQUIRE(instance.model.get_status() == Optimal);
+    const unsigned int n_iterations = first.get_n_iterations();
+    const unsigned int n_certifications = first.get_n_certifications();
+
+    instance.model.optimize();
+    const auto& second = instance.model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+    CHECK(instance.model.get_status() == Optimal);
+    CHECK(instance.model.get_best_obj() == Approx(11.));
+    CHECK(second.get_n_iterations() == n_iterations);
+    CHECK(second.get_n_certifications() == n_certifications);
 }
