@@ -5,6 +5,7 @@
 #include "idol/robust/modeling/Description.h"
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h"
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.h"
@@ -140,7 +141,8 @@ void solve(RobustInstance& t_instance, bool t_lazy, bool t_complete_recourse = f
     // Each constraint of the feasibility separation has its own slack variable: the exact penalty is deduced.
     const auto feasibility_solver = Bilevel::MinMax::AugmentedLagrangian()
             .with_master_optimizer(Gurobi())
-            .with_sub_problem_optimizer(Gurobi());
+            .with_sub_problem_optimizer(Gurobi())
+            .with_follower_feasibility_check(false);
 
     const auto optimality_solver = Bilevel::MinMax::AugmentedLagrangian()
             .with_master_optimizer(Gurobi())
@@ -225,5 +227,25 @@ TEST_CASE("CCG with augmented Lagrangian optimality separation alone under compl
             CHECK(instance.model.get_best_obj() == Approx(*expected).margin(1e-6));
             CHECK(instance.model.get_best_bound() == Approx(*expected).margin(1e-6));
         }
+    }
+}
+
+TEST_CASE("Consecutive CCG runs with augmented Lagrangian separations start from a fresh state", "[ccg-augmented-lagrangian]") {
+    for (const bool lazy : { false, true }) {
+        RobustInstance instance;
+        make_emergency_instance(instance);
+
+        solve(instance, lazy);
+        const auto& ccg = instance.model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+        REQUIRE(instance.model.get_status() == Optimal);
+        const unsigned int n_iterations = ccg.get_n_iterations();
+
+        // The separation model kept alive during a run is reset at the start of the next one.
+        instance.model.optimize();
+        INFO("lazy certification: " << lazy);
+        CHECK(instance.model.get_status() == Optimal);
+        CHECK(instance.model.get_best_obj() == Approx(11.));
+        CHECK(instance.model.get_best_bound() == Approx(11.));
+        CHECK(ccg.get_n_iterations() == n_iterations);
     }
 }

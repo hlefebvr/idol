@@ -14,6 +14,7 @@
 // value and whose optimal rho is exact for D (their Theorem 5).
 //
 #include <cmath>
+#include <iostream>
 #include <unordered_map>
 #include <unordered_set>
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.h"
@@ -251,9 +252,10 @@ enum class FollowerMode { Exact, Penalized, Slack };
 struct FollowerSolution {
     idol::SolutionStatus status;
     idol::SolutionReason reason;
-    double value;
+    double value;            // objective value of the returned point
+    double bound;            // certified lower bound on the optimal value
     idol::PrimalPoint point; // follower variables and copies z
-    double copy_violation;   // ||z - xi||_1
+    double copy_violation;   // max_j |z_j - xi_j|, which detects deviations; the penalty itself uses the L1 norm
 };
 
 // The follower rows with the leader variables replaced by copies z in [0,1]; slack variables are added
@@ -347,7 +349,24 @@ public:
 
         with_nested_resource_limits(t_parent, m_model.optimizer(), [&] { m_model.optimize(); });
 
-        FollowerSolution result { m_model.get_status(), m_model.get_reason(), Inf, PrimalPoint(), 0. };
+        FollowerSolution result { m_model.get_status(), m_model.get_reason(), Inf, m_model.get_best_bound(), PrimalPoint(), 0. };
+
+        // The penalized and exact follower problems are bounded below under the assumptions of the optimizer.
+        if (t_mode != FollowerMode::Slack && result.status == Unbounded) {
+            throw Exception("The follower problem is unbounded for a leader decision; the augmented Lagrangian min-max "
+                            "optimizer requires a follower problem that is bounded below.");
+        }
+        // With the copy z free in [0,1], an infeasible penalized problem means that no leader decision has a
+        // follower response, which the follower feasibility check would have established.
+        if (t_mode == FollowerMode::Penalized && result.status == Infeasible) {
+            throw Exception("The follower problem is infeasible for every leader decision; enable the follower "
+                            "feasibility check or make sure that every leader decision admits a follower response.");
+        }
+        if (t_mode != FollowerMode::Slack && result.status == InfOrUnbnd) {
+            throw Exception("The follower problem is infeasible or unbounded for a leader decision; the augmented "
+                            "Lagrangian min-max optimizer requires a follower problem that is bounded below.");
+        }
+
         if (result.status != Optimal && result.status != Feasible) {
             return result;
         }
@@ -363,7 +382,7 @@ public:
         for (unsigned int j = 0, n = m_copies.size() ; j < n ; ++j) {
             const double z = m_model.get_var_primal(m_copies[j]);
             result.point.set(m_copies[j], z);
-            result.copy_violation += std::abs(z - t_leader.get(m_problem.leaders[j]));
+            result.copy_violation = std::max(result.copy_violation, std::abs(z - t_leader.get(m_problem.leaders[j])));
         }
 
         return result;
@@ -610,8 +629,9 @@ protected:
         const double leader_value = m_slack_mode ? 0. : m_problem->evaluate(m_problem->leader_remainder, leader);
         const double robust_value = leader_value - solution.value;
 
-        if (solution.status == Optimal) {
-            submit_upper_bound(robust_value);
+        // The certified upper bound uses the lower bound of the follower problem, not its incumbent value.
+        if (!is_neg_inf(solution.bound) && !is_pos_inf(solution.bound)) {
+            submit_upper_bound(leader_value - solution.bound);
         }
 
         const bool no_epigraph_yet = get_formulation().should_have_epigraph_and_epigraph_is_not_in_master();
@@ -636,6 +656,7 @@ struct AL::InnerResult {
     double best_obj = Inf;
     double best_bound = -Inf;
     std::optional<PrimalPoint> leader;
+    SolutionStatus master_status = Loaded; // status of the last master problem of the inner CCG
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -708,9 +729,10 @@ void AL::hook_before_optimize() {
     Algorithm::hook_before_optimize();
     m_solution.reset();
     m_no_good_cuts.clear();
-    m_covering_scenarios.clear();
     m_last_penalty = 0.;
     m_uses_exact_penalty = false;
+    m_n_penalty_increases = 0;
+    m_coverage_established = false;
     set_status(Loaded);
     set_reason(NotSpecified);
     set_best_obj(Inf);
@@ -750,6 +772,11 @@ AL::InnerResult run_inner_ccg(const idol::Optimizer& t_parent,
 
     using namespace idol;
 
+    // Without discrete follower variables, the single (empty) configuration is known in advance.
+    if (t_problem.discrete_followers.empty() && t_history.empty()) {
+        t_history.emplace_back();
+    }
+
     auto ccg = Robust::ColumnAndConstraintGeneration(*t_reformulation.robust, t_reformulation.stages);
     ccg.with_master_optimizer(t_master_optimizer);
     for (const auto& scenario : t_history) {
@@ -774,6 +801,7 @@ AL::InnerResult run_inner_ccg(const idol::Optimizer& t_parent,
     result.reason = model.get_reason();
     result.best_obj = model.get_best_obj();
     result.best_bound = model.get_best_bound();
+    result.master_status = model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>().get_formulation().master().get_status();
     if (model.get_n_solutions() > 0) {
         PrimalPoint leader;
         for (const auto& var : t_problem.leaders) {
@@ -832,10 +860,49 @@ void AL::add_no_good_cut(const Problem& t_problem, const PrimalPoint& t_leader) 
 
 }
 
-void AL::stop_with_inner_result(const Problem& t_problem, const InnerResult& t_result) {
+void AL::clear_configurations() {
+    m_configurations.clear();
+    m_covering_scenarios.clear();
+}
 
-    // A stopped inner solve proves nothing about the bilevel problem; report an exact incumbent if one exists.
+void AL::stop(SolutionReason t_reason) {
+    // No proof is available: report the exact incumbent if one exists.
+    set_status(m_solution ? Feasible : Unknown);
+    set_reason(t_reason == Proved ? NotSpecified : t_reason);
+    terminate();
+}
+
+bool AL::update_bound(double t_bound) {
+
+    if (is_neg_inf(t_bound)) {
+        return true;
+    }
+
+    // A certified bound above the exact incumbent value, beyond the tolerances, is a numerical inconsistency.
+    const double slack = std::max(get_tol_mip_absolute_gap(), get_tol_mip_relative_gap() * std::abs(get_best_obj()));
+    if (!is_pos_inf(get_best_obj()) && t_bound > get_best_obj() + slack) {
+        set_status(m_solution ? Feasible : Unknown);
+        set_reason(Numerical);
+        terminate();
+        return false;
+    }
+
+    if (t_bound > get_best_bound()) {
+        set_best_bound(t_bound);
+    }
+
+    return true;
+}
+
+void AL::stop_with_inner_result(const Problem& t_problem, const InnerResult& t_result, bool t_slack_mode) {
+
     if (t_result.status == Infeasible && t_result.reason == Proved) {
+        // The leader set is known to be nonempty. In slack mode, every dual block is feasible; otherwise, an
+        // infeasible master means that the dual of the continuous follower problem is infeasible.
+        if (!t_slack_mode) {
+            throw Exception("The continuous part of the follower problem is unbounded; the augmented Lagrangian "
+                            "min-max optimizer requires a follower problem that is bounded below.");
+        }
         set_status(Infeasible);
         set_reason(Proved);
         set_best_bound(Inf);
@@ -843,20 +910,19 @@ void AL::stop_with_inner_result(const Problem& t_problem, const InnerResult& t_r
         return;
     }
 
-    if (t_result.leader && get_remaining_time() > 0 && set_exact_solution(t_problem, *t_result.leader)) {
-        set_status(Feasible);
-    } else {
-        set_status(m_solution ? Feasible : Unknown);
+    // A stopped or inconclusive inner solve proves nothing about the bilevel problem; report an exact incumbent if
+    // one can be computed.
+    if (t_result.leader && get_remaining_time() > 0) {
+        set_exact_solution(t_problem, *t_result.leader);
     }
-    set_reason(t_result.reason == Proved ? NotSpecified : t_result.reason);
-    terminate();
+    stop(t_result.reason);
 
 }
 
 void AL::check_follower_feasibility(const Problem& t_problem) {
 
     // rho >= max(1, max_j sum_r |B_rj|) makes the penalized slack problem equal to the minimal slack, so that
-    // its value, not only its sign, decides follower feasibility (any rho > 0 decides the sign).
+    // its bounds, not only its sign, decide follower feasibility (any rho > 0 decides the sign).
     const double penalty = std::max(1., t_problem.max_column_norm);
     const double tolerance = get_tol_feasibility();
 
@@ -866,9 +932,11 @@ void AL::check_follower_feasibility(const Problem& t_problem) {
         const auto result = run_inner_ccg(*this, t_problem, *reformulation, *m_master_optimizer, *m_sub_problem_optimizer,
                                           true, penalty, -tolerance, m_covering_scenarios);
 
-        const bool found_infeasible = result.leader && (result.reason == ObjLimit || (result.status == Optimal && result.best_obj < -tolerance));
-
-        if (found_infeasible) {
+        // The inner problem minimizes minus the minimal slack, with certified bounds L <= U.
+        //  - U < -tol: the incumbent leader decision has no follower response.
+        //  - L >= -tol: every remaining leader decision has a follower response.
+        //  - Otherwise, the result is inconclusive.
+        if (result.leader && result.best_obj < -tolerance) {
             add_no_good_cut(t_problem, *result.leader);
             if (prove_empty_leader_set(t_problem)) {
                 return;
@@ -876,18 +944,19 @@ void AL::check_follower_feasibility(const Problem& t_problem) {
             continue;
         }
 
-        if (result.status == Optimal) {
-            return; // every remaining leader decision admits a follower response
+        if (result.best_bound >= -tolerance) {
+            m_coverage_established = true;
+            return;
         }
 
-        stop_with_inner_result(t_problem, result);
+        stop_with_inner_result(t_problem, result, true);
         return;
 
     }
 
 }
 
-bool AL::set_exact_solution(const Problem& t_problem, const PrimalPoint& t_leader) {
+idol::SolutionReason AL::set_exact_solution(const Problem& t_problem, const PrimalPoint& t_leader) {
 
     FollowerModel follower(t_problem, false, *m_sub_problem_optimizer);
     const auto solution = follower.solve(*this, t_leader, FollowerMode::Exact, 0.);
@@ -898,12 +967,14 @@ bool AL::set_exact_solution(const Problem& t_problem, const PrimalPoint& t_leade
     }
 
     if (solution.status != Optimal) {
-        return false;
+        return solution.reason == Proved ? NotSpecified : solution.reason;
     }
 
-    const double value = t_problem.evaluate(t_problem.leader_remainder, t_leader) - solution.value;
+    // The value of the leader decision uses the certified bound of the follower problem, so that an inexact follower
+    // solve never makes the leader decision look better than it is.
+    const double value = t_problem.evaluate(t_problem.leader_remainder, t_leader) - solution.bound;
     if (value >= get_best_obj()) {
-        return true;
+        return Proved;
     }
 
     PrimalPoint point = t_leader;
@@ -914,7 +985,7 @@ bool AL::set_exact_solution(const Problem& t_problem, const PrimalPoint& t_leade
     m_solution = std::move(point);
     set_best_obj(value);
 
-    return true;
+    return Proved;
 }
 
 double AL::compute_initial_penalty(const Problem& t_problem) {
@@ -965,6 +1036,22 @@ double AL::compute_initial_penalty(const Problem& t_problem) {
     return 1.;
 }
 
+namespace {
+
+void add_unique(std::vector<idol::PrimalPoint>& t_points, const idol::PrimalPoint& t_point) {
+    for (const auto& point : t_points) {
+        if ((point - t_point).is_zero(1e-9)) {
+            return;
+        }
+    }
+    t_points.emplace_back(t_point);
+}
+
+// Beyond this value, the penalized problems are considered numerically unreliable and no proof is claimed.
+constexpr double max_penalty = 1e9;
+
+}
+
 void AL::solve_optimality_problem(const Problem& t_problem) {
 
     const double cutoff = get_param_best_obj_stop();
@@ -982,69 +1069,118 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
                         "or declare an exact penalty with with_exact_penalty().");
     }
 
+    // The penalty of a previous solve is only a starting value (the necessary condition and the verification are
+    // still applied), as in the published algorithm, where the multiplier is non-decreasing across iterations.
     double penalty;
     if (exact_penalty) {
         penalty = *exact_penalty;
+    } else if (m_penalty_warm_start) {
+        penalty = *m_penalty_warm_start;
     } else if (m_initial_penalty) {
         penalty = *m_initial_penalty;
     } else {
         penalty = compute_initial_penalty(t_problem);
     }
 
-    // The follower check's scenarios contain a feasible follower response for every remaining leader decision.
-    std::vector<PrimalPoint> history = m_covering_scenarios;
+    // The configurations of previous solves and of the follower check are valid for every leader decision.
+    auto& history = m_configurations;
+    for (const auto& configuration : m_covering_scenarios) {
+        add_unique(history, configuration);
+    }
+
+    // Coverage of every leader decision by D is guaranteed if the follower check succeeded during this solve, or,
+    // without discrete follower variables, if every leader decision admits a follower response.
+    const bool coverage_guaranteed = m_coverage_established
+            || (t_problem.discrete_followers.empty() && !m_follower_feasibility_check);
+
+    bool retried_without_configurations = false;
 
     while (true) {
 
+        if (!(penalty <= max_penalty)) {
+            if (get_param_logs()) {
+                std::cout << "The penalty exceeds " << max_penalty << "; terminating without proof." << std::endl;
+            }
+            stop(Numerical);
+            return;
+        }
+
         m_last_penalty = penalty;
+        if (!exact_penalty) {
+            m_penalty_warm_start = penalty;
+        }
 
         auto reformulation = build_reformulation(t_problem, false, penalty, m_no_good_cuts);
         const auto result = run_inner_ccg(*this, t_problem, *reformulation, *m_master_optimizer, *m_sub_problem_optimizer,
                                           false, penalty, cutoff, history);
 
-        // Stopped at the cutoff: L <= Q implies that the exact value of this leader decision is below it too.
+        // Stopped at the cutoff: since L <= Q, the exact value of this leader decision is below the cutoff as well.
+        // ObjLimit is reported only once an exact incumbent below the cutoff is available.
         if (result.reason == ObjLimit && result.leader) {
-            set_exact_solution(t_problem, *result.leader);
-            set_status(m_solution ? Feasible : Unknown);
-            set_reason(ObjLimit);
-            terminate();
+            const auto reason = set_exact_solution(t_problem, *result.leader);
+            if (reason == Proved && get_best_obj() <= cutoff) {
+                set_status(Feasible);
+                set_reason(ObjLimit);
+                terminate();
+            } else {
+                stop(reason);
+            }
             return;
         }
 
+        // An unbounded master means that no configuration in D has a feasible continuous completion for the current
+        // data. Configurations kept from previous solves may have become infeasible: retry once without them. The
+        // only remaining configuration is then the empty one of a continuous follower, which proves that no leader
+        // decision admits a follower response.
+        if (result.master_status == Unbounded || result.master_status == InfOrUnbnd) {
+            if (!retried_without_configurations) {
+                retried_without_configurations = true;
+                history.clear();
+                continue;
+            }
+            throw Exception("The follower problem is infeasible for every leader decision, or unbounded; enable the "
+                            "follower feasibility check, and make sure that every leader decision admits a follower "
+                            "response and that the follower problem is bounded below.");
+        }
+
         if (result.status != Optimal || !result.leader) {
-            stop_with_inner_result(t_problem, result);
+            stop_with_inner_result(t_problem, result, false);
             return;
         }
 
         const auto& leader = *result.leader;
 
         if (exact_penalty) {
-            if (!set_exact_solution(t_problem, leader)) {
-                stop_with_inner_result(t_problem, result);
+            if (const auto reason = set_exact_solution(t_problem, leader) ; reason != Proved) {
+                stop(reason);
                 return;
             }
             // With an exact penalty, the inner lower bound is a lower bound on the bilevel value.
-            set_best_bound(std::min(result.best_bound, get_best_obj()));
-            set_status(Algorithm::get_absolute_gap() <= get_tol_mip_absolute_gap() || Algorithm::get_relative_gap() <= get_tol_mip_relative_gap() ? Optimal : Feasible);
-            set_reason(get_status() == Optimal ? Proved : NotSpecified);
+            if (!update_bound(result.best_bound)) {
+                return;
+            }
+            const bool closed = Algorithm::get_absolute_gap() <= get_tol_mip_absolute_gap() || Algorithm::get_relative_gap() <= get_tol_mip_relative_gap();
+            set_status(closed ? Optimal : Feasible);
+            set_reason(closed ? Proved : NotSpecified);
             terminate();
             return;
         }
 
-        // Necessary optimality condition for the penalty (Subramanyam, 2022, Theorem 3): ||z - xi|| = 0.
+        // Necessary optimality condition for the penalty (Subramanyam, 2022, Theorem 3): z = xi.
         FollowerModel penalized(t_problem, false, *m_sub_problem_optimizer);
         const auto penalized_solution = penalized.solve(*this, leader, FollowerMode::Penalized, penalty);
         if (penalized_solution.status != Optimal) {
-            stop_with_inner_result(t_problem, result);
+            stop(penalized_solution.reason);
             return;
         }
         if (penalized_solution.copy_violation > feasibility_tolerance) {
             penalty *= 2.;
+            ++m_n_penalty_increases;
             continue;
         }
 
-        if (!set_exact_solution(t_problem, leader)) {
-            stop_with_inner_result(t_problem, result);
+        if (const auto reason = set_exact_solution(t_problem, leader) ; reason != Proved) {
+            stop(reason);
             return;
         }
 
@@ -1056,23 +1192,25 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
         }
 
         // Problem T below is finite only if, for every leader decision, D contains a discrete follower response
-        // that admits a feasible continuous completion. The slack CCG seeded with D adds such responses where
-        // they are missing; the fixed-penalty CCG is then solved again over the enlarged D.
-        const auto n_scenarios = history.size();
-        const double covering_penalty = std::max(1., t_problem.max_column_norm);
-        auto covering = build_reformulation(t_problem, true, covering_penalty, m_no_good_cuts);
-        const auto covering_result = run_inner_ccg(*this, t_problem, *covering, *m_master_optimizer, *m_sub_problem_optimizer,
-                                                   true, covering_penalty, -Inf, history);
-        if (covering_result.status != Optimal) {
-            stop_with_inner_result(t_problem, covering_result);
-            return;
-        }
-        if (covering_result.best_obj < -feasibility_tolerance) {
-            throw Exception("The follower problem is infeasible for a leader decision; enable the follower feasibility check "
-                            "or make sure that every leader decision admits a follower response.");
-        }
-        if (history.size() > n_scenarios) {
-            continue;
+        // that admits a feasible continuous completion. If this is not guaranteed, the slack CCG seeded with D adds
+        // such responses where they are missing, and the fixed-penalty CCG is solved again over the enlarged D.
+        if (!coverage_guaranteed) {
+            const auto n_scenarios = history.size();
+            const double covering_penalty = std::max(1., t_problem.max_column_norm);
+            auto covering = build_reformulation(t_problem, true, covering_penalty, m_no_good_cuts);
+            const auto covering_result = run_inner_ccg(*this, t_problem, *covering, *m_master_optimizer, *m_sub_problem_optimizer,
+                                                       true, covering_penalty, -Inf, history);
+            if (covering_result.leader && covering_result.best_obj < -feasibility_tolerance) {
+                throw Exception("The follower problem is infeasible for a leader decision; enable the follower feasibility check "
+                                "or make sure that every leader decision admits a follower response.");
+            }
+            if (covering_result.best_bound < -feasibility_tolerance) {
+                stop_with_inner_result(t_problem, covering_result, true);
+                return;
+            }
+            if (history.size() > n_scenarios) {
+                continue;
+            }
         }
 
         // Verification: the converged master over the scenario set D with a free penalty (problem T).
@@ -1105,10 +1243,8 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
         verification.use(*m_verification_optimizer);
         with_nested_resource_limits(*this, verification.optimizer(), [&] { verification.optimize(); });
 
-        const auto verification_status = verification.get_status();
-        const double verification_bound = verification.get_best_bound();
-        if (!is_neg_inf(verification_bound) && verification_bound > get_best_bound()) {
-            set_best_bound(std::min(verification_bound, get_best_obj()));
+        if (!update_bound(verification.get_best_bound())) {
+            return;
         }
 
         if (Algorithm::get_absolute_gap() <= get_tol_mip_absolute_gap() || Algorithm::get_relative_gap() <= get_tol_mip_relative_gap()) {
@@ -1118,22 +1254,20 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
             return;
         }
 
-        if (verification_status != Optimal && verification_status != Feasible) {
-            set_status(Feasible);
-            set_reason(verification.get_reason() == Proved ? NotSpecified : verification.get_reason());
-            terminate();
+        const auto verification_status = verification.get_status();
+        if ((verification_status != Optimal && verification_status != Feasible) || verification.get_n_solutions() == 0) {
+            stop(verification.get_reason());
             return;
         }
 
-        // Theorem 5 of the correction: the optimal free penalty is exact for D. It exceeds the current one
-        // when the necessary condition holds but certification fails; double it otherwise (numerical safeguard).
+        // Theorem 5 of the correction: the optimal free penalty is exact for D. It exceeds the current one when the
+        // necessary condition holds but certification fails; it is doubled otherwise (numerical safeguard).
         const double optimal_penalty = verification.get_var_primal(lambda);
         penalty = optimal_penalty > penalty * (1. + 1e-9) ? optimal_penalty : 2. * penalty;
+        ++m_n_penalty_increases;
 
         if (get_remaining_time() <= 0) {
-            set_status(Feasible);
-            set_reason(TimeLimit);
-            terminate();
+            stop(TimeLimit);
             return;
         }
 

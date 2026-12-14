@@ -37,20 +37,30 @@ private:
     std::optional<PrimalPoint> m_solution;
     double m_last_penalty = 0.;
     bool m_uses_exact_penalty = false;
+    unsigned int m_n_penalty_increases = 0;
 
-    // Leader decisions excluded by the follower feasibility check.
+    // Leader decisions excluded by the follower feasibility check (reset at every solve).
     std::vector<std::pair<LinExpr<Var>, double>> m_no_good_cuts;
 
-    // Discrete follower responses covering every remaining leader decision (from the follower check).
+    // Warm start kept across solves and cleared when variables are edited: the discrete follower configurations
+    // enumerated by the optimality and feasibility problems, and the last penalty. The penalty is only a starting
+    // value; it is never treated as exact for a new solve.
+    std::vector<PrimalPoint> m_configurations;
     std::vector<PrimalPoint> m_covering_scenarios;
+    std::optional<double> m_penalty_warm_start;
+    bool m_coverage_established = false;
+
+    void clear_configurations();
+    void stop(SolutionReason t_reason);
+    bool update_bound(double t_bound);
 
     void check_follower_feasibility(const Problem& t_problem);
     void solve_optimality_problem(const Problem& t_problem);
     [[nodiscard]] double compute_initial_penalty(const Problem& t_problem);
     bool prove_empty_leader_set(const Problem& t_problem);
     void add_no_good_cut(const Problem& t_problem, const PrimalPoint& t_leader);
-    bool set_exact_solution(const Problem& t_problem, const PrimalPoint& t_leader);
-    void stop_with_inner_result(const Problem& t_problem, const InnerResult& t_result);
+    SolutionReason set_exact_solution(const Problem& t_problem, const PrimalPoint& t_leader);
+    void stop_with_inner_result(const Problem& t_problem, const InnerResult& t_result, bool t_slack_mode);
 public:
     AugmentedLagrangian(const Model& t_parent,
                         const idol::Bilevel::Description& t_description,
@@ -73,6 +83,12 @@ public:
     /** True if the last solve used an exact penalty, given by the user or deduced from slack variables. */
     [[nodiscard]] bool uses_exact_penalty() const { return m_uses_exact_penalty; }
 
+    /** The number of penalty increases during the last solve. */
+    [[nodiscard]] unsigned int get_n_penalty_increases() const { return m_n_penalty_increases; }
+
+    /** The number of discrete follower configurations kept for warm starting the next solve. */
+    [[nodiscard]] unsigned int get_n_follower_configurations() const { return m_configurations.size(); }
+
     [[nodiscard]] double get_var_primal(const Var& t_var) const override;
     [[nodiscard]] double get_var_reduced_cost(const Var& t_var) const override;
     [[nodiscard]] double get_var_ray(const Var& t_var) const override;
@@ -81,10 +97,10 @@ public:
     [[nodiscard]] unsigned int get_n_solutions() const override;
     [[nodiscard]] unsigned int get_solution_index() const override;
 protected:
-    void add(const Var& t_var) override {}
+    void add(const Var& t_var) override { clear_configurations(); }
     void add(const Ctr& t_ctr) override {}
     void add(const QCtr& t_ctr) override {}
-    void remove(const Var& t_var) override {}
+    void remove(const Var& t_var) override { clear_configurations(); }
     void remove(const Ctr& t_ctr) override {}
     void remove(const QCtr& t_ctr) override {}
     void update() override {}
@@ -98,9 +114,9 @@ protected:
     void update_mat_coeff(const Ctr& t_ctr, const Var& t_var) override {}
     void update_ctr_type(const Ctr& t_ctr) override {}
     void update_ctr_rhs(const Ctr& t_ctr) override {}
-    void update_var_type(const Var& t_var) override {}
-    void update_var_lb(const Var& t_var) override {}
-    void update_var_ub(const Var& t_var) override {}
+    void update_var_type(const Var& t_var) override { clear_configurations(); }
+    void update_var_lb(const Var& t_var) override { clear_configurations(); }
+    void update_var_ub(const Var& t_var) override { clear_configurations(); }
     void update_var_obj(const Var& t_var) override {}
 };
 
