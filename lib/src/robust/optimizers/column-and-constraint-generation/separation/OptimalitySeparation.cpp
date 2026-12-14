@@ -32,15 +32,59 @@ idol::Robust::CCG::OptimalitySeparation& idol::Robust::CCG::OptimalitySeparation
     return *this;
 }
 
+void idol::Robust::CCG::OptimalitySeparation::initialize() {
+    m_model.reset();
+    m_description.reset();
+}
+
+void idol::Robust::CCG::OptimalitySeparation::update_separation_problem(const Model& t_model, const Bilevel::Description& t_description) {
+
+    // The separation problem always has the same variables and constraints; only data depending on the
+    // first-stage decision changes.
+    for (const auto& ctr : m_model->ctrs()) {
+
+        const double rhs = t_model.get_ctr_rhs(ctr);
+        if (rhs != m_model->get_ctr_rhs(ctr)) {
+            m_model->set_ctr_rhs(ctr, rhs);
+        }
+
+        const LinExpr<Var> old_row = m_model->get_ctr_row(ctr);
+        const auto& new_row = t_model.get_ctr_row(ctr);
+        for (const auto& [var, coefficient] : new_row) {
+            if (old_row.get(var) != coefficient) {
+                m_model->set_mat_coeff(ctr, var, coefficient);
+            }
+        }
+        for (const auto& [var, coefficient] : old_row) {
+            if (new_row.get(var) == 0.) {
+                m_model->set_mat_coeff(ctr, var, 0.);
+            }
+        }
+
+    }
+
+    m_model->set_obj_expr(t_model.get_obj_expr());
+    m_description->set_lower_level_obj(t_description.lower_level_obj());
+
+}
+
 void idol::Robust::CCG::OptimalitySeparation::operator()() {
 
     auto [model, description] = build_separation_problem();
 
     // Set optimizer
     const auto& formulation = get_formulation();
+    Model* separation_model = &model;
     if (formulation.is_adjustable_robust_problem()) {
-        m_bilevel_optimizer->as<Bilevel::OptimizerInterface>().set_bilevel_description(description);
-        model.use(*m_bilevel_optimizer);
+        if (!m_model) {
+            m_model = std::make_unique<Model>(std::move(model));
+            m_description = std::make_unique<Bilevel::Description>(std::move(description));
+            m_bilevel_optimizer->as<Bilevel::OptimizerInterface>().set_bilevel_description(*m_description);
+            m_model->use(*m_bilevel_optimizer);
+        } else {
+            update_separation_problem(model, description);
+        }
+        separation_model = m_model.get();
     } else {
         description.set_lower_level_obj(get_bilevel_description().lower_level_obj());
         model.use(Bilevel::PessimisticAsOptimistic(description) + *m_bilevel_optimizer);
@@ -48,29 +92,39 @@ void idol::Robust::CCG::OptimalitySeparation::operator()() {
 
     // Set optimizer parameters
     const auto& parent = get_parent();
-    auto& optimizer = model.optimizer();
+    auto& optimizer = separation_model->optimizer();
+    const double violation_threshold = get_master_solution().objective_value() + parent.get_tol_optimality();
     if (m_lazy_certification.value_or(false)) {
         // The separation minimizes minus the robust objective, which includes the first-stage costs; a scenario
         // violates the master when its value exceeds the master objective by more than the tolerance.
-        optimizer.set_param_best_obj_stop(-(get_master_solution().objective_value() + parent.get_tol_optimality()));
+        optimizer.set_param_best_obj_stop(-violation_threshold);
     }
     // Optimize
-    with_nested_resource_limits(parent, optimizer, [&] { model.optimize(); });
+    with_nested_resource_limits(parent, optimizer, [&] { separation_model->optimize(); });
 
-    const auto status = model.get_status();
-    const auto reason = model.get_reason();
+    const auto status = separation_model->get_status();
+    const auto reason = separation_model->get_reason();
     set_status(status, reason);
+
+    // The separation minimizes minus the worst-case value: minus its lower bound is a certified upper bound on the
+    // robust value of the first-stage decision, whatever the status.
+    const double bound = separation_model->get_best_bound();
+    if (!is_neg_inf(bound) && !is_pos_inf(bound)) {
+        submit_upper_bound(-bound);
+    }
 
     if (status != Feasible && status != Optimal) {
         terminate();
         return;
     }
 
-    if (status == Optimal) {
-        submit_upper_bound(-model.get_best_obj());
+    // A scenario is added only if it violates the master solution, so that no existing scenario is repeated.
+    const bool has_no_epigraph = formulation.should_have_epigraph_and_epigraph_is_not_in_master();
+    if (!has_no_epigraph && -separation_model->get_best_obj() <= violation_threshold) {
+        return;
     }
 
-    auto scenario = save_primal(get_robust_description().uncertainty_set(), model);
+    auto scenario = save_primal(get_robust_description().uncertainty_set(), *separation_model);
     add_scenario(std::move(scenario));
 }
 

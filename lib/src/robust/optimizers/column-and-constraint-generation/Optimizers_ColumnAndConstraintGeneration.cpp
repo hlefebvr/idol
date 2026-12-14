@@ -154,6 +154,10 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimi
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_optimize() {
 
+    for (auto& separation : m_separations) {
+        separation->initialize();
+    }
+
     add_initial_scenarios();
 
     log_banner();
@@ -316,6 +320,24 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_probl
     }
 
     check_termination_criteria();
+}
+
+std::optional<double> idol::Optimizers::Robust::ColumnAndConstraintGeneration::evaluate_first_stage_objective(const PrimalPoint& t_first_stage) const {
+
+    const auto& objective = parent().get_obj_expr();
+    if (objective.has_quadratic()) {
+        return std::nullopt;
+    }
+
+    double result = objective.affine().constant();
+    for (const auto& [var, coefficient] : objective.affine().linear()) {
+        if (!get_bilevel_description().is_upper(var)) {
+            return std::nullopt;
+        }
+        result += coefficient * t_first_stage.get(var);
+    }
+
+    return result;
 }
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::check_termination_criteria() {
@@ -503,14 +525,32 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
             return;
         }
 
-        if (is_last_separation && (separation.certifies_optimality() || !m_formulation->has_second_stage_objective())) {
-            set_best_obj(get_best_bound());
-            set_status(Optimal);
-            set_reason(Proved);
-            m_incumbent_solution = *m_last_master_solution;
-            terminate();
-            return;
+        if (!is_last_separation) {
+            continue;
         }
+
+        // Without second-stage costs, a first-stage decision whose robust feasibility is established is worth
+        // exactly its first-stage cost, which is a certified upper bound.
+        if (feasibility_certified && !m_formulation->has_second_stage_objective()) {
+            if (const auto value = evaluate_first_stage_objective(*m_last_master_solution) ; value && *value < get_best_obj()) {
+                set_best_obj(*value);
+                set_status(Feasible);
+                m_incumbent_solution = *m_last_master_solution;
+            }
+            if (check_termination_criteria() ; is_terminated()) {
+                return;
+            }
+        }
+
+        // No violated scenario was found, but the certified bounds do not close the gap: the separation is not
+        // accurate enough to conclude. No bound is inferred and no scenario is repeated.
+        if (get_param_logs()) {
+            std::cout << "No violated scenario was found, but the gap is not closed by certified bounds. Terminating..." << std::endl;
+        }
+        set_status(m_incumbent_solution ? Feasible : Unknown);
+        set_reason(NotSpecified);
+        terminate();
+        return;
 
     }
 

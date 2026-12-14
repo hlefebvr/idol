@@ -104,6 +104,7 @@ protected:
     void add_initial_scenario_by_min_or_max(const OptimizerFactory& t_optimizer, double t_coefficient);
     void solve_master_problem();
     void check_termination_criteria();
+    [[nodiscard]] std::optional<double> evaluate_first_stage_objective(const PrimalPoint& t_first_stage) const;
 
     void log_banner();
     void log_iteration();

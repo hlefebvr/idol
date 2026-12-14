@@ -10,6 +10,8 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.h"
+#include "idol/bilevel/optimizers/BilevelOptimizerInterface.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/general/optimizers/LambdaOptimizer/LambdaOptimizer.h"
 #include "idol/general/optimizers/LambdaOptimizer/LambdaContext.h"
@@ -18,6 +20,56 @@ using namespace idol;
 using Catch::Approx;
 
 namespace {
+
+// A bilevel optimizer for separation problems whose answer is prescribed by a function of the separation model.
+class PrescribedBilevelOptimizer : public LambdaOptimizer, public Bilevel::OptimizerInterface {
+public:
+    explicit PrescribedBilevelOptimizer(const std::function<void(LambdaContext&)>& t_lambda) : LambdaOptimizer(t_lambda) {}
+    PrescribedBilevelOptimizer(const PrescribedBilevelOptimizer& t_src) : LambdaOptimizer(t_src) {}
+    void set_bilevel_description(const Bilevel::Description&) override {}
+    [[nodiscard]] OptimizerFactory* clone() const override { return new PrescribedBilevelOptimizer(*this); }
+};
+
+// min x + max_{u in {0,1}} min_{y >= 0} { 2y : x + y >= u },  x binary; the optimum is 1, at x = 1.
+struct GapInstance {
+    Env env;
+    Model model { env };
+    Model uncertainty { env };
+    std::unique_ptr<Robust::Description> robust;
+    Bilevel::Description stages { env };
+    Var x, y, u;
+    Ctr row;
+
+    GapInstance()
+        : x(model.add_var(0., 1., Binary, 1., "x")),
+          y(model.add_var(0., Inf, Continuous, 2., "y")),
+          u(uncertainty.add_var(0., 1., Binary, 0., "u")),
+          row(model.add_ctr(x + y >= 0., "row")) {
+        robust = std::make_unique<Robust::Description>(uncertainty);
+        robust->set_uncertain_rhs(row, u);
+        stages.make_lower_level(y);
+        stages.make_lower_level(row);
+    }
+};
+
+// Separation answer with the exact worst case, a prescribed gap and the corresponding scenario.
+PrescribedBilevelOptimizer gapped_separation(const GapInstance& t_instance, double t_gap) {
+    const auto y = t_instance.y;
+    const auto u = t_instance.u;
+    const auto row = t_instance.row;
+    return PrescribedBilevelOptimizer([=](LambdaContext& t_context) {
+        // The separation problem reads x + y >= u with x fixed, i.e., y - u >= -x.
+        const double x = -t_context.get_model().get_ctr_rhs(row);
+        const double recourse = std::max(0., 1. - x);
+        const double value = -(x + 2. * recourse);
+        t_context.set_status(Optimal);
+        t_context.set_reason(Proved);
+        t_context.set_best_obj(value);
+        t_context.set_best_bound(value - t_gap);
+        t_context.set_var_primal(u, 1.);
+        t_context.set_var_primal(y, recourse);
+    });
+}
 
 // Exhaustive adversarial oracle for U = {0, 1}. Its answer is independent of
 // the CCG master, so these tests check the master against direct enumeration.
@@ -361,6 +413,106 @@ TEST_CASE("CCG honors objective and bound stops without claiming optimality", "[
         CHECK(model.get_reason() == Proved);
         CHECK(model.get_best_obj() == Approx(4.));
         CHECK(model.get_best_bound() == Approx(4.));
+    }
+}
+
+TEST_CASE("CCG submits the separation bound and does not repeat scenarios under a separation gap", "[robust][ccg]") {
+
+    SECTION("an exact separation proves the optimum") {
+        GapInstance instance;
+        instance.model.use(Robust::ColumnAndConstraintGeneration(*instance.robust, instance.stages)
+                                   .with_master_optimizer(GLPK())
+                                   .add_separation(Robust::CCG::OptimalitySeparation()
+                                           .with_bilevel_optimizer(gapped_separation(instance, 0.))));
+        instance.model.optimize();
+        CHECK(instance.model.get_status() == Optimal);
+        CHECK(instance.model.get_best_obj() == Approx(1.));
+        CHECK(instance.model.get_best_bound() == Approx(1.));
+    }
+
+    SECTION("a separation gap leaves the certified gap open without a fabricated bound") {
+        GapInstance instance;
+        instance.model.use(Robust::ColumnAndConstraintGeneration(*instance.robust, instance.stages)
+                                   .with_master_optimizer(GLPK())
+                                   .add_separation(Robust::CCG::OptimalitySeparation()
+                                           .with_bilevel_optimizer(gapped_separation(instance, .5)))
+                                   .with_iteration_limit(20));
+        instance.model.optimize();
+
+        const auto& ccg = instance.model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+        // The certified upper bound is minus the separation's lower bound: 1 + 0.5 at x = 1.
+        CHECK(instance.model.get_status() == Feasible);
+        CHECK(instance.model.get_reason() == NotSpecified);
+        CHECK(instance.model.get_best_obj() == Approx(1.5));
+        CHECK(instance.model.get_best_bound() == Approx(1.));
+        CHECK(ccg.get_n_scenarios() <= 2);
+        CHECK(ccg.get_n_iterations() < 20);
+    }
+}
+
+TEST_CASE("CCG does not infer an upper bound from a separator that only reports no violation", "[robust][ccg]") {
+    GapInstance instance;
+    instance.model.use(Robust::ColumnAndConstraintGeneration(*instance.robust, instance.stages)
+                               .with_master_optimizer(GLPK())
+                               .add_initial_scenario(PrimalPoint())
+                               .add_separation(FeasibilityOnlySeparation()));
+    instance.model.optimize();
+
+    CHECK(instance.model.get_status() != Optimal);
+    CHECK(is_pos_inf(instance.model.get_best_obj()));
+}
+
+TEST_CASE("Feasibility separation distinguishes small violations from certified feasibility", "[robust][ccg]") {
+
+    // min x + max_{u in {0,1}} min_y { 0 : y >= 5e-6 u, y in [0, 0] }: the scenario u = 1 is infeasible by 5e-6,
+    // between the feasibility tolerance (1e-6) and the absolute MIP gap (1e-5).
+    const auto make_instance = [](GapInstance& t_instance) {
+        t_instance.model.set_var_ub(t_instance.y, 0.);
+        t_instance.model.set_var_obj(t_instance.y, 0.);
+        t_instance.model.set_mat_coeff(t_instance.row, t_instance.x, 0.);
+        t_instance.robust->set_uncertain_rhs(t_instance.row, 5e-6 * t_instance.u);
+    };
+
+    SECTION("a lower bound below the tolerance does not certify feasibility") {
+        GapInstance instance;
+        make_instance(instance);
+        const auto u = instance.u;
+        const auto separation = PrescribedBilevelOptimizer([u](LambdaContext& t_context) {
+            // Incumbent u = 0 with zero slack; lower bound -5e-6, within the absolute MIP gap.
+            t_context.set_status(Optimal);
+            t_context.set_reason(Proved);
+            t_context.set_best_obj(0.);
+            t_context.set_best_bound(-5e-6);
+            t_context.set_var_primal(u, 0.);
+        });
+        instance.model.use(Robust::ColumnAndConstraintGeneration(*instance.robust, instance.stages)
+                                   .with_master_optimizer(GLPK())
+                                   .add_separation(Robust::CCG::FeasibilitySeparation()
+                                           .with_bilevel_optimizer(separation)
+                                           .with_bounds_on_slack_variables(false)));
+        instance.model.optimize();
+        CHECK(instance.model.get_status() != Optimal);
+    }
+
+    SECTION("an incumbent below the tolerance proves robust infeasibility") {
+        GapInstance instance;
+        make_instance(instance);
+        const auto u = instance.u;
+        const auto separation = PrescribedBilevelOptimizer([u](LambdaContext& t_context) {
+            t_context.set_status(Optimal);
+            t_context.set_reason(Proved);
+            t_context.set_best_obj(-5e-6);
+            t_context.set_best_bound(-5e-6);
+            t_context.set_var_primal(u, 1.);
+        });
+        instance.model.use(Robust::ColumnAndConstraintGeneration(*instance.robust, instance.stages)
+                                   .with_master_optimizer(GLPK())
+                                   .add_separation(Robust::CCG::FeasibilitySeparation()
+                                           .with_bilevel_optimizer(separation)
+                                           .with_bounds_on_slack_variables(false)));
+        instance.model.optimize();
+        CHECK(instance.model.get_status() == Infeasible);
+        CHECK(instance.model.get_reason() == Proved);
     }
 }
 

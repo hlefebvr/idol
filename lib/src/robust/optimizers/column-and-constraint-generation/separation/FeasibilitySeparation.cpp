@@ -84,14 +84,24 @@ void idol::Robust::CCG::FeasibilitySeparation::operator()() {
         return;
     }
 
-    // A solve stopped at the cutoff returns a feasible point whose positive slack proves infeasibility.
-    const bool stopped_at_violation = status == Feasible && reason == ObjLimit;
-    if ((status != Optimal && !stopped_at_violation) || model.get_best_obj() >= -parent.get_tol_feasibility()) {
+    // The separation minimizes minus the minimal total slack, with lower bound L and incumbent value U.
+    //  - U < -tol: the incumbent scenario has a positive slack, which proves robust infeasibility.
+    //  - L >= -tol: no scenario has a slack above the tolerance, which certifies robust feasibility.
+    //  - Otherwise, the result is inconclusive: nothing is added and feasibility is not certified.
+    const double tolerance = parent.get_tol_feasibility();
+
+    if (model.get_n_solutions() > 0 && model.get_best_obj() < -tolerance) {
+        auto scenario = save_primal(get_robust_description().uncertainty_set(), model);
+        add_scenario(std::move(scenario));
         return;
     }
 
-    auto scenario = save_primal(get_robust_description().uncertainty_set(), model);
-    add_scenario(std::move(scenario));
+    if (model.get_best_bound() >= -tolerance) {
+        set_status(Optimal, Proved);
+        return;
+    }
+
+    set_status(Feasible, reason == Proved ? NotSpecified : reason);
 }
 
 idol::Robust::CCG::FeasibilitySeparation& idol::Robust::CCG::FeasibilitySeparation::with_lazy_certification(bool t_value) {

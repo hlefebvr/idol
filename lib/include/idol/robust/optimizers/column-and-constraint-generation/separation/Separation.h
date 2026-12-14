@@ -35,6 +35,8 @@ class idol::Robust::CCG::Separation {
     idol::Optimizers::Robust::ColumnAndConstraintGeneration* m_parent = nullptr;
 protected:
     virtual void operator()() = 0;
+    // Called at the start of every outer optimization run; state kept across separation calls is reset here.
+    virtual void initialize() {}
     void submit_upper_bound(double t_value);
     void add_scenario(PrimalPoint t_scenario) { m_scenarios.emplace_back(std::move(t_scenario)); }
     void clear_scenarios() { m_scenarios.clear(); }

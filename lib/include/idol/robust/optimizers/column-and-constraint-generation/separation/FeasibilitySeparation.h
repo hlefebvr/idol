@@ -28,9 +28,9 @@ public:
     FeasibilitySeparation& with_bilevel_optimizer(const OptimizerFactory& t_optimizer);
 
     /**
-     * Lets the bilevel optimizer stop at the first scenario that violates the current master solution, through its
-     * best-objective stop; the separation is then solved to proved optimality only when no such scenario exists.
-     * With Bilevel::MinMax::AugmentedLagrangian, the penalty is therefore verified only at the end of the outer loop.
+     * Lets the bilevel optimizer stop at the first scenario with a positive minimal slack, through its best-objective
+     * stop; the separation is then solved to proved optimality only when no such scenario exists. Robust feasibility
+     * is certified only if the bilevel lower bound is at least minus the feasibility tolerance.
      */
     FeasibilitySeparation& with_lazy_certification(bool t_value);
 
