@@ -9,7 +9,8 @@
 
 idol::Robust::CCG::OptimalitySeparation::OptimalitySeparation(const OptimalitySeparation& t_src)
     : Separation(t_src),
-      m_bilevel_optimizer(t_src.m_bilevel_optimizer ? t_src.m_bilevel_optimizer->clone() : nullptr) {
+      m_bilevel_optimizer(t_src.m_bilevel_optimizer ? t_src.m_bilevel_optimizer->clone() : nullptr),
+      m_lazy_certification(t_src.m_lazy_certification) {
 
 }
 
@@ -47,8 +48,13 @@ void idol::Robust::CCG::OptimalitySeparation::operator()() {
 
     // Set optimizer parameters
     const auto& parent = get_parent();
-    // Optimize
     auto& optimizer = model.optimizer();
+    if (m_lazy_certification.value_or(false)) {
+        // The separation minimizes minus the robust objective, which includes the first-stage costs; a scenario
+        // violates the master when its value exceeds the master objective by more than the tolerance.
+        optimizer.set_param_best_obj_stop(-(get_master_solution().objective_value() + parent.get_tol_optimality()));
+    }
+    // Optimize
     with_nested_resource_limits(parent, optimizer, [&] { model.optimize(); });
 
     const auto status = model.get_status();
@@ -66,4 +72,13 @@ void idol::Robust::CCG::OptimalitySeparation::operator()() {
 
     auto scenario = save_primal(get_robust_description().uncertainty_set(), model);
     add_scenario(std::move(scenario));
+}
+
+idol::Robust::CCG::OptimalitySeparation&
+idol::Robust::CCG::OptimalitySeparation::with_lazy_certification(bool t_value) {
+    if (m_lazy_certification) {
+        throw Exception("Lazy certification has already been configured.");
+    }
+    m_lazy_certification = t_value;
+    return *this;
 }

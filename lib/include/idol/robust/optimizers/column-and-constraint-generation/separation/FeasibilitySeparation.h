@@ -15,6 +15,7 @@ class idol::Robust::CCG::FeasibilitySeparation : public idol::Robust::CCG::Separ
     std::unique_ptr<OptimizerFactory> m_bilevel_optimizer;
     std::optional<bool> m_with_integer_slack_variables;
     std::optional<bool> m_with_slack_variable_bounding;
+    std::optional<bool> m_lazy_certification;
 
     FeasibilitySeparation(const FeasibilitySeparation& t_src);
 public:
@@ -25,6 +26,13 @@ public:
     [[nodiscard]] Separation* clone() const override { return new FeasibilitySeparation(*this); }
 
     FeasibilitySeparation& with_bilevel_optimizer(const OptimizerFactory& t_optimizer);
+
+    /**
+     * Lets the bilevel optimizer stop at the first scenario that violates the current master solution, through its
+     * best-objective stop; the separation is then solved to proved optimality only when no such scenario exists.
+     * With Bilevel::MinMax::AugmentedLagrangian, the penalty is therefore verified only at the end of the outer loop.
+     */
+    FeasibilitySeparation& with_lazy_certification(bool t_value);
 
     FeasibilitySeparation& with_integer_slack_variables(bool t_value);
 

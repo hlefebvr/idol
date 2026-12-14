@@ -12,7 +12,8 @@ idol::Robust::CCG::FeasibilitySeparation::FeasibilitySeparation(const Feasibilit
     : Separation(t_src),
       m_bilevel_optimizer(t_src.m_bilevel_optimizer ? t_src.m_bilevel_optimizer->clone() : nullptr),
       m_with_integer_slack_variables(t_src.m_with_integer_slack_variables),
-      m_with_slack_variable_bounding(t_src.m_with_slack_variable_bounding) {
+      m_with_slack_variable_bounding(t_src.m_with_slack_variable_bounding),
+      m_lazy_certification(t_src.m_lazy_certification) {
 
 }
 
@@ -66,8 +67,12 @@ void idol::Robust::CCG::FeasibilitySeparation::operator()() {
 
     // Set optimizer parameters
     const auto& parent = get_parent();
-    // Optimize
     auto& optimizer = model.optimizer();
+    if (m_lazy_certification.value_or(false)) {
+        // The separation minimizes minus the total slack; any value below -tolerance proves infeasibility.
+        optimizer.set_param_best_obj_stop(-parent.get_tol_feasibility());
+    }
+    // Optimize
     with_nested_resource_limits(parent, optimizer, [&] { model.optimize(); });
 
     const auto status = model.get_status();
@@ -79,12 +84,25 @@ void idol::Robust::CCG::FeasibilitySeparation::operator()() {
         return;
     }
 
-    if (status != Optimal || model.get_best_obj() >= -parent.get_tol_feasibility()) {
+    // A solve stopped at the cutoff returns a feasible point whose positive slack proves infeasibility.
+    const bool stopped_at_violation = status == Feasible && reason == ObjLimit;
+    if ((status != Optimal && !stopped_at_violation) || model.get_best_obj() >= -parent.get_tol_feasibility()) {
         return;
     }
 
     auto scenario = save_primal(get_robust_description().uncertainty_set(), model);
     add_scenario(std::move(scenario));
+}
+
+idol::Robust::CCG::FeasibilitySeparation& idol::Robust::CCG::FeasibilitySeparation::with_lazy_certification(bool t_value) {
+
+    if (m_lazy_certification) {
+        throw Exception("Lazy certification has already been configured.");
+    }
+
+    m_lazy_certification = t_value;
+
+    return *this;
 }
 
 std::pair<idol::Model, idol::Bilevel::Description> idol::Robust::CCG::FeasibilitySeparation::build_separation_problem() {
