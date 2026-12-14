@@ -360,3 +360,35 @@ TEST_CASE("MibS rejects quadratic rows before and after attachment", "[basic][mo
     CHECK_THROWS(initial.use(Bilevel::MibS(description)));
 }
 #endif
+
+TEST_CASE("Copying an object's annotation into a new annotation survives storage growth", "[basic][annotations]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Continuous, 0., "x");
+    const auto c = model.add_ctr(x <= 1., "c");
+
+    const Annotation<unsigned int> source_level(env, "source_level", MasterId);
+    const Annotation<std::string> source_label(env, "source_label");
+    const std::string label(64, 'L'); // beyond any small-string buffer
+    x.set(source_level, MasterId);
+    x.set(source_label, label);
+    c.set(source_level, 3u);
+
+    // Each new annotation gets a higher index, so the copies below reallocate
+    // the object's annotation storage while reading from it.
+    std::vector<Annotation<unsigned int>> level_copies;
+    std::vector<Annotation<std::string>> label_copies;
+    for (unsigned int i = 0; i < 8; ++i) {
+        level_copies.emplace_back(env, "level_copy_" + std::to_string(i), MasterId);
+        label_copies.emplace_back(env, "label_copy_" + std::to_string(i));
+        x.set(level_copies.back(), x.get(source_level));
+        c.set(level_copies.back(), c.get(source_level));
+        x.set(label_copies.back(), x.get(source_label));
+    }
+
+    for (unsigned int i = 0; i < 8; ++i) {
+        CHECK(x.get(level_copies[i]) == MasterId);
+        CHECK(c.get(level_copies[i]) == 3u);
+        CHECK(x.get(label_copies[i]) == label);
+    }
+}

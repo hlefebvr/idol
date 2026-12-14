@@ -9,3 +9,7 @@ idol_register_catch_test(padm.validation test_padm "[padm-validation]" "padm;mod
 idol_register_catch_test(padm.bilevel.strong_duality test_padm "[padm-strong-duality]" "padm;bilevel;Gurobi;commercial-solver")
 idol_register_catch_test(padm.bilevel.direct test_padm "[padm-bilevel]" "padm;bilevel;Gurobi;commercial-solver")
 idol_register_catch_test(padm.bilevel.edits test_padm "[padm-bilevel-edits]" "padm;bilevel;Gurobi;commercial-solver")
+
+idol_add_catch_executable(test_strong_duality strong-duality.test.cpp)
+idol_register_catch_test(strong_duality.multi_follower test_strong_duality "[strong-duality-multi-follower]" "bilevel;modeling;GLPK;free-solver")
+idol_register_catch_test(strong_duality.rejects_dependent_followers test_strong_duality "[strong-duality-dependent-followers]" "bilevel;modeling;free-solver")

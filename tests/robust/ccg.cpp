@@ -1,12 +1,15 @@
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/catch_approx.hpp>
-#include <catch2/generators/catch_generators.hpp>
+#include <catch2/catch_all.hpp>
+
+#include <algorithm>
+#include <vector>
 
 #include "idol/modeling.h"
 #include "idol/bilevel/modeling/Description.h"
+#include "idol/bilevel/optimizers/StrongDuality/StrongDuality.h"
 #include "idol/robust/modeling/Description.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/general/optimizers/LambdaOptimizer/LambdaOptimizer.h"
 #include "idol/general/optimizers/LambdaOptimizer/LambdaContext.h"
@@ -53,6 +56,28 @@ public:
     Separation* clone() const override { return new FeasibilityOnlySeparation(*this); }
 protected:
     void operator()() override { set_status(Optimal, Proved); }
+};
+
+class TwoScenarioOptimalitySeparation final : public Robust::CCG::Separation {
+    Var m_uncertainty;
+    unsigned int m_calls = 0;
+public:
+    explicit TwoScenarioOptimalitySeparation(Var t_uncertainty)
+        : m_uncertainty(std::move(t_uncertainty)) {}
+
+    Separation* clone() const override { return new TwoScenarioOptimalitySeparation(*this); }
+    bool certifies_optimality() const override { return true; }
+protected:
+    void operator()() override {
+        if (m_calls++ == 0) {
+            PrimalPoint scenario;
+            scenario.set(m_uncertainty, 1.);
+            add_scenario(std::move(scenario));
+        } else {
+            submit_upper_bound(get_master_solution().objective_value());
+        }
+        set_status(Optimal, Proved);
+    }
 };
 
 class UncertainObjectiveSeparation final : public Robust::CCG::Separation {
@@ -133,6 +158,18 @@ protected:
     }
 };
 
+std::size_t count_strong_duality_constraints(const Model& t_model) {
+    const auto is_strong_duality = [](const auto& t_constraint) {
+        return t_constraint.name().find("__strong_duality") == 0;
+    };
+    return static_cast<std::size_t>(std::count_if(t_model.ctrs().begin(),
+                                                   t_model.ctrs().end(),
+                                                   is_strong_duality))
+           + static_cast<std::size_t>(std::count_if(t_model.qctrs().begin(),
+                                                    t_model.qctrs().end(),
+                                                    is_strong_duality));
+}
+
 } // namespace
 
 TEST_CASE("CCG generates an uncertain RHS row with no recourse variable", "[robust][ccg]") {
@@ -192,6 +229,54 @@ TEST_CASE("CCG matches enumeration with recourse and an objective constant", "[r
     CHECK(model.get_best_obj() == Approx(4.));
     CHECK(model.get_best_bound() == Approx(4.));
     CHECK_THROWS(model.get_var_primal(y));
+}
+
+TEST_CASE("CCG passes multi-follower strong duality to the master at every scenario iteration",
+          "[robust][ccg]") {
+    Env env;
+    Model model(env), uncertainty(env);
+    const auto y = model.add_var(0., 1., Continuous, 1., "y");
+    const auto z = model.add_var(0., 1., Continuous, 1., "z");
+    const auto lower_constraint_y = model.add_ctr(y >= 0.);
+    const auto lower_constraint_z = model.add_ctr(z >= 0.);
+    const auto u = uncertainty.add_var(0., 1., Binary, 0., "u");
+
+    Bilevel::Description stages(env);
+    stages.make_lower_level(y);
+    stages.make_lower_level(lower_constraint_y);
+    z.set(stages.lower_level(), 1);
+    lower_constraint_z.set(stages.lower_level(), 1);
+    stages.set_lower_level_obj(y + z);
+    model.set_obj_expr(y + z);
+
+    Robust::Description robust(uncertainty);
+    std::vector<std::size_t> strong_duality_constraint_counts;
+    const auto inspecting_optimizer = LambdaOptimizer([&](LambdaContext& t_context) {
+        const auto& reformulated_model = t_context.get_model();
+        strong_duality_constraint_counts.emplace_back(count_strong_duality_constraints(reformulated_model));
+        for (const auto& var : reformulated_model.vars()) {
+            t_context.set_var_primal(var, 0.);
+        }
+        t_context.set_best_obj(0.);
+        t_context.set_best_bound(0.);
+        t_context.set_status(Optimal);
+        t_context.set_reason(Proved);
+    });
+    auto master_optimizer = Bilevel::StrongDuality()
+            .with_single_level_optimizer(inspecting_optimizer)
+            .with_single_leader_multi_follower();
+
+    model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
+                  .with_master_optimizer(master_optimizer)
+                  .add_initial_scenario(PrimalPoint())
+                  .add_separation(TwoScenarioOptimalitySeparation(u)));
+    model.optimize();
+
+    CHECK(model.get_status() == Optimal);
+    REQUIRE(strong_duality_constraint_counts.size() == 2);
+    CHECK(strong_duality_constraint_counts[0] == 2);
+    CHECK(strong_duality_constraint_counts[1] == 4);
+    CHECK(model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>().get_n_scenarios() == 2);
 }
 
 TEST_CASE("CCG keeps a certified first-stage incumbent at an iteration limit", "[robust][ccg]") {
@@ -355,7 +440,61 @@ TEST_CASE("CCG validates scenario rows and rejects duplicates before insertion",
     }
 }
 
-TEST_CASE("CCG validates a quadratic uncertainty-set constraint", "[robust][ccg]") {
+TEST_CASE("CCG rejects an upper-level coupling row without a first-stage variable", "[robust][ccg]") {
+    Env env;
+    Model model(env), uncertainty(env);
+    const auto y = model.add_var(0., 2., Continuous, 1., "y");
+    const auto follower_constraint = model.add_ctr(y >= 0.);
+    model.add_ctr(y >= 1.); // Upper-level row involving only a follower variable.
+
+    Bilevel::Description stages(env);
+    stages.make_lower_level(y);
+    stages.make_lower_level(follower_constraint);
+    stages.set_lower_level_obj(y);
+    model.set_obj_expr(y);
+
+    Robust::Description robust(uncertainty);
+    model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
+                  .with_master_optimizer(GLPK())
+                  .add_initial_scenario(PrimalPoint())
+                  .add_separation(FeasibilityOnlySeparation()));
+
+    CHECK_THROWS_WITH(model.optimize(),
+                      "Coupling constraints make no sense for two-stage robust problems and are not supported for robust bilevel problems.");
+}
+
+TEST_CASE("CCG rejects quadratic constraints in the robust model", "[robust][ccg]") {
+    Env env;
+    Model model(env), uncertainty(env);
+    const auto y = model.add_var(0., 1., Continuous, 0., "y");
+    model.add_qctr(y * y, LessOrEqual);
+    Bilevel::Description stages(env);
+    Robust::Description robust(uncertainty);
+
+    model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
+                  .with_master_optimizer(GLPK())
+                  .add_initial_scenario(PrimalPoint())
+                  .add_separation(FeasibilityOnlySeparation()));
+    CHECK_THROWS_WITH(model.optimize(), "Quadratic constraints are not supported by CCG.");
+}
+
+TEST_CASE("CCG rejects SOS constraints in the robust model", "[robust][ccg]") {
+    Env env;
+    Model model(env), uncertainty(env);
+    const auto y = model.add_var(0., 1., Continuous, 0., "y");
+    const auto z = model.add_var(0., 1., Continuous, 0., "z");
+    model.add(SOSCtr::SOS1(env, {y, z}, {1., 2.}));
+    Bilevel::Description stages(env);
+    Robust::Description robust(uncertainty);
+
+    model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
+                  .with_master_optimizer(GLPK())
+                  .add_initial_scenario(PrimalPoint())
+                  .add_separation(FeasibilityOnlySeparation()));
+    CHECK_THROWS_WITH(model.optimize(), "SOS constraints are not supported by CCG.");
+}
+
+TEST_CASE("CCG rejects quadratic uncertainty-set constraints", "[robust][ccg]") {
     Env env;
     Model model(env), uncertainty(env);
     const auto x = model.add_var(0., 1., Continuous, 1.);
@@ -366,15 +505,13 @@ TEST_CASE("CCG validates a quadratic uncertainty-set constraint", "[robust][ccg]
     robust.set_uncertain_rhs(row, u);
     Bilevel::Description stages(env);
 
-    PrimalPoint invalid;
-    invalid.set(u, 1.);
     model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
-                  .with_master_optimizer(GLPK()).add_initial_scenario(invalid)
-                  .add_separation(EnumeratedSeparation(x, u, false)));
-    CHECK_THROWS(model.optimize());
+                  .with_master_optimizer(GLPK()).add_initial_scenario(PrimalPoint())
+                  .add_separation(FeasibilityOnlySeparation()));
+    CHECK_THROWS_WITH(model.optimize(), "Quadratic uncertainty-set constraints are not supported by CCG.");
 }
 
-TEST_CASE("CCG validates an SOS uncertainty-set constraint", "[robust][ccg]") {
+TEST_CASE("CCG rejects SOS uncertainty-set constraints", "[robust][ccg]") {
     Env env;
     Model model(env), uncertainty(env);
     const auto x = model.add_var(0., 1., Continuous, 1.);
@@ -386,13 +523,10 @@ TEST_CASE("CCG validates an SOS uncertainty-set constraint", "[robust][ccg]") {
     robust.set_uncertain_rhs(row, u);
     Bilevel::Description stages(env);
 
-    PrimalPoint invalid;
-    invalid.set(u, 1.);
-    invalid.set(v, 1.);
     model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
-                  .with_master_optimizer(GLPK()).add_initial_scenario(invalid)
-                  .add_separation(EnumeratedSeparation(x, u, false)));
-    CHECK_THROWS(model.optimize());
+                  .with_master_optimizer(GLPK()).add_initial_scenario(PrimalPoint())
+                  .add_separation(FeasibilityOnlySeparation()));
+    CHECK_THROWS_WITH(model.optimize(), "SOS uncertainty-set constraints are not supported by CCG.");
 }
 
 TEST_CASE("A stopped or unbounded scenario master does not certify a robust solution", "[robust][ccg]") {

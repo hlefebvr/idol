@@ -1,7 +1,7 @@
 //
 // Created by Henri on 21/01/2026.
 //
-#include "idol/robust/optimizers/column-and-constraint-generation/separation/BigMFreeSeparation.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/separation/UnifiedSeparation.h"
 #include "idol/bilevel/optimizers/KKT/KKT.h"
 #include "idol/bilevel/optimizers/MinMaxDualize/MinMax_Dualize.h"
 #include "idol/bilevel/optimizers/StrongDuality/StrongDuality.h"
@@ -52,14 +52,14 @@ double idol::underestimate(const AffExpr<Var>& t_expr,
     return result;
 }
 
-idol::Robust::CCG::BigMFreeSeparation::BigMFreeSeparation(const BigMFreeSeparation& t_src)
+idol::Robust::CCG::UnifiedSeparation::UnifiedSeparation(const UnifiedSeparation& t_src)
     : Separation(t_src),
       m_single_level_optimizer(t_src.m_single_level_optimizer ? t_src.m_single_level_optimizer->clone() : nullptr),
       m_with_zero_one_uncertainty_set(t_src.m_with_zero_one_uncertainty_set) {
 
 }
 
-void idol::Robust::CCG::BigMFreeSeparation::operator()() {
+void idol::Robust::CCG::UnifiedSeparation::operator()() {
 
     auto [model, description] = build_separation_problem();
     const auto& ccg = get_parent();
@@ -120,7 +120,7 @@ void idol::Robust::CCG::BigMFreeSeparation::operator()() {
 
 }
 
-idol::Robust::CCG::BigMFreeSeparation& idol::Robust::CCG::BigMFreeSeparation::with_single_level_optimizer(const OptimizerFactory& t_optimizer) {
+idol::Robust::CCG::UnifiedSeparation& idol::Robust::CCG::UnifiedSeparation::with_single_level_optimizer(const OptimizerFactory& t_optimizer) {
 
     if (m_single_level_optimizer) {
         throw Exception("A bilevel optimizer has already been set.");
@@ -131,7 +131,7 @@ idol::Robust::CCG::BigMFreeSeparation& idol::Robust::CCG::BigMFreeSeparation::wi
     return *this;
 }
 
-idol::Robust::CCG::BigMFreeSeparation& idol::Robust::CCG::BigMFreeSeparation::with_binary_uncertainty_set(bool t_value) {
+idol::Robust::CCG::UnifiedSeparation& idol::Robust::CCG::UnifiedSeparation::with_binary_uncertainty_set(bool t_value) {
 
     if (m_with_zero_one_uncertainty_set) {
         throw Exception("Zero-one uncertainty set has already been configured.");
@@ -143,17 +143,17 @@ idol::Robust::CCG::BigMFreeSeparation& idol::Robust::CCG::BigMFreeSeparation::wi
 }
 
 std::pair<idol::Model, idol::Bilevel::Description>
-idol::Robust::CCG::BigMFreeSeparation::build_separation_problem() {
+idol::Robust::CCG::UnifiedSeparation::build_separation_problem() {
 
     if (get_robust_description().uncertainty_set().qctrs().size() > 0 ||
         get_robust_description().uncertainty_set().sosctrs().size() > 0) {
-        throw Exception("BigMFreeSeparation does not copy quadratic or SOS uncertainty-set constraints.");
+        throw Exception("UnifiedSeparation does not copy quadratic or SOS uncertainty-set constraints.");
     }
     if (!get_robust_description().uncertain_obj().empty()) {
-        throw Exception("BigMFreeSeparation does not support uncertain objective coefficients.");
+        throw Exception("UnifiedSeparation does not support uncertain objective coefficients.");
     }
     if (get_formulation().original_model().get_obj_expr().has_quadratic()) {
-        throw Exception("BigMFreeSeparation does not support quadratic objectives.");
+        throw Exception("UnifiedSeparation does not support quadratic objectives.");
     }
 
     m_slack_for_objective.reset();
@@ -275,7 +275,7 @@ idol::Robust::CCG::BigMFreeSeparation::build_separation_problem() {
     };
 }
 
-void idol::Robust::CCG::BigMFreeSeparation::compute_kappa(const Model& t_separation_model, const Bilevel::Description& t_separation_bilevel_description) {
+void idol::Robust::CCG::UnifiedSeparation::compute_kappa(const Model& t_separation_model, const Bilevel::Description& t_separation_bilevel_description) {
 
     const auto& original_model = get_parent().parent();
     const auto& master_solution = get_master_solution();
@@ -330,11 +330,11 @@ void idol::Robust::CCG::BigMFreeSeparation::compute_kappa(const Model& t_separat
 
 }
 
-idol::Robust::CCG::BigMFreeSeparation::BoundProvider::BoundProvider(const BigMFreeSeparation& t_parent) : m_parent(t_parent) {
+idol::Robust::CCG::UnifiedSeparation::BoundProvider::BoundProvider(const UnifiedSeparation& t_parent) : m_parent(t_parent) {
 
 }
 
-double idol::Robust::CCG::BigMFreeSeparation::BoundProvider::get_var_lb(const Var& t_var) {
+double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_lb(const Var& t_var) {
     const auto& original_model = m_parent.get_parent().parent();
     if (original_model.has(t_var)) {
         return original_model.get_var_lb(t_var) - m_parent.m_kappa / m_parent.m_M;
@@ -342,7 +342,7 @@ double idol::Robust::CCG::BigMFreeSeparation::BoundProvider::get_var_lb(const Va
     return Reformulators::KKT::BoundProvider::get_var_lb(t_var);
 }
 
-double idol::Robust::CCG::BigMFreeSeparation::BoundProvider::get_var_ub(const Var& t_var) {
+double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_ub(const Var& t_var) {
     const auto& original_model = m_parent.get_parent().parent();
     if (original_model.has(t_var)) {
         return original_model.get_var_ub(t_var) + m_parent.m_kappa / m_parent.m_M;
@@ -356,19 +356,19 @@ double idol::Robust::CCG::BigMFreeSeparation::BoundProvider::get_var_ub(const Va
     return Reformulators::KKT::BoundProvider::get_var_ub(t_var);
 }
 
-double idol::Robust::CCG::BigMFreeSeparation::BoundProvider::get_ctr_dual_lb(const Ctr& t_ctr) {
+double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_ctr_dual_lb(const Ctr& t_ctr) {
     return -m_parent.m_M;
 }
 
-double idol::Robust::CCG::BigMFreeSeparation::BoundProvider::get_ctr_dual_ub(const Ctr& t_ctr) {
+double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_ctr_dual_ub(const Ctr& t_ctr) {
     return m_parent.m_M;
 }
 
-double idol::Robust::CCG::BigMFreeSeparation::BoundProvider::get_ctr_slack_lb(const Ctr& t_ctr) {
-    throw Exception("BigMFreeSeparation::BoundProvider::get_ctr_slack_lb was called.");
+double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_ctr_slack_lb(const Ctr& t_ctr) {
+    throw Exception("UnifiedSeparation::BoundProvider::get_ctr_slack_lb was called.");
 }
 
-double idol::Robust::CCG::BigMFreeSeparation::BoundProvider::get_ctr_slack_ub(const Ctr& t_ctr) {
+double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_ctr_slack_ub(const Ctr& t_ctr) {
     const auto& model = this->model();
     const double rhs = model.get_ctr_rhs(t_ctr);
     assert(model.get_ctr_type(t_ctr) == GreaterOrEqual);
@@ -380,11 +380,11 @@ double idol::Robust::CCG::BigMFreeSeparation::BoundProvider::get_ctr_slack_ub(co
     return result;
 }
 
-double idol::Robust::CCG::BigMFreeSeparation::BoundProvider::get_var_ub_dual_lb(const Var& t_var) {
-    throw Exception("BigMFreeSeparation::BoundProvider::get_var_ub_dual_lb was called.");
+double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_ub_dual_lb(const Var& t_var) {
+    throw Exception("UnifiedSeparation::BoundProvider::get_var_ub_dual_lb was called.");
 }
 
-double idol::Robust::CCG::BigMFreeSeparation::BoundProvider::get_var_lb_dual_ub(const Var& t_var) {
+double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_lb_dual_ub(const Var& t_var) {
     assert(t_var.name().rfind("__slack_") == 0);
     if (t_var.name() == "__slack___objective") {
         return 1;

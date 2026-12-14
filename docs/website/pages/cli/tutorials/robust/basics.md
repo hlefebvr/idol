@@ -307,7 +307,7 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
     --method CCG_KKT_SOS1
 ```
 
-**`CCG_Farkas`** uses a big-M-free Farkas-based separation valid when
+**`CCG_Farkas`** uses `UnifiedSeparation`, a Farkas-based separation valid when
 \f$U\f$ is binary or a \f$\{0,1\}\f$ polytope. No commercial solver
 required.
 

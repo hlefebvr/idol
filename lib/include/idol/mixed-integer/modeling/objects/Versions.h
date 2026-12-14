@@ -62,10 +62,13 @@ public:
     template<class ValueT> const ValueT* get_annotation(unsigned int t_index) const;
 
     template<class ValueT, class ...ArgsT> void set_annotation(unsigned int t_index, ArgsT&& ...t_args) {
+        // The arguments may refer to this object's annotation storage, e.g., set(a, get(b));
+        // build the value before resizing can reallocate that storage.
+        ValueT value(std::forward<ArgsT>(t_args)...);
         if (t_index >= m_annotations.size()) {
             m_annotations.resize(next_capacity(m_annotations.size(), t_index + 1));
         }
-        m_annotations[t_index] = ValueT(std::forward<ArgsT>(t_args)...);
+        m_annotations[t_index] = std::move(value);
     }
 };
 
