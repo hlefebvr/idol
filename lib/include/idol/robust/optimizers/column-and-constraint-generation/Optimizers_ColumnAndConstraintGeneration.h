@@ -12,6 +12,7 @@
 #include "idol/bilevel/modeling/Description.h"
 #include "separation/Separation.h"
 #include "master-strategies/MasterStrategy.h"
+#include "scenario-strategies/ScenarioStrategy.h"
 
 namespace idol::Optimizers::Robust {
     class ColumnAndConstraintGeneration;
@@ -38,6 +39,7 @@ class idol::Optimizers::Robust::ColumnAndConstraintGeneration : public Algorithm
 
     // Master problem
     std::unique_ptr<idol::Robust::CCG::MasterStrategy> m_master_strategy;
+    std::unique_ptr<idol::Robust::CCG::ScenarioStrategy> m_scenario_strategy;
 
     std::optional<PrimalPoint> m_last_master_solution;
     std::optional<PrimalPoint> m_incumbent_solution;
@@ -62,7 +64,8 @@ public:
                                   OptimizerFactory* t_initial_scenario_by_maximization,
                                   const std::list<std::unique_ptr<idol::Robust::CCG::Separation>>& t_separations,
                                   bool t_check_for_repeated_scenarios,
-                                  const idol::Robust::CCG::MasterStrategy& t_master_strategy);
+                                  const idol::Robust::CCG::MasterStrategy& t_master_strategy,
+                                  const idol::Robust::CCG::ScenarioStrategy& t_scenario_strategy);
 
     [[nodiscard]] std::string name() const override;
 
@@ -91,6 +94,7 @@ public:
 
     [[nodiscard]] const idol::CCG::Formulation& get_formulation() const { return *m_formulation; }
     [[nodiscard]] const idol::Robust::CCG::MasterStrategy& get_master_strategy() const { return *m_master_strategy; }
+    [[nodiscard]] const idol::Robust::CCG::ScenarioStrategy& get_scenario_strategy() const { return *m_scenario_strategy; }
     [[nodiscard]] const idol::Robust::Description& get_robust_description() const { return m_robust_description; }
     [[nodiscard]] const idol::Bilevel::Description& get_bilevel_description() const { return m_bilevel_description; }
 
@@ -132,6 +136,8 @@ protected:
     void solve_adversarial_problem();
 
     friend class idol::Robust::CCG::MasterStrategy;
+    friend class idol::Robust::CCG::ScenarioStrategy;
+    friend class idol::Robust::CCG::Separation;
 };
 
 
