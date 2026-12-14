@@ -5,9 +5,14 @@
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/robust/modeling/Description.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
+#include "idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinRelaxation.h"
+#include "idol/robust/optimizers/critical-value-column-and-constraint-generation/CriticalValueColumnAndConstraintGeneration.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/general/optimizers/LambdaOptimizer/LambdaOptimizer.h"
 #include "idol/general/optimizers/LambdaOptimizer/LambdaContext.h"
+#ifdef IDOL_USE_MIBS
+#include "idol/bilevel/optimizers/wrappers/MibS/MibS.h"
+#endif
 
 using namespace idol;
 using Catch::Approx;
@@ -271,3 +276,87 @@ TEST_CASE("LambdaOptimizer rejects unsupported object edits before mutation", "[
     CHECK(model.get_status() == Optimal);
     CHECK(model.get_var_primal(x) == Approx(1.));
 }
+
+TEST_CASE("Max-min relaxation accepts bound edits before its first solve", "[basic][model-lifecycle]") {
+    Env env;
+    Model uncertainty_set(env);
+    Robust::Description robust_description(uncertainty_set);
+    Bilevel::Description bilevel_description(env);
+    Model model(env);
+    const auto x = model.add_var(0., 2., Continuous, 1.);
+    const auto y = model.add_var(0., 2., Continuous, 0.);
+
+    model.use(Robust::MaxMinRelaxation(robust_description, bilevel_description)
+                      .with_master_optimizer(GLPK())
+                      .with_deterministic_optimizer(GLPK()));
+
+    model.set_var_lb(x, 1.);
+    model.set_var_ub(x, 1.);
+    CHECK(model.get_var_lb(x) == Approx(1.));
+    CHECK(model.get_var_ub(x) == Approx(1.));
+    CHECK(model.get_status() == Loaded);
+
+    CHECK_THROWS(model.set_var_obj(x, 2.));
+    CHECK(model.get_var_obj(x) == Approx(1.));
+
+    const auto sos = SOSCtr::SOS1(env, { x, y }, { 1., 2. });
+    CHECK_THROWS(model.add(sos));
+    CHECK_FALSE(model.has(sos));
+}
+
+TEST_CASE("CVCCG rejects quadratic edits before mutation", "[basic][model-lifecycle]") {
+    Env env;
+    Model uncertainty_set(env);
+    Robust::Description description(uncertainty_set);
+    Model model(env);
+    model.add_var(0., 1., Continuous, 0.);
+
+    model.use(Robust::CriticalValueColumnAndConstraintGeneration(description)
+                      .with_master_optimizer(GLPK())
+                      .with_deterministic_optimizer(GLPK()));
+
+    const auto quadratic = QCtr(env, LessOrEqual);
+    CHECK_THROWS(model.add(quadratic));
+    CHECK_FALSE(model.has(quadratic));
+    CHECK(model.get_status() == Loaded);
+}
+
+TEST_CASE("CVCCG rejects an initial quadratic row", "[basic][model-lifecycle]") {
+    for (const bool in_uncertainty_set : { false, true }) {
+        Env env;
+        Model uncertainty_set(env);
+        Model model(env);
+        const auto x = model.add_var(0., 1., Continuous, 0.);
+        if (in_uncertainty_set) {
+            const auto u = uncertainty_set.add_var(0., 1., Continuous, 0.);
+            uncertainty_set.add_qctr(u * u - 1., LessOrEqual);
+        } else {
+            model.add_qctr(x * x - 1., LessOrEqual);
+        }
+        Robust::Description description(uncertainty_set);
+
+        model.use(Robust::CriticalValueColumnAndConstraintGeneration(description)
+                          .with_master_optimizer(GLPK())
+                          .with_deterministic_optimizer(GLPK()));
+        CHECK_THROWS(model.optimize());
+    }
+}
+
+#ifdef IDOL_USE_MIBS
+TEST_CASE("MibS rejects quadratic rows before and after attachment", "[basic][model-lifecycle]") {
+    Env env;
+    Bilevel::Description description(env);
+    Model model(env);
+    model.add_var(0., 1., Continuous, 0.);
+    const auto row = QCtr(env, LessOrEqual);
+
+    model.use(Bilevel::MibS(description));
+    CHECK_THROWS(model.add(row));
+    CHECK_FALSE(model.has(row));
+
+    Model initial(env);
+    const auto y = initial.add_var(0., 1., Continuous, 0.);
+    initial.add_qctr(y * y - 1., LessOrEqual);
+    CHECK_THROWS(initial.use(Bilevel::MibS(description)));
+}
+#endif

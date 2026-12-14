@@ -24,6 +24,13 @@ class idol::Optimizers::Bilevel::MibS : public Optimizer {
 
     std::list<std::unique_ptr<Callback>> m_callbacks;
 public:
+    void validate_edit(ModelEdit t_edit, const Var* = nullptr, const Ctr* = nullptr) const override {
+        Optimizer::validate_edit(t_edit);
+        if (t_edit == ModelEdit::AddQCtr || t_edit == ModelEdit::RemoveQCtr) {
+            throw Exception("MibS does not support quadratic constraints.");
+        }
+    }
+
     MibS(const idol::Model& t_parent,
          const idol::Bilevel::Description& t_description,
          bool t_use_file,

@@ -220,6 +220,7 @@ public:
     [[nodiscard]] double root_node_best_obj() const { return m_root_node_best_obj; }
 
     void validate_edit(ModelEdit t_edit, const Var* t_var = nullptr, const Ctr* t_ctr = nullptr) const override {
+        Algorithm::validate_edit(t_edit, t_var, t_ctr);
         if (!m_presolve.empty()) { return; }
         for (const auto& relaxation : m_relaxations) {
             if (relaxation->has_optimizer()) {

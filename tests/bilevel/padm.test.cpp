@@ -286,6 +286,8 @@ TEST_CASE("Both bilevel PADM paths rebuild after a follower bound edit", "[padm-
         CHECK(model.get_var_primal(y) == Catch::Approx(0.));
 
         model.set_var_lb(y, 1.);
+        CHECK(model.get_status() == Loaded);
+        CHECK_THROWS(model.get_var_primal(y));
         model.optimize();
         REQUIRE(model.get_status() == Feasible);
         CHECK(model.get_var_primal(y) == Catch::Approx(1.));

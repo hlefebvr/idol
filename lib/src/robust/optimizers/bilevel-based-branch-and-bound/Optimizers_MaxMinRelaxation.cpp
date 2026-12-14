@@ -55,18 +55,12 @@ idol::Optimizers::Robust::MaxMinRelaxation::Formulation::Formulation(Model&& t_h
 
 }
 
-void idol::Optimizers::Robust::MaxMinRelaxation::update_var_lb(const Var& t_var) {
-    throw_if_no_formulation();
-    auto& ccg_cv = m_formulation->model.optimizer().as<Optimizers::Robust::CriticalValueColumnAndConstraintGeneration>();
-    const double lb = parent().get_var_lb(t_var);
-    ccg_cv.set_unc_var_lb(t_var, lb);
+void idol::Optimizers::Robust::MaxMinRelaxation::update_var_lb(const Var&) {
+    m_formulation.reset();
 }
 
-void idol::Optimizers::Robust::MaxMinRelaxation::update_var_ub(const Var& t_var) {
-    throw_if_no_formulation();
-    auto& ccg_cv = m_formulation->model.optimizer().as<Optimizers::Robust::CriticalValueColumnAndConstraintGeneration>();
-    const double ub = parent().get_var_ub(t_var);
-    ccg_cv.set_unc_var_ub(t_var, ub);
+void idol::Optimizers::Robust::MaxMinRelaxation::update_var_ub(const Var&) {
+    m_formulation.reset();
 }
 
 void idol::Optimizers::Robust::MaxMinRelaxation::build_model() {

@@ -34,6 +34,12 @@ class idol::Optimizers::Robust::MaxMinRelaxation : public Algorithm {
 
     std::unique_ptr<Formulation> m_formulation;
 public:
+    void validate_edit(ModelEdit t_edit, const Var* = nullptr, const Ctr* = nullptr) const override {
+        if (t_edit != ModelEdit::VarLb && t_edit != ModelEdit::VarUb) {
+            throw Exception("This max-min relaxation does not support the requested model edit.");
+        }
+    }
+
     MaxMinRelaxation(const Model& t_model,
                      const idol::Robust::Description& t_description,
                      const idol::Bilevel::Description& t_bilevel_description,
