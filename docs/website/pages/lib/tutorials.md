@@ -15,6 +15,7 @@
 <div id="cards">
 \card{lib_bilevel_linear||bilevel_kkt||Linear Bilevel Optimization||Solve an LP-LP bilevel program with `Bilevel::KKT` (SOS1 or big-M complementarities), `Bilevel::StrongDuality`, or `Bilevel::MinMax::Dualize`.}
 \card{lib_bilevel_mixed_integer||bilevel||Mixed-Integer Bilevel Optimization||Solve a mixed-integer bilevel program with the MibS branch-and-cut backend through `Bilevel::MibS`.}
+\card{lib_bilevel_augmented_lagrangian||ald-two-stage||Min-Max Problems with Binary Leaders via Augmented Lagrangian Dual and CCG||Solve zero-sum bilevel problems with binary leaders and a mixed-integer follower with `Bilevel::MinMax::AugmentedLagrangian`.}
 \card{lib_padm_bilevel||padm-bilevel||PADM for Bilevel Problems||Solve a bilevel program by composing `Bilevel::StrongDuality` with PADM, keeping the dual-feasibility equation exact while the KKT bilinearity is penalised.}
 </div>
 
