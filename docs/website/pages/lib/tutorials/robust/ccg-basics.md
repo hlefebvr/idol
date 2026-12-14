@@ -1,4 +1,4 @@
-\page lib_robust_ccg_basics CCG (1/3): Robust Facility Location, End to End
+\page lib_robust_ccg_basics CCG (1/4): Robust Facility Location, End to End
 \brief Model a two-stage robust MILP and solve it with column-and-constraint generation.
 
 \tableofcontents
@@ -277,3 +277,5 @@ does not certify robustness: pair it with an exact separator.
   dual bounds they require.
 - \subpage lib_robust_ccg_master — solving the master problem inexactly, with
   valid lower bounds.
+- \subpage lib_robust_ccg_scenarios — Benders cuts instead of copies of the
+  second stage: constraint generation and semi-infinite constraint generation.
