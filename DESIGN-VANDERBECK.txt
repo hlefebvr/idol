@@ -1,0 +1,120 @@
+VANDERBECK BRANCHING FOR IDENTICAL DANTZIG-WOLFE BLOCKS
+=======================================================
+
+Status: design discussion only; no implementation approved here.
+Reference: François Vanderbeck, "Branching in Branch-and-Price: a Generic
+Scheme", Mathematical Programming 130 (2011), 249–294.
+Working paper: https://www.math.u-bordeaux.fr/~fvanderb/papers/gbrsPap.pdf
+
+Goal
+----
+Exploit interchangeable blocks without removing their labels or variables
+from the original-space model. Preserve the current disaggregated Dantzig-Wolfe
+path and ordinary branch-and-bound configurations when no identical group is
+configured. Keep generic branch-and-bound independent of column classes.
+
+Proposed public configuration
+-----------------------------
+Configure identical groups on the DantzigWolfeDecomposition factory, e.g.
+
+    .with_identical_blocks({0, 1, 2}, {3, 4, 5})
+
+Each argument denotes one group; groups must be disjoint. The implementation
+must also establish a bijection from each block's variables to common pattern
+coordinates. Block IDs alone do not identify corresponding variables. Prefer
+an explicit, validated coordinate mapping initially; automatic isomorphism
+detection may be added later. Reject a group when the mapping or structural
+identity cannot be established. A dedicated Vanderbeck branching rule is
+opt-in, interchangeable with existing rules, and rejects an incompatible
+node optimizer with a precise diagnostic.
+
+Identity contract
+-----------------
+Under the coordinate mapping, every block in a group must have the same local
+feasible set, variable bounds and types, objective coefficients, linking-row
+coefficients, and multiplicity semantics. Similar names, dimensions, or the
+same pricing-optimizer factory do not prove identity. Label-specific bounds,
+cuts, or edits can break exchangeability; aggregation must handle them
+explicitly or reject the combination without silently altering the model.
+
+STRIPLIB
+--------
+The GCG .dec format identifies numbered blocks and their variables and
+constraints. It does not declare identical-block groups. The existing
+read_from_striplib() returns the original model and its block annotation;
+preserve that contract. A caller may configure verified groups after import.
+Optional detection should be separate and must validate the full identity
+contract. Do not infer identity merely from a .dec block list or names.
+
+Mathematical formulation
+------------------------
+For R interchangeable blocks with common point patterns Q, aggregate the
+point multipliers as lambda_q = sum_{r=1}^R lambda_q^r. The aggregate master
+has sum_{q in Q} lambda_q = R, lambda_q >= 0 in its LP relaxation, objective
+sum_q (c^T q) lambda_q and linking rows sum_q (A q) lambda_q. In an integer
+master, a point multiplier is a nonnegative integer count and may exceed one.
+The original-space solution must assign selected pattern copies back to the
+R labeled blocks and verify feasibility in the original model.
+
+Vanderbeck's scheme branches on the number of selected patterns in a class
+Q(S), defined by a sequence S of bounds on pattern coordinates:
+
+    sum_{q in Q(S)} lambda_q >= L.
+
+The node's classes form a nested partition. The branching rule must use a
+valid separation of the fractional master solution that covers all integer
+pattern multisets. Existing, pooled, and newly generated columns must receive
+the same class membership coefficients. Pricing over an active class enforces
+its coordinate bounds using the pricing oracle's supported model operations.
+Each class requiring certification must be priced before declaring column
+generation complete or returning a proof bound. Preserve Farkas feasibility
+pricing, exactness requirements, and valid node bounds.
+
+Algorithm boundaries
+--------------------
+The Vanderbeck branching strategy may inspect the node optimizer using
+is<Optimizers::DantzigWolfeDecomposition>() and as<>(), obtain the current
+fractional master columns, and select a class split. A dedicated node-info
+type carries the class decisions; its updater installs and clears them in the
+Dantzig-Wolfe relaxation. Generic branch-and-bound still only calls its
+ordinary branching-rule and node-updater interfaces. It must not know about
+patterns, class trees, or pricing.
+
+The Dantzig-Wolfe formulation needs aggregated-group pattern identity,
+class coefficients, class-restricted pricing, pool reload with class validity,
+and original-space reconstruction. A generated point cannot be treated as
+integer merely because aggregate original coordinates are integer. The
+Vanderbeck rule must certify an integer pattern multiset and a feasible
+disaggregation before it accepts an incumbent. The paper's lexicographic
+disaggregation is a possible basis for recovery.
+
+IntegerMaster
+-------------
+The existing heuristic makes ordinary point multipliers binary and ray
+multipliers nonnegative integer. Retain ordinary point treatment outside
+aggregated groups. In an aggregated group, a point multiplier must be a
+nonnegative integer count, never binary or artificially upper-bounded by one.
+The cloned heuristic master must retain class constraints, reconstruct its
+solution into original block labels, and submit it only after original-model
+feasibility checks. Ray semantics require a separate mathematical contract.
+
+Compatibility and scope
+-----------------------
+When no identical group is configured, keep the current per-block master and
+allow BranchAndBound<DefaultNodeInfo> or BranchAndBound<NodeWithCGInfo> with
+existing branching rules and Dantzig-Wolfe column generation. Do not change
+their default behavior. Vanderbeck's detailed proof treats bounded pure
+integer pricing, presented first for binary patterns. Mixed-integer pricing,
+recession rays, optional multiplicity and non-symmetric cuts need explicit
+proof and tests before entering this mode; do not silently assume the paper's
+bounded-pattern argument covers them.
+
+Validation before adoption
+--------------------------
+Enumerate small pattern multisets independently. At each branch, verify that
+the chosen fractional master point is excluded and every feasible integer
+multiset is covered. Compare node bounds and final original-space solutions
+against a compact reference model. Test class coefficients for existing,
+pooled and new columns; sibling restoration; repeated optimization; IntegerMaster
+counts greater than one; invalid group declarations; and unchanged ordinary
+branch-and-price behavior with no identical groups.
