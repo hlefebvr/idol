@@ -230,6 +230,19 @@ the penalty is doubled to 2, checked, and the optimizer reports `Optimal` with v
 </div>
 \endhtmlonly
 
+\subsection lib_bilevel_al_unverified Without verification
+
+With `with_penalty_verification(false)`, step 3 is skipped and the penalty is only adjusted locally: as in Algorithm 2
+of the correction, it is doubled as soon as the follower deviates from the leader decision during the CCG. The
+optimizer then reports the exact value of the returned leader decision, status `Feasible`, and no bound. The optimum
+of the penalized problem is available through `get_estimated_bound()`, but it is only an estimate: since
+\f$L(\xi, \rho) \le Q(\xi)\f$, it may be too optimistic when \f$\rho\f$ is not exact.
+
+The estimate can be certified later. `save_certification_context()` stores the problem with its penalty and follower
+decisions, and certifying this context performs step 3 once, which yields a valid bound and, if the penalty was not
+exact, a larger penalty passed back with `update_from_certification()`. CCG uses this to certify upper bounds only when
+needed; see \ref example_robust_ccg_sub.
+
 \section lib_bilevel_al_feasibility Leader Decisions Without Follower Response
 
 A leader decision is feasible only if the follower problem has a solution. Since the penalized problem is feasible for

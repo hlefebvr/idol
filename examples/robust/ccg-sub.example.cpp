@@ -85,35 +85,48 @@ struct Instance {
 };
 
 /**
+ * When the penalty of the optimality separation is verified with problem T (SOS1 constraints).
+ *  - Systematic: at every optimality separation, so every upper bound of CCG is certified.
+ *  - Lazy (idol's variant): each separation stops at the first scenario that violates the current master solution;
+ *    T is solved, at the current master solution, only when no such scenario is found with the current penalty.
+ *  - Deferred (Lefebvre and Subramanyam, 2025): separations are not verified and return an estimated upper bound;
+ *    T is solved for the best estimated incumbent once the estimated gap closes. If the estimate was too optimistic,
+ *    the certified value replaces it, the penalty is increased, and CCG continues with its existing master problem.
+ */
+enum class Certification { Systematic, Lazy, Deferred };
+
+/**
  * Builds the CCG optimizer. Both adversarial problems are solved by Bilevel::MinMax::AugmentedLagrangian.
  *
  * - FeasibilitySeparation looks for a scenario in which the second stage has no solution. It adds a slack variable to
  *   every second-stage constraint and maximizes the minimal total slack. Since each constraint has its own slack
- *   variable, the optimizer deduces an exact penalty and needs no verification.
+ *   variable, the optimizer deduces an exact penalty and needs no verification; and since every scenario has a
+ *   response, its follower feasibility check is disabled.
  * - OptimalitySeparation looks for a scenario with the largest second-stage cost. It runs only after the first-stage
- *   decision has passed the feasibility check, so every scenario has a second-stage solution and the follower
- *   feasibility check of the bilevel optimizer is disabled. Its penalty is not known to be exact: it is doubled until
- *   the necessary optimality condition holds, then verified by a problem with SOS1 constraints, which requires an
- *   optimizer supporting them (here, Gurobi).
- *
- * With lazy certification, each separation stops at the first scenario that violates the current master solution
- * and adds it without an upper bound. The penalty is then verified only when no violating scenario exists, which
- * normally happens once, at the last iteration.
+ *   decision has passed the feasibility check, so the follower feasibility check is disabled as well. Its penalty is
+ *   not known to be exact: it is increased until the copy agrees with the scenario, and verified as above.
  */
-Robust::ColumnAndConstraintGeneration make_ccg(const Instance& t_instance, bool t_lazy_certification) {
+Robust::ColumnAndConstraintGeneration make_ccg(const Instance& t_instance, Certification t_certification) {
 
-    // All constraints of the feasibility problem are relaxed by slack variables, so every scenario has a response:
-    // the follower feasibility check of the bilevel optimizer is redundant and disabled.
     const auto feasibility_solver = Bilevel::MinMax::AugmentedLagrangian()
             .with_master_optimizer(Gurobi())
             .with_sub_problem_optimizer(Gurobi())
             .with_follower_feasibility_check(false);
 
-    const auto optimality_solver = Bilevel::MinMax::AugmentedLagrangian()
+    auto optimality_solver = Bilevel::MinMax::AugmentedLagrangian()
             .with_master_optimizer(Gurobi())
             .with_sub_problem_optimizer(Gurobi())
             .with_verification_optimizer(Gurobi())
             .with_follower_feasibility_check(false);
+
+    auto optimality_separation = Robust::CCG::OptimalitySeparation();
+    if (t_certification == Certification::Lazy) {
+        optimality_separation.with_lazy_certification(true);
+    } else if (t_certification == Certification::Deferred) {
+        optimality_solver.with_penalty_verification(false);
+        optimality_separation.with_deferred_certification(true);
+    }
+    optimality_separation.with_bilevel_optimizer(optimality_solver);
 
     auto ccg = Robust::ColumnAndConstraintGeneration(*t_instance.robust, t_instance.stages);
 
@@ -122,19 +135,17 @@ Robust::ColumnAndConstraintGeneration make_ccg(const Instance& t_instance, bool 
 
     ccg.add_separation(Robust::CCG::FeasibilitySeparation()
                                .with_bilevel_optimizer(feasibility_solver)
-                               .with_lazy_certification(t_lazy_certification));
+                               .with_lazy_certification(t_certification == Certification::Lazy));
 
-    ccg.add_separation(Robust::CCG::OptimalitySeparation()
-                               .with_bilevel_optimizer(optimality_solver)
-                               .with_lazy_certification(t_lazy_certification));
+    ccg.add_separation(optimality_separation);
 
     return ccg;
 }
 
-void solve_and_print(const std::string& t_title, bool t_lazy_certification) {
+void solve_and_print(const std::string& t_title, Certification t_certification) {
 
     Instance instance;
-    instance.model.use(make_ccg(instance, t_lazy_certification));
+    instance.model.use(make_ccg(instance, t_certification));
     instance.model.optimize();
 
     const auto& model = instance.model;
@@ -143,7 +154,8 @@ void solve_and_print(const std::string& t_title, bool t_lazy_certification) {
     std::cout << t_title << std::endl;
     std::cout << "  status: " << model.get_status() << " (" << model.get_reason() << ")"
               << ", objective: " << model.get_best_obj() << ", bound: " << model.get_best_bound()
-              << ", iterations: " << ccg.get_n_iterations() << ", scenarios: " << ccg.get_n_scenarios() << std::endl;
+              << ", iterations: " << ccg.get_n_iterations() << ", scenarios: " << ccg.get_n_scenarios()
+              << ", deferred certifications: " << ccg.get_n_certifications() << std::endl;
     std::cout << "  back-ups:";
     for (const auto& var : instance.x) {
         std::cout << " " << var.name() << "=" << model.get_var_primal(var);
@@ -154,8 +166,9 @@ void solve_and_print(const std::string& t_title, bool t_lazy_certification) {
 
 int main() {
 
-    solve_and_print("Penalty verified at every adversarial problem", false);
-    solve_and_print("Penalty verified at the end (lazy certification)", true);
+    solve_and_print("Systematic certification", Certification::Systematic);
+    solve_and_print("Lazy certification", Certification::Lazy);
+    solve_and_print("Deferred certification", Certification::Deferred);
 
     return 0;
 }

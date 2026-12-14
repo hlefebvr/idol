@@ -79,52 +79,68 @@ Its value is the true worst case only if the penalty is large enough, in which c
 
 \section example_robust_ccg_sub_modes When the penalty is checked
 
-The example solves the problem twice.
+Checking the penalty, i.e., solving the problem with SOS1 constraints, is the most expensive step of the method. The
+example solves the problem with three strategies, which differ only in when this check is performed. The penalty
+itself is always adjusted locally, by increasing it until the copy agrees with the scenario.
 
-- **At every adversarial problem.** Every optimality problem is solved to proved optimality, including the check of
-  the penalty. Every upper bound found by CCG is therefore certified.
-- **At the end, with `with_lazy_certification(true)`.** Checking the penalty is the most expensive part of the
-  method, and the correction recommends doing it as rarely as possible.
+| Strategy | Configuration | The penalty is checked |
+|---|---|---|
+| Systematic | default | at every optimality separation |
+| Lazy | `OptimalitySeparation::with_lazy_certification(true)` | when no violated scenario is found with the current penalty |
+| Deferred | `AugmentedLagrangian::with_penalty_verification(false)` and `OptimalitySeparation::with_deferred_certification(true)` | for the best estimated incumbent, when the estimated gap closes |
 
-\subsection example_robust_ccg_sub_lazy The lazy variant
+\subsection example_robust_ccg_sub_bounds Certified and estimated upper bounds
 
-Let \f$(\hat x, \hat\eta)\f$ denote the master solution and \f$\hat v\f$ its objective value, first-stage costs
-included. With lazy certification, `OptimalitySeparation` passes the cutoff \f$-(\hat v + \varepsilon)\f$ to its
-bilevel optimizer, where \f$\varepsilon\f$ is the optimality tolerance, and the call ends in one of two ways.
+Let \f$\hat v\f$ denote the objective value of the master solution \f$\hat x\f$, first-stage costs included, and
+\f$W(\hat x)\f$ its true worst-case second-stage value. Three quantities must be distinguished.
 
-- A scenario \f$\hat u\f$ whose exact value exceeds \f$\hat v + \varepsilon\f$ is found. It is added to the master
-  problem, and no upper bound is reported. Since the penalized value never exceeds the exact one, a penalized value
-  beyond the cutoff suffices, and the penalty need not be checked.
-- No such scenario exists for the current penalty. The penalty is then checked. Either the check certifies the
-  worst-case value of \f$\hat x\f$, which gives a certified upper bound, or the penalty is increased and the search
-  for a violated scenario resumes within the same call.
+- The exact value of an evaluated scenario: a lower bound on \f$W(\hat x)\f$, used to decide whether the scenario
+  violates the master solution.
+- The penalized optimum: an *estimate* of \f$W(\hat x)\f$, which may be too optimistic when the penalty is not exact.
+- A certified bound, obtained from the check of the penalty: a valid upper bound on \f$W(\hat x)\f$.
 
-This is a variant of the algorithm of the correction, not the same algorithm. The published algorithm maximizes the
-penalized value at every iteration, maintains an estimated upper bound and the corresponding estimated incumbent, and
-checks the penalty at this incumbent once the estimated gap is closed; if the check fails, it restarts with the new
-penalty. The variant implemented here never uses an estimated bound: the check is triggered at the current master
-solution, whenever no violated scenario is found with the current penalty, and the incumbent is updated from
-certified bounds only. The two algorithms therefore need not check the penalty at the same points.
+CCG reports `Optimal` only when its *certified* upper bound meets its lower bound. Estimates are kept separately, in
+the estimated upper bound and its estimated incumbent, and are never reported as certified bounds.
 
-**Finite convergence.** Assume that the uncertainty set and the integer second-stage decisions are finite, and
-exact arithmetic.
+\subsection example_robust_ccg_sub_lazy Lazy certification
 
-1. Each separation call is finite. The nested CCG enumerates finitely many integer second-stage decisions. The penalty
-   is doubled finitely many times, since any deviation of the copy is strictly worse once the penalty exceeds an exact
-   one. A failed check sets the penalty to the optimal penalty of the checked problem, which is exact for the current
-   set of second-stage decisions; another failure then requires this set to grow, which happens finitely many times.
-2. The outer CCG is finite. Each iteration that does not stop adds a scenario that violates the master solution by
-   more than \f$\varepsilon\f$. A scenario already in the master problem cannot be violated, since the master problem
-   bounds \f$\hat\eta\f$ from below by the second-stage value of this scenario. Hence no scenario is added twice.
-3. On termination, CCG reports `Optimal` only if its certified bounds close the gap. If no violated scenario is found
-   but the certified bounds do not close the gap, for instance because of the tolerances of a sub-problem, CCG stops
-   without claiming optimality.
+With lazy certification, `OptimalitySeparation` passes the cutoff \f$-(\hat v + \varepsilon)\f$ to its bilevel
+optimizer, where \f$\varepsilon\f$ is the optimality tolerance. A scenario whose exact value exceeds the cutoff is
+added without checking the penalty. Otherwise, the penalty is checked at \f$\hat x\f$: either the check certifies the
+worst-case value of \f$\hat x\f$, or the penalty is increased and the search for a violated scenario resumes. This
+variant never uses an estimated bound, and the check concerns the current master solution.
 
-The penalty is checked at most once per outer iteration in which no violated scenario is found with the current
-penalty, which normally happens only at the last iteration. Since the bilevel optimizer keeps its last penalty and its
-integer second-stage decisions during a run, as a warm start and not as a certificate, a penalty increase made at one
-iteration is not repeated at the next. Before the last iteration, CCG has no certified upper bound, so that a run
-stopped by a time limit returns no solution.
+\subsection example_robust_ccg_sub_deferred Deferred certification
+
+Deferred certification follows the correction of Lefebvre and Subramanyam (2025). The optimality separation returns
+the exact value of a scenario and an estimate, without checking the penalty; the penalty is increased, as in their
+Algorithm 2, as soon as the copy deviates from the scenario during the inner column-and-constraint generation. CCG
+keeps the best estimate and its first-stage solution, the estimated incumbent, which need not be the current master
+solution. When the estimated upper bound meets the lower bound, right after a master problem is solved or after a
+separation, the estimated incumbent is certified by checking its penalty once. If the certified value is larger than
+the estimate, it replaces the estimate, the penalty of the next separations is increased to the value recovered by
+the check, and CCG continues with its existing master problem, scenarios and lower bound.
+
+\subsection example_robust_ccg_sub_convergence Finite convergence
+
+Assume that the uncertainty set and the integer second-stage decisions are finite, and exact arithmetic.
+
+1. Each separation is finite: the inner column-and-constraint generation enumerates finitely many integer
+   second-stage decisions, and the penalty is doubled finitely many times, since any deviation of the copy is strictly
+   worse once the penalty exceeds an exact one.
+2. Each iteration that adds a scenario adds one that violates the master solution by more than \f$\varepsilon\f$. A
+   scenario already in the master problem cannot be violated, so no scenario is added twice, and finitely many
+   scenarios are added.
+3. Lazy certification: a failed check sets the penalty to the optimal penalty of the checked problem, which is exact
+   for the current set of integer second-stage decisions; another failure requires this set to grow.
+4. Deferred certification: each certification either certifies the estimated incumbent or increases the penalty and
+   replaces the estimate by a certified value. An estimate is certified at most once, and new estimates arise only
+   from new separations, so finitely many certifications occur.
+
+In both variants, CCG stops without claiming optimality if no violated scenario is found while the certified bounds do
+not close the gap, e.g., because of the tolerances of a sub-problem.
+
+\subsection example_robust_ccg_sub_master Master problem
 
 The master problem is solved by Gurobi with `with_infeasible_or_unbounded_info(true)`. Without it, Gurobi may report
 that the master problem is infeasible or unbounded, without telling which, once every first-stage decision has been
@@ -135,16 +151,19 @@ excluded, and robust infeasibility cannot be proved.
 The example prints
 
 ```
-Penalty verified at every adversarial problem
-  status: Optimal (Proved), objective: 11, bound: 11, iterations: 3, scenarios: 3
+Systematic certification
+  status: Optimal (Proved), objective: 11, bound: 11, iterations: 3, scenarios: 3, deferred certifications: 0
   back-ups: x_0=1 x_1=0 x_2=1
-Penalty verified at the end (lazy certification)
-  status: Optimal (Proved), objective: 11, bound: 11, iterations: 3, scenarios: 3
+Lazy certification
+  status: Optimal (Proved), objective: 11, bound: 11, iterations: 3, scenarios: 3, deferred certifications: 0
+  back-ups: x_0=1 x_1=0 x_2=1
+Deferred certification
+  status: Optimal (Proved), objective: 11, bound: 11, iterations: 3, scenarios: 3, deferred certifications: 1
   back-ups: x_0=1 x_1=0 x_2=1
 ```
 
-On this small instance, the feasibility problem already finds the scenarios that determine the optimum, so both runs
-perform the same iterations.
+On this small instance, the feasibility problem already finds the scenarios that determine the optimum, so the three
+runs perform the same iterations; the deferred run checks the penalty once.
 
 \section example_robust_ccg_sub_code Code
 
