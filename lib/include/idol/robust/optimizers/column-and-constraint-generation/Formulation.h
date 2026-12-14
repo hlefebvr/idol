@@ -44,6 +44,10 @@ public:
     Model& master() { return m_master; }
     const Model& master() const { return m_master; }
     void add_scenario_to_master(const Point<Var>& t_scenario, bool t_add_annotation, bool t_check_for_repeated_scenarios);
+    // Same, with the tolerances used to check that the scenario belongs to the uncertainty set given explicitly (the
+    // original model then needs no optimizer).
+    void add_scenario_to_master(const Point<Var>& t_scenario, bool t_add_annotation, bool t_check_for_repeated_scenarios,
+                                double t_tol_feasibility, double t_tol_integer);
     unsigned int n_coupling_constraints() const { return m_coupling_constraints.size(); }
     unsigned int n_added_scenarios() const { return m_n_added_scenario; }
     const Bilevel::Description& bilevel_description_master() const { return *m_bilevel_description_master; }

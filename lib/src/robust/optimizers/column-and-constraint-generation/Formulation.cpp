@@ -143,10 +143,22 @@ void idol::CCG::Formulation::parse_constraints() {
 }
 
 void idol::CCG::Formulation::add_scenario_to_master(const idol::Point<idol::Var> &t_scenario, bool t_add_annotation, bool t_check_for_repeated_scenarios) {
+    add_scenario_to_master(t_scenario,
+                           t_add_annotation,
+                           t_check_for_repeated_scenarios,
+                           m_parent.optimizer().get_tol_feasibility(),
+                           m_parent.optimizer().get_tol_integer());
+}
+
+void idol::CCG::Formulation::add_scenario_to_master(const idol::Point<idol::Var> &t_scenario,
+                                                    bool t_add_annotation,
+                                                    bool t_check_for_repeated_scenarios,
+                                                    double t_tol_feasibility,
+                                                    double t_tol_integer) {
 
     const auto& uncertainty_set = m_robust_description.uncertainty_set();
-    const auto feasibility_tol = m_parent.optimizer().get_tol_feasibility();
-    const auto integer_tol = m_parent.optimizer().get_tol_integer();
+    const auto feasibility_tol = t_tol_feasibility;
+    const auto integer_tol = t_tol_integer;
 
     for (const auto& [var, value] : t_scenario) {
         if (!uncertainty_set.has(var)) {

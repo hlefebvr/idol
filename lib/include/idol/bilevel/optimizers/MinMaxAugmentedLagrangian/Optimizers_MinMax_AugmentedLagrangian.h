@@ -39,8 +39,8 @@ private:
     const bool m_follower_feasibility_check;
     const bool m_penalty_verification;
 
-    // Set by a certification context: verify the penalty once and report the recovered penalty if it fails.
-    bool m_single_verification = false;
+    // Whether the configurations of the last solve cover every leader decision (saved with a certification context).
+    bool m_coverage_guaranteed = false;
     // Uncertified estimate of the optimal value, available when the penalty was not verified.
     std::optional<double> m_estimated_bound;
     unsigned int m_n_verifications = 0;

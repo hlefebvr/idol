@@ -751,3 +751,62 @@ TEST_CASE("An interrupted deferred certification reports its interruption", "[au
     CHECK(certificate.status != Optimal);
     CHECK(certificate.reason == TimeLimit);
 }
+
+namespace {
+
+// Counts the optimizers created from a Gurobi factory, i.e., the problems solved (or built) with it.
+class CountingGurobi : public Gurobi {
+    unsigned int* m_counter;
+public:
+    explicit CountingGurobi(unsigned int& t_counter) : m_counter(&t_counter) {}
+    CountingGurobi(const CountingGurobi&) = default;
+    Optimizer* operator()(const Model& t_model) const override {
+        ++*m_counter;
+        return Gurobi::operator()(t_model);
+    }
+    [[nodiscard]] CountingGurobi* clone() const override { return new CountingGurobi(*this); }
+};
+
+}
+
+TEST_CASE("A deferred certification solves problem T without solving the fixed-penalty problem again", "[augmented-lagrangian-gurobi]") {
+
+    for (const unsigned int seed : { 58u, 132u, 281u }) {
+        Env env;
+        Model model(env);
+        Bilevel::Description description(env);
+        const auto xi = make_deferred_instance(model, description, seed);
+        const auto expected = brute_force(model, description, xi);
+        REQUIRE(expected);
+
+        unsigned int n_master = 0, n_sub_problem = 0, n_verification = 0;
+        model.use(Bilevel::MinMax::AugmentedLagrangian(description)
+                          .with_master_optimizer(CountingGurobi(n_master))
+                          .with_sub_problem_optimizer(CountingGurobi(n_sub_problem))
+                          .with_verification_optimizer(CountingGurobi(n_verification))
+                          .with_penalty_verification(false)
+                          .with_initial_penalty(.05));
+        model.optimize();
+
+        auto& optimizer = model.optimizer().as<Optimizers::Bilevel::MinMax::AugmentedLagrangian>();
+        REQUIRE(optimizer.has_estimated_bound());
+        CHECK(n_verification == 0);
+        CHECK(n_master > 0);
+
+        // The follower feasibility check of the solve established that D covers every leader decision: the
+        // certification builds the master problem over D (with the master optimizer, without solving it) and solves
+        // problem T, and nothing else. In particular, no follower problem and no inner CCG is solved.
+        n_master = n_sub_problem = n_verification = 0;
+        auto context = optimizer.save_certification_context();
+        const auto certificate = context->certify(model.optimizer());
+
+        INFO("seed " << seed);
+        CHECK(n_master == 1);
+        CHECK(n_sub_problem == 0);
+        CHECK(n_verification == 1);
+        CHECK(certificate.best_bound <= *expected + 1e-6);
+        if (certificate.status == Optimal) {
+            CHECK(certificate.best_bound == Approx(*expected).margin(1e-6));
+        }
+    }
+}

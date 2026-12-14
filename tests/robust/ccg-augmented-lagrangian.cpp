@@ -378,12 +378,12 @@ TEST_CASE("Consecutive deferred CCG runs start from a fresh state", "[ccg-augmen
 
 TEST_CASE("The inexact master agrees with enumeration", "[ccg-augmented-lagrangian]") {
     std::mt19937 engine(1618033);
-    unsigned int n_exploitations = 0;
+    unsigned int n_exploitations = 0, n_iterations = 0, n_certifications = 0;
     for (const unsigned int n_discrete : { 0u, 2u, 3u }) {
         for (const bool complete_recourse : { false, true }) {
             for (unsigned int seed = 0 ; seed < 6 ; ++seed) {
                 const auto instance_seed = engine();
-                for (const auto certification : { Certification::Systematic, Certification::Deferred }) {
+                for (const auto certification : { Certification::Systematic, Certification::Lazy, Certification::Deferred }) {
                     for (const bool aggressive : { true, false }) {
                         std::mt19937 instance_engine(instance_seed);
                         RobustInstance instance;
@@ -406,10 +406,18 @@ TEST_CASE("The inexact master agrees with enumeration", "[ccg-augmented-lagrangi
                         CHECK(instance.model.get_best_obj() == Approx(*expected).margin(1e-6));
                         CHECK(instance.model.get_best_bound() <= *expected + 1e-6);
                         n_exploitations += ccg.get_master_strategy().as<Robust::CCG::InexactMaster>().get_n_exploitations();
+                        if (certification == Certification::Deferred) {
+                            n_iterations += ccg.get_n_iterations() + 1;
+                            n_certifications += ccg.get_n_certifications();
+                        } else {
+                            CHECK(ccg.get_n_certifications() == 0);
+                        }
                     }
                 }
             }
         }
     }
     CHECK(n_exploitations > 0);
+    // With an inexact master, deferred certification still does not verify the penalty at every iteration.
+    CHECK(n_certifications < n_iterations);
 }

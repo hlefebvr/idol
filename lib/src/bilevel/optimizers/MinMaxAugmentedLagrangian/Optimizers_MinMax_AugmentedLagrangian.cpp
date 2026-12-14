@@ -1073,6 +1073,111 @@ void add_unique(std::vector<idol::PrimalPoint>& t_points, const idol::PrimalPoin
 // Beyond this value, the penalized problems are considered numerically unreliable and no proof is claimed.
 constexpr double max_penalty = 1e9;
 
+// The master problem (14) over the configurations D at the fixed penalty of the reformulation, built without solving
+// the inner CCG. It coincides with the master problem of an inner CCG whose scenarios are D.
+idol::Model build_master_problem(const Reformulation& t_reformulation,
+                                 const std::vector<idol::PrimalPoint>& t_configurations,
+                                 const idol::OptimizerFactory& t_optimizer,
+                                 double t_tol_feasibility,
+                                 double t_tol_integer) {
+    idol::CCG::Formulation formulation(t_reformulation.model, *t_reformulation.robust, t_reformulation.stages);
+    formulation.master().use(t_optimizer); // as in CCG, the master problem is updated while scenarios are added; not solved
+    for (const auto& configuration : t_configurations) {
+        formulation.add_scenario_to_master(configuration, true, false, t_tol_feasibility, t_tol_integer);
+    }
+    formulation.master().unuse();
+    return formulation.master().copy();
+}
+
+// Problem T of the correction (Theorem 5): the master problem over D with a free penalty lambda >= 0, where
+// rho_j = lambda * xi_j is modeled with SOS1 constraints. Its optimal value is a lower bound on the bilevel value
+// whenever D covers every leader decision, and its optimal lambda is exact for D.
+idol::Model build_verification_problem(const AL::Problem& t_problem, const Reformulation& t_reformulation, idol::Model t_master) {
+
+    using namespace idol;
+
+    for (const auto& link : t_reformulation.penalty_links) {
+        t_master.remove(link);
+    }
+    const auto& lambda = *t_reformulation.penalty;
+    t_master.set_var_lb(lambda, 0.);
+    t_master.set_var_ub(lambda, Inf);
+
+    auto& env = t_master.env();
+    for (unsigned int j = 0, n = t_problem.leaders.size() ; j < n ; ++j) {
+        const auto& xi = t_problem.leaders[j];
+        const auto& rho = t_reformulation.penalized_leaders[j];
+        // rho_j = lambda * xi_j:  rho_j <= lambda;  xi_j = 1 => rho_j >= lambda;  xi_j = 0 => rho_j <= 0
+        const auto complement = t_master.add_var(0., 1., Continuous, 0., "__al_complement_" + xi.name());
+        const auto s = t_master.add_var(0., Inf, Continuous, 0., "__al_sos_s_" + xi.name());
+        const auto t = t_master.add_var(0., Inf, Continuous, 0., "__al_sos_t_" + xi.name());
+        t_master.add_ctr(complement + xi == 1.);
+        t_master.add_ctr(rho - lambda <= 0.);
+        t_master.add_ctr(lambda - rho - s <= 0.);
+        t_master.add_ctr(rho - t <= 0.);
+        t_master.add(SOSCtr::SOS1(env, { s, xi }, { 1., 2. }));
+        t_master.add(SOSCtr::SOS1(env, { t, complement }, { 1., 2. }));
+    }
+
+    return std::move(t_master);
+}
+
+struct VerificationResult {
+    idol::SolutionStatus status = idol::Loaded;
+    idol::SolutionReason reason = idol::NotSpecified;
+    double bound = -idol::Inf;               // valid lower bound on the bilevel value
+    std::optional<double> optimal_penalty;   // available if T has a solution
+};
+
+VerificationResult solve_verification_problem(const idol::Optimizer& t_parent,
+                                              idol::Model& t_verification,
+                                              const idol::OptimizerFactory& t_optimizer,
+                                              const idol::Var& t_penalty) {
+    t_verification.use(t_optimizer);
+    idol::with_nested_resource_limits(t_parent, t_verification.optimizer(), [&] { t_verification.optimize(); });
+
+    VerificationResult result;
+    result.status = t_verification.get_status();
+    result.reason = t_verification.get_reason();
+    result.bound = t_verification.get_best_bound();
+    if ((result.status == idol::Optimal || result.status == idol::Feasible) && t_verification.get_n_solutions() > 0) {
+        result.optimal_penalty = t_verification.get_var_primal(t_penalty);
+    }
+    return result;
+}
+
+// Theorem 5 of the correction: the optimal free penalty is exact for D. It exceeds the current one when the necessary
+// condition holds but certification fails; it is doubled otherwise (numerical safeguard).
+double next_penalty(double t_penalty, double t_optimal_penalty) {
+    return t_optimal_penalty > t_penalty * (1. + 1e-9) ? t_optimal_penalty : 2. * t_penalty;
+}
+
+enum class Coverage { Unchanged, Extended, Inconclusive };
+
+// Problem T is finite only if, for every leader decision, D contains a discrete follower response with a feasible
+// continuous completion. The slack CCG seeded with D adds such responses where they are missing.
+std::pair<Coverage, AL::InnerResult> cover_configurations(const idol::Optimizer& t_parent,
+                                                          const AL::Problem& t_problem,
+                                                          const std::vector<std::pair<idol::LinExpr<idol::Var>, double>>& t_cuts,
+                                                          const idol::OptimizerFactory& t_master_optimizer,
+                                                          const idol::OptimizerFactory& t_sub_problem_optimizer,
+                                                          std::vector<idol::PrimalPoint>& t_configurations,
+                                                          double t_tolerance) {
+    const auto n_configurations = t_configurations.size();
+    const double covering_penalty = std::max(1., t_problem.max_column_norm);
+    auto covering = build_reformulation(t_problem, true, covering_penalty, t_cuts);
+    auto result = run_inner_ccg(t_parent, t_problem, *covering, t_master_optimizer, t_sub_problem_optimizer,
+                                true, covering_penalty, -idol::Inf, t_configurations);
+    if (result.leader && result.best_obj < -t_tolerance) {
+        throw idol::Exception("The follower problem is infeasible for a leader decision; enable the follower feasibility check "
+                              "or make sure that every leader decision admits a follower response.");
+    }
+    if (result.best_bound < -t_tolerance) {
+        return { Coverage::Inconclusive, result };
+    }
+    return { t_configurations.size() > n_configurations ? Coverage::Extended : Coverage::Unchanged, result };
+}
+
 }
 
 void AL::solve_optimality_problem(const Problem& t_problem) {
@@ -1115,12 +1220,13 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
     // without discrete follower variables, if every leader decision admits a follower response.
     const bool coverage_guaranteed = m_coverage_established
             || (t_problem.discrete_followers.empty() && !m_follower_feasibility_check);
+    m_coverage_guaranteed = coverage_guaranteed;
 
     bool retried_without_configurations = false;
 
     // Without global verification, the local adjustment follows Algorithm 2 of the correction: the penalty is doubled
     // during the inner CCG, as soon as the copy deviates. Otherwise, it is adjusted once the inner CCG has converged.
-    const bool verify = m_penalty_verification || m_single_verification;
+    const bool verify = m_penalty_verification;
 
     while (true) {
 
@@ -1240,60 +1346,26 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
             return;
         }
 
-        // Problem T below is finite only if, for every leader decision, D contains a discrete follower response
-        // that admits a feasible continuous completion. If this is not guaranteed, the slack CCG seeded with D adds
-        // such responses where they are missing, and the fixed-penalty CCG is solved again over the enlarged D.
         if (!coverage_guaranteed) {
-            const auto n_scenarios = history.size();
-            const double covering_penalty = std::max(1., t_problem.max_column_norm);
-            auto covering = build_reformulation(t_problem, true, covering_penalty, m_no_good_cuts);
-            const auto covering_result = run_inner_ccg(*this, t_problem, *covering, *m_master_optimizer, *m_sub_problem_optimizer,
-                                                       true, covering_penalty, -Inf, history);
-            if (covering_result.leader && covering_result.best_obj < -feasibility_tolerance) {
-                throw Exception("The follower problem is infeasible for a leader decision; enable the follower feasibility check "
-                                "or make sure that every leader decision admits a follower response.");
-            }
-            if (covering_result.best_bound < -feasibility_tolerance) {
+            const auto [coverage, covering_result] = cover_configurations(*this, t_problem, m_no_good_cuts, *m_master_optimizer,
+                                                                          *m_sub_problem_optimizer, history, feasibility_tolerance);
+            if (coverage == Coverage::Inconclusive) {
                 stop_with_inner_result(t_problem, covering_result, true);
                 return;
             }
-            if (history.size() > n_scenarios) {
+            // The fixed-penalty CCG is solved again over the enlarged D.
+            if (coverage == Coverage::Extended) {
                 continue;
             }
         }
 
-        // Verification: the converged master over the scenario set D with a free penalty (problem T).
+        // Verification with problem T, built from the converged master problem over D.
         const auto& ccg = reformulation->model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
-        auto verification = ccg.get_formulation().master().copy();
-
-        for (const auto& link : reformulation->penalty_links) {
-            verification.remove(link);
-        }
-        const auto& lambda = *reformulation->penalty;
-        verification.set_var_lb(lambda, 0.);
-        verification.set_var_ub(lambda, Inf);
-
-        auto& env = verification.env();
-        for (unsigned int j = 0, n = t_problem.leaders.size() ; j < n ; ++j) {
-            const auto& xi = t_problem.leaders[j];
-            const auto& rho = reformulation->penalized_leaders[j];
-            // rho_j = lambda * xi_j:  rho_j <= lambda;  xi_j = 1 => rho_j >= lambda;  xi_j = 0 => rho_j <= 0
-            const auto complement = verification.add_var(0., 1., Continuous, 0., "__al_complement_" + xi.name());
-            const auto s = verification.add_var(0., Inf, Continuous, 0., "__al_sos_s_" + xi.name());
-            const auto t = verification.add_var(0., Inf, Continuous, 0., "__al_sos_t_" + xi.name());
-            verification.add_ctr(complement + xi == 1.);
-            verification.add_ctr(rho - lambda <= 0.);
-            verification.add_ctr(lambda - rho - s <= 0.);
-            verification.add_ctr(rho - t <= 0.);
-            verification.add(SOSCtr::SOS1(env, { s, xi }, { 1., 2. }));
-            verification.add(SOSCtr::SOS1(env, { t, complement }, { 1., 2. }));
-        }
-
-        verification.use(*m_verification_optimizer);
-        with_nested_resource_limits(*this, verification.optimizer(), [&] { verification.optimize(); });
+        auto verification = build_verification_problem(t_problem, *reformulation, ccg.get_formulation().master().copy());
+        const auto outcome = solve_verification_problem(*this, verification, *m_verification_optimizer, *reformulation->penalty);
         ++m_n_verifications;
 
-        if (!update_bound(verification.get_best_bound())) {
+        if (!update_bound(outcome.bound)) {
             return;
         }
 
@@ -1304,26 +1376,13 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
             return;
         }
 
-        const auto verification_status = verification.get_status();
-        if ((verification_status != Optimal && verification_status != Feasible) || verification.get_n_solutions() == 0) {
-            stop(verification.get_reason());
+        if (!outcome.optimal_penalty) {
+            stop(outcome.reason);
             return;
         }
 
-        // Theorem 5 of the correction: the optimal free penalty is exact for D. It exceeds the current one when the
-        // necessary condition holds but certification fails; it is doubled otherwise (numerical safeguard).
-        const double optimal_penalty = verification.get_var_primal(lambda);
-        penalty = optimal_penalty > penalty * (1. + 1e-9) ? optimal_penalty : 2. * penalty;
+        penalty = next_penalty(penalty, *outcome.optimal_penalty);
         ++m_n_penalty_increases;
-
-        // A deferred certification checks the penalty once (Lefebvre and Subramanyam, 2025): the bound of T remains
-        // valid, and the recovered penalty is reported for the next solves.
-        if (m_single_verification) {
-            m_last_penalty = penalty;
-            m_penalty_warm_start = penalty;
-            stop(NotSpecified);
-            return;
-        }
 
         if (get_remaining_time() <= 0) {
             stop(TimeLimit);
@@ -1338,8 +1397,10 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
 // Deferred certification
 // ---------------------------------------------------------------------------------------------------------------------
 
-// A frozen copy of the bilevel problem of an uncertified solve, with its penalty and follower configurations.
-// Certifying it verifies the penalty once with problem T, as prescribed by the correction.
+// What is needed to verify the penalty of an uncertified solve later: a frozen copy of the bilevel problem (the data of
+// the outer first-stage decision it was solved for), the penalty, the follower configurations D, the excluded leader
+// decisions and whether D covers every leader decision. Certifying it builds problem T over D directly, as prescribed
+// by the correction, without solving the fixed-penalty problem again; only a missing coverage is established first.
 class AL::CertificationContext : public idol::Bilevel::DeferredCertificationContext {
 public:
     std::unique_ptr<Model> model;
@@ -1347,9 +1408,15 @@ public:
     std::unique_ptr<OptimizerFactory> master_optimizer;
     std::unique_ptr<OptimizerFactory> sub_problem_optimizer;
     std::unique_ptr<OptimizerFactory> verification_optimizer;
-    bool follower_feasibility_check = true;
     double penalty = 1.;
     std::vector<PrimalPoint> configurations;
+    std::vector<std::pair<LinExpr<Var>, double>> no_good_cuts;
+    bool coverage_guaranteed = false;
+    double exact_value = Inf;          // exact value of the leader decision of the uncertified solve
+    double tol_feasibility = 1e-6;
+    double tol_integer = 1e-5;
+    double tol_relative_gap = 1e-4;
+    double tol_absolute_gap = 1e-5;
 
     // What the certification learned
     std::optional<double> recovered_penalty;
@@ -1361,25 +1428,40 @@ public:
             throw Exception("Deferred certification requires a verification optimizer; call with_verification_optimizer().");
         }
 
-        auto factory = idol::Bilevel::MinMax::AugmentedLagrangian(*description);
-        factory.with_master_optimizer(*master_optimizer);
-        factory.with_sub_problem_optimizer(*sub_problem_optimizer);
-        factory.with_verification_optimizer(*verification_optimizer);
-        factory.with_follower_feasibility_check(follower_feasibility_check);
-        model->use(factory);
+        const Problem problem(*model, *description);
 
-        auto& optimizer = model->optimizer().as<AL>();
-        optimizer.m_single_verification = true;
-        optimizer.m_penalty_warm_start = penalty;
-        optimizer.m_configurations = configurations;
+        if (!coverage_guaranteed) {
+            const auto [coverage, covering_result] = cover_configurations(t_parent, problem, no_good_cuts, *master_optimizer,
+                                                                          *sub_problem_optimizer, configurations, tol_feasibility);
+            if (coverage == Coverage::Inconclusive) {
+                return { Unknown, covering_result.reason == Proved ? NotSpecified : covering_result.reason, -Inf };
+            }
+            coverage_guaranteed = true;
+        }
 
-        with_nested_resource_limits(t_parent, optimizer, [&] { model->optimize(); });
+        auto reformulation = build_reformulation(problem, false, penalty, no_good_cuts);
+        auto verification = build_verification_problem(problem, *reformulation, build_master_problem(*reformulation, configurations, *master_optimizer, tol_feasibility, tol_integer));
+        const auto outcome = solve_verification_problem(t_parent, verification, *verification_optimizer, *reformulation->penalty);
+        ++n_verifications;
 
-        recovered_penalty = optimizer.m_penalty_warm_start;
-        configurations = optimizer.m_configurations;
-        n_verifications = optimizer.m_n_verifications;
+        // A valid bound above the exact value, beyond the tolerances, is a numerical inconsistency.
+        const double slack = std::max(tol_absolute_gap, tol_relative_gap * std::abs(exact_value));
+        if (!is_pos_inf(exact_value) && outcome.bound > exact_value + slack) {
+            return { Unknown, Numerical, -Inf };
+        }
 
-        return { model->get_status(), model->get_reason(), model->get_best_bound() };
+        const bool certified = absolute_gap(outcome.bound, exact_value) <= tol_absolute_gap
+                               || relative_gap(outcome.bound, exact_value) <= tol_relative_gap;
+        if (certified) {
+            return { Optimal, Proved, outcome.bound };
+        }
+
+        if (!outcome.optimal_penalty) {
+            return { Feasible, outcome.reason == Proved ? NotSpecified : outcome.reason, outcome.bound };
+        }
+
+        recovered_penalty = next_penalty(penalty, *outcome.optimal_penalty);
+        return { Feasible, NotSpecified, outcome.bound };
     }
 };
 
@@ -1405,9 +1487,15 @@ std::unique_ptr<idol::Bilevel::DeferredCertificationContext> AL::save_certificat
     if (m_verification_optimizer) {
         result->verification_optimizer.reset(m_verification_optimizer->clone());
     }
-    result->follower_feasibility_check = m_follower_feasibility_check;
     result->penalty = m_last_penalty;
     result->configurations = m_configurations;
+    result->no_good_cuts = m_no_good_cuts;
+    result->coverage_guaranteed = m_coverage_guaranteed;
+    result->exact_value = get_best_obj();
+    result->tol_feasibility = get_tol_feasibility();
+    result->tol_integer = get_tol_integer();
+    result->tol_relative_gap = get_tol_mip_relative_gap();
+    result->tol_absolute_gap = get_tol_mip_absolute_gap();
 
     return result;
 }
