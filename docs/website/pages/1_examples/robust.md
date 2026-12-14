@@ -6,3 +6,4 @@
 | Example                            | Description                        |
 |------------------------------------|------------------------------------|
 | \subpage example_robust_flp_ccg    | \copybrief example_robust_flp_ccg  |
+| \subpage example_robust_ccg_sub | \copybrief example_robust_ccg_sub |
