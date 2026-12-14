@@ -36,11 +36,6 @@ idol::Optimizer* idol::Bilevel::MinMax::AugmentedLagrangian::create(const Model&
         throw Exception("No sub-problem optimizer has been set; call with_sub_problem_optimizer().");
     }
 
-    if (!m_exact_penalty && !m_verification_optimizer) {
-        throw Exception("No verification optimizer has been set; call with_verification_optimizer() "
-                        "or declare an exact penalty with with_exact_penalty().");
-    }
-
     return new Optimizers::Bilevel::MinMax::AugmentedLagrangian(t_model,
                                                                 *m_description,
                                                                 *m_master_optimizer,

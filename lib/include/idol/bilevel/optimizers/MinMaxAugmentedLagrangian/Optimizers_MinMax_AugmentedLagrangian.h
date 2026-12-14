@@ -36,6 +36,7 @@ private:
 
     std::optional<PrimalPoint> m_solution;
     double m_last_penalty = 0.;
+    bool m_uses_exact_penalty = false;
 
     // Leader decisions excluded by the follower feasibility check.
     std::vector<std::pair<LinExpr<Var>, double>> m_no_good_cuts;
@@ -68,6 +69,9 @@ public:
     [[nodiscard]] double get_last_penalty() const { return m_last_penalty; }
 
     [[nodiscard]] unsigned int get_n_no_good_cuts() const { return m_no_good_cuts.size(); }
+
+    /** True if the last solve used an exact penalty, given by the user or deduced from slack variables. */
+    [[nodiscard]] bool uses_exact_penalty() const { return m_uses_exact_penalty; }
 
     [[nodiscard]] double get_var_primal(const Var& t_var) const override;
     [[nodiscard]] double get_var_reduced_cost(const Var& t_var) const override;

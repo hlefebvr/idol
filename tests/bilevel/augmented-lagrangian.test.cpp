@@ -173,11 +173,67 @@ TEST_CASE("Augmented Lagrangian factory rejects incomplete configurations", "[au
     CHECK_THROWS_WITH(Bilevel::MinMax::AugmentedLagrangian().with_exact_penalty(1.).with_initial_penalty(1.),
                       "A penalty has already been set.");
 
-    CHECK_THROWS_WITH(instance.model.use(Bilevel::MinMax::AugmentedLagrangian(instance.description)
-                                                 .with_master_optimizer(GLPK())
-                                                 .with_sub_problem_optimizer(GLPK())),
+    // Knapsack interdiction has no slack variables, so the penalty must be verified.
+    instance.model.use(Bilevel::MinMax::AugmentedLagrangian(instance.description)
+                               .with_master_optimizer(GLPK())
+                               .with_sub_problem_optimizer(GLPK()));
+    CHECK_THROWS_WITH(instance.model.optimize(),
                       "No verification optimizer has been set; call with_verification_optimizer() "
                       "or declare an exact penalty with with_exact_penalty().");
+}
+
+TEST_CASE("Augmented Lagrangian deduces an exact penalty from slack variables", "[augmented-lagrangian]") {
+    std::mt19937 engine(2718);
+    std::uniform_int_distribution<int> coefficient(-2, 2);
+    std::uniform_int_distribution<int> cost(1, 5);
+
+    for (unsigned int seed = 0 ; seed < 10 ; ++seed) {
+        Env env;
+        Model model(env);
+        Bilevel::Description description(env);
+
+        std::vector<Var> xi, y;
+        LinExpr<Var> n_decisions;
+        for (unsigned int j = 0 ; j < 3 ; ++j) {
+            xi.emplace_back(model.add_var(0., 1., Binary, 0., "xi_" + std::to_string(j)));
+            n_decisions += xi.back();
+        }
+        model.add_ctr(n_decisions <= 2., "budget");
+        for (unsigned int i = 0 ; i < 3 ; ++i) {
+            y.emplace_back(model.add_var(0., 1., i < 2 ? Binary : Continuous, 0., "y_" + std::to_string(i)));
+            description.make_lower_level(y.back());
+        }
+
+        AffExpr<Var> follower_objective;
+        for (const auto& var : y) { follower_objective += cost(engine) * var; }
+        for (unsigned int r = 0 ; r < 3 ; ++r) {
+            // A shortage variable that appears only in this row repairs it at cost 10 per unit.
+            const auto shortage = model.add_var(0., Inf, Continuous, 0., "shortage_" + std::to_string(r));
+            description.make_lower_level(shortage);
+            follower_objective += 10. * shortage;
+            LinExpr<Var> row = shortage;
+            for (const auto& var : y) { row += coefficient(engine) * var; }
+            for (const auto& var : xi) { row += coefficient(engine) * var; }
+            description.make_lower_level(model.add_ctr(std::move(row) >= double(coefficient(engine)), "row_" + std::to_string(r)));
+        }
+        description.set_lower_level_obj(follower_objective);
+        model.set_obj_expr(-1. * follower_objective);
+
+        const auto expected = brute_force(model, description, xi);
+        REQUIRE(expected);
+
+        // No verification optimizer: the deduced penalty is exact.
+        model.use(Bilevel::MinMax::AugmentedLagrangian(description)
+                          .with_master_optimizer(GLPK())
+                          .with_sub_problem_optimizer(GLPK()));
+        model.optimize();
+
+        INFO("instance " << seed);
+        CHECK(model.optimizer().as<Optimizers::Bilevel::MinMax::AugmentedLagrangian>().uses_exact_penalty());
+        CHECK(model.get_status() == Optimal);
+        CHECK(model.get_best_obj() == Approx(*expected).margin(1e-6));
+        CHECK(model.get_best_bound() == Approx(*expected).margin(1e-6));
+    }
 }
 
 TEST_CASE("Augmented Lagrangian verifies the penalty of the correction's counterexample", "[augmented-lagrangian-gurobi]") {

@@ -35,7 +35,13 @@ namespace idol::Bilevel::MinMax {
  * generation optimizer of idol. Since this penalty may not be exact for a given \f$\rho\f$, the multiplier is
  * increased until the necessary optimality condition holds, and it is then verified by solving the
  * corresponding problem with a free multiplier, modeled with SOS1 constraints (Lefebvre and Subramanyam, 2025).
- * Optimality is reported only after this verification, or when an exact penalty is given by the user.
+ * Optimality is reported only after this verification, or with an exact penalty. An exact penalty is either given
+ * by the user or deduced when every follower constraint that contains a leader variable has its own slack variable:
+ * a continuous follower variable that appears in no other follower constraint, can absorb any violation of the
+ * constraint, and has a cost in the follower objective (e.g., shortage variables, or the slack variables of a
+ * feasibility problem). The penalty \f$\rho^* = \max_j \sum_r (\max(c_r,0)/|a_r|)\,|B_{rj}|\f$ is then exact, with
+ * \f$c_r\f$ and \f$a_r\f$ the cost and coefficient of the slack variable of constraint \f$r\f$. A verification
+ * optimizer is required only when no exact penalty is available.
  *
  * Follower feasibility. By default, leader decisions for which the follower problem is infeasible are
  * detected with an exact penalized slack problem and excluded by no-good cuts, as required by bilevel
@@ -46,8 +52,6 @@ namespace idol::Bilevel::MinMax {
  *   uncertainties. Optimization and Engineering 23(4), 1831--1871.
  * - H. Lefebvre and A. Subramanyam (2025). Correction to: A Lagrangian dual method for two-stage robust
  *   optimization with binary uncertainties. arXiv:2411.04307.
- * - H. Lefebvre and M. Schmidt (2024). Exact augmented Lagrangian duality for nonconvex mixed-integer
- *   nonlinear optimization. Optimization Online.
  */
 class idol::Bilevel::MinMax::AugmentedLagrangian
         : public OptimizerFactoryWithDefaultParameters<AugmentedLagrangian>,
@@ -78,10 +82,11 @@ public:
     /** Sets the optimizer for the penalized and exact follower problems (MILPs). */
     AugmentedLagrangian& with_sub_problem_optimizer(const OptimizerFactory& t_optimizer);
 
-    /** Sets the optimizer for the penalty verification problem; it must support SOS1 constraints. */
+    /** Sets the optimizer for the penalty verification problem; it must support SOS1 constraints. It is required
+     * only when no exact penalty is given or deduced. */
     AugmentedLagrangian& with_verification_optimizer(const OptimizerFactory& t_optimizer);
 
-    /** Sets the starting penalty; it is increased and verified as needed. */
+    /** Sets the starting penalty; it is increased and verified as needed. Takes precedence over a deduced exact penalty. */
     AugmentedLagrangian& with_initial_penalty(double t_value);
 
     /** Declares a penalty known to be exact; no penalty update and no verification are performed. */

@@ -49,8 +49,11 @@ struct AL::Problem {
     AffExpr<Var> leader_remainder;   // g(xi) = F + f, which only depends on xi
     double max_column_norm = 0.;     // max_j sum_r |B_rj|
     std::unordered_set<unsigned int> leader_ids;
+    std::optional<double> structural_exact_penalty;
 
     Problem(const Model& t_model, const idol::Bilevel::Description& t_description);
+
+    [[nodiscard]] std::optional<double> compute_structural_exact_penalty() const;
 
     [[nodiscard]] bool is_leader(const Var& t_var) const { return leader_ids.contains(t_var.id()); }
 
@@ -145,6 +148,96 @@ AL::Problem::Problem(const Model& t_model, const idol::Bilevel::Description& t_d
         }
     }
 
+    structural_exact_penalty = compute_structural_exact_penalty();
+
+}
+
+// Exact penalty from slack variables. Suppose every follower row r containing a leader variable has a
+// continuous follower variable s_r that appears in no other row, with coefficient a_r in the relaxing direction,
+// cost c_r, and room to absorb the row's maximal violation. For any (y, z) feasible in the penalized problem,
+// raising s_r repairs row r at z = xi for a cost of at most (max(c_r, 0) / |a_r|) |B_r (z - xi)|. Hence
+// rho* = max_j sum_r (max(c_r, 0) / |a_r|) |B_rj| gives L(xi, rho) >= Q(xi) for rho >= rho*, i.e., L = Q.
+std::optional<double> AL::Problem::compute_structural_exact_penalty() const {
+
+    std::unordered_map<unsigned int, unsigned int> n_rows_of;
+    for (const auto& ctr : follower_ctrs) {
+        for (const auto& [var, coefficient] : model.get_ctr_row(ctr)) {
+            ++n_rows_of[var.id()];
+        }
+    }
+
+    std::unordered_map<unsigned int, double> weighted_column_norm;
+    for (const auto& ctr : follower_ctrs) {
+
+        const auto& row = model.get_ctr_row(ctr);
+        const auto type = model.get_ctr_type(ctr);
+        const double rhs = model.get_ctr_rhs(ctr);
+
+        bool has_leader = false;
+        for (const auto& [var, coefficient] : row) {
+            has_leader |= is_leader(var);
+        }
+        if (!has_leader) {
+            continue;
+        }
+
+        // Range of the row's left-hand side without a given variable
+        double min_lhs = 0., max_lhs = 0.;
+        for (const auto& [var, coefficient] : row) {
+            const double lb = model.get_var_lb(var), ub = model.get_var_ub(var);
+            min_lhs += std::min(coefficient * lb, coefficient * ub);
+            max_lhs += std::max(coefficient * lb, coefficient * ub);
+        }
+
+        double best_increasing = Inf, best_decreasing = Inf; // cost per unit of repair
+        for (const auto& [var, coefficient] : row) {
+            if (is_leader(var) || model.get_var_type(var) != Continuous || n_rows_of[var.id()] != 1 || coefficient == 0.) {
+                continue;
+            }
+            const double lb = model.get_var_lb(var), ub = model.get_var_ub(var);
+            if (is_neg_inf(lb)) {
+                continue;
+            }
+            const double own_min = std::min(coefficient * lb, coefficient * ub);
+            const double own_max = std::max(coefficient * lb, coefficient * ub);
+            // Maximal violation with this variable at its lower bound
+            const double violation = coefficient > 0.
+                    ? rhs - (min_lhs - own_min) - coefficient * lb
+                    : (max_lhs - own_max) + coefficient * lb - rhs;
+            const bool has_room = is_pos_inf(ub) || (!is_pos_inf(violation) && !is_neg_inf(violation)
+                    && ub >= lb + std::max(0., violation) / std::abs(coefficient) - 1e-9);
+            if (!has_room) {
+                continue;
+            }
+            const double ratio = std::max(0., follower_objective.linear().get(var)) / std::abs(coefficient);
+            if (coefficient > 0.) {
+                best_increasing = std::min(best_increasing, ratio);
+            } else {
+                best_decreasing = std::min(best_decreasing, ratio);
+            }
+        }
+
+        const double ratio = type == GreaterOrEqual ? best_increasing
+                           : type == LessOrEqual ? best_decreasing
+                           : std::max(best_increasing, best_decreasing);
+        if (is_pos_inf(ratio)) {
+            return std::nullopt;
+        }
+
+        for (const auto& [var, coefficient] : row) {
+            if (is_leader(var)) {
+                weighted_column_norm[var.id()] += ratio * std::abs(coefficient);
+            }
+        }
+    }
+
+    double result = 0.;
+    for (const auto& [id, norm] : weighted_column_norm) {
+        result = std::max(result, norm);
+    }
+
+    // A zero value means that repairs are free: every positive penalty is then exact.
+    return result > 0. ? result : 1.;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -617,6 +710,7 @@ void AL::hook_before_optimize() {
     m_no_good_cuts.clear();
     m_covering_scenarios.clear();
     m_last_penalty = 0.;
+    m_uses_exact_penalty = false;
     set_status(Loaded);
     set_reason(NotSpecified);
     set_best_obj(Inf);
@@ -876,9 +970,21 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
     const double cutoff = get_param_best_obj_stop();
     const double feasibility_tolerance = get_tol_feasibility();
 
+    // A user penalty takes precedence; otherwise, an exact penalty deduced from the structure is used if any.
+    std::optional<double> exact_penalty = m_exact_penalty;
+    if (!exact_penalty && !m_initial_penalty) {
+        exact_penalty = t_problem.structural_exact_penalty;
+    }
+    m_uses_exact_penalty = exact_penalty.has_value();
+
+    if (!exact_penalty && !m_verification_optimizer) {
+        throw Exception("No verification optimizer has been set; call with_verification_optimizer() "
+                        "or declare an exact penalty with with_exact_penalty().");
+    }
+
     double penalty;
-    if (m_exact_penalty) {
-        penalty = *m_exact_penalty;
+    if (exact_penalty) {
+        penalty = *exact_penalty;
     } else if (m_initial_penalty) {
         penalty = *m_initial_penalty;
     } else {
@@ -912,7 +1018,7 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
 
         const auto& leader = *result.leader;
 
-        if (m_exact_penalty) {
+        if (exact_penalty) {
             if (!set_exact_solution(t_problem, leader)) {
                 stop_with_inner_result(t_problem, result);
                 return;

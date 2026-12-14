@@ -73,16 +73,6 @@ std::optional<double> brute_force(const RobustInstance& t_instance) {
     return best;
 }
 
-double exact_feasibility_penalty(const RobustInstance& t_instance) {
-    double result = 1.;
-    for (const auto& u : t_instance.u) {
-        double norm = 0.;
-        for (const auto& ctr : t_instance.uncertain_rows) { norm += std::abs(t_instance.robust->uncertain_rhs(ctr).get(u)); }
-        result = std::max(result, norm);
-    }
-    return result;
-}
-
 // Back-ups x (first stage), one emergency unit y (second stage): x_i + y_i >= u_i, sum y <= 1, at most two failures.
 void make_emergency_instance(RobustInstance& t_instance) {
     auto& model = t_instance.model;
@@ -147,10 +137,10 @@ void make_random_instance(RobustInstance& t_instance, std::mt19937& t_engine, bo
 
 void solve(RobustInstance& t_instance, bool t_lazy, bool t_complete_recourse = false) {
 
+    // Each constraint of the feasibility separation has its own slack variable: the exact penalty is deduced.
     const auto feasibility_solver = Bilevel::MinMax::AugmentedLagrangian()
             .with_master_optimizer(Gurobi())
-            .with_sub_problem_optimizer(Gurobi())
-            .with_exact_penalty(exact_feasibility_penalty(t_instance));
+            .with_sub_problem_optimizer(Gurobi());
 
     const auto optimality_solver = Bilevel::MinMax::AugmentedLagrangian()
             .with_master_optimizer(Gurobi())
