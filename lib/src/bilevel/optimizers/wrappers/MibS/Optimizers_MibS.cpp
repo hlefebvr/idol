@@ -90,6 +90,9 @@ unsigned int idol::Optimizers::Bilevel::MibS::get_solution_index() const {
 }
 
 void idol::Optimizers::Bilevel::MibS::build() {
+    if (parent().qctrs().size() > 0 || parent().sosctrs().size() > 0) {
+        throw Exception("MibS supports only linear constraints.");
+    }
 }
 
 void idol::Optimizers::Bilevel::MibS::add(const idol::Var &t_var) {
