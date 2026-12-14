@@ -1,25 +1,26 @@
-#ifndef IDOL_ORIGINAL_MIP_H
-#define IDOL_ORIGINAL_MIP_H
+#ifndef IDOL_FULL_MODEL_MIP_H
+#define IDOL_FULL_MODEL_MIP_H
 
 #include <algorithm>
 #include <memory>
+#include <optional>
+
 #include "idol/mixed-integer/optimizers/branch-and-bound/callbacks/BranchAndBoundCallbackFactory.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/callbacks/BranchAndBoundCallback.h"
+#include "idol/mixed-integer/optimizers/branch-and-bound/nodes/DefaultNodeInfo.h"
 
 namespace idol::Heuristics {
-    template<class NodeInfoT> class OriginalMIP;
+    template<class NodeInfoT = DefaultNodeInfo> class FullModelMIP;
 }
 
 /**
- * Searches the original model for a primal solution once at the root, after
- * a checkpoint, a fractional root solution, or a numerical root failure.
- * The supplied optimizer must support the original mixed-integer model;
- * its proof and bound are not used by B&B.
+ * Searches the full original MIP for an incumbent once at the root. This is
+ * an opt-in primal heuristic; its solver's bound and proof are not used by B&B.
  */
 template<class NodeInfoT>
-class idol::Heuristics::OriginalMIP : public BranchAndBoundCallbackFactory<NodeInfoT> {
+class idol::Heuristics::FullModelMIP : public BranchAndBoundCallbackFactory<NodeInfoT> {
     std::unique_ptr<OptimizerFactory> m_optimizer;
-    double m_time_limit;
+    std::optional<double> m_time_limit;
 
     class Strategy : public BranchAndBoundCallback<NodeInfoT> {
         std::unique_ptr<OptimizerFactory> m_optimizer;
@@ -40,9 +41,10 @@ class idol::Heuristics::OriginalMIP : public BranchAndBoundCallbackFactory<NodeI
 
             std::unique_ptr<Model> candidate(original.clone());
             candidate->use(*m_optimizer);
+            auto& optimizer = candidate->optimizer();
             const double remaining = original.optimizer().get_remaining_time();
             if (remaining <= 0.) return;
-            candidate->optimizer().set_param_time_limit(std::min(m_time_limit, remaining));
+            optimizer.set_param_time_limit(std::min({m_time_limit, remaining, optimizer.get_param_time_limit()}));
             candidate->optimize();
 
             if ((candidate->get_status() != Optimal && candidate->get_status() != Feasible) ||
@@ -59,19 +61,40 @@ class idol::Heuristics::OriginalMIP : public BranchAndBoundCallbackFactory<NodeI
     };
 
 public:
-    OriginalMIP(const OptimizerFactory& t_optimizer, double t_time_limit)
-        : m_optimizer(t_optimizer.clone()), m_time_limit(t_time_limit) {}
+    FullModelMIP() = default;
 
-    OriginalMIP(const OriginalMIP& t_other)
-        : m_optimizer(t_other.m_optimizer->clone()), m_time_limit(t_other.m_time_limit) {}
+    FullModelMIP(const OptimizerFactory& t_optimizer, double t_time_limit)
+        : FullModelMIP() {
+        with_optimizer(t_optimizer);
+        with_time_limit(t_time_limit);
+    }
+
+    FullModelMIP(const FullModelMIP& t_other)
+        : m_optimizer(t_other.m_optimizer ? t_other.m_optimizer->clone() : nullptr),
+          m_time_limit(t_other.m_time_limit) {}
+
+    FullModelMIP& with_optimizer(const OptimizerFactory& t_optimizer) {
+        if (m_optimizer) throw Exception("A full-model MIP optimizer has already been given.");
+        m_optimizer.reset(t_optimizer.clone());
+        return *this;
+    }
+
+    FullModelMIP& with_time_limit(double t_time_limit) {
+        if (m_time_limit) throw Exception("A full-model MIP time limit has already been given.");
+        if (t_time_limit <= 0.) throw Exception("The full-model MIP time limit must be positive.");
+        m_time_limit = t_time_limit;
+        return *this;
+    }
 
     BranchAndBoundCallback<NodeInfoT>* operator()() override {
-        return new Strategy(*m_optimizer, m_time_limit);
+        if (!m_optimizer) throw Exception("No full-model MIP optimizer was given; call with_optimizer().");
+        if (!m_time_limit) throw Exception("No full-model MIP time limit was given; call with_time_limit().");
+        return new Strategy(*m_optimizer, *m_time_limit);
     }
 
     BranchAndBoundCallbackFactory<NodeInfoT>* clone() const override {
-        return new OriginalMIP(*this);
+        return new FullModelMIP(*this);
     }
 };
 
-#endif // IDOL_ORIGINAL_MIP_H
+#endif // IDOL_FULL_MODEL_MIP_H

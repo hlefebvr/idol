@@ -12,7 +12,7 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/nodes/NodeWithCGInfo.h"
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/DantzigWolfeDecomposition.h"
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/SubProblem.h"
-#include "idol/mixed-integer/optimizers/callbacks/heuristics/OriginalMIP.h"
+#include "idol/mixed-integer/optimizers/callbacks/heuristics/FullModelMIP.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 
 using namespace idol;
@@ -296,7 +296,8 @@ TEST_CASE("Root checkpoint can find an original-space incumbent without a relaxa
     model.use(BranchAndBound<>()
             .with_branching_rule(MostInfeasible())
             .with_node_selection_rule(BestBound())
-            .add_callback(Heuristics::OriginalMIP<DefaultNodeInfo>(GLPK(), 1.))
+            .add_callback(Heuristics::FullModelMIP<DefaultNodeInfo>()
+                .with_optimizer(GLPK()).with_time_limit(1.))
             .add_callback(StopAfterRootHeuristicFactory())
             .with_root_checkpoint(1, 2.) + node_optimizer);
     model.optimize();
@@ -305,6 +306,46 @@ TEST_CASE("Root checkpoint can find an original-space incumbent without a relaxa
     CHECK(model.get_status() == Feasible);
     CHECK(model.get_best_obj() == Catch::Approx(-1.));
     CHECK(model.get_var_primal(x) == Catch::Approx(1.));
+}
+
+TEST_CASE("Full-model MIP requires a solver and keeps its tighter solver limit", "[root-checkpoint]") {
+    CHECK_THROWS_WITH(Heuristics::FullModelMIP<DefaultNodeInfo>()(),
+                      "No full-model MIP optimizer was given; call with_optimizer().");
+    CHECK_THROWS_WITH(Heuristics::FullModelMIP<DefaultNodeInfo>().with_optimizer(GLPK())(),
+                      "No full-model MIP time limit was given; call with_time_limit().");
+
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Binary, -1., "x");
+    auto observed_time_limit = std::make_shared<double>(0.);
+
+    auto full_model_solver = LambdaOptimizer([x, observed_time_limit](LambdaContext& context) {
+        *observed_time_limit = context.get_model().optimizer().get_param_time_limit();
+        context.set_status(Feasible);
+        context.set_reason(TimeLimit);
+        context.set_best_obj(-1.);
+        context.set_best_bound(-Inf);
+        context.set_var_primal(x, 1.);
+    });
+    full_model_solver.with_time_limit(.25);
+
+    const LambdaOptimizer node_optimizer([](LambdaContext& context) {
+        context.set_status(Unknown);
+        context.set_reason(IterLimit);
+    });
+
+    model.use(BranchAndBound<>()
+            .with_branching_rule(MostInfeasible())
+            .with_node_selection_rule(BestBound())
+            .add_callback(Heuristics::FullModelMIP<DefaultNodeInfo>()
+                .with_optimizer(full_model_solver).with_time_limit(1.))
+            .add_callback(StopAfterRootHeuristicFactory())
+            .with_root_checkpoint(1, 2.) + node_optimizer);
+    model.optimize();
+
+    CHECK(*observed_time_limit == Catch::Approx(.25));
+    CHECK(model.get_status() == Feasible);
+    CHECK(model.get_best_obj() == Catch::Approx(-1.));
 }
 
 TEST_CASE("Numerical root failure can retain an independently found incumbent", "[root-checkpoint]") {
@@ -320,7 +361,8 @@ TEST_CASE("Numerical root failure can retain an independently found incumbent", 
     model.use(BranchAndBound<>()
             .with_branching_rule(MostInfeasible())
             .with_node_selection_rule(BestBound())
-            .add_callback(Heuristics::OriginalMIP<DefaultNodeInfo>(GLPK(), 1.)) + node_optimizer);
+            .add_callback(Heuristics::FullModelMIP<DefaultNodeInfo>()
+                .with_optimizer(GLPK()).with_time_limit(1.)) + node_optimizer);
     model.optimize();
 
     CHECK(model.get_status() == Feasible);
@@ -344,7 +386,8 @@ TEST_CASE("Original MIP heuristic also runs after a fractional root without a ch
     model.use(BranchAndBound<>()
             .with_branching_rule(MostInfeasible())
             .with_node_selection_rule(BestBound())
-            .add_callback(Heuristics::OriginalMIP<DefaultNodeInfo>(GLPK(), 1.))
+            .add_callback(Heuristics::FullModelMIP<DefaultNodeInfo>()
+                .with_optimizer(GLPK()).with_time_limit(1.))
             .add_callback(StopAfterFractionalRootFactory()) + node_optimizer);
 
     model.optimize();
