@@ -12,6 +12,8 @@ add_executable(idol_cl
         method-managers/robust/RobustMethodManager.cpp
         method-managers/robust/RobustMethodManager.h
         method-managers/AbstractMethodManager.h
+        method-managers/robust/CCG_ALD.cpp
+        method-managers/robust/CCG_ALD.h
         method-managers/robust/CCG_Farkas.cpp
         method-managers/robust/CCG_Farkas.h
         method-managers/robust/CCG_KKT_SOS1.cpp

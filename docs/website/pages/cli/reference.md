@@ -137,7 +137,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--default-method` | string | — | MILP solver for internal sub-problems. |
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
-| `--complete-recourse` | flag | off | Signal that the second stage always has a feasible solution (required by `CCG_MibS`). |
+| `--complete-recourse` | flag | off | Signal that the second stage always has a feasible solution (required by `CCG_MibS`; skips the feasibility separation of `CCG_KKT_SOS1`, `CCG_MibS` and `CCG_ALD`). |
 | `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary. |
@@ -151,6 +151,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `CCG_KKT_SOS1` | Two-stage | Any integer/continuous | Continuous | Solver with SOS1 |
 | `CCG_Farkas` | Two-stage | Binary / {0,1} polytope | Continuous | — |
 | `CCG_MibS` | Two-stage | General integer | Any | MibS, `--complete-recourse` |
+| `CCG_ALD` | Two-stage | Binary | Any | Solver with SOS1 |
 | `Convexification` | Two-stage | Continuous, objective only | Continuous | — |
 
 \subsection cli_ref_robust_list robust list \<file\>

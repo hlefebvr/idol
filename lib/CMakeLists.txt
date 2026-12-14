@@ -237,6 +237,7 @@ add_library(idol STATIC
         include/idol/bilevel/optimizers/PessimisticAsOptimistic/PessimisticAsOptimistic.h
         src/bilevel/optimizers/PessimisticAsOptimistic/PessimisticAsOptimistic.cpp
         include/idol/bilevel/optimizers/BilevelOptimizerInterface.h
+        include/idol/bilevel/optimizers/DeferredCertification.h
         src/bilevel/optimizers/PessimisticAsOptimistic/Optimizers_PessimisticAsOptimistic.cpp
         include/idol/bilevel/optimizers/PessimisticAsOptimistic/Optimizers_PessimisticAsOptimistic.h
         include/idol/mixed-integer/optimizers/wrappers/Cplex/Cplex.h
@@ -252,6 +253,10 @@ add_library(idol STATIC
         include/idol/bilevel/optimizers/MinMaxDualize/Optimizers_MinMax_Dualize.h
         src/bilevel/optimizers/MinMaxDualize/MinMax_Dualize.cpp
         src/bilevel/optimizers/MinMaxDualize/Optimizers_MinMax_Dualize.cpp
+        include/idol/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.h
+        include/idol/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.h
+        src/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.cpp
+        src/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.cpp
         include/idol/mixed-integer/optimizers/wrappers/JuMP/JuMP.h
         include/idol/mixed-integer/optimizers/wrappers/JuMP/Optimizers_JuMP.h
         include/idol/mixed-integer/optimizers/wrappers/JuMP/Optimizers_Coluna.h

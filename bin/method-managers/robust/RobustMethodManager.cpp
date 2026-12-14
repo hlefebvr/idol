@@ -9,6 +9,7 @@
 #include "BBBB.h"
 #include "Convexification.h"
 #include "CCG_CV.h"
+#include "CCG_ALD.h"
 #include "CCG_Farkas.h"
 #include "CCG_KKT_SOS1.h"
 #include "CCG_MibS.h"
@@ -20,6 +21,7 @@
 RobustMethodManager::RobustMethodManager(const Arguments& t_args) : AbstractMethodManager(t_args) {
 
     add<RobustMethods::CCG_Farkas>();
+    add<RobustMethods::CCG_ALD>();
     add<RobustMethods::CCG_KKT_SOS1>();
     add<RobustMethods::CCG_MibS>();
     add<RobustMethods::CCG_CV>();

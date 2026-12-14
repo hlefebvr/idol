@@ -150,6 +150,11 @@ factory is passed via `with_bilevel_optimizer(...)`:
 | `Bilevel::StrongDuality` | LP | primal feasibility \f$+\f$ dual feasibility \f$+\f$ primal-dual equality on \f$(y, \lambda)\f$; bilinear in \f$\tilde h(u)^\top\lambda\f$. |
 | `Bilevel::KKT`           | LP | KKT system; complementarity linearised by SOS1 or by big-M; requires dual and slack bounds (see \ref lib_robust_ccg_separation_dual_bounds). |
 | `Bilevel::MibS`          | integer allowed | hands off the bilevel to MibS; requires a bounded high-point relaxation (see \ref lib_robust_ccg_separation_slack_bounds). |
+| `Bilevel::MinMax::AugmentedLagrangian` | integer allowed | binary uncertainty only; nested CCG on an exact augmented Lagrangian, no big-M (see \ref lib_bilevel_augmented_lagrangian). |
+
+Both separators accept `with_lazy_certification(true)`: the bilevel backend may then stop at the first scenario that
+violates the master, and is solved to proved optimality only when no such scenario exists (see the example
+\ref example_robust_ccg_sub).
 
 `UnifiedSeparation` performs its own bilevel-to-single-level
 reformulation and takes a single-level MILP optimizer:

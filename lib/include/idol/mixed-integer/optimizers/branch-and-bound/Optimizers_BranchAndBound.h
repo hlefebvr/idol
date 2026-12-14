@@ -702,7 +702,9 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::hook_before_optimize() {
     // Reset solution
     set_status(Loaded);
     set_reason(NotSpecified);
-    set_best_bound(std::max(-Inf, get_param_best_obj_stop()));
+    // The best-bound stop is a pruning cutoff: nodes whose bound reaches it cannot improve on it.
+    // The best-objective stop is checked when an incumbent is accepted; neither creates a bound.
+    set_best_bound(-Inf);
     set_best_obj(std::min(+Inf, get_param_best_bound_stop()));
     m_incumbents.clear();
 
@@ -822,6 +824,14 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::hook_optimize() {
         set_best_bound(get_best_obj());
         if (!has_incumbent() && is_pos_inf(get_best_obj())) {
             set_reason(Proved);
+        }
+    }
+
+    // Without an incumbent, a finite best objective can only be the best-bound stop cutoff.
+    if (!has_incumbent() && !is_pos_inf(get_best_obj()) && !is_neg_inf(get_best_obj())) {
+        set_best_obj(Inf);
+        if (get_reason() == NotSpecified) {
+            set_reason(ObjLimit);
         }
     }
 
@@ -1371,6 +1381,11 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::set_as_incumbent(const BranchA
     m_incumbents.push(TreeNode::create_detached_node(incumbent_info));
     set_best_obj(t_node.info().best_obj());
     set_status(Feasible);
+
+    if (get_best_obj() <= get_param_best_obj_stop()) {
+        set_reason(ObjLimit);
+        terminate();
+    }
 }
 
 template<class NodeInfoT>

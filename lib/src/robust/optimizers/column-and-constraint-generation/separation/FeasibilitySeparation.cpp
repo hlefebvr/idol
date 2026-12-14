@@ -12,7 +12,8 @@ idol::Robust::CCG::FeasibilitySeparation::FeasibilitySeparation(const Feasibilit
     : Separation(t_src),
       m_bilevel_optimizer(t_src.m_bilevel_optimizer ? t_src.m_bilevel_optimizer->clone() : nullptr),
       m_with_integer_slack_variables(t_src.m_with_integer_slack_variables),
-      m_with_slack_variable_bounding(t_src.m_with_slack_variable_bounding) {
+      m_with_slack_variable_bounding(t_src.m_with_slack_variable_bounding),
+      m_lazy_certification(t_src.m_lazy_certification) {
 
 }
 
@@ -66,8 +67,12 @@ void idol::Robust::CCG::FeasibilitySeparation::operator()() {
 
     // Set optimizer parameters
     const auto& parent = get_parent();
-    // Optimize
     auto& optimizer = model.optimizer();
+    if (m_lazy_certification.value_or(false)) {
+        // The separation minimizes minus the total slack; any value below -tolerance proves infeasibility.
+        optimizer.set_param_best_obj_stop(-parent.get_tol_feasibility());
+    }
+    // Optimize
     with_nested_resource_limits(parent, optimizer, [&] { model.optimize(); });
 
     const auto status = model.get_status();
@@ -79,12 +84,35 @@ void idol::Robust::CCG::FeasibilitySeparation::operator()() {
         return;
     }
 
-    if (status != Optimal || model.get_best_obj() >= -parent.get_tol_feasibility()) {
+    // The separation minimizes minus the minimal total slack, with lower bound L and incumbent value U.
+    //  - U < -tol: the incumbent scenario has a positive slack, which proves robust infeasibility.
+    //  - L >= -tol: no scenario has a slack above the tolerance, which certifies robust feasibility.
+    //  - Otherwise, the result is inconclusive: nothing is added and feasibility is not certified.
+    const double tolerance = parent.get_tol_feasibility();
+
+    if (model.get_n_solutions() > 0 && model.get_best_obj() < -tolerance) {
+        auto scenario = save_primal(get_robust_description().uncertainty_set(), model);
+        add_scenario(std::move(scenario));
         return;
     }
 
-    auto scenario = save_primal(get_robust_description().uncertainty_set(), model);
-    add_scenario(std::move(scenario));
+    if (model.get_best_bound() >= -tolerance) {
+        set_status(Optimal, Proved);
+        return;
+    }
+
+    set_status(Feasible, reason == Proved ? NotSpecified : reason);
+}
+
+idol::Robust::CCG::FeasibilitySeparation& idol::Robust::CCG::FeasibilitySeparation::with_lazy_certification(bool t_value) {
+
+    if (m_lazy_certification) {
+        throw Exception("Lazy certification has already been configured.");
+    }
+
+    m_lazy_certification = t_value;
+
+    return *this;
 }
 
 std::pair<idol::Model, idol::Bilevel::Description> idol::Robust::CCG::FeasibilitySeparation::build_separation_problem() {

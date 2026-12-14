@@ -14,6 +14,18 @@ void idol::Robust::CCG::Separation::submit_upper_bound(double t_value) {
 
 }
 
+void idol::Robust::CCG::Separation::submit_estimated_upper_bound(double t_value) {
+
+    if (!m_submitted_estimate || *m_submitted_estimate > t_value) {
+        m_submitted_estimate = t_value;
+    }
+
+}
+
+idol::Robust::CCG::Separation::Certification idol::Robust::CCG::Separation::certify_best_estimate() {
+    throw Exception("This separation does not support deferred certification.");
+}
+
 void idol::Robust::CCG::Separation::terminate() {
     m_parent->terminate();
 }

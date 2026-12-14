@@ -30,12 +30,25 @@ namespace idol {
 class idol::Robust::CCG::Separation {
     std::vector<PrimalPoint> m_scenarios;
     std::optional<double> m_submitted_upper_bound;
+    std::optional<double> m_submitted_estimate;
     SolutionStatus m_status = Loaded;
     SolutionReason m_reason = NotSpecified;
     idol::Optimizers::Robust::ColumnAndConstraintGeneration* m_parent = nullptr;
 protected:
     virtual void operator()() = 0;
+    // Called at the start of every outer optimization run; state kept across separation calls is reset here.
+    virtual void initialize() {}
     void submit_upper_bound(double t_value);
+    // Submits an uncertified estimate of the robust value of the current master solution (deferred certification).
+    void submit_estimated_upper_bound(double t_value);
+
+    struct Certification {
+        SolutionStatus status = Loaded;
+        SolutionReason reason = NotSpecified;
+        std::optional<double> upper_bound; // certified upper bound on the robust value of the estimated incumbent
+    };
+    // Certifies the best estimate submitted by this separation during the current run.
+    virtual Certification certify_best_estimate();
     void add_scenario(PrimalPoint t_scenario) { m_scenarios.emplace_back(std::move(t_scenario)); }
     void clear_scenarios() { m_scenarios.clear(); }
     void terminate();

@@ -14,6 +14,7 @@
 | Example                                   | Description                                |
 |-------------------------------------------|--------------------------------------------|
 | \subpage example_bilevel_moore_bard_mibs  | \copybrief example_bilevel_moore_bard_mibs |
+| \subpage example_bilevel_augmented_lagrangian | \copybrief example_bilevel_augmented_lagrangian |
 
 \section examples_bilevel_mixed_integer_pessimistic Pessimistic bilevel optimization
 
