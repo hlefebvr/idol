@@ -294,3 +294,57 @@ TEST_CASE("Both bilevel PADM paths rebuild after a follower bound edit", "[padm-
         CHECK(model.get_best_obj() == Catch::Approx(-1.));
     }
 }
+
+TEST_CASE("The PADM iteration callback observes every sweep", "[padm-styles]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Continuous, -1.);
+    const auto y = model.add_var(0., 1., Continuous, -1.);
+    model.add_ctr(x + y <= 1.);
+    Annotation<unsigned int> decomposition(env, "block", 0);
+    y.set(decomposition, 1);
+
+    PrimalPoint initial;
+    initial.set(x, 0.);
+    initial.set(y, 0.);
+
+    // From (0, 0): the first block moves to x = 1, then y stays at 0; the second sweep changes nothing.
+    std::vector<std::vector<PrimalPoint>> iterates;
+    model.use(PADM(decomposition)
+                      .with_default_sub_problem_spec(ADM::SubProblem().with_optimizer(GLPK()).with_initial_point(initial))
+                      .with_iteration_callback([&](const std::vector<PrimalPoint>& t_solutions) { iterates.push_back(t_solutions); return true; }));
+    model.optimize();
+
+    REQUIRE(model.get_status() == Feasible);
+    REQUIRE(iterates.size() == 2);
+    for (const auto& solutions : iterates) {
+        REQUIRE(solutions.size() == 2);
+    }
+    CHECK(iterates.front()[0].get(x) == Catch::Approx(1.));
+    CHECK(iterates.front()[1].get(y) == Catch::Approx(0.));
+    CHECK(model.get_var_primal(x) == Catch::Approx(1.));
+}
+
+TEST_CASE("The PADM iteration callback can stop the run", "[padm-styles]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Continuous, -1.);
+    const auto y = model.add_var(0., 1., Continuous, -1.);
+    model.add_ctr(x + y <= 1.);
+    Annotation<unsigned int> decomposition(env, "block", 0);
+    y.set(decomposition, 1);
+
+    PrimalPoint initial;
+    initial.set(x, 0.);
+    initial.set(y, 0.);
+
+    unsigned int n_sweeps = 0;
+    model.use(PADM(decomposition)
+                      .with_default_sub_problem_spec(ADM::SubProblem().with_optimizer(GLPK()).with_initial_point(initial))
+                      .with_iteration_callback([&](const std::vector<PrimalPoint>&) { ++n_sweeps; return false; }));
+    model.optimize();
+
+    CHECK(n_sweeps == 1);
+    CHECK(model.get_status() == Feasible);
+    CHECK(model.get_reason() == Interrupted);
+}

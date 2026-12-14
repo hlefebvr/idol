@@ -24,7 +24,8 @@ public:
          PenaltyUpdate* t_penalty_update,
          ADM::Style t_style,
          SolutionStatus t_feasible_solution_status,
-         Plots::Manager* t_plot_manager);
+         Plots::Manager* t_plot_manager,
+         std::function<bool(const std::vector<PrimalPoint>&)> t_iteration_callback = {});
 
     [[nodiscard]] std::string name() const override { return "PADM"; }
 
@@ -127,6 +128,8 @@ private:
     const SolutionStatus m_feasible_solution_status;
     const unsigned int m_max_iterations_without_feasibility_change = 1000;
     std::unique_ptr<IterationPlot> m_history_plotter;
+    std::function<bool(const std::vector<PrimalPoint>&)> m_iteration_callback;
+    bool m_stop_requested = false;
 
     std::optional<unsigned int> m_last_iteration_with_no_feasibility_change;
     std::optional<double> m_last_objective_value_when_rescaled;

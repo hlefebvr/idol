@@ -17,7 +17,8 @@ idol::Optimizers::PADM::PADM(const Model& t_model,
                              PenaltyUpdate* t_penalty_update,
                              ADM::Style t_style,
                              SolutionStatus t_feasible_solution_status,
-                             Plots::Manager* t_plot_manager)
+                             Plots::Manager* t_plot_manager,
+                             std::function<bool(const std::vector<PrimalPoint>&)> t_iteration_callback)
                             : Algorithm(t_model),
                               m_formulation(std::move(t_formulation)),
                               m_sub_problem_specs(std::move(t_sub_problem_specs)),
@@ -25,7 +26,8 @@ idol::Optimizers::PADM::PADM(const Model& t_model,
                               m_initial_penalty_update(t_penalty_update ? t_penalty_update->clone() : nullptr),
                               m_style(t_style),
                               m_feasible_solution_status(t_feasible_solution_status),
-                              m_history_plotter(t_plot_manager ? new IterationPlot(*t_plot_manager) : nullptr) {
+                              m_history_plotter(t_plot_manager ? new IterationPlot(*t_plot_manager) : nullptr),
+                              m_iteration_callback(std::move(t_iteration_callback)) {
 
 }
 
@@ -231,6 +233,8 @@ void idol::Optimizers::PADM::hook_optimize() {
         return;
     }
 
+    m_stop_requested = false;
+
     do {
 
         log_outer_loop();
@@ -240,6 +244,13 @@ void idol::Optimizers::PADM::hook_optimize() {
         run_inner_loop();
 
         ++m_outer_loop_iteration;
+
+        if (m_stop_requested) {
+            set_status(is_feasible() ? m_feasible_solution_status : Unknown);
+            set_reason(Interrupted);
+            terminate();
+            break;
+        }
 
         if (is_terminated()) {
             break;
@@ -384,6 +395,9 @@ void idol::Optimizers::PADM::run_inner_loop() {
         solve_sub_problem(0, m_last_solutions);
         m_first_run = false;
         ++m_inner_loop_iterations;
+        if (m_iteration_callback && !m_iteration_callback(m_last_solutions)) {
+            m_stop_requested = true;
+        }
         return;
     }
 
@@ -405,6 +419,11 @@ void idol::Optimizers::PADM::run_inner_loop() {
 
         log_inner_loop(inner_loop_iteration);
         make_history();
+
+        if (m_iteration_callback && !m_iteration_callback(m_last_solutions)) {
+            m_stop_requested = true;
+            break;
+        }
 
         if (is_terminated()) {
             break;
@@ -690,7 +709,8 @@ void idol::Optimizers::PADM::detect_stagnation_due_to_rescaling() {
 
 void idol::Optimizers::PADM::restart() {
 
-    if (m_n_restart >= 1) {
+    // Without penalized constraints, there is no penalty to diversify: stagnation is cycling.
+    if (m_n_restart >= 1 || !m_penalty_update || !m_formulation.has_penalized_constraints()) {
         set_status(Unknown);
         set_reason(Cycling);
         terminate();
