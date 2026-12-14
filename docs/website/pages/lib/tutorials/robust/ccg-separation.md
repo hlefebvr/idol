@@ -1,4 +1,4 @@
-\page lib_robust_ccg_separation CCG (2/2): Solving the Adversarial Problem
+\page lib_robust_ccg_separation CCG (2/3): Solving the Adversarial Problem
 \brief The three CCG separators shipped with idol, their bilevel backends, and the slack and dual bounds they require.
 
 \tableofcontents
