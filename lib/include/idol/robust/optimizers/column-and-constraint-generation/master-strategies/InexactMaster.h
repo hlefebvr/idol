@@ -26,9 +26,14 @@ namespace idol::Robust::CCG {
  * the floor is reset to the current lower bound, the relative gap is reduced and the time limit is increased.
  * Optionally, it also exploits when no valid lower bound has been obtained for a given number of master solves.
  *
+ * The relative and absolute gaps of the master problem are reduced down to targets derived from the tolerances of
+ * column-and-constraint generation (half of them), or to those of the master optimizer if they are tighter. A master
+ * problem solved with a valid floor at these targets, without violated scenario, closes the gap.
+ *
  * Differences with the published algorithm: violated scenarios found when exploiting are added to the master problem;
- * the gaps are computed with absolute values, so that objectives need not be positive; the relative gap never goes
- * below the relative gap tolerance of the master optimizer; and the solution returned is the certified incumbent.
+ * the gaps are computed with absolute values, so that objectives need not be positive; the absolute gap of the master
+ * problem is controlled as well; an exploitation that would change nothing is not performed; and the solution returned
+ * is the certified incumbent.
  *
  * M. Y. Tsang, K. S. Shehadeh and F. E. Curtis (2023). An inexact column-and-constraint generation method to solve
  * two-stage robust optimization problems. Operations Research Letters 51(1), 92-98.
@@ -45,8 +50,11 @@ class idol::Robust::CCG::InexactMaster : public MasterStrategy {
 
     // Run-local state
     double m_relative_gap = Inf;           // current relative gap of the master problem
-    double m_master_relative_gap = 0.;     // relative gap tolerance of the master optimizer, never undercut
-    double m_master_absolute_gap = 0.;
+    double m_absolute_gap = Inf;           // current absolute gap of the master problem
+    double m_min_relative_gap = 0.;        // target accuracy of the master problem
+    double m_min_absolute_gap = 0.;
+    double m_validity_margin_relative = 0.;// tolerances of the master optimizer, used to accept bounds above the floor
+    double m_validity_margin_absolute = 0.;
     double m_master_time_limit = Inf;      // time limit of the master optimizer, never exceeded
     double m_time_limit = Inf;             // current time limit of the master problem
     double m_tolerance = 0.;               // exploration tolerance used in this run
@@ -66,14 +74,19 @@ protected:
     std::optional<double> process_master_problem() override;
     bool backtrack(bool t_scenarios_added) override;
 
-    /** Resets the floor to the current lower bound, reduces the relative gap and increases the time limit. */
-    void exploit();
+    /** Resets the floor to the current lower bound, reduces the gaps and increases the time limit. Returns false, and
+     *  does nothing, if none of them would change the next master problem. */
+    bool exploit();
 
     /** Imposes the current floor on the master objective, if the master problem has an epigraph. */
     void update_floor();
 
     /** Whether the floor is at most the current lower bound, hence at most the optimal value. */
     [[nodiscard]] bool is_valid_floor(double t_floor) const;
+
+    /** Whether the last master problem was solved with a valid floor, at the target gaps, without being stopped by the
+     *  time limit of the strategy: solving it again cannot bring anything new. */
+    [[nodiscard]] bool is_last_solve_at_full_accuracy() const;
 public:
     /** The initial relative gap of the master problem, 0.02 by default. */
     InexactMaster& with_initial_relative_gap(double t_value);
@@ -102,6 +115,9 @@ public:
 
     /** The relative gap of the master problem at the end of the last run. */
     [[nodiscard]] double get_relative_gap() const { return m_relative_gap; }
+
+    /** The absolute gap of the master problem at the end of the last run. */
+    [[nodiscard]] double get_absolute_gap() const { return m_absolute_gap; }
 
     /** The time limit of the master problem at the end of the last run. */
     [[nodiscard]] double get_time_limit() const { return m_time_limit; }

@@ -122,7 +122,7 @@ protected:
     void solve_master_problem();
     void check_termination_criteria();
     bool certify_estimate();
-    void certify_if_estimated_gap_closed();
+    bool certify_if_estimated_gap_closed();
     [[nodiscard]] std::optional<double> evaluate_first_stage_objective(const PrimalPoint& t_first_stage) const;
 
     void log_banner();

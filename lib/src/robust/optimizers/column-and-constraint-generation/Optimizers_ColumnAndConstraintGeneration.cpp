@@ -340,24 +340,27 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_probl
     check_termination_criteria();
 }
 
-void idol::Optimizers::Robust::ColumnAndConstraintGeneration::certify_if_estimated_gap_closed() {
+bool idol::Optimizers::Robust::ColumnAndConstraintGeneration::certify_if_estimated_gap_closed() {
 
     if (is_terminated() || !m_estimated_incumbent || m_estimate_certified) {
-        return;
+        return false;
     }
 
     // Nothing to certify if the certified incumbent is already at least as good as the estimate.
     if (m_estimated_upper_bound >= get_best_obj()) {
-        return;
+        return false;
     }
 
+    // Closing the estimated gap only triggers a certification; termination requires the certified bounds.
     const double lower_bound = get_best_bound();
     const bool estimated_gap_closed = absolute_gap(lower_bound, m_estimated_upper_bound) <= get_tol_mip_absolute_gap()
                                       || relative_gap(lower_bound, m_estimated_upper_bound) <= get_tol_mip_relative_gap();
-    if (estimated_gap_closed) {
-        certify_estimate();
+    if (!estimated_gap_closed) {
+        return false;
     }
 
+    certify_estimate();
+    return true;
 }
 
 bool idol::Optimizers::Robust::ColumnAndConstraintGeneration::certify_estimate() {
@@ -643,14 +646,22 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
             }
         }
 
-        // No violated scenario was found: an uncertified estimate, if any, is certified now. If the certification shows
-        // that the estimate was too optimistic, the algorithm continues with the existing master problem.
-        if (certify_estimate() || is_terminated()) {
+        // No violated scenario was found and the certified bounds do not close the gap. From the cheapest to the most
+        // expensive step:
+        //  1. if the estimated gap is closed, the estimated incumbent is certified (deferred certification);
+        //  2. if the master problem can be solved more accurately (inexact master), it is, with the same scenarios;
+        //  3. otherwise, an uncertified estimate, if any, is certified now.
+        // A certification that shows the estimate to be too optimistic increases the penalty of the separation, and
+        // the algorithm continues with the existing master problem.
+        if (certify_if_estimated_gap_closed()) {
             return;
         }
 
-        // No violated scenario was found: the master problem may be solved more accurately (inexact master).
         if (m_master_strategy->backtrack(false)) {
+            return;
+        }
+
+        if (certify_estimate() || is_terminated()) {
             return;
         }
 

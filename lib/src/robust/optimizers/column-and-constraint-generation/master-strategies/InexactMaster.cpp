@@ -68,16 +68,52 @@ idol::Robust::CCG::InexactMaster &idol::Robust::CCG::InexactMaster::with_exploit
     return *this;
 }
 
+namespace {
+
+// Sets the gaps of an optimizer for one solve and restores its own values afterwards, also if the solve throws.
+class GapGuard {
+    idol::Optimizer& m_optimizer;
+    const double m_relative_gap;
+    const double m_absolute_gap;
+public:
+    GapGuard(idol::Optimizer& t_optimizer, double t_relative_gap, double t_absolute_gap)
+        : m_optimizer(t_optimizer),
+          m_relative_gap(t_optimizer.get_tol_mip_relative_gap()),
+          m_absolute_gap(t_optimizer.get_tol_mip_absolute_gap()) {
+        m_optimizer.set_tol_mip_relative_gap(t_relative_gap);
+        m_optimizer.set_tol_mip_absolute_gap(t_absolute_gap);
+    }
+    GapGuard(const GapGuard&) = delete;
+    GapGuard& operator=(const GapGuard&) = delete;
+    ~GapGuard() {
+        m_optimizer.set_tol_mip_relative_gap(m_relative_gap);
+        m_optimizer.set_tol_mip_absolute_gap(m_absolute_gap);
+    }
+};
+
+}
+
 void idol::Robust::CCG::InexactMaster::initialize() {
 
     const auto& parent = get_parent();
     const auto& optimizer = get_master().optimizer();
 
-    // The master optimizer is never asked for less accuracy than its own tolerances, or more time than its own limit.
-    m_master_relative_gap = optimizer.get_tol_mip_relative_gap();
-    m_master_absolute_gap = optimizer.get_tol_mip_absolute_gap();
+    // Target accuracy. If the last master problem is solved with a valid floor, with U^j - L^j <= max(g |U^j|, a), and
+    // no violated scenario exists, then U <= U^j + tol_opt and LB >= L^j, so that U - LB <= max(g |U^j|, a) + tol_opt.
+    // With g <= eps / 2 and a <= eps_abs / 2, column-and-constraint generation then terminates, up to the optimality
+    // tolerance tol_opt of the separation. Tighter tolerances of the master optimizer are kept.
+    const double master_relative_gap = optimizer.get_tol_mip_relative_gap();
+    const double master_absolute_gap = optimizer.get_tol_mip_absolute_gap();
+    m_min_relative_gap = std::min(master_relative_gap, parent.get_tol_mip_relative_gap() / 2.);
+    m_min_absolute_gap = std::min(master_absolute_gap, parent.get_tol_mip_absolute_gap() / 2.);
+    // A bound is accepted above an invalid floor only beyond the tolerances of the master optimizer (Proposition 5).
+    m_validity_margin_relative = master_relative_gap;
+    m_validity_margin_absolute = master_absolute_gap;
+    m_relative_gap = std::max(m_initial_relative_gap.value_or(.02), m_min_relative_gap);
+    m_absolute_gap = std::max(master_absolute_gap, m_min_absolute_gap);
+
+    // The master optimizer is never given more time than its own limit.
     m_master_time_limit = optimizer.get_param_time_limit();
-    m_relative_gap = std::max(m_initial_relative_gap.value_or(.02), m_master_relative_gap);
     m_time_limit = m_initial_time_limit.value_or(Inf);
 
     // Finite convergence requires the exploration tolerance to be below eps / (1 + eps) (Theorem 4).
@@ -99,7 +135,6 @@ void idol::Robust::CCG::InexactMaster::initialize() {
     m_n_exploitations = 0;
     m_n_valid_bounds = 0;
 }
-
 bool idol::Robust::CCG::InexactMaster::is_valid_floor(double t_floor) const {
     return is_neg_inf(t_floor) || t_floor <= get_parent().get_best_bound();
 }
@@ -153,14 +188,10 @@ void idol::Robust::CCG::InexactMaster::solve_master_problem() {
         const double time_limit = std::min(m_time_limit, m_master_time_limit);
         const double remaining_time = parent.get_remaining_time();
 
-        optimizer.set_tol_mip_relative_gap(m_relative_gap);
-        try {
+        {
+            const GapGuard guard(optimizer, m_relative_gap, m_absolute_gap);
             with_nested_resource_limits(parent, optimizer, parent.get_param_thread_limit(), time_limit, [&] { master.optimize(); });
-        } catch (...) {
-            optimizer.set_tol_mip_relative_gap(m_master_relative_gap);
-            throw;
         }
-        optimizer.set_tol_mip_relative_gap(m_master_relative_gap);
 
         // Only a stop at the time limit of this strategy is part of the method; other limits end the run.
         m_last_solve_was_stopped = master.get_reason() == TimeLimit
@@ -193,7 +224,7 @@ std::optional<double> idol::Robust::CCG::InexactMaster::process_master_problem()
 
     // If L > v*, the master value is exactly L (Proposition 5), so a bound above L proves L <= v*. The margin
     // absorbs the tolerances of the master optimizer.
-    const double margin = m_master_absolute_gap + m_master_relative_gap * std::abs(m_solved_floor);
+    const double margin = m_validity_margin_absolute + m_validity_margin_relative * std::abs(m_solved_floor);
     std::optional<double> result;
     if (m_last_floor_was_valid || bound > m_solved_floor + margin) {
         result = bound;
@@ -211,25 +242,28 @@ std::optional<double> idol::Robust::CCG::InexactMaster::process_master_problem()
     return result;
 }
 
+bool idol::Robust::CCG::InexactMaster::is_last_solve_at_full_accuracy() const {
+    return m_last_floor_was_valid
+           && m_relative_gap <= m_min_relative_gap
+           && m_absolute_gap <= m_min_absolute_gap
+           && !m_last_solve_was_stopped;
+}
+
 bool idol::Robust::CCG::InexactMaster::backtrack(bool t_scenarios_added) {
 
     if (t_scenarios_added) {
         // Exploitation if the master value is close to the upper bound (step 3), or if no valid lower bound has been
-        // obtained for too long (Algorithm 3).
+        // obtained for too long (Algorithm 3). The scenarios are added in any case.
         const double upper_bound = get_parent().get_best_obj();
         const bool close = !is_pos_inf(upper_bound) && upper_bound - m_last_master_value < m_tolerance * std::abs(upper_bound);
         const bool overdue = m_exploitation_frequency && m_n_solves_without_valid_bound > *m_exploitation_frequency;
-        if (close || overdue) {
-            exploit();
-            return true;
-        }
-        return false;
+        return (close || overdue) && exploit();
     }
 
-    // No violated scenario: the upper bound is at most the master value, and only a more accurate master problem can
-    // close the gap. Nothing changes if the last master problem was already solved as accurately as possible.
-    const bool can_improve = m_relative_gap > m_master_relative_gap || !m_last_floor_was_valid || m_last_solve_was_stopped;
-    if (!can_improve) {
+    // No violated scenario: the upper bound is at most the master value (up to the optimality tolerance), and only a
+    // more accurate master problem can close the gap. The next master problem is solved with a valid floor, tighter
+    // gaps or more time, unless the last one already was as accurate as the strategy allows.
+    if (is_last_solve_at_full_accuracy()) {
         return false;
     }
 
@@ -237,21 +271,33 @@ bool idol::Robust::CCG::InexactMaster::backtrack(bool t_scenarios_added) {
     return true;
 }
 
-void idol::Robust::CCG::InexactMaster::exploit() {
+bool idol::Robust::CCG::InexactMaster::exploit() {
+
+    const bool floor_changes = !is_valid_floor(m_floor);
+    const bool gaps_change = m_relative_gap > m_min_relative_gap || m_absolute_gap > m_min_absolute_gap;
+    const bool time_changes = m_last_solve_was_stopped;
+    if (!floor_changes && !gaps_change && !time_changes) {
+        return false;
+    }
 
     ++m_n_exploitations;
-    m_floor = get_parent().get_best_bound(); // L_l
-    m_relative_gap = std::max(m_relative_gap * m_gap_reduction.value_or(.8), m_master_relative_gap);
+    const double reduction = m_gap_reduction.value_or(.8);
+    m_floor = get_parent().get_best_bound(); // L_l, valid
+    m_relative_gap = std::max(m_relative_gap * reduction, m_min_relative_gap);
+    m_absolute_gap = std::max(m_absolute_gap * reduction, m_min_absolute_gap);
     if (!is_pos_inf(m_time_limit)) {
         m_time_limit += m_time_limit_increase;
     }
     m_n_solves_without_valid_bound = 0;
 
     if (get_parent().get_param_logs()) {
-        std::cout << "Exploitation: floor = " << m_floor << ", relative gap of the master problem = " << m_relative_gap;
+        std::cout << "Exploitation: floor = " << m_floor << ", gaps of the master problem = " << m_relative_gap
+                  << " (relative), " << m_absolute_gap << " (absolute)";
         if (!is_pos_inf(m_time_limit)) {
             std::cout << ", time limit = " << m_time_limit << " s";
         }
         std::cout << "." << std::endl;
     }
+
+    return true;
 }
