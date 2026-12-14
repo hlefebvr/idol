@@ -1,0 +1,103 @@
+//
+// Created by henri on 14.12.26.
+//
+
+#ifndef IDOL_OPTIMIZERS_MINMAX_AUGMENTEDLAGRANGIAN_H
+#define IDOL_OPTIMIZERS_MINMAX_AUGMENTEDLAGRANGIAN_H
+
+#include <memory>
+#include <optional>
+#include <vector>
+#include "idol/general/optimizers/Algorithm.h"
+#include "idol/general/optimizers/OptimizerFactory.h"
+#include "idol/general/utils/Point.h"
+#include "idol/mixed-integer/modeling/expressions/LinExpr.h"
+
+namespace idol::Bilevel {
+    class Description;
+}
+
+namespace idol::Optimizers::Bilevel::MinMax {
+    class AugmentedLagrangian;
+}
+
+class idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian : public Algorithm {
+public:
+    struct Problem;
+    struct InnerResult;
+private:
+    const idol::Bilevel::Description& m_description;
+    std::unique_ptr<OptimizerFactory> m_master_optimizer;
+    std::unique_ptr<OptimizerFactory> m_sub_problem_optimizer;
+    std::unique_ptr<OptimizerFactory> m_verification_optimizer;
+    const std::optional<double> m_initial_penalty;
+    const std::optional<double> m_exact_penalty;
+    const bool m_follower_feasibility_check;
+
+    std::optional<PrimalPoint> m_solution;
+    double m_last_penalty = 0.;
+
+    // Leader decisions excluded by the follower feasibility check.
+    std::vector<std::pair<LinExpr<Var>, double>> m_no_good_cuts;
+
+    // Discrete follower responses covering every remaining leader decision (from the follower check).
+    std::vector<PrimalPoint> m_covering_scenarios;
+
+    void check_follower_feasibility(const Problem& t_problem);
+    void solve_optimality_problem(const Problem& t_problem);
+    [[nodiscard]] double compute_initial_penalty(const Problem& t_problem);
+    bool prove_empty_leader_set(const Problem& t_problem);
+    void add_no_good_cut(const Problem& t_problem, const PrimalPoint& t_leader);
+    bool set_exact_solution(const Problem& t_problem, const PrimalPoint& t_leader);
+    void stop_with_inner_result(const Problem& t_problem, const InnerResult& t_result);
+public:
+    AugmentedLagrangian(const Model& t_parent,
+                        const idol::Bilevel::Description& t_description,
+                        const OptimizerFactory& t_master_optimizer,
+                        const OptimizerFactory& t_sub_problem_optimizer,
+                        const OptimizerFactory* t_verification_optimizer,
+                        std::optional<double> t_initial_penalty,
+                        std::optional<double> t_exact_penalty,
+                        bool t_follower_feasibility_check);
+
+    ~AugmentedLagrangian() override;
+
+    [[nodiscard]] std::string name() const override { return "min-max-augmented-lagrangian"; }
+
+    /** The penalty used in the last fixed-penalty reformulation. */
+    [[nodiscard]] double get_last_penalty() const { return m_last_penalty; }
+
+    [[nodiscard]] unsigned int get_n_no_good_cuts() const { return m_no_good_cuts.size(); }
+
+    [[nodiscard]] double get_var_primal(const Var& t_var) const override;
+    [[nodiscard]] double get_var_reduced_cost(const Var& t_var) const override;
+    [[nodiscard]] double get_var_ray(const Var& t_var) const override;
+    [[nodiscard]] double get_ctr_dual(const Ctr& t_ctr) const override;
+    [[nodiscard]] double get_ctr_farkas(const Ctr& t_ctr) const override;
+    [[nodiscard]] unsigned int get_n_solutions() const override;
+    [[nodiscard]] unsigned int get_solution_index() const override;
+protected:
+    void add(const Var& t_var) override {}
+    void add(const Ctr& t_ctr) override {}
+    void add(const QCtr& t_ctr) override {}
+    void remove(const Var& t_var) override {}
+    void remove(const Ctr& t_ctr) override {}
+    void remove(const QCtr& t_ctr) override {}
+    void update() override {}
+    void write(const std::string& t_name) override;
+    void hook_before_optimize() override;
+    void hook_optimize() override;
+    void set_solution_index(unsigned int t_index) override;
+    void update_obj() override {}
+    void update_rhs() override {}
+    void update_obj_constant() override {}
+    void update_mat_coeff(const Ctr& t_ctr, const Var& t_var) override {}
+    void update_ctr_type(const Ctr& t_ctr) override {}
+    void update_ctr_rhs(const Ctr& t_ctr) override {}
+    void update_var_type(const Var& t_var) override {}
+    void update_var_lb(const Var& t_var) override {}
+    void update_var_ub(const Var& t_var) override {}
+    void update_var_obj(const Var& t_var) override {}
+};
+
+#endif //IDOL_OPTIMIZERS_MINMAX_AUGMENTEDLAGRANGIAN_H

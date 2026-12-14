@@ -13,3 +13,7 @@ idol_register_catch_test(padm.bilevel.edits test_padm "[padm-bilevel-edits]" "pa
 idol_add_catch_executable(test_strong_duality strong-duality.test.cpp)
 idol_register_catch_test(strong_duality.multi_follower test_strong_duality "[strong-duality-multi-follower]" "bilevel;modeling;GLPK;free-solver")
 idol_register_catch_test(strong_duality.rejects_dependent_followers test_strong_duality "[strong-duality-dependent-followers]" "bilevel;modeling;free-solver")
+
+idol_add_catch_executable(test_bilevel_augmented_lagrangian augmented-lagrangian.test.cpp)
+idol_register_catch_test(bilevel.augmented_lagrangian test_bilevel_augmented_lagrangian "[augmented-lagrangian]" "bilevel;GLPK;free-solver")
+idol_register_catch_test(bilevel.augmented_lagrangian.Gurobi test_bilevel_augmented_lagrangian "[augmented-lagrangian-gurobi]" "bilevel;Gurobi;commercial-solver")
