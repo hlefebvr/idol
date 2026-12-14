@@ -36,6 +36,8 @@ add_library(idol STATIC
         src/mixed-integer/modeling/models/Model.cpp
         include/idol/mixed-integer/modeling/read_from_striplib.h
         src/mixed-integer/modeling/read_from_striplib.cpp
+        include/idol/mixed-integer/modeling/write_to_striplib.h
+        src/mixed-integer/modeling/write_to_striplib.cpp
         include/idol/mixed-integer/modeling/constraints/Ctr.h
         include/idol/mixed-integer/modeling/constraints/CtrVersion.h
         include/idol/mixed-integer/modeling/objects/Version.h
