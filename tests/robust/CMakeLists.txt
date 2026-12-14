@@ -14,3 +14,8 @@ if (DEFINED ENV{GUROBI_HOME} AND NOT "$ENV{GUROBI_HOME}" STREQUAL "")
     add_test(NAME robust.ccg.augmented_lagrangian.Gurobi COMMAND test_robust_ccg_augmented_lagrangian)
     set_tests_properties(robust.ccg.augmented_lagrangian.Gurobi PROPERTIES LABELS "robust;CCG;bilevel;Gurobi;commercial-solver" TIMEOUT 300)
 endif ()
+
+add_executable(test_robust_ccg_inexact_master ccg-inexact-master.cpp)
+target_link_libraries(test_robust_ccg_inexact_master PRIVATE idol Catch2::Catch2WithMain)
+add_test(NAME robust.ccg.inexact-master COMMAND test_robust_ccg_inexact_master)
+set_tests_properties(robust.ccg.inexact-master PROPERTIES LABELS "robust;CCG;GLPK;free-solver" TIMEOUT 120)

@@ -238,10 +238,13 @@ optimizer then reports the exact value of the returned leader decision, status `
 of the penalized problem is available through `get_estimated_bound()`, but it is only an estimate: since
 \f$L(\xi, \rho) \le Q(\xi)\f$, it may be too optimistic when \f$\rho\f$ is not exact.
 
-The estimate can be certified later. `save_certification_context()` stores the problem with its penalty and follower
-decisions, and certifying this context performs step 3 once, which yields a valid bound and, if the penalty was not
-exact, a larger penalty passed back with `update_from_certification()`. CCG uses this to certify upper bounds only when
-needed; see \ref example_robust_ccg_sub.
+The estimate can be certified later. `save_certification_context()` stores a copy of the problem, the penalty, the
+follower decisions \f$D\f$ and the leader decisions excluded for lack of follower response. Certifying this context
+performs step 3 once: problem T is built over \f$D\f$ and solved, without solving the penalized problem again. This
+only requires every leader decision to have a follower response in \f$D\f$; if this was not established during the
+solve, the missing responses are added first. The bound of T is valid, and, if the penalty was not exact, its optimal
+penalty is passed back with `update_from_certification()`. CCG uses this to certify upper bounds only when needed; see
+\ref example_robust_ccg_sub.
 
 \section lib_bilevel_al_feasibility Leader Decisions Without Follower Response
 

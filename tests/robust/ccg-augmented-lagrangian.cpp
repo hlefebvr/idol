@@ -6,6 +6,8 @@
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/master-strategies/Standard.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/master-strategies/InexactMaster.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h"
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.h"
@@ -256,7 +258,8 @@ enum class Certification { Systematic, Lazy, Deferred };
 
 // Solves with the given certification strategy for the optimality separation; the feasibility separation always uses
 // the exact penalty deduced from its slack variables and no verification optimizer, so it can never verify a penalty.
-const Optimizers::Robust::ColumnAndConstraintGeneration& solve_with(RobustInstance& t_instance, Certification t_certification, bool t_complete_recourse) {
+const Optimizers::Robust::ColumnAndConstraintGeneration& solve_with(RobustInstance& t_instance, Certification t_certification, bool t_complete_recourse,
+                                                                    const Robust::CCG::MasterStrategy& t_master_strategy = Robust::CCG::Standard()) {
 
     const auto feasibility_solver = Bilevel::MinMax::AugmentedLagrangian()
             .with_master_optimizer(Gurobi())
@@ -279,6 +282,7 @@ const Optimizers::Robust::ColumnAndConstraintGeneration& solve_with(RobustInstan
 
     auto ccg = Robust::ColumnAndConstraintGeneration(*t_instance.robust, t_instance.stages);
     ccg.with_master_optimizer(Gurobi().with_infeasible_or_unbounded_info(true));
+    ccg.with_master_strategy(t_master_strategy);
     if (!t_complete_recourse) {
         ccg.add_separation(Robust::CCG::FeasibilitySeparation()
                 .with_bilevel_optimizer(feasibility_solver)
@@ -370,4 +374,50 @@ TEST_CASE("Consecutive deferred CCG runs start from a fresh state", "[ccg-augmen
     CHECK(instance.model.get_best_obj() == Approx(11.));
     CHECK(second.get_n_iterations() == n_iterations);
     CHECK(second.get_n_certifications() == n_certifications);
+}
+
+TEST_CASE("The inexact master agrees with enumeration", "[ccg-augmented-lagrangian]") {
+    std::mt19937 engine(1618033);
+    unsigned int n_exploitations = 0, n_iterations = 0, n_certifications = 0;
+    for (const unsigned int n_discrete : { 0u, 2u, 3u }) {
+        for (const bool complete_recourse : { false, true }) {
+            for (unsigned int seed = 0 ; seed < 6 ; ++seed) {
+                const auto instance_seed = engine();
+                for (const auto certification : { Certification::Systematic, Certification::Lazy, Certification::Deferred }) {
+                    for (const bool aggressive : { true, false }) {
+                        std::mt19937 instance_engine(instance_seed);
+                        RobustInstance instance;
+                        make_random_instance(instance, instance_engine, complete_recourse, n_discrete);
+                        const auto expected = brute_force(instance);
+
+                        const auto& ccg = solve_with(instance, certification, complete_recourse,
+                                                     Robust::CCG::InexactMaster()
+                                                             .with_initial_relative_gap(.5)
+                                                             .with_gap_reduction(.5)
+                                                             .with_aggressive_floor(aggressive));
+
+                        INFO("discrete " << n_discrete << ", complete recourse " << complete_recourse << ", instance " << seed
+                             << ", certification " << (int) certification << ", aggressive " << aggressive);
+                        if (!expected) {
+                            CHECK(instance.model.get_status() == Infeasible);
+                            continue;
+                        }
+                        CHECK(instance.model.get_status() == Optimal);
+                        CHECK(instance.model.get_best_obj() == Approx(*expected).margin(1e-6));
+                        CHECK(instance.model.get_best_bound() <= *expected + 1e-6);
+                        n_exploitations += ccg.get_master_strategy().as<Robust::CCG::InexactMaster>().get_n_exploitations();
+                        if (certification == Certification::Deferred) {
+                            n_iterations += ccg.get_n_iterations() + 1;
+                            n_certifications += ccg.get_n_certifications();
+                        } else {
+                            CHECK(ccg.get_n_certifications() == 0);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    CHECK(n_exploitations > 0);
+    // With an inexact master, deferred certification still does not verify the penalty at every iteration.
+    CHECK(n_certifications < n_iterations);
 }

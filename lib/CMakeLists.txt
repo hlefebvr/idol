@@ -282,6 +282,11 @@ add_library(idol STATIC
         src/robust/optimizers/column-and-constraint-generation/separation/UnifiedSeparation.cpp
         include/idol/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.h
         src/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.cpp
+        include/idol/robust/optimizers/column-and-constraint-generation/master-strategies/MasterStrategy.h
+        src/robust/optimizers/column-and-constraint-generation/master-strategies/MasterStrategy.cpp
+        include/idol/robust/optimizers/column-and-constraint-generation/master-strategies/Standard.h
+        include/idol/robust/optimizers/column-and-constraint-generation/master-strategies/InexactMaster.h
+        src/robust/optimizers/column-and-constraint-generation/master-strategies/InexactMaster.cpp
         include/idol/mixed-integer/optimizers/callbacks/cutting-planes/CglCutCallback.h
         include/idol/mixed-integer/optimizers/callbacks/cutting-planes/OsiIdolCglSolverInterface.h
         include/idol/mixed-integer/optimizers/callbacks/cutting-planes/CutFamily.h
