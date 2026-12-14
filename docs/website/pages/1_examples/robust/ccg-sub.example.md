@@ -121,6 +121,11 @@ separation, the estimated incumbent is certified by checking its penalty once. I
 the estimate, it replaces the estimate, the penalty of the next separations is increased to the value recovered by
 the check, and CCG continues with its existing master problem, scenarios and lower bound.
 
+The check is problem T of the correction, built over the follower decisions enumerated when the estimate was computed,
+for the first-stage decision of the estimated incumbent; the penalized problem is not solved again. When no violated
+scenario is found while the estimated gap is open, CCG first tries to solve its master problem more accurately, if
+its master strategy allows it (\ref lib_robust_ccg_master), and checks the penalty only otherwise.
+
 \subsection example_robust_ccg_sub_convergence Finite convergence
 
 Assume that the uncertainty set and the integer second-stage decisions are finite, and exact arithmetic.
@@ -139,6 +144,21 @@ Assume that the uncertainty set and the integer second-stage decisions are finit
 
 In both variants, CCG stops without claiming optimality if no violated scenario is found while the certified bounds do
 not close the gap, e.g., because of the tolerances of a sub-problem.
+
+\subsection example_robust_ccg_sub_fidelity Relation to the published method
+
+- **Faithful.** The penalized problem, its solution by an inner column-and-constraint generation, the local increase of
+  the penalty during the inner iterations (Algorithm 2 of the correction), problem T and its bound, and the deferred
+  check of the estimated incumbent when the estimated gap closes (Section 5.2 of the correction).
+- **Extensions with a justification.** The follower decisions \f$D\f$ are kept across separations, since any subset
+  of follower decisions gives a valid problem T; T uses a single free penalty with SOS1 constraints, whose optimal
+  value equals that of problem (15) of the correction; a scenario is added only if it violates the master solution,
+  which preserves finiteness since no scenario is repeated; the penalty of the feasibility problem is deduced from its
+  slack variables; and the lazy variant, with its convergence argument above.
+- **Assumptions.** Binary uncertainty, discrete follower decisions with finite bounds, a follower problem bounded
+  below, and exact arithmetic. Combined with an inexact master problem, the argument above holds as long as the
+  master strategy performs finitely many exploitations per set of scenarios, which is the case for
+  `Robust::CCG::InexactMaster`.
 
 \subsection example_robust_ccg_sub_master Master problem
 
