@@ -1248,15 +1248,20 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::analyze(const BranchAndBound::
     *t_explore_children_flag = false;
     *t_reoptimize_flag = false;
 
+    const auto& status = t_node.info().status();
+    const auto& reason = t_node.info().reason();
+
+    if (t_node.level() == 0 && (status == Optimal || status == Feasible)) {
+        m_root_node_best_bound = t_node.info().best_bound();
+        set_best_bound(std::max(m_root_node_best_bound, get_best_bound()));
+    }
+
     if (get_best_bound() > get_best_obj()) {
         set_status(Unknown);
         set_reason(NotSpecified);
         terminate();
         return;
     }
-
-    const auto& status = t_node.info().status();
-    const auto& reason = t_node.info().reason();
 
     if (get_remaining_time() == 0 || reason == TimeLimit) {
         set_reason(TimeLimit);
@@ -1302,11 +1307,6 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::analyze(const BranchAndBound::
         terminate();
         call_callbacks(PrunedSolution, t_node, t_relaxation_id);
         return;
-    }
-
-    if (t_node.level() == 0) {
-        m_root_node_best_bound = t_node.info().best_bound();
-        set_best_bound(std::max(m_root_node_best_bound, get_best_bound()));
     }
 
     if (t_node.info().best_bound() < get_best_obj()) {
