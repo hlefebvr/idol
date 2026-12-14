@@ -13,6 +13,11 @@ idol_register_catch_test(bab.node_evaluation test_bab_node_evaluation ""
         "branch-and-bound;GLPK;free-solver"
 )
 
+idol_add_catch_executable(test_bab_stop_parameters stop-parameters.cpp)
+idol_register_catch_test(bab.stop_parameters test_bab_stop_parameters ""
+        "branch-and-bound;lambda-optimizer;free-solver"
+)
+
 idol_add_catch_executable(test_bab_root_time_bound root-time-bound.cpp)
 idol_register_catch_test(bab.root_time_bound test_bab_root_time_bound ""
         "branch-and-bound;lambda-optimizer;free-solver"

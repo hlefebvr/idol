@@ -312,6 +312,58 @@ TEST_CASE("CCG keeps a certified first-stage incumbent at an iteration limit", "
     CHECK(model.get_var_primal(x) == Approx(0.));
 }
 
+TEST_CASE("CCG honors objective and bound stops without claiming optimality", "[robust][ccg]") {
+    Env env;
+    Model model(env), uncertainty(env);
+    const auto x = model.add_var(0., 1., Binary, 1., "x");
+    const auto y = model.add_var(0., 1., Continuous, 2., "y");
+    model.set_obj_const(3.);
+    const auto row = model.add_ctr(x + y >= 0., "recourse_row");
+    const auto u = uncertainty.add_var(0., 1., Binary, 0., "u");
+    Robust::Description robust(uncertainty);
+    robust.set_uncertain_rhs(row, u);
+    Bilevel::Description stages(env);
+    stages.make_lower_level(y);
+    stages.make_lower_level(row);
+
+    // Iteration 0 certifies x=0 with value 5 and bound 3; iteration 1 raises the bound to 4.
+    // Without stops, CCG proves the optimum 4 at x=1.
+    const auto make_ccg = [&]() {
+        auto ccg = Robust::ColumnAndConstraintGeneration(robust, stages);
+        ccg.with_master_optimizer(GLPK()).add_initial_scenario(PrimalPoint())
+           .add_separation(EnumeratedSeparation(x, u, true));
+        return ccg;
+    };
+
+    SECTION("an incumbent at the objective stop ends the solve") {
+        model.use(make_ccg().with_best_obj_stop(5.));
+        model.optimize();
+        CHECK(model.get_status() == Feasible);
+        CHECK(model.get_reason() == ObjLimit);
+        CHECK(model.get_best_obj() == Approx(5.));
+        CHECK(model.get_best_bound() == Approx(3.));
+        CHECK(model.get_var_primal(x) == Approx(0.));
+    }
+
+    SECTION("a proved bound at the bound stop ends the solve") {
+        model.use(make_ccg().with_best_bound_stop(3.5));
+        model.optimize();
+        CHECK(model.get_status() == Feasible);
+        CHECK(model.get_reason() == ObjLimit);
+        CHECK(model.get_best_obj() == Approx(5.));
+        CHECK(model.get_best_bound() == Approx(4.));
+    }
+
+    SECTION("unreached stops do not change the proof") {
+        model.use(make_ccg().with_best_obj_stop(3.5).with_best_bound_stop(10.));
+        model.optimize();
+        CHECK(model.get_status() == Optimal);
+        CHECK(model.get_reason() == Proved);
+        CHECK(model.get_best_obj() == Approx(4.));
+        CHECK(model.get_best_bound() == Approx(4.));
+    }
+}
+
 TEST_CASE("CCG master represents uncertain first-stage objective coefficients", "[robust][ccg]") {
     Env env;
     Model model(env), uncertainty(env);

@@ -364,6 +364,25 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::check_termination_
         return;
     }
 
+    // Objective stops end the solve without claiming optimality; bounds are kept as proved.
+    if (!is_pos_inf(get_best_obj()) && get_best_obj() <= get_param_best_obj_stop()) {
+        if (get_param_logs()) {
+            std::cout << "The best objective stop has been reached. Terminating..." << std::endl;
+        }
+        set_reason(ObjLimit);
+        terminate();
+        return;
+    }
+
+    if (!is_neg_inf(get_best_bound()) && get_best_bound() >= get_param_best_bound_stop()) {
+        if (get_param_logs()) {
+            std::cout << "The best bound stop has been reached. Terminating..." << std::endl;
+        }
+        set_reason(ObjLimit);
+        terminate();
+        return;
+    }
+
 }
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::log_banner() {
