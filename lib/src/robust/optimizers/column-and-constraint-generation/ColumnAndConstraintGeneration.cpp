@@ -4,6 +4,7 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
 #include "idol/bilevel/optimizers/BilevelOptimizerInterface.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/master-strategies/Standard.h"
 
 idol::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGeneration(const Robust::Description &t_robust_description,
                                                                            const Bilevel::Description &t_bilevel_description)
@@ -21,7 +22,8 @@ idol::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGeneration(
           m_master_optimizer(t_src.m_master_optimizer ? t_src.m_master_optimizer->clone() : nullptr),
           m_initial_scenario_by_minimization(t_src.m_initial_scenario_by_minimization ? t_src.m_initial_scenario_by_minimization->clone() : nullptr),
           m_initial_scenario_by_maximization(t_src.m_initial_scenario_by_maximization ? t_src.m_initial_scenario_by_maximization->clone() : nullptr),
-          m_check_for_repeated_scenarios(t_src.m_check_for_repeated_scenarios)
+          m_check_for_repeated_scenarios(t_src.m_check_for_repeated_scenarios),
+          m_master_strategy(t_src.m_master_strategy ? t_src.m_master_strategy->clone() : nullptr)
           {
 
     for (const auto& optimizer : t_src.m_separations) {
@@ -64,7 +66,8 @@ idol::Optimizer *idol::Robust::ColumnAndConstraintGeneration::create(const idol:
                                                                          m_initial_scenario_by_minimization ? m_initial_scenario_by_minimization->clone() : nullptr,
                                                                          m_initial_scenario_by_maximization ? m_initial_scenario_by_maximization->clone() : nullptr,
                                                                          m_separations,
-                                                                         m_check_for_repeated_scenarios.value_or(false)
+                                                                         m_check_for_repeated_scenarios.value_or(false),
+                                                                         m_master_strategy ? *m_master_strategy : static_cast<const CCG::MasterStrategy&>(CCG::Standard())
                                                                          );
 
     return result;
@@ -121,6 +124,18 @@ idol::Robust::ColumnAndConstraintGeneration::with_check_for_repeated_scenarios(b
     }
 
     m_check_for_repeated_scenarios = t_value;
+
+    return *this;
+}
+
+idol::Robust::ColumnAndConstraintGeneration &
+idol::Robust::ColumnAndConstraintGeneration::with_master_strategy(const Robust::CCG::MasterStrategy& t_strategy) {
+
+    if (m_master_strategy) {
+        throw Exception("The master strategy has already been configured.");
+    }
+
+    m_master_strategy.reset(t_strategy.clone());
 
     return *this;
 }

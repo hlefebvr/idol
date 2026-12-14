@@ -19,7 +19,8 @@ idol::Optimizers::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGene
                                                                                        OptimizerFactory* t_initial_scenario_by_minimization,
                                                                                        OptimizerFactory* t_initial_scenario_by_maximization,
                                                                                        const std::list<std::unique_ptr<idol::Robust::CCG::Separation>>& t_separations,
-                                                                                       bool t_check_for_repeated_scenarios)
+                                                                                       bool t_check_for_repeated_scenarios,
+                                                                                       const idol::Robust::CCG::MasterStrategy& t_master_strategy)
                                                                                        : Algorithm(t_parent),
                                                                                          m_robust_description(t_robust_description),
                                                                                          m_bilevel_description(t_bilevel_description),
@@ -27,7 +28,8 @@ idol::Optimizers::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGene
                                                                                          m_initial_scenario_by_minimization(t_initial_scenario_by_minimization),
                                                                                          m_initial_scenario_by_maximization(t_initial_scenario_by_maximization),
                                                                                          m_initial_scenarios(std::move(t_initial_scenarios)),
-                                                                                         m_check_for_repeated_scenarios(t_check_for_repeated_scenarios) {
+                                                                                         m_check_for_repeated_scenarios(t_check_for_repeated_scenarios),
+                                                                                         m_master_strategy(t_master_strategy.clone()) {
 
     m_separations.reserve(t_separations.size());
     for (const auto& optimizer : t_separations) {
@@ -152,6 +154,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimi
     }
 
     m_formulation->master().use(*m_master_optimizer);
+    m_master_strategy->m_parent = this;
 
     m_separation_index = 0;
 
@@ -162,6 +165,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_optimize() {
     for (auto& separation : m_separations) {
         separation->initialize();
     }
+    m_master_strategy->initialize();
 
     add_initial_scenarios();
 
@@ -280,20 +284,24 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::add_initial_scenar
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_problem() {
 
     auto& master = m_formulation->master();
-    auto& optimizer = master.optimizer();
 
     m_master_timer.start();
-    with_nested_resource_limits(*this, optimizer, [&] { master.optimize(); });
+    m_master_strategy->solve_master_problem();
     m_master_timer.stop();
 
     const auto status = master.get_status();
     const auto reason = master.get_reason();
 
-    if (status != Optimal) {
+    // The strategy tells which lower bound the master solve provides; without epigraph, none (the master problem
+    // ignores the second-stage cost). The lower bound is the best of the valid bounds obtained so far.
+    const auto bound = m_master_strategy->process_master_problem();
+    const bool has_bound = bound && !m_formulation->should_have_epigraph_and_epigraph_is_not_in_master();
+
+    const bool usable = status == Optimal || (status == Feasible && m_master_strategy->accepts_stopped_master_problem());
+    if (!usable) {
         const bool proved_infeasible = status == Infeasible && reason == Proved;
-        if (!(proved_infeasible && m_incumbent_solution) &&
-            !m_formulation->should_have_epigraph_and_epigraph_is_not_in_master()) {
-            set_best_bound(std::max(get_best_bound(), master.get_best_bound()));
+        if (!(proved_infeasible && m_incumbent_solution) && has_bound) {
+            set_best_bound(std::max(get_best_bound(), *bound));
         }
         // A stopped or unbounded scenario master does not certify a robust
         // primal point or robust unboundedness. Infeasibility is inherited only
@@ -325,8 +333,8 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_probl
     }
 
     // Update lower bound
-    if (!m_formulation->should_have_epigraph_and_epigraph_is_not_in_master()) {
-        set_best_bound(master.get_best_bound());
+    if (has_bound) {
+        set_best_bound(std::max(get_best_bound(), *bound));
     }
 
     check_termination_criteria();
@@ -613,6 +621,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
         log_iteration();
 
         if (scenarios_to_add.size() > 0) {
+            m_master_strategy->backtrack(true);
             certify_if_estimated_gap_closed();
             return;
         }
@@ -637,6 +646,11 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
         // No violated scenario was found: an uncertified estimate, if any, is certified now. If the certification shows
         // that the estimate was too optimistic, the algorithm continues with the existing master problem.
         if (certify_estimate() || is_terminated()) {
+            return;
+        }
+
+        // No violated scenario was found: the master problem may be solved more accurately (inexact master).
+        if (m_master_strategy->backtrack(false)) {
             return;
         }
 
