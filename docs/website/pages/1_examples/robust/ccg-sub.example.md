@@ -82,12 +82,49 @@ Its value is the true worst case only if the penalty is large enough, in which c
 The example solves the problem twice.
 
 - **At every adversarial problem.** Every optimality problem is solved to proved optimality, including the check of
-  the penalty. Every upper bound found by CCG is therefore proved.
-- **At the end.** Checking the penalty is the most expensive part of the method. The correction recommends checking
-  it only once, at the end of CCG. With `with_lazy_certification(true)`, each separation stops at the first scenario
-  that shows that \f$\hat x\f$ is worse than predicted, adds it to the master problem, and reports no upper bound. The
-  penalty is checked only when no such scenario exists, which normally happens once, at the last iteration. As a
-  consequence, CCG has no proved upper bound before its last iteration.
+  the penalty. Every upper bound found by CCG is therefore certified.
+- **At the end, with `with_lazy_certification(true)`.** Checking the penalty is the most expensive part of the
+  method, and the correction recommends doing it as rarely as possible.
+
+\subsection example_robust_ccg_sub_lazy The lazy variant
+
+Let \f$(\hat x, \hat\eta)\f$ denote the master solution and \f$\hat v\f$ its objective value, first-stage costs
+included. With lazy certification, `OptimalitySeparation` passes the cutoff \f$-(\hat v + \varepsilon)\f$ to its
+bilevel optimizer, where \f$\varepsilon\f$ is the optimality tolerance, and the call ends in one of two ways.
+
+- A scenario \f$\hat u\f$ whose exact value exceeds \f$\hat v + \varepsilon\f$ is found. It is added to the master
+  problem, and no upper bound is reported. Since the penalized value never exceeds the exact one, a penalized value
+  beyond the cutoff suffices, and the penalty need not be checked.
+- No such scenario exists for the current penalty. The penalty is then checked. Either the check certifies the
+  worst-case value of \f$\hat x\f$, which gives a certified upper bound, or the penalty is increased and the search
+  for a violated scenario resumes within the same call.
+
+This is a variant of the algorithm of the correction, not the same algorithm. The published algorithm maximizes the
+penalized value at every iteration, maintains an estimated upper bound and the corresponding estimated incumbent, and
+checks the penalty at this incumbent once the estimated gap is closed; if the check fails, it restarts with the new
+penalty. The variant implemented here never uses an estimated bound: the check is triggered at the current master
+solution, whenever no violated scenario is found with the current penalty, and the incumbent is updated from
+certified bounds only. The two algorithms therefore need not check the penalty at the same points.
+
+**Finite convergence.** Assume that the uncertainty set and the integer second-stage decisions are finite, and
+exact arithmetic.
+
+1. Each separation call is finite. The nested CCG enumerates finitely many integer second-stage decisions. The penalty
+   is doubled finitely many times, since any deviation of the copy is strictly worse once the penalty exceeds an exact
+   one. A failed check sets the penalty to the optimal penalty of the checked problem, which is exact for the current
+   set of second-stage decisions; another failure then requires this set to grow, which happens finitely many times.
+2. The outer CCG is finite. Each iteration that does not stop adds a scenario that violates the master solution by
+   more than \f$\varepsilon\f$. A scenario already in the master problem cannot be violated, since the master problem
+   bounds \f$\hat\eta\f$ from below by the second-stage value of this scenario. Hence no scenario is added twice.
+3. On termination, CCG reports `Optimal` only if its certified bounds close the gap. If no violated scenario is found
+   but the certified bounds do not close the gap, for instance because of the tolerances of a sub-problem, CCG stops
+   without claiming optimality.
+
+The penalty is checked at most once per outer iteration in which no violated scenario is found with the current
+penalty, which normally happens only at the last iteration. Since the bilevel optimizer keeps its last penalty and its
+integer second-stage decisions during a run, as a warm start and not as a certificate, a penalty increase made at one
+iteration is not repeated at the next. Before the last iteration, CCG has no certified upper bound, so that a run
+stopped by a time limit returns no solution.
 
 The master problem is solved by Gurobi with `with_infeasible_or_unbounded_info(true)`. Without it, Gurobi may report
 that the master problem is infeasible or unbounded, without telling which, once every first-stage decision has been

@@ -102,9 +102,12 @@ struct Instance {
  */
 Robust::ColumnAndConstraintGeneration make_ccg(const Instance& t_instance, bool t_lazy_certification) {
 
+    // All constraints of the feasibility problem are relaxed by slack variables, so every scenario has a response:
+    // the follower feasibility check of the bilevel optimizer is redundant and disabled.
     const auto feasibility_solver = Bilevel::MinMax::AugmentedLagrangian()
             .with_master_optimizer(Gurobi())
-            .with_sub_problem_optimizer(Gurobi());
+            .with_sub_problem_optimizer(Gurobi())
+            .with_follower_feasibility_check(false);
 
     const auto optimality_solver = Bilevel::MinMax::AugmentedLagrangian()
             .with_master_optimizer(Gurobi())

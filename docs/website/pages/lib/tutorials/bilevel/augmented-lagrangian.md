@@ -126,7 +126,8 @@ type \f$\le\f$ and \f$=\f$ are handled in the same way. We make the following as
 - *Binary leader.* The leader variables are binary and the leader constraints, defining \f$\Xi\f$, only involve
   leader variables.
 - *Linear follower.* The follower objective \f$f\f$ and constraints are linear, \f$Y\f$ is defined by bounds and
-  integrality, and integer follower variables are bounded.
+  integrality, integer follower variables are bounded, and \f$Q(\xi) > -\infty\f$ for every \f$\xi \in \Xi\f$.
+  The optimizer throws an exception if it detects an unbounded follower problem.
 - *Zero-sum.* The leader objective equals minus the follower objective up to a function \f$g\f$ of \f$\xi\f$ only.
   In the knapsack problem, \f$g = 0\f$.
 
@@ -202,7 +203,9 @@ proceeds as follows.
    is set to the value found and the CCG is resumed.
 
 Step 3 involves SOS1 constraints and is solved by the optimizer given to `with_verification_optimizer`, e.g., Gurobi
-or CPLEX.
+or CPLEX. Repeated solves on the same model start from the last penalty and from the follower decisions enumerated
+so far, which remain valid after changes of right-hand sides, coefficients and objectives. This warm start is never
+used as a proof: the penalty is checked again.
 
 \htmlonly
 <div class="example">
@@ -242,8 +245,8 @@ The optimizer reports `Optimal` only with a declared, deduced or checked exact p
 value \f$g(\xi) - Q(\xi)\f$ of the returned leader decision, and the primal values contain this decision and an
 optimal follower response.
 
-With `with_best_obj_stop(v)`, the optimizer returns as soon as a leader decision of value at most \f$v\f$ is found,
-with status `Feasible` and reason `ObjLimit`, and without checking the penalty. CCG uses this to check the penalty
+With `with_best_obj_stop(v)`, the optimizer returns as soon as a leader decision of value at most \f$v\f$ is found
+and evaluated exactly, with status `Feasible` and reason `ObjLimit`, and without checking the penalty. CCG uses this to check the penalty
 only at its last iteration; see \ref example_robust_ccg_sub.
 
 The functions `get_last_penalty()`, `uses_exact_penalty()` and `get_n_no_good_cuts()` return the last penalty,
