@@ -9,6 +9,7 @@
 #include <optional>
 #include <vector>
 #include "idol/general/optimizers/Algorithm.h"
+#include "idol/bilevel/optimizers/DeferredCertification.h"
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/general/utils/Point.h"
 #include "idol/mixed-integer/modeling/expressions/LinExpr.h"
@@ -21,10 +22,13 @@ namespace idol::Optimizers::Bilevel::MinMax {
     class AugmentedLagrangian;
 }
 
-class idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian : public Algorithm {
+class idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian
+        : public Algorithm,
+          public idol::Bilevel::DeferredCertificationInterface {
 public:
     struct Problem;
     struct InnerResult;
+    class CertificationContext;
 private:
     const idol::Bilevel::Description& m_description;
     std::unique_ptr<OptimizerFactory> m_master_optimizer;
@@ -33,6 +37,13 @@ private:
     const std::optional<double> m_initial_penalty;
     const std::optional<double> m_exact_penalty;
     const bool m_follower_feasibility_check;
+    const bool m_penalty_verification;
+
+    // Set by a certification context: verify the penalty once and report the recovered penalty if it fails.
+    bool m_single_verification = false;
+    // Uncertified estimate of the optimal value, available when the penalty was not verified.
+    std::optional<double> m_estimated_bound;
+    unsigned int m_n_verifications = 0;
 
     std::optional<PrimalPoint> m_solution;
     double m_last_penalty = 0.;
@@ -69,7 +80,8 @@ public:
                         const OptimizerFactory* t_verification_optimizer,
                         std::optional<double> t_initial_penalty,
                         std::optional<double> t_exact_penalty,
-                        bool t_follower_feasibility_check);
+                        bool t_follower_feasibility_check,
+                        bool t_penalty_verification = true);
 
     ~AugmentedLagrangian() override;
 
@@ -85,6 +97,14 @@ public:
 
     /** The number of penalty increases during the last solve. */
     [[nodiscard]] unsigned int get_n_penalty_increases() const { return m_n_penalty_increases; }
+
+    /** The number of solves of the penalty verification problem T during the last solve. */
+    [[nodiscard]] unsigned int get_n_verifications() const { return m_n_verifications; }
+
+    [[nodiscard]] bool has_estimated_bound() const override { return m_estimated_bound.has_value(); }
+    [[nodiscard]] double get_estimated_bound() const override;
+    [[nodiscard]] std::unique_ptr<idol::Bilevel::DeferredCertificationContext> save_certification_context() const override;
+    void update_from_certification(const idol::Bilevel::DeferredCertificationContext& t_context) override;
 
     /** The number of discrete follower configurations kept for warm starting the next solve. */
     [[nodiscard]] unsigned int get_n_follower_configurations() const { return m_configurations.size(); }

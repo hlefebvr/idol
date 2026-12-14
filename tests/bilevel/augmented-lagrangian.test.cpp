@@ -603,3 +603,151 @@ TEST_CASE("Augmented Lagrangian matches enumeration on random instances", "[augm
     CHECK(n_infeasible > 0);
     CHECK(n_without_check > 0);
 }
+
+namespace {
+
+// Random bilevel instance with three binary leaders and a mixed-integer follower; for seed 58, the penalty obtained
+// by the local adjustment of Algorithm 2 (starting from 0.05) satisfies the necessary condition but is not exact.
+std::vector<Var> make_deferred_instance(Model& t_model, Bilevel::Description& t_description, unsigned int t_seed) {
+    std::mt19937 engine(t_seed);
+    std::uniform_int_distribution<int> coefficient(-3, 3), cost(-5, 5);
+    std::vector<Var> xi, y;
+    for (unsigned int j = 0 ; j < 3 ; ++j) { xi.emplace_back(t_model.add_var(0., 1., Binary, 0., "xi_" + std::to_string(j))); }
+    for (unsigned int i = 0 ; i < 3 ; ++i) {
+        y.emplace_back(t_model.add_var(0., i < 2 ? 1. : 3., i < 2 ? Binary : Continuous, 0., "y_" + std::to_string(i)));
+        t_description.make_lower_level(y.back());
+    }
+    for (unsigned int r = 0 ; r < 2 ; ++r) {
+        LinExpr<Var> row;
+        for (const auto& var : y) { row += coefficient(engine) * var; }
+        for (const auto& var : xi) { row += coefficient(engine) * var; }
+        t_description.make_lower_level(t_model.add_ctr(std::move(row) >= double(coefficient(engine) - 2), "row_" + std::to_string(r)));
+    }
+    AffExpr<Var> follower_objective;
+    for (const auto& var : y) { follower_objective += cost(engine) * var; }
+    t_description.set_lower_level_obj(follower_objective);
+    t_model.set_obj_expr(-1. * follower_objective);
+    return xi;
+}
+
+} // namespace
+
+TEST_CASE("Without penalty verification, the optimizer returns an estimate that is certified later", "[augmented-lagrangian-gurobi]") {
+    Env env;
+    Model model(env);
+    Bilevel::Description description(env);
+
+    // The counterexample of the correction.
+    const auto xi = model.add_var(0., 1., Binary, 0., "xi");
+    const auto y = model.add_var(0., 1., Binary, 0., "y");
+    description.make_lower_level(y);
+    description.make_lower_level(model.add_ctr(y + xi <= 1.5, "row"));
+    description.set_lower_level_obj(-1. * y);
+    model.set_obj_expr(y);
+
+    model.use(Bilevel::MinMax::AugmentedLagrangian(description)
+                      .with_master_optimizer(Gurobi())
+                      .with_sub_problem_optimizer(Gurobi())
+                      .with_verification_optimizer(Gurobi())
+                      .with_penalty_verification(false)
+                      .with_initial_penalty(1.));
+    model.optimize();
+
+    auto& optimizer = model.optimizer().as<Optimizers::Bilevel::MinMax::AugmentedLagrangian>();
+
+    // No proof and no certified bound: only the exact value of the leader decision and an estimate.
+    CHECK(model.get_status() == Feasible);
+    CHECK(is_neg_inf(model.get_best_bound()));
+    CHECK(optimizer.get_n_verifications() == 0);
+    REQUIRE(optimizer.has_estimated_bound());
+    CHECK(optimizer.get_n_penalty_increases() >= 1);
+
+    auto context = optimizer.save_certification_context();
+    const auto certificate = context->certify(model.optimizer());
+    CHECK(certificate.status == Optimal);
+    CHECK(certificate.best_bound == Approx(0.).margin(1e-6));
+    CHECK(model.get_best_obj() == Approx(0.).margin(1e-6));
+}
+
+TEST_CASE("A failed deferred certification recovers a larger penalty", "[augmented-lagrangian-gurobi]") {
+    Env env;
+    Model model(env);
+    Bilevel::Description description(env);
+    const auto xi = make_deferred_instance(model, description, 58);
+    const auto expected = brute_force(model, description, xi);
+    REQUIRE(expected);
+
+    model.use(Bilevel::MinMax::AugmentedLagrangian(description)
+                      .with_master_optimizer(Gurobi())
+                      .with_sub_problem_optimizer(Gurobi())
+                      .with_verification_optimizer(Gurobi())
+                      .with_penalty_verification(false)
+                      .with_initial_penalty(.05));
+    auto& optimizer = [&]() -> Optimizers::Bilevel::MinMax::AugmentedLagrangian& {
+        return model.optimizer().as<Optimizers::Bilevel::MinMax::AugmentedLagrangian>();
+    }();
+
+    model.optimize();
+    REQUIRE(optimizer.has_estimated_bound());
+    const double first_penalty = optimizer.get_last_penalty();
+
+    // The first certification shows that the penalty is not exact; its bound is valid, and it recovers a penalty.
+    auto context = optimizer.save_certification_context();
+    const auto certificate = context->certify(model.optimizer());
+    CHECK(certificate.status == Feasible);
+    CHECK(certificate.best_bound <= *expected + 1e-6);
+    optimizer.update_from_certification(*context);
+
+    // The next solve starts from the recovered penalty; certification eventually proves the optimum.
+    bool certified = false;
+    for (unsigned int round = 0 ; round < 10 && !certified ; ++round) {
+        model.optimize();
+        CHECK(optimizer.get_last_penalty() >= first_penalty);
+        if (!optimizer.has_estimated_bound()) {
+            break;
+        }
+        auto next = optimizer.save_certification_context();
+        const auto next_certificate = next->certify(model.optimizer());
+        CHECK(next_certificate.best_bound <= *expected + 1e-6);
+        certified = next_certificate.status == Optimal;
+        if (certified) {
+            CHECK(next_certificate.best_bound == Approx(*expected).margin(1e-6));
+        }
+        optimizer.update_from_certification(*next);
+    }
+    CHECK(certified);
+}
+
+TEST_CASE("An interrupted deferred certification reports its interruption", "[augmented-lagrangian-gurobi]") {
+    Env env;
+    Model model(env);
+    Bilevel::Description description(env);
+
+    const auto xi = model.add_var(0., 1., Binary, 0., "xi");
+    const auto y = model.add_var(0., 1., Binary, 0., "y");
+    description.make_lower_level(y);
+    description.make_lower_level(model.add_ctr(y + xi <= 1.5, "row"));
+    description.set_lower_level_obj(-1. * y);
+    model.set_obj_expr(y);
+
+    // The verification problem stops at a time limit.
+    const LambdaOptimizer interrupted([](LambdaContext& t_context) {
+        t_context.set_status(Unknown);
+        t_context.set_reason(TimeLimit);
+    });
+
+    model.use(Bilevel::MinMax::AugmentedLagrangian(description)
+                      .with_master_optimizer(Gurobi())
+                      .with_sub_problem_optimizer(Gurobi())
+                      .with_verification_optimizer(interrupted)
+                      .with_penalty_verification(false)
+                      .with_initial_penalty(1.));
+    model.optimize();
+
+    auto& optimizer = model.optimizer().as<Optimizers::Bilevel::MinMax::AugmentedLagrangian>();
+    REQUIRE(optimizer.has_estimated_bound());
+    auto context = optimizer.save_certification_context();
+    const auto certificate = context->certify(model.optimizer());
+    CHECK(certificate.status != Optimal);
+    CHECK(certificate.reason == TimeLimit);
+}

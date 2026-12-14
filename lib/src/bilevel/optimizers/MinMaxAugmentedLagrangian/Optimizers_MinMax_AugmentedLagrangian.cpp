@@ -18,6 +18,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.h"
+#include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.h"
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/general/optimizers/NestedOptimizer.h"
 #include "idol/general/utils/exceptions/Exception.h"
@@ -586,19 +587,22 @@ class PenalizedFollowerSeparation : public idol::Robust::CCG::Separation {
     bool m_slack_mode;
     double m_penalty;
     std::vector<idol::PrimalPoint>* m_history;
+    bool* m_deviation; // if set, the inner CCG stops as soon as the copy deviates (Algorithm 2 of the correction)
     std::unique_ptr<FollowerModel> m_follower;
 public:
     PenalizedFollowerSeparation(const AL::Problem& t_problem,
                                 const idol::OptimizerFactory& t_optimizer,
                                 bool t_slack_mode,
                                 double t_penalty,
-                                std::vector<idol::PrimalPoint>& t_history)
+                                std::vector<idol::PrimalPoint>& t_history,
+                                bool* t_deviation)
         : m_problem(&t_problem), m_optimizer(t_optimizer.clone()), m_slack_mode(t_slack_mode),
-          m_penalty(t_penalty), m_history(&t_history) {}
+          m_penalty(t_penalty), m_history(&t_history), m_deviation(t_deviation) {}
 
     PenalizedFollowerSeparation(const PenalizedFollowerSeparation& t_src)
         : Separation(t_src), m_problem(t_src.m_problem), m_optimizer(t_src.m_optimizer->clone()),
-          m_slack_mode(t_src.m_slack_mode), m_penalty(t_src.m_penalty), m_history(t_src.m_history) {}
+          m_slack_mode(t_src.m_slack_mode), m_penalty(t_src.m_penalty), m_history(t_src.m_history),
+          m_deviation(t_src.m_deviation) {}
 
     [[nodiscard]] Separation* clone() const override { return new PenalizedFollowerSeparation(*this); }
 
@@ -632,6 +636,20 @@ protected:
         // The certified upper bound uses the lower bound of the follower problem, not its incumbent value.
         if (!is_neg_inf(solution.bound) && !is_pos_inf(solution.bound)) {
             submit_upper_bound(leader_value - solution.bound);
+        }
+
+        // Algorithm 2 of the correction: the follower decision enters D, and the penalty is doubled as soon as the
+        // copy deviates from the leader decision, before the master problem is solved again.
+        if (m_deviation && solution.copy_violation > get_parent().get_tol_feasibility()) {
+            PrimalPoint configuration;
+            for (const auto& var : m_problem->discrete_followers) {
+                configuration.set(var, solution.point.get(var));
+            }
+            m_history->emplace_back(std::move(configuration));
+            *m_deviation = true;
+            set_status(Feasible, NotSpecified);
+            terminate();
+            return;
         }
 
         const bool no_epigraph_yet = get_formulation().should_have_epigraph_and_epigraph_is_not_in_master();
@@ -670,7 +688,8 @@ AL::AugmentedLagrangian(const Model& t_parent,
                         const OptimizerFactory* t_verification_optimizer,
                         std::optional<double> t_initial_penalty,
                         std::optional<double> t_exact_penalty,
-                        bool t_follower_feasibility_check)
+                        bool t_follower_feasibility_check,
+                        bool t_penalty_verification)
     : Algorithm(t_parent),
       m_description(t_description),
       m_master_optimizer(t_master_optimizer.clone()),
@@ -678,7 +697,8 @@ AL::AugmentedLagrangian(const Model& t_parent,
       m_verification_optimizer(t_verification_optimizer ? t_verification_optimizer->clone() : nullptr),
       m_initial_penalty(t_initial_penalty),
       m_exact_penalty(t_exact_penalty),
-      m_follower_feasibility_check(t_follower_feasibility_check) {
+      m_follower_feasibility_check(t_follower_feasibility_check),
+      m_penalty_verification(t_penalty_verification) {
 
 }
 
@@ -732,6 +752,8 @@ void AL::hook_before_optimize() {
     m_last_penalty = 0.;
     m_uses_exact_penalty = false;
     m_n_penalty_increases = 0;
+    m_n_verifications = 0;
+    m_estimated_bound.reset();
     m_coverage_established = false;
     set_status(Loaded);
     set_reason(NotSpecified);
@@ -768,7 +790,8 @@ AL::InnerResult run_inner_ccg(const idol::Optimizer& t_parent,
                               bool t_slack_mode,
                               double t_penalty,
                               double t_cutoff,
-                              std::vector<idol::PrimalPoint>& t_history) {
+                              std::vector<idol::PrimalPoint>& t_history,
+                              bool* t_deviation = nullptr) {
 
     using namespace idol;
 
@@ -782,7 +805,7 @@ AL::InnerResult run_inner_ccg(const idol::Optimizer& t_parent,
     for (const auto& scenario : t_history) {
         ccg.add_initial_scenario(scenario);
     }
-    ccg.add_separation(PenalizedFollowerSeparation(t_problem, t_sub_problem_optimizer, t_slack_mode, t_penalty, t_history));
+    ccg.add_separation(PenalizedFollowerSeparation(t_problem, t_sub_problem_optimizer, t_slack_mode, t_penalty, t_history, t_deviation));
     ccg.with_logs(false);
     ccg.with_tol_mip_relative_gap(t_parent.get_tol_mip_relative_gap());
     ccg.with_tol_mip_absolute_gap(t_parent.get_tol_mip_absolute_gap());
@@ -1095,6 +1118,10 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
 
     bool retried_without_configurations = false;
 
+    // Without global verification, the local adjustment follows Algorithm 2 of the correction: the penalty is doubled
+    // during the inner CCG, as soon as the copy deviates. Otherwise, it is adjusted once the inner CCG has converged.
+    const bool verify = m_penalty_verification || m_single_verification;
+
     while (true) {
 
         if (!(penalty <= max_penalty)) {
@@ -1111,8 +1138,16 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
         }
 
         auto reformulation = build_reformulation(t_problem, false, penalty, m_no_good_cuts);
+        bool deviation = false;
         const auto result = run_inner_ccg(*this, t_problem, *reformulation, *m_master_optimizer, *m_sub_problem_optimizer,
-                                          false, penalty, cutoff, history);
+                                          false, penalty, cutoff, history,
+                                          verify || exact_penalty ? nullptr : &deviation);
+
+        if (deviation) {
+            penalty *= 2.;
+            ++m_n_penalty_increases;
+            continue;
+        }
 
         // Stopped at the cutoff: since L <= Q, the exact value of this leader decision is below the cutoff as well.
         // ObjLimit is reported only once an exact incumbent below the cutoff is available.
@@ -1162,6 +1197,20 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
             const bool closed = Algorithm::get_absolute_gap() <= get_tol_mip_absolute_gap() || Algorithm::get_relative_gap() <= get_tol_mip_relative_gap();
             set_status(closed ? Optimal : Feasible);
             set_reason(closed ? Proved : NotSpecified);
+            terminate();
+            return;
+        }
+
+        // Without global verification: the value of the leader decision is exact, but the inner lower bound is only an
+        // estimate of the optimal value (the penalized optimum over D), which is not a valid bound.
+        if (!verify) {
+            if (const auto reason = set_exact_solution(t_problem, leader) ; reason != Proved) {
+                stop(reason);
+                return;
+            }
+            m_estimated_bound = result.best_bound;
+            set_status(Feasible);
+            set_reason(NotSpecified);
             terminate();
             return;
         }
@@ -1242,6 +1291,7 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
 
         verification.use(*m_verification_optimizer);
         with_nested_resource_limits(*this, verification.optimizer(), [&] { verification.optimize(); });
+        ++m_n_verifications;
 
         if (!update_bound(verification.get_best_bound())) {
             return;
@@ -1266,11 +1316,115 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
         penalty = optimal_penalty > penalty * (1. + 1e-9) ? optimal_penalty : 2. * penalty;
         ++m_n_penalty_increases;
 
+        // A deferred certification checks the penalty once (Lefebvre and Subramanyam, 2025): the bound of T remains
+        // valid, and the recovered penalty is reported for the next solves.
+        if (m_single_verification) {
+            m_last_penalty = penalty;
+            m_penalty_warm_start = penalty;
+            stop(NotSpecified);
+            return;
+        }
+
         if (get_remaining_time() <= 0) {
             stop(TimeLimit);
             return;
         }
 
+    }
+
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Deferred certification
+// ---------------------------------------------------------------------------------------------------------------------
+
+// A frozen copy of the bilevel problem of an uncertified solve, with its penalty and follower configurations.
+// Certifying it verifies the penalty once with problem T, as prescribed by the correction.
+class AL::CertificationContext : public idol::Bilevel::DeferredCertificationContext {
+public:
+    std::unique_ptr<Model> model;
+    std::unique_ptr<idol::Bilevel::Description> description;
+    std::unique_ptr<OptimizerFactory> master_optimizer;
+    std::unique_ptr<OptimizerFactory> sub_problem_optimizer;
+    std::unique_ptr<OptimizerFactory> verification_optimizer;
+    bool follower_feasibility_check = true;
+    double penalty = 1.;
+    std::vector<PrimalPoint> configurations;
+
+    // What the certification learned
+    std::optional<double> recovered_penalty;
+    unsigned int n_verifications = 0;
+
+    idol::Bilevel::DeferredCertificate certify(const Optimizer& t_parent) override {
+
+        if (!verification_optimizer) {
+            throw Exception("Deferred certification requires a verification optimizer; call with_verification_optimizer().");
+        }
+
+        auto factory = idol::Bilevel::MinMax::AugmentedLagrangian(*description);
+        factory.with_master_optimizer(*master_optimizer);
+        factory.with_sub_problem_optimizer(*sub_problem_optimizer);
+        factory.with_verification_optimizer(*verification_optimizer);
+        factory.with_follower_feasibility_check(follower_feasibility_check);
+        model->use(factory);
+
+        auto& optimizer = model->optimizer().as<AL>();
+        optimizer.m_single_verification = true;
+        optimizer.m_penalty_warm_start = penalty;
+        optimizer.m_configurations = configurations;
+
+        with_nested_resource_limits(t_parent, optimizer, [&] { model->optimize(); });
+
+        recovered_penalty = optimizer.m_penalty_warm_start;
+        configurations = optimizer.m_configurations;
+        n_verifications = optimizer.m_n_verifications;
+
+        return { model->get_status(), model->get_reason(), model->get_best_bound() };
+    }
+};
+
+double AL::get_estimated_bound() const {
+    if (!m_estimated_bound) {
+        throw Exception("No estimated bound is available.");
+    }
+    return *m_estimated_bound;
+}
+
+std::unique_ptr<idol::Bilevel::DeferredCertificationContext> AL::save_certification_context() const {
+
+    if (!m_estimated_bound) {
+        throw Exception("The last solve has no uncertified estimate to certify.");
+    }
+
+    auto result = std::make_unique<CertificationContext>();
+    result->model = std::make_unique<Model>(parent().copy());
+    result->description = std::make_unique<idol::Bilevel::Description>(m_description.lower_level(),
+                                                                       m_description.lower_level_obj().affine());
+    result->master_optimizer.reset(m_master_optimizer->clone());
+    result->sub_problem_optimizer.reset(m_sub_problem_optimizer->clone());
+    if (m_verification_optimizer) {
+        result->verification_optimizer.reset(m_verification_optimizer->clone());
+    }
+    result->follower_feasibility_check = m_follower_feasibility_check;
+    result->penalty = m_last_penalty;
+    result->configurations = m_configurations;
+
+    return result;
+}
+
+void AL::update_from_certification(const idol::Bilevel::DeferredCertificationContext& t_context) {
+
+    const auto* context = dynamic_cast<const CertificationContext*>(&t_context);
+    if (!context) {
+        throw Exception("The certification context was not produced by an augmented Lagrangian optimizer.");
+    }
+
+    // The recovered penalty is a starting value only; the multiplier remains non-decreasing.
+    if (context->recovered_penalty && (!m_penalty_warm_start || *context->recovered_penalty > *m_penalty_warm_start)) {
+        m_penalty_warm_start = *context->recovered_penalty;
+    }
+    for (const auto& configuration : context->configurations) {
+        add_unique(m_configurations, configuration);
     }
 
 }

@@ -63,6 +63,7 @@ class idol::Bilevel::MinMax::AugmentedLagrangian
     std::optional<double> m_initial_penalty;
     std::optional<double> m_exact_penalty;
     std::optional<bool> m_follower_feasibility_check;
+    std::optional<bool> m_penalty_verification;
 protected:
     [[nodiscard]] Optimizer* create(const Model& t_model) const override;
 public:
@@ -94,6 +95,15 @@ public:
 
     /** Enables (default) or disables the exclusion of leader decisions without a feasible follower response. */
     AugmentedLagrangian& with_follower_feasibility_check(bool t_value);
+
+    /**
+     * Enables (default) or disables the global verification of the penalty. When disabled, the penalty is still
+     * adjusted locally, but the optimizer returns the exact value of the leader decision it found and an uncertified
+     * estimate of the optimal value, without optimality proof. The estimate can be certified later through
+     * Bilevel::DeferredCertificationInterface, which is how deferred certification in column-and-constraint
+     * generation uses it.
+     */
+    AugmentedLagrangian& with_penalty_verification(bool t_value);
 };
 
 #endif //IDOL_BILEVEL_MINMAX_AUGMENTEDLAGRANGIAN_H

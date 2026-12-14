@@ -18,7 +18,8 @@ idol::Bilevel::MinMax::AugmentedLagrangian::AugmentedLagrangian(const AugmentedL
       m_verification_optimizer(t_src.m_verification_optimizer ? t_src.m_verification_optimizer->clone() : nullptr),
       m_initial_penalty(t_src.m_initial_penalty),
       m_exact_penalty(t_src.m_exact_penalty),
-      m_follower_feasibility_check(t_src.m_follower_feasibility_check) {
+      m_follower_feasibility_check(t_src.m_follower_feasibility_check),
+      m_penalty_verification(t_src.m_penalty_verification) {
 
 }
 
@@ -43,7 +44,8 @@ idol::Optimizer* idol::Bilevel::MinMax::AugmentedLagrangian::create(const Model&
                                                                 m_verification_optimizer.get(),
                                                                 m_initial_penalty,
                                                                 m_exact_penalty,
-                                                                m_follower_feasibility_check.value_or(true));
+                                                                m_follower_feasibility_check.value_or(true),
+                                                                m_penalty_verification.value_or(true));
 }
 
 idol::OptimizerFactory* idol::Bilevel::MinMax::AugmentedLagrangian::clone() const {
@@ -111,5 +113,14 @@ idol::Bilevel::MinMax::AugmentedLagrangian::with_follower_feasibility_check(bool
         throw Exception("The follower feasibility check has already been configured.");
     }
     m_follower_feasibility_check = t_value;
+    return *this;
+}
+
+idol::Bilevel::MinMax::AugmentedLagrangian&
+idol::Bilevel::MinMax::AugmentedLagrangian::with_penalty_verification(bool t_value) {
+    if (m_penalty_verification) {
+        throw Exception("The penalty verification has already been configured.");
+    }
+    m_penalty_verification = t_value;
     return *this;
 }
