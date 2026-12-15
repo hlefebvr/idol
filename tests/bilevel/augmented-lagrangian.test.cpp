@@ -7,7 +7,7 @@
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/mixed-integer/optimizers/wrappers/SCIP/SCIP.h"
-#include "test-solver.h"
+#include "../test-solver.h"
 
 #include "idol/general/optimizers/LambdaOptimizer/LambdaOptimizer.h"
 #include "idol/general/optimizers/LambdaOptimizer/LambdaContext.h"

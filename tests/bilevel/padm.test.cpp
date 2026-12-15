@@ -10,7 +10,7 @@
 #include "idol/mixed-integer/optimizers/padm/Formulation.h"
 #include "idol/mixed-integer/optimizers/padm/PADM.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
-#include "test-solver.h"
+#include "../test-solver.h"
 
 
 using namespace idol;

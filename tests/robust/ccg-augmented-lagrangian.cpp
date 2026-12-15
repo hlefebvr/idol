@@ -12,7 +12,7 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h"
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
-#include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
+#include "../test-solver.h"
 
 using namespace idol;
 using Catch::Approx;
@@ -61,8 +61,8 @@ std::optional<double> brute_force(const RobustInstance& t_instance) {
                 for (const auto& [var, coefficient] : t_instance.robust->uncertain_rhs(ctr)) { shift += coefficient * scenario.get(var); }
                 copy.set_ctr_rhs(ctr, copy.get_ctr_rhs(ctr) + shift);
             }
-            // GLPK aborts in its cover-cut generator on some of these fixed second-stage problems; use Gurobi here.
-            copy.use(Gurobi().with_infeasible_or_unbounded_info(true));
+            // The reference solves use the test solver (GLPK aborted in its cover-cut generator on some of these problems).
+            copy.use(test_solver::factory_with_infeasible_or_unbounded_info());
             copy.optimize();
             if (copy.get_status() == Infeasible) {
                 feasible = false;
@@ -142,19 +142,19 @@ void solve(RobustInstance& t_instance, bool t_lazy, bool t_complete_recourse = f
 
     // Each constraint of the feasibility separation has its own slack variable: the exact penalty is deduced.
     const auto feasibility_solver = Bilevel::MinMax::AugmentedLagrangian()
-            .with_master_optimizer(Gurobi())
-            .with_sub_problem_optimizer(Gurobi())
+            .with_master_optimizer(test_solver::factory())
+            .with_sub_problem_optimizer(test_solver::factory())
             .with_follower_feasibility_check(false);
 
     const auto optimality_solver = Bilevel::MinMax::AugmentedLagrangian()
-            .with_master_optimizer(Gurobi())
-            .with_sub_problem_optimizer(Gurobi())
-            .with_verification_optimizer(Gurobi())
+            .with_master_optimizer(test_solver::factory())
+            .with_sub_problem_optimizer(test_solver::factory())
+            .with_verification_optimizer(test_solver::factory())
             .with_follower_feasibility_check(false);
 
     // The master must distinguish infeasibility from unboundedness for CCG to prove robust infeasibility.
     auto ccg = Robust::ColumnAndConstraintGeneration(*t_instance.robust, t_instance.stages);
-    ccg.with_master_optimizer(Gurobi().with_infeasible_or_unbounded_info(true));
+    ccg.with_master_optimizer(test_solver::factory_with_infeasible_or_unbounded_info());
     if (!t_complete_recourse) {
         ccg.add_separation(Robust::CCG::FeasibilitySeparation()
                 .with_bilevel_optimizer(feasibility_solver)
@@ -262,14 +262,14 @@ const Optimizers::Robust::ColumnAndConstraintGeneration& solve_with(RobustInstan
                                                                     const Robust::CCG::MasterStrategy& t_master_strategy = Robust::CCG::Standard()) {
 
     const auto feasibility_solver = Bilevel::MinMax::AugmentedLagrangian()
-            .with_master_optimizer(Gurobi())
-            .with_sub_problem_optimizer(Gurobi())
+            .with_master_optimizer(test_solver::factory())
+            .with_sub_problem_optimizer(test_solver::factory())
             .with_follower_feasibility_check(false);
 
     auto optimality_solver = Bilevel::MinMax::AugmentedLagrangian()
-            .with_master_optimizer(Gurobi())
-            .with_sub_problem_optimizer(Gurobi())
-            .with_verification_optimizer(Gurobi())
+            .with_master_optimizer(test_solver::factory())
+            .with_sub_problem_optimizer(test_solver::factory())
+            .with_verification_optimizer(test_solver::factory())
             .with_follower_feasibility_check(false);
     auto optimality_separation = Robust::CCG::OptimalitySeparation();
     if (t_certification == Certification::Deferred) {
@@ -281,7 +281,7 @@ const Optimizers::Robust::ColumnAndConstraintGeneration& solve_with(RobustInstan
     optimality_separation.with_bilevel_optimizer(optimality_solver);
 
     auto ccg = Robust::ColumnAndConstraintGeneration(*t_instance.robust, t_instance.stages);
-    ccg.with_master_optimizer(Gurobi().with_infeasible_or_unbounded_info(true));
+    ccg.with_master_optimizer(test_solver::factory_with_infeasible_or_unbounded_info());
     ccg.with_master_strategy(t_master_strategy);
     if (!t_complete_recourse) {
         ccg.add_separation(Robust::CCG::FeasibilitySeparation()
@@ -318,9 +318,11 @@ TEST_CASE("Systematic, lazy and deferred certification agree with enumeration", 
                         CHECK(instance.model.get_status() == Infeasible);
                         continue;
                     }
-                    // The certified bound is valid, and within the relative MIP gap of the master problem.
+                    // The certified bound is valid, and so is the value of the returned decision; both are within the
+                    // relative MIP gap of the master problem, which is solved to that gap only.
                     CHECK(instance.model.get_status() == Optimal);
-                    CHECK(instance.model.get_best_obj() == Approx(*expected).margin(1e-6));
+                    CHECK(instance.model.get_best_obj() >= *expected - 1e-6);
+                    CHECK(instance.model.get_best_obj() <= *expected + 1e-4 * std::max(1., std::abs(*expected)));
                     CHECK(instance.model.get_best_bound() <= *expected + 1e-6);
                     CHECK(instance.model.get_best_bound() >= *expected - 1e-4 * std::max(1., std::abs(*expected)));
                     if (certification == Certification::Deferred) {

@@ -3,19 +3,31 @@ target_link_libraries(test_robust_ccg PRIVATE idol Catch2::Catch2WithMain)
 add_test(NAME robust.ccg COMMAND test_robust_ccg)
 set_tests_properties(robust.ccg PROPERTIES LABELS "robust;CCG;GLPK;free-solver" TIMEOUT 60)
 
-if (DEFINED ENV{GUROBI_HOME} AND NOT "$ENV{GUROBI_HOME}" STREQUAL "")
-    add_executable(test_robust_ccg_gurobi ccg-gurobi.cpp)
-    target_link_libraries(test_robust_ccg_gurobi PRIVATE idol Catch2::Catch2WithMain)
-    add_test(NAME robust.ccg.Gurobi COMMAND test_robust_ccg_gurobi)
-    set_tests_properties(robust.ccg.Gurobi PROPERTIES LABELS "robust;CCG;Gurobi;commercial-solver" TIMEOUT 60)
-
-    add_executable(test_robust_ccg_augmented_lagrangian ccg-augmented-lagrangian.cpp)
-    target_link_libraries(test_robust_ccg_augmented_lagrangian PRIVATE idol Catch2::Catch2WithMain)
-    add_test(NAME robust.ccg.augmented_lagrangian.Gurobi COMMAND test_robust_ccg_augmented_lagrangian)
-    set_tests_properties(robust.ccg.augmented_lagrangian.Gurobi PROPERTIES LABELS "robust;CCG;bilevel;Gurobi;commercial-solver" TIMEOUT 300)
-endif ()
-
 add_executable(test_robust_ccg_inexact_master ccg-inexact-master.cpp)
 target_link_libraries(test_robust_ccg_inexact_master PRIVATE idol Catch2::Catch2WithMain)
 add_test(NAME robust.ccg.inexact-master COMMAND test_robust_ccg_inexact_master)
 set_tests_properties(robust.ccg.inexact-master PROPERTIES LABELS "robust;CCG;GLPK;free-solver" TIMEOUT 120)
+
+# Tests that need a MILP solver with SOS1 constraints: the solver is chosen at run time (tests/test-solver.h), and the
+# tests run with Gurobi and with SCIP.
+add_executable(test_robust_ccg_separation ccg-separation.cpp)
+target_link_libraries(test_robust_ccg_separation PRIVATE idol Catch2::Catch2WithMain)
+
+add_executable(test_robust_ccg_augmented_lagrangian ccg-augmented-lagrangian.cpp)
+target_link_libraries(test_robust_ccg_augmented_lagrangian PRIVATE idol Catch2::Catch2WithMain)
+
+foreach (SOLVER Gurobi SCIP)
+    if (SOLVER STREQUAL "Gurobi")
+        set(solver_labels "Gurobi;commercial-solver")
+    else ()
+        set(solver_labels "${SOLVER};free-solver")
+    endif ()
+
+    add_test(NAME robust.ccg.separation.${SOLVER} COMMAND test_robust_ccg_separation)
+    set_tests_properties(robust.ccg.separation.${SOLVER} PROPERTIES LABELS "robust;CCG;${solver_labels}" TIMEOUT 60
+            ENVIRONMENT "IDOL_TEST_SOLVER=${SOLVER}")
+
+    add_test(NAME robust.ccg.augmented_lagrangian.${SOLVER} COMMAND test_robust_ccg_augmented_lagrangian)
+    set_tests_properties(robust.ccg.augmented_lagrangian.${SOLVER} PROPERTIES LABELS "robust;CCG;bilevel;${solver_labels}"
+            TIMEOUT 300 ENVIRONMENT "IDOL_TEST_SOLVER=${SOLVER}")
+endforeach ()

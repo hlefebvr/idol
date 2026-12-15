@@ -11,7 +11,7 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/UnifiedSeparation.h"
-#include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
+#include "../test-solver.h"
 
 using namespace idol;
 using Catch::Approx;
@@ -29,9 +29,9 @@ TEST_CASE("CCG feasibility and optimality separators solve tiny LP recourse", "[
     stages.make_lower_level(y);
     stages.make_lower_level(row);
 
-    auto kkt = Bilevel::KKT().with_single_level_optimizer(Gurobi()).with_sos1_constraints(true);
+    auto kkt = Bilevel::KKT().with_single_level_optimizer(test_solver::factory()).with_sos1_constraints(true);
     model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
-                  .with_master_optimizer(Gurobi()).add_initial_scenario(PrimalPoint())
+                  .with_master_optimizer(test_solver::factory()).add_initial_scenario(PrimalPoint())
                   .add_separation(Robust::CCG::FeasibilitySeparation().with_bilevel_optimizer(kkt))
                   .add_separation(Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(kkt)));
     model.optimize();
@@ -57,9 +57,9 @@ TEST_CASE("CCG optimality separation alone uses the complete-recourse assumption
     stages.make_lower_level(row);
 
     // y = max(0, u-x) is feasible for both u values and every x in {0, 1}.
-    auto kkt = Bilevel::KKT().with_single_level_optimizer(Gurobi()).with_sos1_constraints(true);
+    auto kkt = Bilevel::KKT().with_single_level_optimizer(test_solver::factory()).with_sos1_constraints(true);
     model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
-                  .with_master_optimizer(Gurobi()).add_initial_scenario(PrimalPoint())
+                  .with_master_optimizer(test_solver::factory()).add_initial_scenario(PrimalPoint())
                   .add_separation(Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(kkt)));
     model.optimize();
 
@@ -86,9 +86,9 @@ TEST_CASE("CCG optimality separation supports a wait-and-see follower", "[robust
     Robust::Description robust(uncertainty);
     robust.set_uncertain_rhs(recourse, u);
     auto master_optimizer = Bilevel::StrongDuality(stages)
-            .with_single_level_optimizer(Gurobi());
+            .with_single_level_optimizer(test_solver::factory());
     auto separation_optimizer = Bilevel::KKT()
-            .with_single_level_optimizer(Gurobi())
+            .with_single_level_optimizer(test_solver::factory())
             .with_sos1_constraints(true);
     model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
                   .with_master_optimizer(master_optimizer)
@@ -118,9 +118,9 @@ TEST_CASE("CCG feasibility separation detects a scenario with infeasible recours
     stages.make_lower_level(y);
     stages.make_lower_level(row);
 
-    auto kkt = Bilevel::KKT().with_single_level_optimizer(Gurobi()).with_sos1_constraints(true);
+    auto kkt = Bilevel::KKT().with_single_level_optimizer(test_solver::factory()).with_sos1_constraints(true);
     model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
-                  .with_master_optimizer(Gurobi()).add_initial_scenario(PrimalPoint())
+                  .with_master_optimizer(test_solver::factory()).add_initial_scenario(PrimalPoint())
                   .add_separation(Robust::CCG::FeasibilitySeparation().with_bilevel_optimizer(kkt)));
     model.optimize();
 
@@ -141,9 +141,9 @@ TEST_CASE("CCG feasibility separator enforces first-stage-only uncertain RHS", "
     robust.set_uncertain_rhs(row, u);
     Bilevel::Description stages(env);
 
-    auto kkt = Bilevel::KKT().with_single_level_optimizer(Gurobi()).with_sos1_constraints(true);
+    auto kkt = Bilevel::KKT().with_single_level_optimizer(test_solver::factory()).with_sos1_constraints(true);
     model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
-                  .with_master_optimizer(Gurobi()).add_initial_scenario(PrimalPoint())
+                  .with_master_optimizer(test_solver::factory()).add_initial_scenario(PrimalPoint())
                   .add_separation(Robust::CCG::FeasibilitySeparation().with_bilevel_optimizer(kkt)));
     model.optimize();
 
@@ -166,8 +166,8 @@ TEST_CASE("CCG UnifiedSeparation solves tiny LP recourse", "[robust][ccg]") {
     stages.make_lower_level(row);
 
     model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
-                  .with_master_optimizer(Gurobi()).add_initial_scenario(PrimalPoint())
-                  .add_separation(Robust::CCG::UnifiedSeparation().with_single_level_optimizer(Gurobi())));
+                  .with_master_optimizer(test_solver::factory()).add_initial_scenario(PrimalPoint())
+                  .add_separation(Robust::CCG::UnifiedSeparation().with_single_level_optimizer(test_solver::factory())));
     model.optimize();
 
     CHECK(model.get_status() == Optimal);
