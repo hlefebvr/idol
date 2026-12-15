@@ -729,12 +729,7 @@ void idol::Optimizers::GLPK::hook_optimize() {
             return;
         }
 
-        m_mip_parameters.gmi_cuts = GLP_ON;
-        m_mip_parameters.clq_cuts = GLP_ON;
-        m_mip_parameters.cov_cuts = GLP_ON;
-        m_mip_parameters.mir_cuts = GLP_ON;
-        m_mip_parameters.fp_heur = GLP_ON;
-        m_mip_parameters.sr_heur = GLP_ON;
+        // Cuts and heuristics keep GLPK's defaults (glp_init_iocp): the cover cuts of GLPK 5.0 abort on some models.
         m_mip_parameters.presolve = !m_callback && get_param_presolve() ? GLP_ON : GLP_OFF;
 
         result = lib.glp_intopt(m_model, &m_mip_parameters);
