@@ -185,7 +185,8 @@ idol::Optimizer *idol::Bilevel::PessimisticAsOptimistic::create(const idol::Mode
 
     auto* result = new Optimizers::Bilevel::PessimisticAsOptimistic(t_model,
                                                                     *m_description,
-                                                                    *m_optimistic_bilevel_optimizer);
+                                                                    *m_optimistic_bilevel_optimizer,
+                                                                    m_follower_optimizer.get());
 
     return result;
 }
@@ -209,6 +210,17 @@ idol::Bilevel::PessimisticAsOptimistic &idol::Bilevel::PessimisticAsOptimistic::
     return *this;
 }
 
+idol::Bilevel::PessimisticAsOptimistic &idol::Bilevel::PessimisticAsOptimistic::with_follower_optimizer(const idol::OptimizerFactory &t_optimizer) {
+
+    if (m_follower_optimizer) {
+        throw Exception("Follower optimizer already set.");
+    }
+
+    m_follower_optimizer.reset(t_optimizer.clone());
+
+    return *this;
+}
+
 idol::Bilevel::PessimisticAsOptimistic::PessimisticAsOptimistic(const idol::Bilevel::Description &t_description)
     :
     OptimizerFactoryWithDefaultParameters<PessimisticAsOptimistic>(),
@@ -217,4 +229,5 @@ idol::Bilevel::PessimisticAsOptimistic::PessimisticAsOptimistic(const idol::Bile
 idol::Bilevel::PessimisticAsOptimistic::PessimisticAsOptimistic(const idol::Bilevel::PessimisticAsOptimistic &t_src)
     : OptimizerFactoryWithDefaultParameters<PessimisticAsOptimistic>(t_src),
       m_optimistic_bilevel_optimizer(t_src.m_optimistic_bilevel_optimizer ? t_src.m_optimistic_bilevel_optimizer->clone() : nullptr),
+      m_follower_optimizer(t_src.m_follower_optimizer ? t_src.m_follower_optimizer->clone() : nullptr),
       m_description(t_src.m_description) {}

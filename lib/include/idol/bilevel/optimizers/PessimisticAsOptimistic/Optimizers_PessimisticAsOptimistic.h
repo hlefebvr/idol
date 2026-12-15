@@ -16,14 +16,19 @@ namespace idol::Optimizers::Bilevel {
 class idol::Optimizers::Bilevel::PessimisticAsOptimistic : public Algorithm {
     const ::idol::Bilevel::Description& m_description;
     std::unique_ptr<OptimizerFactory> m_optimistic_bilevel_optimizer;
+    std::unique_ptr<OptimizerFactory> m_follower_optimizer; // may be null
 
     std::optional<Model> m_optimistic_bilevel_model;
     std::optional<::idol::Bilevel::Description> m_optimistic_bilevel_annotation;
-    std::optional<PrimalPoint> m_follower_solution;
+    // The follower's response to the leader's decision, computed when a follower value is first requested.
+    mutable std::optional<PrimalPoint> m_follower_solution;
+
+    const PrimalPoint& follower_solution() const;
 public:
     PessimisticAsOptimistic(const Model& t_parent,
                             const ::idol::Bilevel::Description& t_description,
-                            const OptimizerFactory& t_optimistic_bilevel_optimizer);
+                            const OptimizerFactory& t_optimistic_bilevel_optimizer,
+                            const OptimizerFactory* t_follower_optimizer);
 
     std::string name() const override;
 
