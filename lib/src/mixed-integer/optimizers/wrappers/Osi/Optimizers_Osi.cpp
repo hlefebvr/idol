@@ -6,6 +6,8 @@
 
 #include "idol/mixed-integer/optimizers/wrappers/Osi/Optimizers_Osi.h"
 #include "CoinPackedVector.hpp"
+#include "CoinPackedMatrix.hpp"
+#include <cmath>
 
 idol::Optimizers::Osi::Osi(const idol::Model &t_model,
                            const OsiSolverInterface &t_solver_interface,
@@ -26,30 +28,34 @@ std::string idol::Optimizers::Osi::name() const {
     return "osi";
 }
 
+const OsiSolverInterface &idol::Optimizers::Osi::results() const {
+    return m_branch_and_bound_interface ? *m_branch_and_bound_interface : *m_solver_interface;
+}
+
 idol::SolutionStatus idol::Optimizers::Osi::get_status() const {
 
-    if (m_solver_interface->isAbandoned()) {
+    if (results().isAbandoned()) {
         return Unknown;
     }
 
-    if (m_solver_interface->isProvenOptimal()) {
+    if (results().isProvenOptimal()) {
         return Optimal;
     }
 
-    if (m_solver_interface->isProvenPrimalInfeasible()) {
+    if (results().isProvenPrimalInfeasible()) {
         return Infeasible;
     }
 
     try {
-        if (m_solver_interface->isProvenDualInfeasible()) {
+        if (results().isProvenDualInfeasible()) {
             return Unbounded;
         }
     } catch (const CoinError&) {
         // Some OSI backends do not implement this optional status query.
     }
 
-    if (m_solver_interface->isPrimalObjectiveLimitReached() ||
-        m_solver_interface->isDualObjectiveLimitReached()) {
+    if (results().isPrimalObjectiveLimitReached() ||
+        results().isDualObjectiveLimitReached()) {
         return Unknown;
     }
 
@@ -60,19 +66,19 @@ idol::SolutionStatus idol::Optimizers::Osi::get_status() const {
 
 idol::SolutionReason idol::Optimizers::Osi::get_reason() const {
 
-    if (m_solver_interface->isIterationLimitReached()) {
+    if (results().isIterationLimitReached()) {
         return IterLimit;
     }
 
-    if (m_solver_interface->isProvenOptimal() || m_solver_interface->isProvenPrimalInfeasible() || m_solver_interface->isProvenDualInfeasible()) {
+    if (results().isProvenOptimal() || results().isProvenPrimalInfeasible() || results().isProvenDualInfeasible()) {
         return Proved;
     }
 
-    if (m_solver_interface->isPrimalObjectiveLimitReached()) {
+    if (results().isPrimalObjectiveLimitReached()) {
         return ObjLimit;
     }
 
-    if (m_solver_interface->isDualObjectiveLimitReached()) {
+    if (results().isDualObjectiveLimitReached()) {
         return ObjLimit;
     }
 
@@ -93,7 +99,7 @@ double idol::Optimizers::Osi::get_best_obj() const {
     }
 
     const auto& objective = parent().get_obj_expr();
-    return objective.affine().constant() + m_solver_interface->getObjValue();
+    return objective.affine().constant() + results().getObjValue();
 }
 
 double idol::Optimizers::Osi::get_best_bound() const {
@@ -108,10 +114,10 @@ double idol::Optimizers::Osi::get_var_primal(const idol::Var &t_var) const {
     if (const auto status = get_status(); status != Optimal && status != Feasible) {
         throw Exception("Primal not available.");
     }
-    if (m_solver_interface->getColSolution() == nullptr) {
+    if (results().getColSolution() == nullptr) {
         throw Exception("Primal not available.");
     }
-    return m_solver_interface->getColSolution()[lazy(t_var).impl()];
+    return results().getColSolution()[lazy(t_var).impl()];
 }
 
 double idol::Optimizers::Osi::get_var_ray(const idol::Var &t_var) const {
@@ -135,16 +141,122 @@ double idol::Optimizers::Osi::get_ctr_dual(const idol::Ctr &t_ctr) const {
 }
 
 double idol::Optimizers::Osi::get_ctr_farkas(const idol::Ctr &t_ctr) const {
-    if (get_status() != Infeasible) {
+    if (get_status() != Infeasible || m_branch_and_bound_interface) {
         throw Exception("Farkas certificate not available.");
     }
+    if (!m_farkas) {
+        m_farkas = compute_farkas();
+    }
+    return (*m_farkas)[lazy(t_ctr).impl()];
+}
+
+std::vector<double> idol::Optimizers::Osi::compute_farkas() const {
+
+    const int n_rows = m_solver_interface->getNumRows();
+
+    // The infeasibility ray of the solver, if any, with the sign that certifies infeasibility.
     auto rays = m_solver_interface->getDualRays(1);
-    if (rays.empty() || rays.front() == nullptr) {
+    if (!rays.empty() && rays.front() != nullptr) {
+        std::vector<double> result(n_rows);
+        for (int i = 0 ; i < n_rows ; ++i) {
+            result[i] = -rays.front()[i];
+        }
+        for (auto* ray : rays) { delete[] ray; }
+        if (is_farkas_certificate(result)) {
+            return result;
+        }
+        for (auto& value : result) {
+            value = -value;
+        }
+        if (is_farkas_certificate(result)) {
+            return result;
+        }
+    } else {
+        for (auto* ray : rays) { delete[] ray; }
+    }
+
+    // Otherwise, the phase-one problem  min sum s  s.t.  rows relaxed by nonnegative slacks of cost 1. At its optimum,
+    // the row duals y satisfy A^T y <= 0 on the columns at their lower bound and y^T b = total violation > 0: they
+    // certify infeasibility for nonnegative columns.
+    std::unique_ptr<OsiSolverInterface> phase_one(m_solver_interface->clone());
+    const int n_cols = phase_one->getNumCols();
+    for (int j = 0 ; j < n_cols ; ++j) {
+        phase_one->setObjCoeff(j, 0.);
+    }
+    const char* senses = m_solver_interface->getRowSense();
+    for (int i = 0 ; i < n_rows ; ++i) {
+        const char sense = senses[i];
+        if (sense == 'G' || sense == 'E' || sense == 'R') { // lhs + s >= rhs
+            CoinPackedVector column;
+            column.insert(i, 1.);
+            phase_one->addCol(column, 0., phase_one->getInfinity(), 1.);
+        }
+        if (sense == 'L' || sense == 'E' || sense == 'R') { // lhs - s <= rhs
+            CoinPackedVector column;
+            column.insert(i, -1.);
+            phase_one->addCol(column, 0., phase_one->getInfinity(), 1.);
+        }
+    }
+    phase_one->setHintParam(OsiHintParam::OsiDoPresolveInInitial, false, OsiHintStrength::OsiHintDo);
+    phase_one->messageHandler()->setLogLevel(0);
+    phase_one->initialSolve();
+
+    if (!phase_one->isProvenOptimal() || phase_one->getObjValue() <= get_tol_feasibility() || phase_one->getRowPrice() == nullptr) {
         throw Exception("Farkas certificate not available.");
     }
-    const double result = -rays.front()[lazy(t_ctr).impl()];
-    for (auto* ray : rays) { delete[] ray; }
+
+    const double* duals = phase_one->getRowPrice();
+    std::vector<double> result(duals, duals + n_rows);
+    if (!is_farkas_certificate(result)) {
+        throw Exception("Farkas certificate not available.");
+    }
     return result;
+}
+
+bool idol::Optimizers::Osi::is_farkas_certificate(const std::vector<double> &t_multipliers) const {
+
+    // Multipliers y of the sign of a minimization dual (>= rows: y >= 0, <= rows: y <= 0) certify infeasibility of
+    // { l <= A x (rows) , l_x <= x <= u_x } if  y^T b - sum_j max_{l_x <= x_j <= u_x} (A^T y)_j x_j > 0.
+    const double tolerance = get_tol_feasibility();
+    const int n_rows = m_solver_interface->getNumRows();
+    const int n_cols = m_solver_interface->getNumCols();
+    const char* senses = m_solver_interface->getRowSense();
+    const double* row_lower = m_solver_interface->getRowLower();
+    const double* row_upper = m_solver_interface->getRowUpper();
+    const double* col_lower = m_solver_interface->getColLower();
+    const double* col_upper = m_solver_interface->getColUpper();
+    const double infinity = m_solver_interface->getInfinity();
+
+    double value = 0.;
+    for (int i = 0 ; i < n_rows ; ++i) {
+        const double y = t_multipliers[i];
+        switch (senses[i]) {
+            case 'G': if (y < -tolerance) { return false; } value += y * row_lower[i]; break;
+            case 'L': if (y > tolerance) { return false; } value += y * row_upper[i]; break;
+            case 'E': value += y * row_lower[i]; break;
+            case 'R': value += y > 0 ? y * row_lower[i] : y * row_upper[i]; break;
+            default: if (std::abs(y) > tolerance) { return false; } // free row
+        }
+    }
+
+    const CoinPackedMatrix* matrix = m_solver_interface->getMatrixByCol();
+    for (int j = 0 ; j < n_cols ; ++j) {
+        const auto column = matrix->getVector(j);
+        double reduced = 0.;
+        for (int k = 0, n = column.getNumElements() ; k < n ; ++k) {
+            reduced += t_multipliers[column.getIndices()[k]] * column.getElements()[k];
+        }
+        if (std::abs(reduced) <= tolerance) {
+            continue;
+        }
+        const double bound = reduced > 0 ? col_upper[j] : col_lower[j];
+        if (std::abs(bound) >= infinity) {
+            return false;
+        }
+        value -= reduced * bound;
+    }
+
+    return value > tolerance;
 }
 
 double idol::Optimizers::Osi::get_relative_gap() const {
@@ -156,7 +268,7 @@ double idol::Optimizers::Osi::get_absolute_gap() const {
 }
 
 unsigned int idol::Optimizers::Osi::get_n_solutions() const {
-    if (m_solver_interface->isProvenOptimal()) {
+    if (results().isProvenOptimal()) {
         return 1;
     }
     return 0;
@@ -172,6 +284,9 @@ void idol::Optimizers::Osi::hook_optimize() {
     m_solver_interface->setHintParam(OsiHintParam::OsiDoPresolveInInitial, presolve, OsiHintStrength::OsiHintDo);
     m_solver_interface->setHintParam(OsiHintParam::OsiDoPresolveInResolve, presolve, OsiHintStrength::OsiHintDo);
 
+    m_branch_and_bound_interface.reset();
+    m_farkas.reset();
+
     m_solver_interface->initialSolve();
 
     if (m_solver_interface->isProvenOptimal()) {
@@ -180,7 +295,9 @@ void idol::Optimizers::Osi::hook_optimize() {
             return;
         }
 
-        m_solver_interface->branchAndBound();
+        // The persistent interface keeps representing the model; branch-and-bound modifies a copy.
+        m_branch_and_bound_interface.reset(m_solver_interface->clone());
+        m_branch_and_bound_interface->branchAndBound();
         return;
 
     }
