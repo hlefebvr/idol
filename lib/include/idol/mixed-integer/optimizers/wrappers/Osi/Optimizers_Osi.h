@@ -9,6 +9,8 @@
 
 #include <OsiSolverInterface.hpp>
 #include <stack>
+#include <optional>
+#include <vector>
 #include "idol/general/optimizers/OptimizerWithLazyUpdates.h"
 
 namespace idol::Optimizers {
@@ -20,6 +22,21 @@ class idol::Optimizers::Osi : public OptimizerWithLazyUpdates<int, int, int, int
     bool m_is_resolve = false;
 
     std::unique_ptr<OsiSolverInterface> m_solver_interface;
+
+    // Branch-and-bound of an OSI interface (e.g., OsiClpSolverInterface::branchAndBound) leaves the bounds of the best
+    // node, a cutoff and a basis in the interface, which would corrupt the next solves. It is therefore run on a copy,
+    // which holds the results of the last solve of a problem with integer variables.
+    std::unique_ptr<OsiSolverInterface> m_branch_and_bound_interface;
+
+    // The interface holding the results of the last solve.
+    [[nodiscard]] const OsiSolverInterface& results() const;
+
+    // Farkas certificate of the last solve, computed on first request: the infeasibility ray of the solver if it is a
+    // valid certificate (its sign depends on the algorithm that proved infeasibility), otherwise the duals of the
+    // phase-one problem (e.g., when infeasibility is detected without simplex iterations).
+    mutable std::optional<std::vector<double>> m_farkas;
+    [[nodiscard]] std::vector<double> compute_farkas() const;
+    [[nodiscard]] bool is_farkas_certificate(const std::vector<double>& t_multipliers) const;
 public:
     [[nodiscard]] std::string name() const override;
     [[nodiscard]] SolutionStatus get_status() const override;

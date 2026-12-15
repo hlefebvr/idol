@@ -594,6 +594,29 @@ TEST_CASE("LP: reduced costs follow minimization convention", "[LP]") {
     CHECK(model.get_var_reduced_cost(y) == 0_a);
 }
 
+#ifdef OPTIMIZER_IS_OsiClp
+TEST_CASE("LP: Farkas certificate of an infeasible problem without columns", "[LP]") {
+    // As the first restricted master problem of Farkas pricing: rows without columns. Clp proves infeasibility
+    // without simplex iterations and has no ray; the certificate comes from the phase-one problem.
+    Env env;
+    Model model(env);
+    const auto c1 = model.add_ctr(TempCtr(LinExpr<Var>(), GreaterOrEqual, 1.));
+    const auto c2 = model.add_ctr(TempCtr(LinExpr<Var>(), LessOrEqual, -2.));
+    const auto c3 = model.add_ctr(TempCtr(LinExpr<Var>(), GreaterOrEqual, -1.));
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Infeasible);
+    const double p1 = model.get_ctr_farkas(c1);
+    const double p2 = model.get_ctr_farkas(c2);
+    const double p3 = model.get_ctr_farkas(c3);
+    // Signs of a minimization dual (>= rows: nonnegative, <= rows: nonpositive) and b^T p > 0.
+    CHECK(p1 >= -1e-9);
+    CHECK(p2 <= 1e-9);
+    CHECK(p3 >= -1e-9);
+    CHECK(1. * p1 - 2. * p2 - 1. * p3 > 1e-7);
+}
+#endif
+
 #ifdef WRAPPER_HAS_FARKAS
 TEST_CASE("LP: Farkas certificate proves infeasibility", "[LP]") {
     // u-2v-w>=3, -2u+v-w>=2, u,v,w>=0 is infeasible. For returned

@@ -140,6 +140,39 @@ TEST_CASE("MILP: objective constant is reported by get_best_obj", "[MILP]") {
     CHECK(model.get_best_obj() == -4_a);
 }
 
+TEST_CASE("MILP: solving again after edits gives the optimum of the edited problem", "[MILP]") {
+    // max 5a + 4b + 3c  s.t.  2a + 3b + c <= 4, binary: a and c, value 8.
+    Env env;
+    Model model(env);
+    const auto a = model.add_var(0., 1., Binary, -5., "a");
+    const auto b = model.add_var(0., 1., Binary, -4., "b");
+    const auto c = model.add_var(0., 1., Binary, -3., "c");
+    model.add_ctr(2. * a + 3. * b + c <= 4.);
+    model.use(OPTIMIZER());
+
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == -8_a);
+
+    // A new objective, as in a new pricing round: b and c, value 7. The previous search must leave no bounds or
+    // cutoff behind.
+    model.set_var_obj(a, -1.);
+    model.set_var_obj(b, -6.);
+    model.set_var_obj(c, -1.);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == -7_a);
+    CHECK(model.get_var_primal(b) == 1_a);
+    CHECK(model.get_var_primal(c) == 1_a);
+
+    // A bound edit: without b, a and c, value 2.
+    model.set_var_ub(b, 0.);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == -2_a);
+    CHECK(model.get_var_primal(a) == 1_a);
+}
+
 TEST_CASE("MILP: binary model has a unique optimum", "[MILP]") {
     // min -x-y-2z; x+2y+3z<=4, x+y>=1, x,y,z binary.
     // Unique optimum: (1,0,1), objective -3.
