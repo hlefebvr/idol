@@ -230,7 +230,7 @@ jobs:
   Coverage:
     name: "Send coverage report to Codecov"
     runs-on: ubuntu-latest
-    needs: [Modeling, Wrappers, Bilevel]
+    needs: [Bilevel]
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v7
