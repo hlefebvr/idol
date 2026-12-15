@@ -47,6 +47,10 @@ refines their cuts: for each pooled scenario, the second-stage problem is solved
 added if it is violated. The master problem is solved again as long as a pooled scenario has a violated cut; the
 separations that search for new scenarios, which solve harder bilevel problems, run only afterwards.
 
+Iterations count outer iterations only, i.e., master solves followed by a search for new scenarios, and the iteration
+limit applies to them; master solves followed only by `BendersSeparation` are inner iterations, counted by
+`get_n_master_solves()`.
+
 ```cpp
 model.use(
     Robust::ColumnAndConstraintGeneration(robust, bilevel)
