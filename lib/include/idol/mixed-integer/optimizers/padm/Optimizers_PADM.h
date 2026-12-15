@@ -130,6 +130,7 @@ private:
     std::unique_ptr<IterationPlot> m_history_plotter;
     std::function<bool(const std::vector<PrimalPoint>&)> m_iteration_callback;
     bool m_stop_requested = false;
+    bool m_objective_edited = false; // the objective is dispatched again before the next solve
 
     std::optional<unsigned int> m_last_iteration_with_no_feasibility_change;
     std::optional<double> m_last_objective_value_when_rescaled;

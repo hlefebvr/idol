@@ -9,6 +9,7 @@
 #include "idol/general/optimizers/LambdaOptimizer/LambdaOptimizer.h"
 #include "idol/mixed-integer/optimizers/padm/Formulation.h"
 #include "idol/mixed-integer/optimizers/padm/PADM.h"
+#include "idol/mixed-integer/optimizers/padm/Optimizers_PADM.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Optimizers_Gurobi.h"
@@ -347,4 +348,53 @@ TEST_CASE("The PADM iteration callback can stop the run", "[padm-styles]") {
     CHECK(n_sweeps == 1);
     CHECK(model.get_status() == Feasible);
     CHECK(model.get_reason() == Interrupted);
+}
+
+TEST_CASE("PADM follows objective edits between solves", "[padm-styles]") {
+    // min c_x x + c_y y + d x y over x, y in [0, 1] with blocks {x} and {y}, from (0, 0).
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Continuous, -1.);
+    const auto y = model.add_var(0., 1., Continuous, 1.);
+    Annotation<unsigned int> decomposition(env, "block", 0);
+    y.set(decomposition, 1);
+
+    PrimalPoint initial;
+    initial.set(x, 0.);
+    initial.set(y, 0.);
+    model.use(PADM(decomposition).with_default_sub_problem_spec(ADM::SubProblem().with_optimizer(GLPK()).with_initial_point(initial)));
+
+    // -x + y: x = 1, y = 0.
+    model.optimize();
+    REQUIRE(model.get_status() == Feasible);
+    CHECK(model.get_var_primal(x) == Catch::Approx(1.));
+    CHECK(model.get_var_primal(y) == Catch::Approx(0.));
+
+    // A coefficient edit: x - y gives x = 0, y = 1.
+    model.set_var_obj(x, 1.);
+    model.set_var_obj(y, -1.);
+    model.optimize();
+    REQUIRE(model.get_status() == Feasible);
+    CHECK(model.get_var_primal(x) == Catch::Approx(0.));
+    CHECK(model.get_var_primal(y) == Catch::Approx(1.));
+
+    // A new bilinear objective: -2 x y + x + 0.5 y. From (0, 0), x stays at 0 (cost 1), then y stays at 0.
+    model.set_obj_expr(-2. * (x * y) + x + .5 * y);
+    model.optimize();
+    REQUIRE(model.get_status() == Feasible);
+    CHECK(model.get_var_primal(x) == Catch::Approx(0.));
+    CHECK(model.get_var_primal(y) == Catch::Approx(0.));
+
+    // From (0, 1) instead, x moves to 1 (cost 1 - 2 = -1), then y stays at 1 (cost 0.5 - 2 < 0).
+    PrimalPoint start;
+    start.set(x, 0.);
+    start.set(y, 1.);
+    auto& optimizer = model.optimizer().as<Optimizers::PADM>();
+    optimizer.sub_problem_spec(0).with_initial_point(start, true);
+    optimizer.sub_problem_spec(1).with_initial_point(start, true);
+    model.optimize();
+    REQUIRE(model.get_status() == Feasible);
+    CHECK(model.get_var_primal(x) == Catch::Approx(1.));
+    CHECK(model.get_var_primal(y) == Catch::Approx(1.));
+    CHECK(model.get_best_obj() == Catch::Approx(-.5));
 }

@@ -204,6 +204,12 @@ void idol::Optimizers::PADM::hook_before_optimize() {
 
     const unsigned int n_sub_problems = m_formulation.n_sub_problems();
 
+    // Every sub-problem objective is rebuilt from the dispatched objective at each solve.
+    if (m_objective_edited) {
+        m_formulation.redispatch_obj(parent());
+        m_objective_edited = false;
+    }
+
     m_outer_loop_iteration = 0;
     m_inner_loop_iterations = 0;
     m_first_run = true;
@@ -279,11 +285,15 @@ void idol::Optimizers::PADM::validate_edit(ModelEdit t_edit, const Var*, const C
     if (t_edit == ModelEdit::VarType || t_edit == ModelEdit::VarLb || t_edit == ModelEdit::VarUb) {
         return;
     }
+    // Objective edits only change how the objective is dispatched to the sub-problems.
+    if (t_edit == ModelEdit::Objective || t_edit == ModelEdit::ObjectiveConstant || t_edit == ModelEdit::VarObj) {
+        return;
+    }
     throw Exception("This edit is not supported by an active PADM formulation.");
 }
 
 void idol::Optimizers::PADM::update_obj() {
-    throw Exception("Not implemented");
+    m_objective_edited = true;
 }
 
 void idol::Optimizers::PADM::update_rhs() {
@@ -291,7 +301,7 @@ void idol::Optimizers::PADM::update_rhs() {
 }
 
 void idol::Optimizers::PADM::update_obj_constant() {
-    throw Exception("Not implemented");
+    m_objective_edited = true;
 }
 
 void idol::Optimizers::PADM::update_mat_coeff(const idol::Ctr &t_ctr, const idol::Var &t_var) {
@@ -334,7 +344,7 @@ void idol::Optimizers::PADM::update_var_ub(const idol::Var &t_var) {
 }
 
 void idol::Optimizers::PADM::update_var_obj(const idol::Var &t_var) {
-    throw Exception("Not implemented");
+    m_objective_edited = true;
 }
 
 bool idol::Optimizers::PADM::is_feasible() const {
@@ -871,4 +881,11 @@ idol::Optimizers::PADM::IterationPlot::update(unsigned int t_outer_loop_iteratio
     m_canvas->cd();
     m_canvas->Update();
 #endif
+}
+
+idol::ADM::SubProblem &idol::Optimizers::PADM::sub_problem_spec(unsigned int t_sub_problem_id) {
+    if (t_sub_problem_id >= m_sub_problem_specs.size()) {
+        throw Exception("Sub-problem index out of bounds.");
+    }
+    return m_sub_problem_specs[t_sub_problem_id];
 }
