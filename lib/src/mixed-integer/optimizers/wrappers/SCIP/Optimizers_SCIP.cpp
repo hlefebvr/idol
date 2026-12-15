@@ -190,9 +190,9 @@ idol::Optimizers::SCIP::DynamicLib::DynamicLib() {
 }
 
 idol::Optimizers::SCIP::DynamicLib::~DynamicLib() {
-    if (m_handle) {
-        dlclose(m_handle);
-    }
+    // The library is not unloaded: this object is only destroyed at exit, and SCIP's dependencies (e.g., TBB, OpenBLAS)
+    // run worker threads that cannot be stopped through the C API of SCIP; unloading the library while they run would
+    // make them execute unmapped code.
 }
 
 idol::Optimizers::SCIP::DynamicLib &idol::Optimizers::SCIP::get_dynamic_lib() {

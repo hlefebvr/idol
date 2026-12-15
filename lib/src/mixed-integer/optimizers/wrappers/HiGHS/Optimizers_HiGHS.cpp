@@ -115,6 +115,7 @@ idol::Optimizers::HiGHS::DynamicLib::DynamicLib() {
     HIGHS_SYM_LOAD(Highs_getRunTime);
     HIGHS_SYM_LOAD(Highs_getModelStatus);
     HIGHS_SYM_LOAD(Highs_run);
+    HIGHS_SYM_LOAD(Highs_resetGlobalScheduler);
     HIGHS_SYM_LOAD(Highs_getSolution);
     HIGHS_SYM_LOAD(Highs_getPrimalRay);
     HIGHS_SYM_LOAD(Highs_getDualRay);
@@ -147,6 +148,11 @@ void idol::Optimizers::HiGHS::terminate() {
 
 idol::Optimizers::HiGHS::DynamicLib::~DynamicLib() {
     if (m_handle) {
+        // HiGHS runs a global pool of worker threads. They are stopped (and joined) before the library is unloaded;
+        // otherwise, at exit, they may execute code of the unloaded library.
+        if (Highs_resetGlobalScheduler) {
+            Highs_resetGlobalScheduler(1);
+        }
         dlclose(m_handle);
     }
 }

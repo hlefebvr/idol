@@ -133,6 +133,7 @@ public:
     HIGHS_SYM_PTR(Highs_getRunTime);
     HIGHS_SYM_PTR(Highs_getModelStatus);
     HIGHS_SYM_PTR(Highs_run);
+    HIGHS_SYM_PTR(Highs_resetGlobalScheduler);
     HIGHS_SYM_PTR(Highs_getSolution);
     HIGHS_SYM_PTR(Highs_getPrimalRay);
     HIGHS_SYM_PTR(Highs_getDualRay);
