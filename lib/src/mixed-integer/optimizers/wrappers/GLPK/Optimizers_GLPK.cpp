@@ -538,7 +538,7 @@ int idol::Optimizers::GLPK::hook_add(const Ctr &t_ctr) {
 
     int i = 1;
     for (const auto& [var, constant] : row) {
-        if (!model.has(var)) {
+        if (!has_lazy(var)) { // if the variable has no lazy, it will be created right after, with its column
             --n;
             continue;
         }

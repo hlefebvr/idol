@@ -8,6 +8,7 @@
 #include "Gurobi.h"
 #include "HiGHS.h"
 #include "JuMP.h"
+#include "SCIP.h"
 #include "idol/general/utils/SilentMode.h"
 #include "idol/mixed-integer/optimizers/wrappers/Cplex/Optimizers_Cplex.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/Optimizers_GLPK.h"
@@ -15,6 +16,7 @@
 #include "idol/mixed-integer/optimizers/wrappers/HiGHS/Optimizers_HiGHS.h"
 #include "idol/mixed-integer/optimizers/wrappers/JuMP/JuMP.h"
 #include "idol/mixed-integer/optimizers/wrappers/JuMP/Optimizers_JuMP.h"
+#include "idol/mixed-integer/optimizers/wrappers/SCIP/Optimizers_SCIP.h"
 
 MILPMethodManager::MILPMethodManager(const Arguments& t_args)
     : AbstractMethodManager<MILPMethod>(t_args) {
@@ -24,6 +26,7 @@ MILPMethodManager::MILPMethodManager(const Arguments& t_args)
     add<MILPMethods::HiGHS>();
     add<MILPMethods::Cplex>();
     add<MILPMethods::JuMP>();
+    add<MILPMethods::SCIP>();
 
 }
 
@@ -124,6 +127,12 @@ void MILPMethodManager::do_method_analysis(const std::vector<MILPMethod*>& metho
                 CHECK(
                     idol::Optimizers::HiGHS::is_available(),
                     "Requires HiGHS to be installed."
+                );
+            }
+            if (condition.requires_scip) {
+                CHECK(
+                    idol::Optimizers::SCIP::is_available(),
+                    "Requires SCIP 10 or later to be installed."
                 );
             }
             if (condition.requires_cplex) {

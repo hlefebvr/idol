@@ -1,4 +1,6 @@
 #include <catch2/catch_all.hpp>
+#include <algorithm>
+#include <random>
 
 #include "idol/modeling.h"
 #include "idol/general/optimizers/NestedOptimizer.h"
@@ -9,6 +11,7 @@
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Optimizers_Gurobi.h"
 #endif
 #include "idol/mixed-integer/optimizers/wrappers/HiGHS/HiGHS.h"
+#include "idol/mixed-integer/optimizers/wrappers/SCIP/SCIP.h"
 #include "idol/mixed-integer/optimizers/wrappers/Osi/Osi.h"
 
 using namespace Catch::literals;
@@ -564,6 +567,189 @@ TEST_CASE("LP: convex quadratic constraint", "[LP]") {
 }
 #endif
 #endif
+
+namespace {
+
+    // Checks the result of the optimizer of t_model, after edits, against a fresh solve of a copy of t_model.
+    void check_against_fresh_solve(const Model& t_model, const std::vector<Var>& t_vars, const std::vector<Ctr>& t_ctrs) {
+
+        Model fresh = t_model.copy();
+        fresh.use(OPTIMIZER().with_infeasible_or_unbounded_info(true));
+        fresh.optimize();
+
+        const auto status = t_model.get_status();
+        REQUIRE(status == fresh.get_status());
+
+        const auto activity = [&](const Ctr& t_ctr, const auto& t_value) {
+            double result = 0.;
+            for (const auto& [var, coefficient] : t_model.get_ctr_row(t_ctr)) {
+                result += coefficient * t_value(var);
+            }
+            return result;
+        };
+
+        if (status == Optimal) {
+
+            CHECK(t_model.get_best_obj() == Catch::Approx(fresh.get_best_obj()).margin(1e-6));
+
+            // Primal feasibility and objective value of the returned point
+            const auto primal = [&](const Var& t_var) { return t_model.get_var_primal(t_var); };
+            double objective = t_model.get_obj_expr().affine().constant();
+            for (const auto& var : t_vars) {
+                CHECK(primal(var) >= t_model.get_var_lb(var) - 1e-6);
+                CHECK(primal(var) <= t_model.get_var_ub(var) + 1e-6);
+                objective += t_model.get_var_obj(var) * primal(var);
+            }
+            CHECK(objective == Catch::Approx(t_model.get_best_obj()).margin(1e-6));
+            for (const auto& ctr : t_ctrs) {
+                const double lhs = activity(ctr, primal), rhs = t_model.get_ctr_rhs(ctr);
+                switch (t_model.get_ctr_type(ctr)) {
+                    case LessOrEqual: CHECK(lhs <= rhs + 1e-6); break;
+                    case GreaterOrEqual: CHECK(lhs >= rhs - 1e-6); break;
+                    default: CHECK(lhs == Catch::Approx(rhs).margin(1e-6));
+                }
+            }
+
+            // Reduced costs are c - A^T y, and c x = y b + rc x (complementary slackness).
+            double dual_objective = 0.;
+            for (const auto& ctr : t_ctrs) {
+                dual_objective += t_model.get_ctr_dual(ctr) * t_model.get_ctr_rhs(ctr);
+            }
+            for (const auto& var : t_vars) {
+                double reduced_cost = t_model.get_var_obj(var);
+                for (const auto& [ctr, coefficient] : t_model.get_var_column(var)) {
+                    reduced_cost -= coefficient * t_model.get_ctr_dual(ctr);
+                }
+                CHECK(t_model.get_var_reduced_cost(var) == Catch::Approx(reduced_cost).margin(1e-6));
+                dual_objective += t_model.get_var_reduced_cost(var) * primal(var);
+            }
+            CHECK(dual_objective + t_model.get_obj_expr().affine().constant() == Catch::Approx(t_model.get_best_obj()).margin(1e-6));
+        }
+
+#ifdef WRAPPER_HAS_FARKAS
+        if (status == Infeasible) {
+            // y >= 0 on >= rows, y <= 0 on <= rows, and y^T b > max { y^T A x : l <= x <= u }.
+            double bound = 0.;
+            for (const auto& ctr : t_ctrs) {
+                const double y = t_model.get_ctr_farkas(ctr);
+                if (t_model.get_ctr_type(ctr) == GreaterOrEqual) { CHECK(y >= -1e-9); }
+                if (t_model.get_ctr_type(ctr) == LessOrEqual) { CHECK(y <= 1e-9); }
+                bound += y * t_model.get_ctr_rhs(ctr);
+            }
+            for (const auto& var : t_vars) {
+                double d = 0.;
+                for (const auto& [ctr, coefficient] : t_model.get_var_column(var)) {
+                    d += coefficient * t_model.get_ctr_farkas(ctr);
+                }
+                bound -= d > 0 ? d * t_model.get_var_ub(var) : d * t_model.get_var_lb(var);
+            }
+            CHECK(bound > 1e-6);
+        }
+#endif
+    }
+
+}
+
+TEST_CASE("LP: a new column may enter a constraint added since the last solve", "[LP][lifecycle]") {
+    // min -x - y  s.t.  x + y <= 3 (added after a solve), then y enters it through its column: optimum -3.
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0, 2, Continuous, -1, "x");
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_best_obj() == -2_a);
+
+    const auto capacity = model.add_ctr(x <= 3);
+    const auto y = model.add_var(0, 2, Continuous, -1, LinExpr<Ctr>(capacity), "y");
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == -3_a);
+    CHECK(model.get_var_primal(x) + model.get_var_primal(y) == 3_a);
+}
+
+TEST_CASE("LP: random edit sequences match fresh solves", "[LP][lifecycle]") {
+
+    for (const unsigned int seed : { 1u, 2u, 3u, 4u }) {
+
+        INFO("seed " << seed);
+        std::mt19937 engine(seed);
+        const auto uniform = [&](double t_lb, double t_ub) { return std::uniform_real_distribution<double>(t_lb, t_ub)(engine); };
+        const auto pick = [&](std::size_t t_size) { return std::uniform_int_distribution<std::size_t>(0, t_size - 1)(engine); };
+        const auto random_type = [&]() { const auto i = pick(3); return i == 0 ? LessOrEqual : i == 1 ? GreaterOrEqual : Equal; };
+
+        // Variables are bounded: every problem is feasible and bounded, or infeasible.
+        Env env;
+        Model model(env);
+        std::vector<Var> vars;
+        std::vector<Ctr> ctrs;
+        for (unsigned int j = 0 ; j < 6 ; ++j) {
+            vars.push_back(model.add_var(uniform(-5, 0), uniform(0, 5), Continuous, uniform(-3, 3)));
+        }
+        const auto random_row = [&]() {
+            LinExpr<Var> row;
+            for (const auto& var : vars) {
+                if (uniform(0, 1) < .6) { row += uniform(-3, 3) * var; }
+            }
+            return row;
+        };
+        for (unsigned int i = 0 ; i < 4 ; ++i) {
+            ctrs.push_back(model.add_ctr(random_row(), i == 0 ? Equal : random_type(), uniform(-3, 3)));
+        }
+        // Farkas certificates are only computed with this option.
+        model.use(OPTIMIZER().with_infeasible_or_unbounded_info(true));
+
+        for (unsigned int round = 0 ; round < 40 ; ++round) {
+
+            INFO("round " << round);
+            for (unsigned int edit = 0 ; edit < 3 ; ++edit) {
+                switch (pick(8)) {
+                    case 0: {
+                        const auto& var = vars[pick(vars.size())];
+                        const double lb = uniform(-5, 2);
+                        model.set_var_lb(var, std::min(lb, model.get_var_ub(var)));
+                        model.set_var_ub(var, std::max(lb, model.get_var_ub(var)) + uniform(0, 3));
+                        break;
+                    }
+                    case 1: model.set_var_obj(vars[pick(vars.size())], uniform(-3, 3)); break;
+                    case 2: model.set_ctr_rhs(ctrs[pick(ctrs.size())], uniform(-3, 3)); break;
+                    case 3: {
+                        const double value = uniform(0, 1) < .3 ? 0. : uniform(-3, 3);
+                        model.set_mat_coeff(ctrs[pick(ctrs.size())], vars[pick(vars.size())], value);
+                        break;
+                    }
+                    case 4: {
+                        LinExpr<Ctr> column;
+                        // The column may enter constraints added since the last solve, which are still pending.
+                        for (const auto& ctr : ctrs) {
+                            if (uniform(0, 1) < .5) { column += uniform(-3, 3) * ctr; }
+                        }
+                        vars.push_back(model.add_var(uniform(-5, 0), uniform(0, 5), Continuous, uniform(-3, 3), std::move(column)));
+                        break;
+                    }
+                    case 5: ctrs.push_back(model.add_ctr(random_row(), random_type(), uniform(-3, 3))); break;
+                    case 6: {
+                        if (vars.size() > 2) {
+                            const auto index = pick(vars.size());
+                            model.remove(vars[index]);
+                            vars.erase(vars.begin() + (long) index);
+                        }
+                        break;
+                    }
+                    default: {
+                        if (ctrs.size() > 1) {
+                            const auto index = pick(ctrs.size());
+                            model.remove(ctrs[index]);
+                            ctrs.erase(ctrs.begin() + (long) index);
+                        }
+                    }
+                }
+            }
+
+            model.optimize();
+            check_against_fresh_solve(model, vars, ctrs);
+        }
+    }
+}
 
 TEST_CASE("LP: dual values follow idol row conventions", "[LP]") {
     // min x subject to x>=1 and x<=2. Duals are 1 and 0, respectively.

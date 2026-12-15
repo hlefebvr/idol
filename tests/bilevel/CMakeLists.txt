@@ -16,4 +16,17 @@ idol_register_catch_test(strong_duality.rejects_dependent_followers test_strong_
 
 idol_add_catch_executable(test_bilevel_augmented_lagrangian augmented-lagrangian.test.cpp)
 idol_register_catch_test(bilevel.augmented_lagrangian test_bilevel_augmented_lagrangian "[augmented-lagrangian]" "bilevel;GLPK;free-solver")
-idol_register_catch_test(bilevel.augmented_lagrangian.Gurobi test_bilevel_augmented_lagrangian "[augmented-lagrangian-gurobi]" "bilevel;Gurobi;commercial-solver")
+idol_register_catch_test(bilevel.augmented_lagrangian.Gurobi test_bilevel_augmented_lagrangian "[augmented-lagrangian-solver]" "bilevel;Gurobi;commercial-solver")
+
+idol_add_catch_executable(test_kkt_scip kkt-scip.test.cpp)
+idol_register_catch_test(kkt.SCIP test_kkt_scip "[kkt-scip]" "bilevel;KKT;SCIP;free-solver")
+
+# The tests above that need a quadratic or MILP solver use Gurobi; the solver is chosen at run time (test-solver.h), and
+# the same tests also run with SCIP.
+idol_register_catch_test(padm.bilevel.strong_duality.SCIP test_padm "[padm-strong-duality]" "padm;bilevel;SCIP;free-solver")
+idol_register_catch_test(padm.bilevel.direct.SCIP test_padm "[padm-bilevel]" "padm;bilevel;SCIP;free-solver")
+idol_register_catch_test(padm.bilevel.edits.SCIP test_padm "[padm-bilevel-edits]" "padm;bilevel;SCIP;free-solver")
+idol_register_catch_test(bilevel.augmented_lagrangian.SCIP test_bilevel_augmented_lagrangian
+        "[augmented-lagrangian-solver],[augmented-lagrangian-scip]" "bilevel;SCIP;free-solver")
+set_tests_properties(padm.bilevel.strong_duality.SCIP padm.bilevel.direct.SCIP padm.bilevel.edits.SCIP
+        bilevel.augmented_lagrangian.SCIP PROPERTIES ENVIRONMENT "IDOL_TEST_SOLVER=SCIP")

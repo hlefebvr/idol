@@ -6,7 +6,9 @@
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.h"
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
-#include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
+#include "idol/mixed-integer/optimizers/wrappers/SCIP/SCIP.h"
+#include "test-solver.h"
+
 #include "idol/general/optimizers/LambdaOptimizer/LambdaOptimizer.h"
 #include "idol/general/optimizers/LambdaOptimizer/LambdaContext.h"
 
@@ -24,7 +26,8 @@ double evaluate(const AffExpr<Var>& t_expr, const Model& t_solved) {
 }
 
 // Enumerates all leader decisions; decisions without a feasible follower response are excluded.
-std::optional<double> brute_force(const Model& t_model, const Bilevel::Description& t_description, const std::vector<Var>& t_leaders) {
+std::optional<double> brute_force(const Model& t_model, const Bilevel::Description& t_description, const std::vector<Var>& t_leaders,
+                                  const OptimizerFactory& t_optimizer = GLPK()) {
     std::optional<double> best;
     const unsigned int n = t_leaders.size();
     for (unsigned int mask = 0 ; mask < (1u << n) ; ++mask) {
@@ -35,7 +38,7 @@ std::optional<double> brute_force(const Model& t_model, const Bilevel::Descripti
             copy.set_var_ub(t_leaders[j], value);
         }
         copy.set_obj_expr(t_description.lower_level_obj());
-        copy.use(GLPK());
+        copy.use(t_optimizer);
         copy.optimize();
         if (copy.get_status() == Infeasible) {
             continue;
@@ -394,7 +397,7 @@ TEST_CASE("Augmented Lagrangian reports no objective stop when the exact followe
     }
 }
 
-TEST_CASE("Augmented Lagrangian excludes a leader decision with a slack between the tolerances", "[augmented-lagrangian-gurobi]") {
+TEST_CASE("Augmented Lagrangian excludes a leader decision with a slack between the tolerances", "[augmented-lagrangian-solver]") {
     Env env;
     Model model(env);
     Bilevel::Description description(env);
@@ -409,9 +412,9 @@ TEST_CASE("Augmented Lagrangian excludes a leader decision with a slack between 
     model.set_obj_expr(-1. * xi);
 
     model.use(Bilevel::MinMax::AugmentedLagrangian(description)
-                      .with_master_optimizer(Gurobi())
-                      .with_sub_problem_optimizer(Gurobi())
-                      .with_verification_optimizer(Gurobi()));
+                      .with_master_optimizer(test_solver::factory())
+                      .with_sub_problem_optimizer(test_solver::factory())
+                      .with_verification_optimizer(test_solver::factory()));
     model.optimize();
 
     CHECK(model.get_status() == Optimal);
@@ -420,7 +423,7 @@ TEST_CASE("Augmented Lagrangian excludes a leader decision with a slack between 
     CHECK(model.optimizer().as<Optimizers::Bilevel::MinMax::AugmentedLagrangian>().get_n_no_good_cuts() == 1);
 }
 
-TEST_CASE("Augmented Lagrangian keeps its penalty and configurations as a warm start", "[augmented-lagrangian-gurobi]") {
+TEST_CASE("Augmented Lagrangian keeps its penalty and configurations as a warm start", "[augmented-lagrangian-solver]") {
     Env env;
     Model model(env);
     Bilevel::Description description(env);
@@ -434,9 +437,9 @@ TEST_CASE("Augmented Lagrangian keeps its penalty and configurations as a warm s
     model.set_obj_expr(y);
 
     const auto factory = Bilevel::MinMax::AugmentedLagrangian(description)
-            .with_master_optimizer(Gurobi())
-            .with_sub_problem_optimizer(Gurobi())
-            .with_verification_optimizer(Gurobi())
+            .with_master_optimizer(test_solver::factory())
+            .with_sub_problem_optimizer(test_solver::factory())
+            .with_verification_optimizer(test_solver::factory())
             .with_initial_penalty(1.);
     model.use(factory);
     const auto& optimizer = [&]() -> const Optimizers::Bilevel::MinMax::AugmentedLagrangian& {
@@ -473,7 +476,7 @@ TEST_CASE("Augmented Lagrangian keeps its penalty and configurations as a warm s
     CHECK(optimizer().get_n_penalty_increases() >= 1);
 }
 
-TEST_CASE("Augmented Lagrangian verifies the penalty of the correction's counterexample", "[augmented-lagrangian-gurobi]") {
+TEST_CASE("Augmented Lagrangian verifies the penalty of the correction's counterexample", "[augmented-lagrangian-solver]") {
     // Configurations: initial penalty 1 (the paper's u - l), default penalty, and no follower check. Without the
     // check, the fixed-penalty CCG only collects y = 1, which is infeasible at xi = 1; the covering step adds y = 0.
     for (const int configuration : { 0, 1, 2 }) {
@@ -491,9 +494,9 @@ TEST_CASE("Augmented Lagrangian verifies the penalty of the correction's counter
         model.set_obj_expr(y);
 
         auto optimizer = Bilevel::MinMax::AugmentedLagrangian(description)
-                .with_master_optimizer(Gurobi())
-                .with_sub_problem_optimizer(Gurobi())
-                .with_verification_optimizer(Gurobi());
+                .with_master_optimizer(test_solver::factory())
+                .with_sub_problem_optimizer(test_solver::factory())
+                .with_verification_optimizer(test_solver::factory());
         if (!default_penalty) {
             optimizer.with_initial_penalty(1.);
         }
@@ -511,7 +514,7 @@ TEST_CASE("Augmented Lagrangian verifies the penalty of the correction's counter
     }
 }
 
-TEST_CASE("Augmented Lagrangian matches enumeration on random instances", "[augmented-lagrangian-gurobi]") {
+TEST_CASE("Augmented Lagrangian matches enumeration on random instances", "[augmented-lagrangian-solver]") {
     std::mt19937 engine(20261214);
     std::uniform_int_distribution<int> coefficient(-3, 3);
     std::uniform_int_distribution<int> cost(-5, 5);
@@ -578,9 +581,9 @@ TEST_CASE("Augmented Lagrangian matches enumeration on random instances", "[augm
         }
 
         auto optimizer = Bilevel::MinMax::AugmentedLagrangian(description)
-                .with_master_optimizer(Gurobi())
-                .with_sub_problem_optimizer(Gurobi())
-                .with_verification_optimizer(Gurobi());
+                .with_master_optimizer(test_solver::factory())
+                .with_sub_problem_optimizer(test_solver::factory())
+                .with_verification_optimizer(test_solver::factory());
         if (all_leaders_feasible && seed % 2 == 0) {
             optimizer.with_follower_feasibility_check(false);
             ++n_without_check;
@@ -632,7 +635,7 @@ std::vector<Var> make_deferred_instance(Model& t_model, Bilevel::Description& t_
 
 } // namespace
 
-TEST_CASE("Without penalty verification, the optimizer returns an estimate that is certified later", "[augmented-lagrangian-gurobi]") {
+TEST_CASE("Without penalty verification, the optimizer returns an estimate that is certified later", "[augmented-lagrangian-solver]") {
     Env env;
     Model model(env);
     Bilevel::Description description(env);
@@ -646,9 +649,9 @@ TEST_CASE("Without penalty verification, the optimizer returns an estimate that 
     model.set_obj_expr(y);
 
     model.use(Bilevel::MinMax::AugmentedLagrangian(description)
-                      .with_master_optimizer(Gurobi())
-                      .with_sub_problem_optimizer(Gurobi())
-                      .with_verification_optimizer(Gurobi())
+                      .with_master_optimizer(test_solver::factory())
+                      .with_sub_problem_optimizer(test_solver::factory())
+                      .with_verification_optimizer(test_solver::factory())
                       .with_penalty_verification(false)
                       .with_initial_penalty(1.));
     model.optimize();
@@ -669,7 +672,7 @@ TEST_CASE("Without penalty verification, the optimizer returns an estimate that 
     CHECK(model.get_best_obj() == Approx(0.).margin(1e-6));
 }
 
-TEST_CASE("A failed deferred certification recovers a larger penalty", "[augmented-lagrangian-gurobi]") {
+TEST_CASE("A failed deferred certification recovers a larger penalty", "[augmented-lagrangian-solver]") {
     Env env;
     Model model(env);
     Bilevel::Description description(env);
@@ -678,9 +681,9 @@ TEST_CASE("A failed deferred certification recovers a larger penalty", "[augment
     REQUIRE(expected);
 
     model.use(Bilevel::MinMax::AugmentedLagrangian(description)
-                      .with_master_optimizer(Gurobi())
-                      .with_sub_problem_optimizer(Gurobi())
-                      .with_verification_optimizer(Gurobi())
+                      .with_master_optimizer(test_solver::factory())
+                      .with_sub_problem_optimizer(test_solver::factory())
+                      .with_verification_optimizer(test_solver::factory())
                       .with_penalty_verification(false)
                       .with_initial_penalty(.05));
     auto& optimizer = [&]() -> Optimizers::Bilevel::MinMax::AugmentedLagrangian& {
@@ -691,11 +694,20 @@ TEST_CASE("A failed deferred certification recovers a larger penalty", "[augment
     REQUIRE(optimizer.has_estimated_bound());
     const double first_penalty = optimizer.get_last_penalty();
 
-    // The first certification shows that the penalty is not exact; its bound is valid, and it recovers a penalty.
+    // The bound of a certification is always valid.
     auto context = optimizer.save_certification_context();
     const auto certificate = context->certify(model.optimizer());
-    CHECK(certificate.status == Feasible);
     CHECK(certificate.best_bound <= *expected + 1e-6);
+
+    // The penalty reached by the solve depends on the solutions returned by the solver among optimal ones: it may
+    // already be exact, in which case the certification proves the optimum.
+    if (certificate.status == Optimal) {
+        CHECK(certificate.best_bound == Approx(*expected).margin(1e-6));
+        return;
+    }
+
+    // Otherwise, the certification shows that the penalty is not exact, and it recovers a penalty.
+    CHECK(certificate.status == Feasible);
     optimizer.update_from_certification(*context);
 
     // The next solve starts from the recovered penalty; certification eventually proves the optimum.
@@ -718,7 +730,7 @@ TEST_CASE("A failed deferred certification recovers a larger penalty", "[augment
     CHECK(certified);
 }
 
-TEST_CASE("An interrupted deferred certification reports its interruption", "[augmented-lagrangian-gurobi]") {
+TEST_CASE("An interrupted deferred certification reports its interruption", "[augmented-lagrangian-solver]") {
     Env env;
     Model model(env);
     Bilevel::Description description(env);
@@ -737,8 +749,8 @@ TEST_CASE("An interrupted deferred certification reports its interruption", "[au
     });
 
     model.use(Bilevel::MinMax::AugmentedLagrangian(description)
-                      .with_master_optimizer(Gurobi())
-                      .with_sub_problem_optimizer(Gurobi())
+                      .with_master_optimizer(test_solver::factory())
+                      .with_sub_problem_optimizer(test_solver::factory())
                       .with_verification_optimizer(interrupted)
                       .with_penalty_verification(false)
                       .with_initial_penalty(1.));
@@ -754,22 +766,25 @@ TEST_CASE("An interrupted deferred certification reports its interruption", "[au
 
 namespace {
 
-// Counts the optimizers created from a Gurobi factory, i.e., the problems solved (or built) with it.
-class CountingGurobi : public Gurobi {
+// Counts the optimizers created from the test solver, i.e., the problems solved (or built) with it.
+class CountingOptimizer : public OptimizerFactory {
     unsigned int* m_counter;
+    std::unique_ptr<OptimizerFactory> m_factory;
+protected:
+    Optimizer* create(const Model& t_model) const override { return (*m_factory)(t_model); }
 public:
-    explicit CountingGurobi(unsigned int& t_counter) : m_counter(&t_counter) {}
-    CountingGurobi(const CountingGurobi&) = default;
+    explicit CountingOptimizer(unsigned int& t_counter) : m_counter(&t_counter), m_factory(test_solver::factory().clone()) {}
+    CountingOptimizer(const CountingOptimizer& t_src) : m_counter(t_src.m_counter), m_factory(t_src.m_factory->clone()) {}
     Optimizer* operator()(const Model& t_model) const override {
         ++*m_counter;
-        return Gurobi::operator()(t_model);
+        return (*m_factory)(t_model);
     }
-    [[nodiscard]] CountingGurobi* clone() const override { return new CountingGurobi(*this); }
+    [[nodiscard]] CountingOptimizer* clone() const override { return new CountingOptimizer(*this); }
 };
 
 }
 
-TEST_CASE("A deferred certification solves problem T without solving the fixed-penalty problem again", "[augmented-lagrangian-gurobi]") {
+TEST_CASE("A deferred certification solves problem T without solving the fixed-penalty problem again", "[augmented-lagrangian-solver]") {
 
     for (const unsigned int seed : { 58u, 132u, 281u }) {
         Env env;
@@ -781,9 +796,9 @@ TEST_CASE("A deferred certification solves problem T without solving the fixed-p
 
         unsigned int n_master = 0, n_sub_problem = 0, n_verification = 0;
         model.use(Bilevel::MinMax::AugmentedLagrangian(description)
-                          .with_master_optimizer(CountingGurobi(n_master))
-                          .with_sub_problem_optimizer(CountingGurobi(n_sub_problem))
-                          .with_verification_optimizer(CountingGurobi(n_verification))
+                          .with_master_optimizer(CountingOptimizer(n_master))
+                          .with_sub_problem_optimizer(CountingOptimizer(n_sub_problem))
+                          .with_verification_optimizer(CountingOptimizer(n_verification))
                           .with_penalty_verification(false)
                           .with_initial_penalty(.05));
         model.optimize();
@@ -808,5 +823,29 @@ TEST_CASE("A deferred certification solves problem T without solving the fixed-p
         if (certificate.status == Optimal) {
             CHECK(certificate.best_bound == Approx(*expected).margin(1e-6));
         }
+    }
+}
+
+TEST_CASE("The augmented Lagrangian method runs with SCIP only, including the SOS1 verification", "[augmented-lagrangian-scip]") {
+    for (const unsigned int seed : { 58u, 132u, 281u }) {
+        Env env;
+        Model model(env);
+        Bilevel::Description description(env);
+        const auto xi = make_deferred_instance(model, description, seed);
+        const auto expected = brute_force(model, description, xi, idol::SCIP());
+        REQUIRE(expected);
+
+        // The penalty is verified at every solve with problem T, whose SOS1 constraints SCIP handles.
+        model.use(Bilevel::MinMax::AugmentedLagrangian(description)
+                          .with_master_optimizer(idol::SCIP())
+                          .with_sub_problem_optimizer(idol::SCIP())
+                          .with_verification_optimizer(idol::SCIP())
+                          .with_initial_penalty(.05));
+        model.optimize();
+
+        INFO("seed " << seed);
+        CHECK(model.get_status() == Optimal);
+        CHECK(model.get_best_obj() == Approx(*expected).margin(1e-5));
+        CHECK(model.optimizer().as<Optimizers::Bilevel::MinMax::AugmentedLagrangian>().get_n_verifications() > 0);
     }
 }

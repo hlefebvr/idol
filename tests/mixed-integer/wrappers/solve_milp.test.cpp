@@ -7,6 +7,7 @@
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
 #include "idol/mixed-integer/optimizers/wrappers/HiGHS/HiGHS.h"
+#include "idol/mixed-integer/optimizers/wrappers/SCIP/SCIP.h"
 #include "idol/mixed-integer/optimizers/wrappers/Osi/Osi.h"
 
 using namespace Catch::literals;
@@ -431,3 +432,60 @@ TEST_CASE("MILP: time limit with incumbent is Feasible/TimeLimit", "[MILP]") {
         CHECK(model.get_status() == Optimal);
     }
 }
+
+#ifdef OPTIMIZER_IS_SCIP
+TEST_CASE("MILP: SCIP solves a nonconvex quadratic constraint to global optimality", "[MILP]") {
+    // min -x - y  s.t.  x y <= 2, x, y in [0, 4]: the global optimum is -4.5, at (4, 0.5) or (0.5, 4); a local method
+    // may stop at the stationary point (sqrt(2), sqrt(2)), of value -2.83.
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 4., Continuous, -1., "x");
+    const auto y = model.add_var(0., 4., Continuous, -1., "y");
+    model.add_qctr(x * y - 2., LessOrEqual);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Catch::Approx(-4.5).margin(1e-4));
+    CHECK(model.get_var_primal(x) * model.get_var_primal(y) <= 2. + 1e-5);
+}
+
+TEST_CASE("MILP: SCIP minimizes a concave quadratic objective", "[MILP]") {
+    // min -x^2 over [-1, 2]: the optimum is -4 at x = 2.
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(-1., 2., Continuous, 0., "x");
+    model.set_obj_expr(-1. * (x * x));
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Catch::Approx(-4.).margin(1e-5));
+    CHECK(model.get_var_primal(x) == Catch::Approx(2.).margin(1e-5));
+}
+
+TEST_CASE("MILP: SCIP handles a bilinear equality with an integer variable", "[MILP]") {
+    // min x + y  s.t.  x y = 6, x integer in [0, 5], y in [0, 10]: (2, 3) or (3, 2), value 5.
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 5., Integer, 1., "x");
+    const auto y = model.add_var(0., 10., Continuous, 1., "y");
+    model.add_qctr(x * y - 6., Equal);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Catch::Approx(5.).margin(1e-5));
+    CHECK(model.get_var_primal(x) * model.get_var_primal(y) == Catch::Approx(6.).margin(1e-4));
+}
+
+TEST_CASE("MILP: SCIP reports that duals are not available for a MILP", "[MILP]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Integer, 1., "x");
+    const auto c = model.add_ctr(x >= .5);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK_THROWS(model.get_ctr_dual(c));
+    CHECK_THROWS(model.get_var_reduced_cost(x));
+    CHECK_THROWS(model.get_ctr_farkas(c));
+}
+#endif
