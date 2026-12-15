@@ -52,7 +52,7 @@ jobs:
         test:
           - "GLPK"
           - "HiGHS"
-          #- "Clp"
+          - "OsiClp"
           #- "JuMP"
           #- "MibS"
     steps:
@@ -60,11 +60,6 @@ jobs:
 
       - name: Install lcov
         run: sudo apt-get install lcov
-
-      - name: Build idol
-        run: |
-          cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES
-          (cd ${{github.workspace}}/build && make -j 6)
 
       - name: Install GLPK
         if: matrix.test == 'GLPK'
@@ -79,6 +74,22 @@ jobs:
           cmake --build HiGHS/build -j 6
           sudo cmake --install HiGHS/build
           sudo ldconfig
+
+      - name: Install OsiClp
+        if: matrix.test == 'OsiClp'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y coinor-libcoinutils-dev coinor-libosi-dev coinor-libclp-dev
+
+      # The solver is installed first: idol detects compiled-in solvers (e.g., OsiClp) at configure time.
+      - name: Build idol
+        run: |
+          EXTRA_FLAGS=""
+          if [ "${{ matrix.test }}" == "OsiClp" ]; then
+            EXTRA_FLAGS="-DUSE_OSI_CLP=YES -DCOIN_OR_DIR=/usr"
+          fi
+          cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES ${EXTRA_FLAGS}
+          (cd ${{github.workspace}}/build && make -j 6)
 
       - name: Set up Julia
         if: matrix.test == 'JuMP'
@@ -129,6 +140,11 @@ jobs:
 
       - name: Run strict basic free-solver tests
         run: ctest --test-dir ${{github.workspace}}/build -R '^(wrapper\.${{ matrix.test }}\.(basic|file_import)|bab\.${{ matrix.test }}\.(node_info|best_estimate|strong_branching))$' --output-on-failure
+
+      # Every test that uses OsiClp: wrappers, dualizer, branch-and-bound and branch-and-price.
+      - name: Run all OsiClp tests
+        if: matrix.test == 'OsiClp'
+        run: ctest --test-dir ${{github.workspace}}/build -L OsiClp --output-on-failure
 
       - name: Build coverage report
         run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info
