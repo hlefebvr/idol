@@ -188,7 +188,7 @@ jobs:
           path: "coverage__*.info"
 
   Bilevel:
-    name: "Bilevel (SCIP)"
+    name: "LP-LP Bilevel"
     runs-on: ubuntu-latest
     # Bilevel methods build on the modeling layer and the solver interfaces: they run once those pass.
     needs: [Modeling, Wrappers]
