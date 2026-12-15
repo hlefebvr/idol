@@ -172,6 +172,10 @@ add_library(idol STATIC
         include/idol/mixed-integer/optimizers/branch-and-bound/logs/Factory.h
         include/idol/mixed-integer/optimizers/branch-and-bound/logs/Info.h
         include/idol/general/utils/Finally.h
+        src/bilevel/optimizers/wrappers/Beers/Beers.cpp
+        include/idol/bilevel/optimizers/wrappers/Beers/Beers.h
+        src/bilevel/optimizers/wrappers/Beers/Optimizers_Beers.cpp
+        include/idol/bilevel/optimizers/wrappers/Beers/Optimizers_Beers.h
         src/bilevel/optimizers/wrappers/MibS/MibS.cpp
         include/idol/bilevel/optimizers/wrappers/MibS/MibS.h
         src/bilevel/optimizers/wrappers/MibS/Optimizers_MibS.cpp
