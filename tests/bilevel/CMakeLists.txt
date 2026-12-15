@@ -17,3 +17,7 @@ idol_register_catch_test(strong_duality.rejects_dependent_followers test_strong_
 idol_add_catch_executable(test_bilevel_augmented_lagrangian augmented-lagrangian.test.cpp)
 idol_register_catch_test(bilevel.augmented_lagrangian test_bilevel_augmented_lagrangian "[augmented-lagrangian]" "bilevel;GLPK;free-solver")
 idol_register_catch_test(bilevel.augmented_lagrangian.Gurobi test_bilevel_augmented_lagrangian "[augmented-lagrangian-gurobi]" "bilevel;Gurobi;commercial-solver")
+
+idol_add_catch_executable(test_kkt_scip kkt-scip.test.cpp)
+idol_register_catch_test(kkt.SCIP test_kkt_scip "[kkt-scip]" "bilevel;KKT;SCIP;free-solver")
+idol_register_catch_test(bilevel.augmented_lagrangian.SCIP test_bilevel_augmented_lagrangian "[augmented-lagrangian-scip]" "bilevel;SCIP;free-solver")

@@ -32,6 +32,8 @@ add_executable(idol_cl
         method-managers/milp/GLPK.h
         method-managers/milp/HiGHS.cpp
         method-managers/milp/HiGHS.h
+        method-managers/milp/SCIP.cpp
+        method-managers/milp/SCIP.h
         method-managers/milp/Cplex.cpp
         method-managers/milp/Cplex.h
         method-managers/milp/JuMP.cpp

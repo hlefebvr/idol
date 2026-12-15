@@ -6,6 +6,7 @@
 #include "idol/mixed-integer/optimizers/presets/BranchAndPrice.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/mixed-integer/optimizers/wrappers/HiGHS/HiGHS.h"
+#include "idol/mixed-integer/optimizers/wrappers/SCIP/SCIP.h"
 
 using namespace idol;
 

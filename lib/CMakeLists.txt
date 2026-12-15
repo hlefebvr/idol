@@ -126,6 +126,13 @@ add_library(idol STATIC
         include/idol/mixed-integer/optimizers/wrappers/HiGHS/HiGHS.h
         src/mixed-integer/optimizers/wrappers/HiGHS/HiGHS.cpp
         src/mixed-integer/optimizers/wrappers/HiGHS/Optimizers_HiGHS.cpp
+        include/idol/mixed-integer/optimizers/wrappers/SCIP/SCIP.h
+        src/mixed-integer/optimizers/wrappers/SCIP/SCIP.cpp
+        include/idol/mixed-integer/optimizers/wrappers/SCIP/Optimizers_SCIP.h
+        src/mixed-integer/optimizers/wrappers/SCIP/Optimizers_SCIP.cpp
+        include/idol/mixed-integer/optimizers/wrappers/SCIP/SCIPCallbackI.h
+        src/mixed-integer/optimizers/wrappers/SCIP/SCIPCallbackI.cpp
+        include/idol/mixed-integer/optimizers/wrappers/SCIP/headers/header_scip.h
         include/idol/mixed-integer/optimizers/branch-and-bound/node-selection-rules/factories/BestEstimate.h
         include/idol/mixed-integer/optimizers/branch-and-bound/node-selection-rules/impls/BestEstimate.h
         include/idol/mixed-integer/optimizers/branch-and-bound/branching-rules/impls/Diver.h

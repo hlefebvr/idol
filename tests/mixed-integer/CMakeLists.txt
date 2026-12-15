@@ -14,7 +14,7 @@ endfunction()
 
 function(idol_solver_labels solver output)
     set(labels "${solver}")
-    if (solver STREQUAL "GLPK" OR solver STREQUAL "HiGHS" OR solver STREQUAL "OsiClp")
+    if (solver STREQUAL "GLPK" OR solver STREQUAL "HiGHS" OR solver STREQUAL "OsiClp" OR solver STREQUAL "SCIP")
         list(APPEND labels free-solver)
     elseif (solver STREQUAL "Gurobi" OR solver STREQUAL "Cplex")
         list(APPEND labels commercial-solver)
@@ -22,7 +22,8 @@ function(idol_solver_labels solver output)
     set(${output} "${labels}" PARENT_SCOPE)
 endfunction()
 
-set(IDOL_TEST_SOLVERS GLPK HiGHS)
+# GLPK, HiGHS and SCIP are loaded at run time.
+set(IDOL_TEST_SOLVERS GLPK HiGHS SCIP)
 if (DEFINED ENV{GUROBI_HOME} AND NOT "$ENV{GUROBI_HOME}" STREQUAL "")
     list(APPEND IDOL_TEST_SOLVERS Gurobi)
 endif ()

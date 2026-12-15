@@ -53,6 +53,7 @@ jobs:
           - "GLPK"
           - "HiGHS"
           - "OsiClp"
+          - "SCIP"
           #- "JuMP"
           #- "MibS"
     steps:
@@ -80,6 +81,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y coinor-libcoinutils-dev coinor-libosi-dev coinor-libclp-dev
+
+      # SCIP is loaded at run time: the official package of the SCIP Optimization Suite provides libscip.
+      - name: Install SCIP
+        if: matrix.test == 'SCIP'
+        run: |
+          wget -q https://github.com/scipopt/scip/releases/download/v10.1.0/scipoptsuite_10.1.0-1+noble_amd64.deb
+          sudo apt-get update
+          sudo apt-get install -y ./scipoptsuite_10.1.0-1+noble_amd64.deb
+          sudo ldconfig
 
       # The solver is installed first: idol detects compiled-in solvers (e.g., OsiClp) at configure time.
       - name: Build idol
@@ -145,6 +155,12 @@ jobs:
       - name: Run all OsiClp tests
         if: matrix.test == 'OsiClp'
         run: ctest --test-dir ${{github.workspace}}/build -L OsiClp --output-on-failure
+
+      # Every test that uses SCIP: wrappers, branch-and-bound, branch-and-price and bilevel (KKT with SOS1, augmented
+      # Lagrangian).
+      - name: Run all SCIP tests
+        if: matrix.test == 'SCIP'
+        run: ctest --test-dir ${{github.workspace}}/build -L SCIP --output-on-failure
 
       - name: Build coverage report
         run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info

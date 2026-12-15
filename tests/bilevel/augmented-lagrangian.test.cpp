@@ -7,6 +7,7 @@
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
+#include "idol/mixed-integer/optimizers/wrappers/SCIP/SCIP.h"
 #include "idol/general/optimizers/LambdaOptimizer/LambdaOptimizer.h"
 #include "idol/general/optimizers/LambdaOptimizer/LambdaContext.h"
 
@@ -808,5 +809,29 @@ TEST_CASE("A deferred certification solves problem T without solving the fixed-p
         if (certificate.status == Optimal) {
             CHECK(certificate.best_bound == Approx(*expected).margin(1e-6));
         }
+    }
+}
+
+TEST_CASE("The augmented Lagrangian method runs with SCIP only, including the SOS1 verification", "[augmented-lagrangian-scip]") {
+    for (const unsigned int seed : { 58u, 132u, 281u }) {
+        Env env;
+        Model model(env);
+        Bilevel::Description description(env);
+        const auto xi = make_deferred_instance(model, description, seed);
+        const auto expected = brute_force(model, description, xi);
+        REQUIRE(expected);
+
+        // The penalty is verified at every solve with problem T, whose SOS1 constraints SCIP handles.
+        model.use(Bilevel::MinMax::AugmentedLagrangian(description)
+                          .with_master_optimizer(SCIP())
+                          .with_sub_problem_optimizer(SCIP())
+                          .with_verification_optimizer(SCIP())
+                          .with_initial_penalty(.05));
+        model.optimize();
+
+        INFO("seed " << seed);
+        CHECK(model.get_status() == Optimal);
+        CHECK(model.get_best_obj() == Approx(*expected).margin(1e-5));
+        CHECK(model.optimizer().as<Optimizers::Bilevel::MinMax::AugmentedLagrangian>().get_n_verifications() > 0);
     }
 }
