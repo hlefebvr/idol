@@ -6,6 +6,7 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
 #include "idol/general/optimizers/NestedOptimizer.h"
 #include "idol/mixed-integer/optimizers/padm/PADM.h"
+#include "idol/mixed-integer/optimizers/padm/Optimizers_PADM.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 
 idol::Robust::CCG::BendersSeparation::BendersSeparation(const BendersSeparation &t_src)
@@ -127,7 +128,11 @@ void idol::Robust::CCG::BendersSeparation::operator()() {
             set_status(Unknown, get_parent().get_reason());
             return;
         }
-        if (selected_cut->value_at_solution > cut->value_at_solution + tolerance) {
+        // A feasibility cut is preferred to an optimality cut; cuts of the same kind compare by their value at x^.
+        const bool deeper = selected_cut->feasibility != cut->feasibility
+                ? selected_cut->feasibility
+                : selected_cut->value_at_solution > cut->value_at_solution + tolerance;
+        if (deeper && strategy->is_violated(*selected_cut, master_solution)) {
             ++m_n_selected_scenarios;
             strategy->add(*selected_cut);
         }
@@ -174,57 +179,67 @@ idol::Robust::CCG::BendersSeparation &idol::Robust::CCG::BendersSeparation::with
 bool idol::Robust::CCG::BendersSeparation::climb(unsigned int t_index, double t_value, const PrimalPoint &t_master_solution) {
 
     auto& strategy = dynamic_cast<BendersCuts&>(get_scenario_strategy());
-    auto problem = strategy.make_mountain_climbing_problem(t_index, t_master_solution);
+    auto& problem = strategy.mountain_climbing_problem(t_index, t_master_solution);
+    auto& model = *problem.model;
 
-    // Alternating direction method: block 0 is the scenario, block 1 the duals, starting from the pooled scenario and
-    // the duals of its cut. Every sweep is recorded, with whether both blocks were solved (the duals are then feasible
-    // and give a valid cut). The method stops as soon as the value of the cut at x^ does not improve.
-    std::vector<std::pair<PrimalPoint, bool>> iterates;
-    const double tolerance = get_parent().get_tol_optimality();
-    double best_value = t_value;
-    auto padm = idol::PADM(*problem.decomposition)
-            .with_sub_problem_spec(0, ADM::SubProblem().with_optimizer(strategy.optimizer()).with_initial_point(problem.initial_scenario))
-            .with_sub_problem_spec(1, ADM::SubProblem().with_optimizer(strategy.optimizer()).with_initial_point(problem.initial_duals))
-            .with_iteration_callback([&](const std::vector<PrimalPoint>& t_solutions) {
-                PrimalPoint point;
-                bool solved = true;
-                for (const auto& solution : t_solutions) {
-                    solved &= solution.status() == Optimal || solution.status() == Feasible;
-                    for (const auto& [var, value] : solution) {
-                        point.set(var, value);
+    // The run starts from the value of the cut of the pooled scenario; the method stops as soon as the value of the
+    // cut at x^ does not improve. Only improving iterates are recorded, with whether their duals are feasible.
+    auto& run = *problem.run;
+    run.master_solution = t_master_solution;
+    run.best_value = t_value;
+    run.tolerance = get_parent().get_tol_optimality();
+    run.iterates.clear();
+
+    if (!problem.has_optimizer) {
+        // Alternating direction method: block 0 is the scenario, block 1 the duals. The optimizer is attached once;
+        // its callback reads the state of the current run.
+        const auto* strategy_ptr = &strategy;
+        const auto* problem_ptr = &problem;
+        const auto state = problem.run;
+        auto padm = idol::PADM(*problem.decomposition)
+                .with_sub_problem_spec(0, ADM::SubProblem().with_optimizer(strategy.optimizer()))
+                .with_sub_problem_spec(1, ADM::SubProblem().with_optimizer(strategy.optimizer()))
+                .with_iteration_callback([strategy_ptr, problem_ptr, state](const std::vector<PrimalPoint>& t_solutions) {
+                    PrimalPoint point;
+                    for (const auto& solution : t_solutions) {
+                        if (solution.status() != Optimal && solution.status() != Feasible) {
+                            return false;
+                        }
+                        for (const auto& [var, value] : solution) {
+                            point.set(var, value);
+                        }
                     }
-                }
-                if (!solved) {
-                    return false;
-                }
-                const double value = strategy.cut_at(problem, point, t_master_solution).value_at_solution;
-                if (value <= best_value + tolerance) {
-                    return false;
-                }
-                best_value = value;
-                iterates.emplace_back(std::move(point), solved);
-                return true;
-            });
-    padm.with_logs(false);
-    if (m_mountain_climbing_configuration) {
-        m_mountain_climbing_configuration(padm);
+                    const double value = strategy_ptr->cut_at(*problem_ptr, point, state->master_solution).value_at_solution;
+                    if (value <= state->best_value + state->tolerance) {
+                        return false;
+                    }
+                    state->best_value = value;
+                    state->iterates.emplace_back(std::move(point), true);
+                    return true;
+                });
+        padm.with_logs(false);
+        if (m_mountain_climbing_configuration) {
+            m_mountain_climbing_configuration(padm);
+        }
+        model.use(padm);
+        problem.has_optimizer = true;
     }
 
-    auto& model = *problem.model;
-    model.use(padm);
-    with_nested_resource_limits(get_parent(), model.optimizer(), [&] { model.optimize(); });
+    // Warm start at the pooled scenario and the duals of its last cut.
+    auto& optimizer = model.optimizer().as<Optimizers::PADM>();
+    optimizer.sub_problem_spec(0).with_initial_point(problem.initial_scenario, true);
+    optimizer.sub_problem_spec(1).with_initial_point(problem.initial_duals, true);
+    with_nested_resource_limits(get_parent(), optimizer, [&] { model.optimize(); });
 
+    const auto& iterates = run.iterates;
     if (iterates.empty()) {
         return true;
     }
 
     if (m_all_cuts.value_or(false)) {
         for (const auto& [point, solved] : iterates) {
-            if (!solved) {
-                continue;
-            }
             const auto cut = strategy.cut_at(problem, point, t_master_solution);
-            if (strategy.is_violated(cut, t_master_solution)) {
+            if (solved && strategy.is_violated(cut, t_master_solution)) {
                 strategy.add(cut);
             }
         }
@@ -240,7 +255,9 @@ bool idol::Robust::CCG::BendersSeparation::climb(unsigned int t_index, double t_
     };
 
     if (m_all_scenarios.value_or(false)) {
-        for (const auto& [point, solved] : iterates) {
+        // Pooling may reallocate the pool, not the problem: the iterates are copied first.
+        const auto points = iterates;
+        for (const auto& [point, solved] : points) {
             if (!pool(point)) {
                 return false;
             }
@@ -248,5 +265,6 @@ bool idol::Robust::CCG::BendersSeparation::climb(unsigned int t_index, double t_
         return true;
     }
 
-    return pool(iterates.back().first);
+    const auto last = iterates.back().first;
+    return pool(last);
 }

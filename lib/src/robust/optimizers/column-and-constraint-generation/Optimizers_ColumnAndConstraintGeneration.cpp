@@ -126,6 +126,8 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimi
     m_last_master_solution.reset();
     m_incumbent_solution.reset();
     m_n_iterations = 0;
+    m_n_master_solves = 0;
+    m_last_iteration_was_inner = false;
     m_estimated_upper_bound = Inf;
     m_estimated_incumbent.reset();
     m_estimate_separation = nullptr;
@@ -188,14 +190,19 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_optimize() {
 
         solve_adversarial_problem();
 
-        if (!is_terminated() && m_n_iterations >= get_param_iteration_limit()) {
-            set_reason(IterLimit);
-            terminate();
+        // The iteration limit applies to outer iterations; inner iterations only refine known scenarios.
+        if (!m_last_iteration_was_inner) {
+            if (!is_terminated() && m_n_iterations >= get_param_iteration_limit()) {
+                set_reason(IterLimit);
+                terminate();
+            }
         }
 
         if (is_terminated()) { break; }
 
-        ++m_n_iterations;
+        if (!m_last_iteration_was_inner) {
+            ++m_n_iterations;
+        }
     }
 
     if (get_param_logs()) {
@@ -294,6 +301,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_probl
     m_master_timer.start();
     m_master_strategy->solve_master_problem();
     m_master_timer.stop();
+    ++m_n_master_solves;
 
     const auto status = master.get_status();
     const auto reason = master.get_reason();
@@ -553,6 +561,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
     }
     */
 
+    m_last_iteration_was_inner = false;
     const unsigned int n_separations = m_separations.size();
     const bool checks_feasibility = std::any_of(m_separations.begin(), m_separations.end(),
         [](const auto& t_separation) { return t_separation->checks_feasibility(); });
@@ -613,7 +622,8 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
             terminate();
             return;
         }
-        if (is_last_separation && separation.m_status != Optimal && scenarios_to_add.size() == 0 && !separation.m_submitted_estimate) {
+        if (is_last_separation && separation.m_status != Optimal && scenarios_to_add.size() == 0
+            && !separation.m_submitted_estimate && !separation.m_master_updated) {
             set_status(m_incumbent_solution ? Feasible : Unknown);
             set_reason(separation.m_reason);
             terminate();
@@ -624,8 +634,12 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
             return;
         }
 
+        // A scenario that does not change the master problem is already represented at the master solution (e.g., a
+        // pooled scenario whose Benders cut is not violated): it is treated as no scenario, so that the same master
+        // problem is never solved again.
+        bool master_changed = separation.m_master_updated;
         for (const auto& scenario : scenarios_to_add) {
-            m_scenario_strategy->add_scenario(scenario);
+            master_changed |= m_scenario_strategy->add_scenario(scenario);
             if (is_terminated()) {
                 return;
             }
@@ -633,7 +647,8 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
 
         log_iteration();
 
-        if (scenarios_to_add.size() > 0 || separation.m_master_updated) {
+        if (master_changed) {
+            m_last_iteration_was_inner = separation.is_inner();
             m_master_strategy->backtrack(true);
             certify_if_estimated_gap_closed();
             return;

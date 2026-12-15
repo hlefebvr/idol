@@ -60,6 +60,16 @@ public:
         std::vector<std::pair<Var, double>> bound_duals;   ///< Duals of the second-stage bounds, with the bounds (block 1)
         PrimalPoint initial_scenario;                      ///< The pooled scenario of departure
         PrimalPoint initial_duals;                         ///< The duals of its last cut
+
+        /** The state of the current run, read by the iteration callback of the attached optimizer. */
+        struct Run {
+            PrimalPoint master_solution;                   ///< The master solution x^
+            double best_value = 0.;                        ///< Best value of a cut at x^ so far
+            double tolerance = 0.;                         ///< Minimal improvement
+            std::vector<std::pair<PrimalPoint, bool>> iterates; ///< Improving iterates, and whether their duals are feasible
+        };
+        std::shared_ptr<Run> run = std::make_shared<Run>(); ///< Shared with the iteration callback
+        bool has_optimizer = false;                        ///< Whether the optimizer of the problem is attached
     };
 private:
     // Configuration
@@ -69,26 +79,34 @@ private:
     // Run-local state
     struct Recourse;
     std::vector<std::shared_ptr<Recourse>> m_pool;
+    std::vector<std::shared_ptr<Recourse>> m_candidates; // scenarios proposed by cut selection but not pooled
     unsigned int m_n_cuts = 0;
     unsigned int m_n_recourse_solves = 0;
     unsigned int m_n_separated_scenarios = 0;
+    unsigned int m_n_mountain_climbing_problems = 0;
+    unsigned int m_n_mountain_climbing_runs = 0;
 
     std::vector<Point<Var>> m_pending_initial_scenarios;
 
     [[nodiscard]] const OptimizerFactory& optimizer() const;
     void check_applicability() const;
     std::shared_ptr<Recourse> make_recourse(const Point<Var>& t_scenario) const;
+    void make_phase_one(Recourse& t_recourse) const;
+    [[nodiscard]] bool has_second_stage(const Ctr& t_ctr) const;
+    std::shared_ptr<Recourse> find(const std::vector<std::shared_ptr<Recourse>>& t_recourses, const Point<Var>& t_scenario) const;
     void add_uncertain_first_stage_constraints(const Point<Var>& t_scenario) const;
     std::optional<Cut> compute_cut(Recourse& t_recourse, const PrimalPoint& t_first_stage);
     void add_cut(const Cut& t_cut);
     [[nodiscard]] double master_epigraph_value(const PrimalPoint& t_master_solution) const;
     [[nodiscard]] std::pair<LinExpr<Var>, double> row_at(const Ctr& t_ctr, const Point<Var>& t_scenario) const;
+    [[nodiscard]] QuadExpr<Var> mountain_climbing_objective(const MountainClimbing& t_problem, const PrimalPoint& t_master_solution) const;
+    void check_mountain_climbing(const Recourse& t_recourse) const;
     [[nodiscard]] LinExpr<Var> first_stage_cost_at(const Point<Var>& t_scenario) const;
 protected:
     void initialize() override;
     void add_initial_scenario(const Point<Var>& t_scenario) override;
     void after_initial_scenarios() override;
-    void add_scenario(const Point<Var>& t_scenario) override;
+    bool add_scenario(const Point<Var>& t_scenario) override;
 
     /** Whether the cut is violated by the master solution, beyond the optimality (or feasibility) tolerance. */
     [[nodiscard]] bool is_violated(const Cut& t_cut, const PrimalPoint& t_master_solution) const;
@@ -100,8 +118,8 @@ protected:
     std::optional<Cut> separate(const Point<Var>& t_scenario, const PrimalPoint& t_master_solution);
 
     /** Adds a scenario to the pool and its cut at the master solution (or, if already pooled, its cut if violated).
-     *  Returns the index of the scenario; none if the run was stopped. */
-    std::optional<unsigned int> add_to_pool(const Point<Var>& t_scenario, const PrimalPoint& t_master_solution);
+     *  Returns whether the master problem changed; none if the run was stopped. */
+    std::optional<bool> add_to_pool(const Point<Var>& t_scenario, const PrimalPoint& t_master_solution);
 
     /** Duals of the rows of the last solve of the pooled scenario t_index, as a linear function of the uncertainty
      *  evaluated at the master solution: the objective of cut selection. */
@@ -113,9 +131,11 @@ protected:
     /** Adds a cut to the master problem. */
     void add(const Cut& t_cut) { add_cut(t_cut); }
 
-    /** The mountain climbing problem starting from the pooled scenario t_index and the duals of its last cut.
-     *  Requires second-stage coefficients and costs that do not depend on the uncertainty. */
-    [[nodiscard]] MountainClimbing make_mountain_climbing_problem(unsigned int t_index, const PrimalPoint& t_master_solution) const;
+    /** The mountain climbing problem of the pooled scenario t_index at the master solution, starting from the scenario
+     *  and the duals of its last cut. It is built once per pooled scenario; afterwards, only its objective, which
+     *  depends on the master solution, and its starting duals are updated. Requires second-stage coefficients and
+     *  costs that do not depend on the uncertainty. */
+    MountainClimbing& mountain_climbing_problem(unsigned int t_index, const PrimalPoint& t_master_solution);
 
     /** The cut given by a point of the mountain climbing problem: valid by weak duality for its dual values. */
     [[nodiscard]] Cut cut_at(const MountainClimbing& t_problem, const PrimalPoint& t_point, const PrimalPoint& t_master_solution) const;
@@ -144,6 +164,12 @@ public:
 
     /** The number of scenarios added by separations other than BendersSeparation during the last run. */
     [[nodiscard]] unsigned int get_n_separated_scenarios() const { return m_n_separated_scenarios; }
+
+    /** The number of mountain climbing problems built during the last run (at most one per pooled scenario). */
+    [[nodiscard]] unsigned int get_n_mountain_climbing_problems() const { return m_n_mountain_climbing_problems; }
+
+    /** The number of mountain climbing runs during the last run. */
+    [[nodiscard]] unsigned int get_n_mountain_climbing_runs() const { return m_n_mountain_climbing_runs; }
 
     /** The number of second-stage linear programs solved during the last run. */
     [[nodiscard]] unsigned int get_n_recourse_solves() const { return m_n_recourse_solves; }

@@ -91,6 +91,9 @@ public:
 
     /** Returns a copy of the configuration. */
     [[nodiscard]] Separation* clone() const override { return new BendersSeparation(*this); }
+
+    /** The inner loop of semi-infinite constraint generation. */
+    [[nodiscard]] bool is_inner() const override { return true; }
 };
 
 #endif //IDOL_CCG_BENDERSSEPARATION_H

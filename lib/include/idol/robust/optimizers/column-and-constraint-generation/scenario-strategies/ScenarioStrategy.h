@@ -62,8 +62,9 @@ protected:
     /** Called once all initial scenarios have been added. */
     virtual void after_initial_scenarios() {}
 
-    /** Adds a scenario found by a separation for the current master solution. */
-    virtual void add_scenario(const Point<Var>& t_scenario) { add_copy(t_scenario); }
+    /** Adds a scenario found by a separation for the current master solution. Returns whether the master problem
+     *  changed: if not, the scenario is already represented at the current master solution. */
+    virtual bool add_scenario(const Point<Var>& t_scenario) { add_copy(t_scenario); return true; }
 public:
     virtual ~ScenarioStrategy() = default;
 

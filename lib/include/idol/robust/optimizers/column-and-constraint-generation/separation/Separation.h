@@ -72,6 +72,11 @@ public:
 
     [[nodiscard]] virtual Separation* clone() const = 0;
 
+    // Whether the separation refines the representation of scenarios already in the master problem (an inner loop),
+    // rather than searching for new scenarios. Iterations ending with an inner separation are not counted as
+    // iterations of column-and-constraint generation.
+    [[nodiscard]] virtual bool is_inner() const { return false; }
+
     // An optimal solve with no new scenario certifies the current recourse value.
     [[nodiscard]] virtual bool certifies_optimality() const { return false; }
     // Override for a separator that can prove robust recourse feasibility.

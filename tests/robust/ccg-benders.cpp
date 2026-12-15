@@ -206,6 +206,7 @@ TEST_CASE("Benders, CCG and SICG agree with enumeration", "[robust][ccg][benders
 
     std::mt19937 engine(20251491);
     unsigned int n_separated_benders = 0, n_separated_pecs = 0, n_pooled_pecs = 0, n_pooled_sicg0 = 0;
+    unsigned int n_climbing_problems = 0, n_climbing_runs = 0, n_inner_iterations = 0;
 
     for (const bool complete_recourse : { true, false }) {
         for (unsigned int seed = 0 ; seed < 6 ; ++seed) {
@@ -230,11 +231,18 @@ TEST_CASE("Benders, CCG and SICG agree with enumeration", "[robust][ccg][benders
                     CHECK_THROWS(ccg.get_scenario_strategy().as<Robust::CCG::BendersCuts>());
                     continue;
                 }
+                // Iterations are outer iterations; master solves include the inner iterations of SICG.
+                CHECK(ccg.get_n_master_solves() >= ccg.get_n_iterations());
+                n_inner_iterations += ccg.get_n_master_solves() - ccg.get_n_iterations();
                 const auto& cuts = ccg.get_scenario_strategy().as<Robust::CCG::BendersCuts>();
                 CHECK(cuts.get_n_cuts() > 0);
                 if (method == Method::Benders) { n_separated_benders += cuts.get_n_separated_scenarios(); }
                 if (method == Method::SICGPECS) { n_separated_pecs += cuts.get_n_separated_scenarios(); n_pooled_pecs += cuts.get_n_pooled_scenarios(); }
                 if (method == Method::SICG0) { n_pooled_sicg0 += cuts.get_n_pooled_scenarios(); }
+                // Mountain climbing builds at most one problem per pooled scenario, and reuses it afterwards.
+                CHECK(cuts.get_n_mountain_climbing_problems() <= cuts.get_n_pooled_scenarios());
+                n_climbing_problems += cuts.get_n_mountain_climbing_problems();
+                n_climbing_runs += cuts.get_n_mountain_climbing_runs();
             }
         }
     }
@@ -243,6 +251,9 @@ TEST_CASE("Benders, CCG and SICG agree with enumeration", "[robust][ccg][benders
     CHECK(n_pooled_pecs > n_pooled_sicg0);
     CHECK(n_separated_pecs <= n_separated_benders);
     CHECK(n_configurations > 0);
+    CHECK(n_climbing_problems > 0);
+    CHECK(n_climbing_runs > n_climbing_problems);
+    CHECK(n_inner_iterations > 0);
 }
 
 TEST_CASE("Benders separation requires Benders cuts", "[robust][ccg][benders]") {
@@ -256,4 +267,26 @@ TEST_CASE("Benders separation requires Benders cuts", "[robust][ccg][benders]") 
                                .add_separation(Robust::CCG::BendersSeparation())
                                .add_separation(Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(kkt)));
     CHECK_THROWS(instance.model.optimize());
+}
+
+TEST_CASE("The iteration limit applies to outer iterations", "[robust][ccg][benders]") {
+    // With an iteration limit of 1, SICG may still perform inner iterations after its first outer iteration.
+    std::mt19937 engine(20251491);
+    const Data data(engine, true);
+    Instance instance(data);
+    const auto kkt = Bilevel::KKT().with_single_level_optimizer(Gurobi()).with_sos1_constraints(true);
+    instance.model.use(Robust::ColumnAndConstraintGeneration(*instance.robust, instance.stages)
+                               .with_master_optimizer(Gurobi())
+                               .with_scenario_strategy(Robust::CCG::BendersCuts())
+                               .with_iteration_limit(1)
+                               .add_initial_scenario(PrimalPoint())
+                               .add_separation(Robust::CCG::BendersSeparation())
+                               .add_separation(Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(kkt)));
+    instance.model.optimize();
+    const auto& ccg = instance.model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+    CHECK(ccg.get_n_iterations() <= 1);
+    if (instance.model.get_reason() == IterLimit) {
+        CHECK(ccg.get_n_iterations() == 1);
+    }
+    CHECK(ccg.get_n_master_solves() >= ccg.get_n_iterations());
 }

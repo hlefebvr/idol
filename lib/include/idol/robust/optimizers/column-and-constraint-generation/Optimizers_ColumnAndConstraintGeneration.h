@@ -25,7 +25,9 @@ class idol::Optimizers::Robust::ColumnAndConstraintGeneration : public Algorithm
     std::unique_ptr<OptimizerFactory> m_master_optimizer;
     std::unique_ptr<idol::CCG::Formulation> m_formulation;
     bool m_check_for_repeated_scenarios;
-    unsigned int m_n_iterations = 0;
+    unsigned int m_n_iterations = 0;        // outer iterations: a master solve followed by a search for new scenarios
+    unsigned int m_n_master_solves = 0;
+    bool m_last_iteration_was_inner = false; // the last master solve was only followed by an inner separation
 
     // Initial scenarios
     std::vector<Point<Var>> m_initial_scenarios;
@@ -87,7 +89,12 @@ public:
     [[nodiscard]] double get_estimated_upper_bound() const { return m_estimated_upper_bound; }
     /** The number of deferred certifications performed during the last solve. */
     [[nodiscard]] unsigned int get_n_certifications() const { return m_n_certifications; }
+    /** The number of outer iterations of the last run, i.e., of master solves followed by a search for new scenarios.
+     *  Master solves followed only by an inner separation (Robust::CCG::BendersSeparation) are not counted; the
+     *  iteration limit applies to outer iterations. */
     [[nodiscard]] unsigned int get_n_iterations() const { return m_n_iterations; }
+    /** The number of master solves of the last run, inner iterations included. */
+    [[nodiscard]] unsigned int get_n_master_solves() const { return m_n_master_solves; }
     [[nodiscard]] const Timer& get_master_timer() const { return m_master_timer; }
     [[nodiscard]] const Timer& get_separation_timer() const { return m_separation_timer; }
     [[nodiscard]] bool check_for_repeated_scenarios() const { return m_check_for_repeated_scenarios; }
