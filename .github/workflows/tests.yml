@@ -12,7 +12,7 @@ jobs:
     name: "Modeling"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install lcov
         run: sudo apt-get install lcov
@@ -44,7 +44,7 @@ jobs:
         run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info
 
       - name: Upload coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage__${{ github.job }}__${{ github.run_id }}
           path: "coverage__*.info"
@@ -62,7 +62,7 @@ jobs:
           #- "JuMP"
           #- "MibS"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install lcov
         run: sudo apt-get install lcov
@@ -111,7 +111,7 @@ jobs:
 
       - name: Set up Julia
         if: matrix.test == 'JuMP'
-        uses: julia-actions/setup-julia@v2
+        uses: julia-actions/setup-julia@v3
 
       - name: Install JuMP with HiGHS
         if: matrix.test == 'JuMP'
@@ -182,7 +182,7 @@ jobs:
           echo "hashed_string=${HASHED_STRING}" >> $GITHUB_OUTPUT
 
       - name: Upload coverage with hashed name
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage__${{ github.job }}__${{ github.run_id }}__${{ steps.hash.outputs.hashed_string }}
           path: "coverage__*.info"
@@ -193,10 +193,10 @@ jobs:
     needs: [Modeling, Wrappers]
     if: github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
       - name: Download coverage report
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
 
       - name: Install lcov
         run: sudo apt-get install lcov
@@ -205,8 +205,8 @@ jobs:
         run: ./scripts/merge_coverage.sh
 
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           token: ${{secrets.CODECOV_TOKEN}}
-          file: coverage.info
+          files: coverage.info
           flags: default
