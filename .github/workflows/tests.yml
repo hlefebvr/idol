@@ -245,7 +245,7 @@ jobs:
 
       - name: Restore the MibS build
         id: mibs-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{github.workspace}}/coin-or/dist
           key: mibs-${{ runner.os }}-${{ steps.mibs.outputs.sha }}
