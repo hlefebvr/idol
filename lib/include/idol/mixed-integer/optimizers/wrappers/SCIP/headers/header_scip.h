@@ -272,6 +272,14 @@ SCIP_RETCODE SCIPlpiAddCols(SCIP_LPI* lpi, int ncols, const SCIP_Real* obj, cons
                             char** colnames, int nnonz, const int* beg, const int* ind, const SCIP_Real* val);
 SCIP_RETCODE SCIPlpiAddRows(SCIP_LPI* lpi, int nrows, const SCIP_Real* lhs, const SCIP_Real* rhs, char** rownames,
                             int nnonz, const int* beg, const int* ind, const SCIP_Real* val);
+SCIP_RETCODE SCIPlpiDelCols(SCIP_LPI* lpi, int firstcol, int lastcol);
+SCIP_RETCODE SCIPlpiDelRows(SCIP_LPI* lpi, int firstrow, int lastrow);
+SCIP_RETCODE SCIPlpiChgBounds(SCIP_LPI* lpi, int ncols, const int* ind, const SCIP_Real* lb, const SCIP_Real* ub);
+SCIP_RETCODE SCIPlpiChgSides(SCIP_LPI* lpi, int nrows, const int* ind, const SCIP_Real* lhs, const SCIP_Real* rhs);
+SCIP_RETCODE SCIPlpiChgCoef(SCIP_LPI* lpi, int row, int col, SCIP_Real newval);
+SCIP_RETCODE SCIPlpiChgObj(SCIP_LPI* lpi, int ncols, const int* ind, const SCIP_Real* obj);
+SCIP_RETCODE SCIPlpiGetNCols(SCIP_LPI* lpi, int* ncols);
+SCIP_RETCODE SCIPlpiGetNRows(SCIP_LPI* lpi, int* nrows);
 SCIP_RETCODE SCIPlpiSolvePrimal(SCIP_LPI* lpi);
 SCIP_RETCODE SCIPlpiSolveDual(SCIP_LPI* lpi);
 SCIP_Bool SCIPlpiIsOptimal(SCIP_LPI* lpi);

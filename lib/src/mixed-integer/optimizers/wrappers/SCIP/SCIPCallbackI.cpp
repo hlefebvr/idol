@@ -171,7 +171,7 @@ bool idol::SCIPCallbackI::is_violated(const TempCtr &t_cut) const {
     auto& lib = Optimizers::SCIP::get_dynamic_lib();
     double lhs = 0.;
     for (const auto& [var, coefficient] : t_cut.lhs()) {
-        lhs += coefficient * lib.SCIPgetSolVal(m_parent.scip(), m_solution, m_parent.lazy(var).impl());
+        lhs += coefficient * lib.SCIPgetSolVal(m_parent.scip(), m_solution, m_parent.lazy(var).impl().var);
     }
 
     const double tolerance = m_parent.get_tol_feasibility();
@@ -193,7 +193,7 @@ void idol::SCIPCallbackI::add_constraint(const TempCtr &t_cut, bool t_is_lazy) {
     std::vector<double> coefficients;
     for (const auto& [var, coefficient] : t_cut.lhs()) {
         SCIP_VAR* transformed = nullptr;
-        SCIP_CHECK(lib.SCIPgetTransformedVar(scip, m_parent.lazy(var).impl(), &transformed));
+        SCIP_CHECK(lib.SCIPgetTransformedVar(scip, m_parent.lazy(var).impl().var, &transformed));
         vars.push_back(transformed);
         coefficients.push_back(coefficient);
     }
@@ -234,7 +234,7 @@ void idol::SCIPCallbackI::try_solution(const PrimalPoint &t_solution) {
     SCIP_SOL* solution = nullptr;
     SCIP_CHECK(lib.SCIPcreateOrigSol(scip, &solution, nullptr));
     for (const auto& var : m_parent.parent().vars()) {
-        SCIP_CHECK(lib.SCIPsetSolVal(scip, solution, m_parent.lazy(var).impl(), t_solution.get(var)));
+        SCIP_CHECK(lib.SCIPsetSolVal(scip, solution, m_parent.lazy(var).impl().var, t_solution.get(var)));
     }
     SCIP_Bool stored = false;
     SCIP_CHECK(lib.SCIPtrySolFree(scip, &solution, false, false, true, true, true, &stored));
@@ -282,7 +282,7 @@ idol::PrimalPoint idol::SCIPCallbackI::primal_solution() const {
 
     PrimalPoint result;
     for (const auto& var : model.vars()) {
-        result.set(var, lib.SCIPgetSolVal(scip, m_solution, m_parent.lazy(var).impl()));
+        result.set(var, lib.SCIPgetSolVal(scip, m_solution, m_parent.lazy(var).impl().var));
     }
 
     if (m_solution) {

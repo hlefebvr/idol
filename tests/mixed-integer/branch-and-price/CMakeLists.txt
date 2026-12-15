@@ -12,10 +12,6 @@ foreach (OPTIMIZER ${IDOL_TEST_SOLVERS})
             set_tests_properties(${test_name} PROPERTIES ENVIRONMENT
                     "IDOL_BAP_INSTANCE=${INSTANCE};IDOL_BAP_SOLVER=${RELAXATION_SOLVER}"
             )
-            # With its default settings, SCIP spends most of the pricing time separating aggregation (c-MIR) cuts.
-            if (OPTIMIZER STREQUAL "SCIP")
-                set_tests_properties(${test_name} PROPERTIES TIMEOUT 300)
-            endif ()
         endforeach ()
     endforeach ()
 endforeach ()

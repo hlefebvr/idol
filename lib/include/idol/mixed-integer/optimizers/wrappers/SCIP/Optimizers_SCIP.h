@@ -20,6 +20,19 @@ namespace idol {
     namespace Optimizers {
         class SCIP;
     }
+
+    namespace impl {
+        // A variable (resp. constraint) is a column (resp. row) of the LP interface, and a variable (resp. constraint)
+        // of SCIP once the SCIP instance exists.
+        struct SCIPVar {
+            SCIP_VAR* var = nullptr;
+            int column = -1;
+        };
+        struct SCIPCtr {
+            SCIP_CONS* cons = nullptr;
+            int row = -1;
+        };
+    }
 }
 
 /**
@@ -32,11 +45,13 @@ namespace idol {
  *
  * After a solve, SCIP provides LP duals only if presolving changed nothing, and no Farkas certificate. Linear problems
  * with continuous variables only (or continuous relaxations) and without callbacks are therefore solved by the LP
- * interface of SCIP (SoPlex by default), which provides duals, reduced costs, primal rays and Farkas certificates. All
- * other problems are solved by SCIP. Since creating a SCIP instance (with its plugins) is expensive, the instance is
- * only created, from the current model, at the first solve that needs it.
+ * interface of SCIP (SoPlex by default), which provides duals, reduced costs, primal rays and Farkas certificates. The
+ * LP is maintained incrementally, like the models of the other wrappers, and each solve is warm started from the last
+ * basis. All other problems are solved by SCIP. Since creating a SCIP instance (with its plugins) is expensive, the
+ * instance is only created, from the current model, at the first solve that needs it; it is then maintained
+ * incrementally as well.
  */
-class idol::Optimizers::SCIP : public OptimizerWithLazyUpdates<SCIP_VAR*, SCIP_CONS*, SCIP_CONS*, SCIP_CONS*> {
+class idol::Optimizers::SCIP : public OptimizerWithLazyUpdates<impl::SCIPVar, impl::SCIPCtr, SCIP_CONS*, SCIP_CONS*> {
 public:
     class DynamicLib;
 private:
@@ -58,7 +73,9 @@ private:
 
     std::unique_ptr<SCIPCallbackI> m_callback;
 
-    // Result of the last solve by the LP interface; vectors are indexed by the indices of the model at that solve.
+    SCIP_LPI* m_lpi = nullptr;
+
+    // Result of the last solve by the LP interface; vectors are indexed by columns and rows. Any edit resets it.
     struct LPResult {
         SolutionStatus status = Loaded;
         SolutionReason reason = NotSpecified;
@@ -72,6 +89,12 @@ private:
     [[nodiscard]] const LPResult& lp_result() const { return *m_lp; }
 
     void create_scip();
+    [[nodiscard]] double lpi_value(double t_value) const;
+    [[nodiscard]] std::pair<double, double> lpi_sides(const Ctr& t_ctr) const;
+    [[nodiscard]] SCIP_VAR* add_scip_var(const Var& t_var);
+    [[nodiscard]] SCIP_CONS* add_scip_ctr(const Ctr& t_ctr);
+    [[nodiscard]] SCIP_CONS* add_scip_qctr(const QCtr& t_ctr);
+    [[nodiscard]] SCIP_CONS* add_scip_sosctr(const SOSCtr& t_ctr);
     void ensure_problem_stage();
     void apply_parameters();
     void remove_objective_epigraph();
@@ -89,8 +112,8 @@ protected:
     void hook_build() override;
     void hook_optimize() override;
     void hook_write(const std::string &t_name) override;
-    SCIP_VAR* hook_add(const Var &t_var, bool t_add_column) override;
-    SCIP_CONS* hook_add(const Ctr &t_ctr) override;
+    impl::SCIPVar hook_add(const Var &t_var, bool t_add_column) override;
+    impl::SCIPCtr hook_add(const Ctr &t_ctr) override;
     SCIP_CONS* hook_add(const QCtr &t_ctr) override;
     SCIP_CONS* hook_add(const SOSCtr &t_ctr) override;
     void hook_update_matrix(const Ctr &t_ctr, const Var &t_var, double t_constant) override;
@@ -230,6 +253,14 @@ public:
     SCIP_SYM_PTR(SCIPlpiFree);
     SCIP_SYM_PTR(SCIPlpiAddCols);
     SCIP_SYM_PTR(SCIPlpiAddRows);
+    SCIP_SYM_PTR(SCIPlpiDelCols);
+    SCIP_SYM_PTR(SCIPlpiDelRows);
+    SCIP_SYM_PTR(SCIPlpiChgBounds);
+    SCIP_SYM_PTR(SCIPlpiChgSides);
+    SCIP_SYM_PTR(SCIPlpiChgCoef);
+    SCIP_SYM_PTR(SCIPlpiChgObj);
+    SCIP_SYM_PTR(SCIPlpiGetNCols);
+    SCIP_SYM_PTR(SCIPlpiGetNRows);
     SCIP_SYM_PTR(SCIPlpiSolvePrimal);
     SCIP_SYM_PTR(SCIPlpiSolveDual);
     SCIP_SYM_PTR(SCIPlpiIsOptimal);
