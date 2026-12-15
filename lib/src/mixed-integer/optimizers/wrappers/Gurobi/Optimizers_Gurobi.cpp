@@ -377,6 +377,9 @@ int idol::Optimizers::Gurobi::hook_add(const Ctr& t_ctr) {
     vals.reserve(row.size());
 
     for (const auto& [var, constant] : row) {
+        if (!has_lazy(var)) { // if the variable has no lazy, it will be created right after, with its column
+            continue;
+        }
         vars.push_back(lazy(var).impl());
         vals.push_back(gurobi_numeric(constant));
     }
@@ -583,6 +586,8 @@ void idol::Optimizers::Gurobi::hook_remove(const Var& t_var) {
     const auto index = lazy(t_var).impl();
 
     GUROBI_CATCH(m_model, GRBdelvars(m_model, 1, (int*) &index));
+    // Gurobi applies deletions at the next update only: until then, its indices would differ from the shifted ones.
+    GUROBI_CATCH(m_model, GRBupdatemodel(m_model));
     for (auto& lazy : lazy_vars()) {
         if (!lazy.has_impl()) { continue; }
         if (lazy.impl() <= index) { continue; }
@@ -594,9 +599,11 @@ void idol::Optimizers::Gurobi::hook_remove(const Var& t_var) {
 void idol::Optimizers::Gurobi::hook_remove(const Ctr& t_ctr) {
 
     auto& lib = get_dynamic_lib();
-    const auto& index = lazy(t_ctr).impl();
+    const auto index = lazy(t_ctr).impl();
 
     GUROBI_CATCH(m_model, GRBdelconstrs(m_model, 1, (int*) &index));
+    // Gurobi applies deletions at the next update only: until then, its indices would differ from the shifted ones.
+    GUROBI_CATCH(m_model, GRBupdatemodel(m_model));
     for (auto& lazy : lazy_ctrs()) {
         if (!lazy.has_impl()) { continue; }
         if (lazy.impl() <= index) { continue; }

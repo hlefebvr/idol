@@ -405,6 +405,9 @@ int idol::Optimizers::Osi::hook_add(const idol::Ctr &t_ctr) {
 
     CoinPackedVector vector;
     for (const auto& [var, coeff] : row) {
+        if (!has_lazy(var)) { // if the variable has no lazy, it will be created right after, with its column
+            continue;
+        }
         const int var_index = lazy(var).impl();
         const double coefficient = coeff;
         vector.insert(var_index, coefficient);
