@@ -31,3 +31,12 @@ foreach (SOLVER Gurobi SCIP)
     set_tests_properties(robust.ccg.augmented_lagrangian.${SOLVER} PROPERTIES LABELS "robust;CCG;bilevel;${solver_labels}"
             TIMEOUT 300 ENVIRONMENT "IDOL_TEST_SOLVER=${SOLVER}")
 endforeach ()
+
+# CCG with an integer recourse: MibS solves the separation problem (compiled in, with GLPK as the feasibility checker
+# of the follower), SCIP solves the master problem.
+if ("MibS" IN_LIST AVAILABLE_BILEVEL_SOLVERS)
+    add_executable(test_robust_ccg_mibs ccg-mibs.cpp)
+    target_link_libraries(test_robust_ccg_mibs PRIVATE idol Catch2::Catch2WithMain)
+    add_test(NAME robust.ccg.MibS COMMAND test_robust_ccg_mibs)
+    set_tests_properties(robust.ccg.MibS PROPERTIES LABELS "robust;CCG;bilevel;MibS;GLPK;SCIP;free-solver" TIMEOUT 120)
+endif ()

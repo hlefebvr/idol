@@ -239,7 +239,7 @@ jobs:
         run: sudo apt-get install lcov
 
       # MibS (the idol fork) is linked at compile time; its build is cached on the commit of the fork.
-      - name: Resolve the MibS commit
+      - name: Find the latest MibS@idol commit (cache key)
         id: mibs
         run: echo "sha=$(git ls-remote https://github.com/hlefebvr/MibS refs/heads/idol | cut -f1)" >> $GITHUB_OUTPUT
 
@@ -277,8 +277,8 @@ jobs:
           cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES -DUSE_MIBS=YES -DCOIN_OR_DIR=${{github.workspace}}/coin-or/dist
           (cd ${{github.workspace}}/build && make -j 6)
 
-      - name: Run MibS tests
-        run: ctest --test-dir ${{github.workspace}}/build -R '^(bilevel\.wrapper\.MibS|wrapper\.Osi\.objective_sense)$' --output-on-failure
+      - name: Run MibS tests (bilevel and two-stage robust with integer recourse)
+        run: ctest --test-dir ${{github.workspace}}/build -R '^(bilevel\.wrapper\.MibS|robust\.ccg\.MibS|wrapper\.Osi\.objective_sense)$' --output-on-failure
 
       - name: Build coverage report
         run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info
