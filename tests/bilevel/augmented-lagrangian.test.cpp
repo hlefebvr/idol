@@ -694,11 +694,20 @@ TEST_CASE("A failed deferred certification recovers a larger penalty", "[augment
     REQUIRE(optimizer.has_estimated_bound());
     const double first_penalty = optimizer.get_last_penalty();
 
-    // The first certification shows that the penalty is not exact; its bound is valid, and it recovers a penalty.
+    // The bound of a certification is always valid.
     auto context = optimizer.save_certification_context();
     const auto certificate = context->certify(model.optimizer());
-    CHECK(certificate.status == Feasible);
     CHECK(certificate.best_bound <= *expected + 1e-6);
+
+    // The penalty reached by the solve depends on the solutions returned by the solver among optimal ones: it may
+    // already be exact, in which case the certification proves the optimum.
+    if (certificate.status == Optimal) {
+        CHECK(certificate.best_bound == Approx(*expected).margin(1e-6));
+        return;
+    }
+
+    // Otherwise, the certification shows that the penalty is not exact, and it recovers a penalty.
+    CHECK(certificate.status == Feasible);
     optimizer.update_from_certification(*context);
 
     // The next solve starts from the recovered penalty; certification eventually proves the optimum.

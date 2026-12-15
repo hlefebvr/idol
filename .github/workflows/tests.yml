@@ -164,11 +164,11 @@ jobs:
         if: matrix.test == 'OsiClp'
         run: ctest --test-dir ${{github.workspace}}/build -L OsiClp --output-on-failure
 
-      # Every test that uses SCIP: wrappers, branch-and-bound, branch-and-price and bilevel (KKT with SOS1, augmented
-      # Lagrangian).
+      # Every test that uses SCIP, except the bilevel ones, which have their own job: wrappers, branch-and-bound and
+      # branch-and-price.
       - name: Run all SCIP tests
         if: matrix.test == 'SCIP'
-        run: ctest --test-dir ${{github.workspace}}/build -L SCIP --output-on-failure
+        run: ctest --test-dir ${{github.workspace}}/build -L SCIP -LE bilevel --output-on-failure
 
       - name: Build coverage report
         run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info
@@ -190,6 +190,8 @@ jobs:
   Bilevel:
     name: "Bilevel (SCIP)"
     runs-on: ubuntu-latest
+    # Bilevel methods build on the modeling layer and the solver interfaces: they run once those pass.
+    needs: [Modeling, Wrappers]
     steps:
       - uses: actions/checkout@v7
 
