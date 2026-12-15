@@ -88,5 +88,5 @@ idol_register_catch_test(wrapper.Cplex.file_import test_wrapper_file_import_Cple
 
 if (USE_OSI OR USE_MIBS OR USE_CGL OR USE_OSI_CLP OR USE_OSI_SYMPHONY)
     idol_add_catch_executable(test_wrapper_osi_objective_sense osi-objective-sense.test.cpp)
-    idol_register_catch_test(wrapper.Osi.objective_sense test_wrapper_osi_objective_sense "" "wrapper")
+    idol_register_catch_test(wrapper.Osi.objective_sense test_wrapper_osi_objective_sense "" "wrapper;GLPK;free-solver")
 endif ()
