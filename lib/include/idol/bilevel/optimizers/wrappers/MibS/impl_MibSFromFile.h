@@ -33,7 +33,7 @@ public:
 
     ~MibSFromFile() override;
 
-    void solve() override;
+    void solve(double t_time_limit) override;
 
     [[nodiscard]] double get_best_obj() const override;
 

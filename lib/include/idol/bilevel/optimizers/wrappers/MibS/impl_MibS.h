@@ -23,7 +23,7 @@ public:
 
     [[nodiscard]] virtual double get_var_primal(const Var& t_var) const = 0;
 
-    virtual void solve() = 0;
+    virtual void solve(double t_time_limit) = 0;
 };
 
 #endif //IDOL_IMPL_MIBS_H

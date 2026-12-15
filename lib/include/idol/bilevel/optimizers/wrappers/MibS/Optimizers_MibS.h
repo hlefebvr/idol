@@ -5,6 +5,7 @@
 #ifndef IDOL_OPTIMIZERS_MIBS_H
 #define IDOL_OPTIMIZERS_MIBS_H
 
+#include <optional>
 #include "idol/general/optimizers/Optimizer.h"
 #include "idol/bilevel/modeling/Description.h"
 #include "impl_MibS.h"
@@ -18,6 +19,8 @@ class idol::Optimizers::Bilevel::MibS : public Optimizer {
     const idol::Bilevel::Description& m_description;
 
     std::unique_ptr<idol::impl::MibS> m_mibs;
+    // MibS needs a follower: without follower variables, it solves this copy, which has a dummy one (see hook_optimize).
+    std::optional<idol::Model> m_model_with_follower;
     const bool m_use_file;
     const std::string m_native_feasibility_checker;
     std::unique_ptr<OptimizerFactory> m_feasibility_checker;
