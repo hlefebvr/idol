@@ -86,9 +86,12 @@ jobs:
       - name: Install SCIP
         if: matrix.test == 'SCIP'
         run: |
-          wget -q https://github.com/scipopt/scip/releases/download/v10.1.0/scipoptsuite_10.1.0-1+noble_amd64.deb
+          # The package must match the Ubuntu release of the runner (e.g., noble, resolute).
+          . /etc/os-release
+          PACKAGE="scipoptsuite_10.1.0-1+${VERSION_CODENAME}_amd64.deb"
+          wget -q "https://github.com/scipopt/scip/releases/download/v10.1.0/${PACKAGE}"
           sudo apt-get update
-          sudo apt-get install -y ./scipoptsuite_10.1.0-1+noble_amd64.deb
+          sudo apt-get install -y "./${PACKAGE}"
           sudo ldconfig
 
       # The solver is installed first: idol detects compiled-in solvers (e.g., OsiClp) at configure time.
