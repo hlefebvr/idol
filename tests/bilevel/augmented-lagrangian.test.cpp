@@ -25,7 +25,8 @@ double evaluate(const AffExpr<Var>& t_expr, const Model& t_solved) {
 }
 
 // Enumerates all leader decisions; decisions without a feasible follower response are excluded.
-std::optional<double> brute_force(const Model& t_model, const Bilevel::Description& t_description, const std::vector<Var>& t_leaders) {
+std::optional<double> brute_force(const Model& t_model, const Bilevel::Description& t_description, const std::vector<Var>& t_leaders,
+                                  const OptimizerFactory& t_optimizer = GLPK()) {
     std::optional<double> best;
     const unsigned int n = t_leaders.size();
     for (unsigned int mask = 0 ; mask < (1u << n) ; ++mask) {
@@ -36,7 +37,7 @@ std::optional<double> brute_force(const Model& t_model, const Bilevel::Descripti
             copy.set_var_ub(t_leaders[j], value);
         }
         copy.set_obj_expr(t_description.lower_level_obj());
-        copy.use(GLPK());
+        copy.use(t_optimizer);
         copy.optimize();
         if (copy.get_status() == Infeasible) {
             continue;
@@ -818,7 +819,7 @@ TEST_CASE("The augmented Lagrangian method runs with SCIP only, including the SO
         Model model(env);
         Bilevel::Description description(env);
         const auto xi = make_deferred_instance(model, description, seed);
-        const auto expected = brute_force(model, description, xi);
+        const auto expected = brute_force(model, description, xi, SCIP());
         REQUIRE(expected);
 
         // The penalty is verified at every solve with problem T, whose SOS1 constraints SCIP handles.

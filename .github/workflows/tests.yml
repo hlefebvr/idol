@@ -24,6 +24,11 @@ jobs:
           cmake -S HiGHS -B HiGHS/build
           cmake --build HiGHS/build -j 6
           sudo cmake --install HiGHS/build
+          . /etc/os-release
+          PACKAGE="scipoptsuite_10.1.0-1+${VERSION_CODENAME}_amd64.deb"
+          wget -q "https://github.com/scipopt/scip/releases/download/v10.1.0/${PACKAGE}"
+          sudo apt-get update
+          sudo apt-get install -y "./${PACKAGE}"
           sudo ldconfig
 
       - name: Configure CMake
