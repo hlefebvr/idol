@@ -7,7 +7,7 @@ For a summary of which problem classes and capabilities each solver supports thr
 
 idol supports external solvers in two ways:
 
-- **Runtime loading** — the solver library is located and loaded when you first call it, without recompiling idol. Configuration is done via environment variables. This applies to Gurobi, HiGHS, GLPK, CPLEX and Julia/JuMP.
+- **Runtime loading** — the solver library is located and loaded when you first call it, without recompiling idol. Configuration is done via environment variables. This applies to Gurobi, HiGHS, GLPK, CPLEX, Julia/JuMP and Beers.
 - **Build-time linking** — solver support is compiled into idol. You enable it with a CMake option and must rebuild. This applies to MibS, Cgl and Osi.
 
 Package manager installations (`apt-get`, `brew`) include Gurobi, HiGHS, GLPK, CPLEX, MibS and Cgl automatically. For source builds, see \ref build_from_source.
@@ -98,6 +98,43 @@ libglpk.so
 **Example:**
 ```shell
 export IDOL_GLPK_PATH=/opt/homebrew/lib/libglpk.dylib
+```
+
+\subsection solver_config_beers Beers
+
+Beers is an exact solver for LP-LP bilevel problems, free and open-source (MIT license). See <a href="https://github.com/thkleinert/Beers" target="_blank">github.com/thkleinert/Beers</a>. idol uses it through `Bilevel::Beers` and the `Beers` method of `idol_cl bilevel`.
+
+\note idol loads Beers through its C interface (`beers/c_api/beers_c_api.h`), which is not yet part of an upstream release. Until it is, build `libbeers` from the fork <a href="https://github.com/hlefebvr/Beers/tree/feat/c-api" target="_blank">hlefebvr/Beers</a> (branch `feat/c-api`).
+
+| Variable | Type | Description |
+|:---------|:-----|:------------|
+| `IDOL_BEERS_PATH` | File path | Explicit path to `libbeers.dylib` / `libbeers.so`. Takes priority over all fallbacks. |
+
+If `IDOL_BEERS_PATH` is not set, idol searches these locations in order:
+
+```text
+/opt/homebrew/opt/beers/lib/libbeers.dylib   (macOS, Homebrew)
+/usr/local/opt/beers/lib/libbeers.dylib
+/opt/homebrew/lib/libbeers.dylib
+/usr/local/lib/libbeers.dylib
+/usr/lib/libbeers.so                          (Linux)
+/usr/lib64/libbeers.so
+/usr/local/lib/libbeers.so
+/usr/local/lib64/libbeers.so
+/lib/x86_64-linux-gnu/libbeers.so
+/usr/lib/x86_64-linux-gnu/libbeers.so
+libbeers.dylib                                (system library path)
+libbeers.so
+```
+
+Beers is a fork of HiGHS and exports the HiGHS symbols. idol keeps them local to Beers, so that Beers and an upstream HiGHS can be used in the same program.
+
+**Example:**
+```shell
+git clone -b feat/c-api https://github.com/hlefebvr/Beers.git
+cmake -S Beers -B Beers/build -DCMAKE_BUILD_TYPE=Release
+cmake --build Beers/build -j
+export IDOL_BEERS_PATH=$PWD/Beers/build/lib/libbeers.dylib   # libbeers.so on Linux
 ```
 
 \subsection solver_config_cplex CPLEX

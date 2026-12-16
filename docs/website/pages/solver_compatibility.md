@@ -36,12 +36,15 @@ For test outcomes per solver, see \ref stable_features.
 <tr><td><b>Osi</b></td><td>✓</td><td>backend†</td><td>✗</td><td>✗</td><td>backend†</td><td>EPL</td></tr>
 <tr><td><b>JuMP</b></td><td>✓</td><td>✓</td><td>?</td><td>✗</td><td>✗ / ✗</td><td>MIT</td></tr>
 <tr><td><b>MibS</b></td><td>✗</td><td>✓‡</td><td>✗</td><td>✗</td><td>✗ / ✗</td><td>EPL v2</td></tr>
+<tr><td><b>Beers</b></td><td>✓§</td><td>✗</td><td>✗</td><td>✗</td><td>✗ / ✗</td><td>MIT</td></tr>
 </tbody>
 </table>
 
 † Osi capabilities depend on the backend solver linked at build time (`USE_OSI_CLP`, `USE_OSI_CBC`, `USE_OSI_CPLEX`, …).
 
 ‡ MibS solves mixed-integer **bilevel** problems, not general MILPs. It requires the idol customized fork; see \ref solver_config_mibs.
+
+§ Beers solves LP-LP **bilevel** problems (continuous variables at both levels), not general LPs; see \ref solver_config_beers.
 
 ---
 

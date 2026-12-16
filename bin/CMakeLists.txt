@@ -40,6 +40,8 @@ add_executable(idol_cl
         method-managers/milp/JuMP.h
         method-managers/bilevel/BilevelMethodManager.cpp
         method-managers/bilevel/BilevelMethodManager.h
+        method-managers/bilevel/Beers.cpp
+        method-managers/bilevel/Beers.h
         method-managers/bilevel/MibS.cpp
         method-managers/bilevel/MibS.h
         method-managers/bilevel/KKT_NLP.cpp

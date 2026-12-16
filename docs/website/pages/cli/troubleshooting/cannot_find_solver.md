@@ -15,6 +15,7 @@ over all automatic search:
 | GLPK | `IDOL_GLPK_PATH` | `/opt/homebrew/lib/libglpk.dylib` |
 | CPLEX | `IDOL_CPLEX_PATH` | `/opt/ibm/ILOG/CPLEX_Studio2211/cplex/bin/x86-64_linux/libcplex2211.so` |
 | Julia/JuMP | `IDOL_JULIA_PATH` | `/opt/homebrew/opt/julia/lib/libjulia.dylib` |
+| Beers | `IDOL_BEERS_PATH` | `/usr/local/lib/libbeers.so` |
 
 Set the variable and retry. For the full list of fallback paths and all
 configuration options, see \ref solver_configuration.

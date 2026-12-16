@@ -4,17 +4,20 @@
 
 #include "BilevelMethodManager.h"
 
+#include "Beers.h"
 #include "KKT_BigM.h"
 #include "KKT_NLP.h"
 #include "KKT_SOS1.h"
 #include "MibS.h"
 #include "PADM.h"
 #include "StrongDuality.h"
+#include "idol/bilevel/optimizers/wrappers/Beers/Optimizers_Beers.h"
 #include "idol/bilevel/optimizers/wrappers/MibS/Optimizers_MibS.h"
 #include "idol/general/utils/SilentMode.h"
 
 BilevelMethodManager::BilevelMethodManager(const Arguments& t_args) : AbstractMethodManager(t_args) {
 
+    add<BilevelMethods::Beers>();
     add<BilevelMethods::MibS>();
     add<BilevelMethods::KKT_NLP>();
     add<BilevelMethods::KKT_SOS1>();
@@ -136,6 +139,12 @@ void BilevelMethodManager::do_method_analysis(const std::vector<BilevelMethod*>&
             if (!is_first) { std::cout << " or," << std::endl; }
             is_first = false;
             bool condition_is_met = true;
+            if (condition.requires_continuous_leader) {
+                CHECK(
+                    !m_analysis.leader.has_binary && !m_analysis.leader.has_general_integer,
+                    "Requires a continuous leader problem."
+                );
+            }
             if (condition.requires_continuous_follower) {
                 CHECK(
                     !m_analysis.follower.has_binary && !m_analysis.follower.has_general_integer,
@@ -158,6 +167,12 @@ void BilevelMethodManager::do_method_analysis(const std::vector<BilevelMethod*>&
                 CHECK(
                     idol::Optimizers::Bilevel::MibS::is_available(),
                     "Requires MibS to be linked."
+                )
+            }
+            if (condition.requires_Beers) {
+                CHECK(
+                    idol::Optimizers::Bilevel::Beers::is_available(),
+                    "Requires Beers to be installed."
                 )
             }
             if (condition.requires_binary_linking_variables) {

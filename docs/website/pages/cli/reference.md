@@ -94,6 +94,7 @@ idol_cl bilevel solve model.mps --aux follower.aux [OPTIONS]
 
 | `--method` | Lower level | Requirements |
 |:-----------|:------------|:-------------|
+| `Beers` | Continuous LP | Beers installed; continuous leader variables |
 | `MibS` | Integer | MibS installed |
 | `KKT_SOS1` | Continuous LP | Solver with SOS1 (Gurobi, CPLEX) |
 | `KKT_BigM` | Continuous LP | `--bound-provider` file |
