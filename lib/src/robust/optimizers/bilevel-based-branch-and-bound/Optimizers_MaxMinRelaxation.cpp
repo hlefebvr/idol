@@ -45,13 +45,23 @@ void idol::Optimizers::Robust::MaxMinRelaxation::hook_optimize() {
     m_first_stage_cuts.clear();
     m_branching_point = PrimalPoint();
 
-    // The node is given by the bounds of the first-stage variables.
-    build_formulation();
+    // The node is given by the bounds of the first-stage variables. The formulation and the node optimizer are kept
+    // between nodes, so that the scenarios it generated are reused in the nodes that contain them.
+    auto* node_optimizer = m_formulation ? dynamic_cast<CutGenerationInterface*>(&m_formulation->model.optimizer()) : nullptr;
+    if (!node_optimizer || !m_node_optimizer_has_solved) {
+        build_formulation();
+        m_node_optimizer_has_solved = false;
+    } else {
+        for (const auto& var : m_first_stage_variables) {
+            node_optimizer->set_uncertainty_var_bounds(var, parent().get_var_lb(var), parent().get_var_ub(var));
+        }
+    }
 
     auto& model = m_formulation->model;
     auto& optimizer = model.optimizer();
     inherit_reformulation_parameters(*this, optimizer);
     with_nested_resource_limits(*this, optimizer, [&] { model.optimize(); });
+    m_node_optimizer_has_solved = true;
 
     // The reformulation minimizes minus the max-min value.
     const auto status = model.get_status();

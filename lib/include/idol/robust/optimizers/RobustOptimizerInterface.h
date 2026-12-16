@@ -43,6 +43,12 @@ public:
 
     virtual ~CutGenerationInterface() = default;
 
+    /**
+     * Restricts the uncertainty set by new bounds on one of its variables, between two optimizations. The generated
+     * scenarios outside the bounds stop giving cuts and are kept: they give cuts again when the bounds contain them.
+     */
+    virtual void set_uncertainty_var_bounds(const Var& t_var, double t_lb, double t_ub) = 0;
+
     /** The cuts of the master problem when the optimization ended. */
     [[nodiscard]] virtual std::vector<ActiveCut> active_cuts() const = 0;
 

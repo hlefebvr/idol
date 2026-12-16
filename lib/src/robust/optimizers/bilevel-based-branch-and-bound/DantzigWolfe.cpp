@@ -187,32 +187,72 @@ void idol::Optimizers::Robust::MaxMin::DantzigWolfe::build_master() {
 
 }
 
-void idol::Optimizers::Robust::MaxMin::DantzigWolfe::add_cut(PrimalPoint t_point) {
-
-    const double value = evaluate(m_value, t_point);
-
-    // One cut per pattern z: the one of smallest value dominates the others.
-    for (auto it = m_cuts.begin(); it != m_cuts.end(); ++it) {
-        bool same_pattern = true;
-        for (const auto& d : m_decisions) {
-            if (std::abs(it->point.get(d) - t_point.get(d)) > .5) { same_pattern = false; break; }
-        }
-        if (!same_pattern) { continue; }
-        if (value >= it->value - get_tol_feasibility()) {
-            throw Exception("Repeated cut");
-        }
-        m_master->remove(it->row);
-        m_cuts.erase(it);
-        break;
-    }
-
+idol::Ctr idol::Optimizers::Robust::MaxMin::DantzigWolfe::add_row(const PrimalPoint& t_point, double t_value) {
     LinExpr<Var> lhs = *m_pi;
     for (unsigned int j = 0; j < m_decisions.size(); ++j) {
         lhs += std::round(t_point.get(m_decisions[j])) * m_lambda[j];
     }
-    const auto row = m_master->add_ctr(std::move(lhs) <= value);
+    return m_master->add_ctr(std::move(lhs) <= t_value);
+}
+
+void idol::Optimizers::Robust::MaxMin::DantzigWolfe::add_cut(PrimalPoint t_point) {
+
+    const double value = evaluate(m_value, t_point);
+
+    // One cut per pattern z among the active cuts: the one of smallest value dominates the others.
+    for (auto& cut : m_cuts) {
+        if (!cut.row) { continue; }
+        bool same_pattern = true;
+        for (const auto& d : m_decisions) {
+            if (std::abs(cut.point.get(d) - t_point.get(d)) > .5) { same_pattern = false; break; }
+        }
+        if (!same_pattern) { continue; }
+        if (value >= cut.value - get_tol_feasibility()) {
+            throw Exception("Repeated cut");
+        }
+        m_master->remove(*cut.row);
+        cut.row.reset();
+        break;
+    }
+
+    const auto row = add_row(t_point, value);
     m_cuts.push_back({ std::move(t_point), value, row });
 
+}
+
+bool idol::Optimizers::Robust::MaxMin::DantzigWolfe::satisfies_bounds(const PrimalPoint& t_point) const {
+    const double tolerance = get_tol_feasibility();
+    for (const auto& var : m_restricted_variables) {
+        const double value = t_point.get(var);
+        if (value < m_pricing->get_var_lb(var) - tolerance || value > m_pricing->get_var_ub(var) + tolerance) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void idol::Optimizers::Robust::MaxMin::DantzigWolfe::synchronize_cuts() {
+    // A generated point is a valid cut while it satisfies the current bounds: it is a point of the restricted set.
+    for (auto& cut : m_cuts) {
+        const bool is_valid = satisfies_bounds(cut.point);
+        if (is_valid && !cut.row) {
+            cut.row = add_row(cut.point, cut.value);
+        } else if (!is_valid && cut.row) {
+            m_master->remove(*cut.row);
+            cut.row.reset();
+        }
+    }
+}
+
+void idol::Optimizers::Robust::MaxMin::DantzigWolfe::set_uncertainty_var_bounds(const Var& t_var, double t_lb, double t_ub) {
+    if (!m_pricing) {
+        throw Exception("The bounds of the uncertainty set can only be changed after a first optimization.");
+    }
+    m_pricing->set_var_lb(t_var, t_lb);
+    m_pricing->set_var_ub(t_var, t_ub);
+    bool is_known = false;
+    for (const auto& var : m_restricted_variables) { if (var.id() == t_var.id()) { is_known = true; break; } }
+    if (!is_known) { m_restricted_variables.emplace_back(t_var); }
 }
 
 void idol::Optimizers::Robust::MaxMin::DantzigWolfe::report(SolutionStatus t_status, SolutionReason t_reason,
@@ -226,25 +266,35 @@ void idol::Optimizers::Robust::MaxMin::DantzigWolfe::report(SolutionStatus t_sta
 
 void idol::Optimizers::Robust::MaxMin::DantzigWolfe::hook_optimize() {
 
-    m_cuts.clear();
     m_solution = PrimalPoint();
-    build_pricing();
-    build_master();
 
-    // Initialization: a point of the pricing set, if any.
-    m_pricing->set_obj_expr(m_value);
-    with_nested_resource_limits(*this, m_pricing->optimizer(), [&] { m_pricing->optimize(); });
+    // The models and the generated points are kept between optimizations; l, h and M, computed on the first
+    // uncertainty set, remain valid for its restrictions.
+    if (!m_pricing) {
+        build_pricing();
+        build_master();
+    }
+    synchronize_cuts();
 
-    if (m_pricing->get_status() == Infeasible) {
-        // No decision has a nonempty uncertainty set: the problem is unbounded.
-        report(Unbounded, Proved, Inf, Inf);
-        return;
+    bool has_cut = false;
+    for (const auto& cut : m_cuts) { has_cut = has_cut || cut.row.has_value(); }
+
+    // Initialization: a point of the pricing set, if no generated point lies in it.
+    if (!has_cut) {
+        m_pricing->set_obj_expr(m_value);
+        with_nested_resource_limits(*this, m_pricing->optimizer(), [&] { m_pricing->optimize(); });
+
+        if (m_pricing->get_status() == Infeasible) {
+            // No decision has a nonempty uncertainty set: the problem is unbounded.
+            report(Unbounded, Proved, Inf, Inf);
+            return;
+        }
+        if (m_pricing->get_status() != Optimal && m_pricing->get_status() != Feasible) {
+            report(Unknown, m_pricing->get_reason(), -Inf, Inf);
+            return;
+        }
+        add_cut(save_primal(*m_pricing));
     }
-    if (m_pricing->get_status() != Optimal && m_pricing->get_status() != Feasible) {
-        report(Unknown, m_pricing->get_reason(), -Inf, Inf);
-        return;
-    }
-    add_cut(save_primal(*m_pricing));
 
     double lower_bound = -Inf, upper_bound = Inf;
 
@@ -322,7 +372,9 @@ std::vector<idol::Optimizers::Robust::CutGenerationInterface::ActiveCut>
 idol::Optimizers::Robust::MaxMin::DantzigWolfe::active_cuts() const {
     std::vector<ActiveCut> result;
     for (const auto& cut : m_cuts) {
-        result.push_back({ cut.point, std::nullopt });
+        if (cut.row) {
+            result.push_back({ cut.point, std::nullopt });
+        }
     }
     return result;
 }
@@ -363,14 +415,18 @@ idol::Optimizers::Robust::MaxMin::DantzigWolfe::compute_iis_of_cuts(double t_tim
         return std::nullopt;
     }
 
+    // Indices among the active cuts, in the order of active_cuts().
     std::vector<unsigned int> result;
-    for (unsigned int k = 0; k < m_cuts.size(); ++k) {
+    unsigned int index = 0;
+    for (const auto& cut : m_cuts) {
+        if (!cut.row) { continue; }
         for (const auto& ctr : iis.constraints) {
-            if (ctr.id() == m_cuts[k].row.id()) {
-                result.push_back(k);
+            if (ctr.id() == cut.row->id()) {
+                result.push_back(index);
                 break;
             }
         }
+        ++index;
     }
     return result;
 }

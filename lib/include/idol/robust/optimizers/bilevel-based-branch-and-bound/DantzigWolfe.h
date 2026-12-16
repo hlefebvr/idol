@@ -70,10 +70,11 @@ class idol::Optimizers::Robust::MaxMin::DantzigWolfe : public Algorithm, public 
     std::unique_ptr<OptimizerFactory> m_master_optimizer_factory;
     std::unique_ptr<OptimizerFactory> m_sub_problem_optimizer_factory;
 
+    // The generated points; a point gives a cut (row) while it satisfies the bounds of the uncertainty set.
     struct Cut {
         PrimalPoint point;
         double value;
-        Ctr row;
+        std::optional<Ctr> row;
     };
 
     std::unique_ptr<Model> m_pricing;
@@ -85,6 +86,11 @@ class idol::Optimizers::Robust::MaxMin::DantzigWolfe : public Algorithm, public 
     double m_lower = 0., m_upper = 0., m_M = 0.;
     std::vector<Cut> m_cuts;
     PrimalPoint m_solution;
+    std::vector<Var> m_restricted_variables;
+
+    [[nodiscard]] bool satisfies_bounds(const PrimalPoint& t_point) const;
+    void synchronize_cuts();
+    Ctr add_row(const PrimalPoint& t_point, double t_value);
 
     void build_pricing();
     void build_master();
@@ -102,6 +108,8 @@ public:
     [[nodiscard]] std::vector<ActiveCut> active_cuts() const override;
 
     [[nodiscard]] std::optional<std::vector<unsigned int>> compute_iis_of_cuts(double t_time_limit) const override;
+
+    void set_uncertainty_var_bounds(const Var& t_var, double t_lb, double t_ub) override;
 
     [[nodiscard]] double get_var_primal(const Var& t_var) const override;
     [[nodiscard]] double get_var_reduced_cost(const Var& t_var) const override { throw Exception("Not available."); }

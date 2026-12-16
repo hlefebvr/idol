@@ -335,6 +335,15 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::set_u
     m_formulation->set_unc_var_ub(t_var, t_ub);
 }
 
+void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::set_uncertainty_var_bounds(const Var& t_var, double t_lb, double t_ub) {
+    if (!m_formulation) {
+        throw Exception("The bounds of the uncertainty set can only be changed after a first optimization.");
+    }
+    // The cuts are removed; the next optimization reloads the generated scenarios that satisfy the bounds.
+    m_formulation->set_unc_var_lb(t_var, t_lb);
+    m_formulation->set_unc_var_ub(t_var, t_ub);
+}
+
 std::vector<idol::Optimizers::Robust::CutGenerationInterface::ActiveCut>
 idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::active_cuts() const {
 

@@ -41,6 +41,7 @@ class idol::Optimizers::Robust::MaxMinRelaxation : public Algorithm {
         Formulation(Model&& t_model, idol::Robust::Description&& t_description);
     };
     std::unique_ptr<Formulation> m_formulation;
+    bool m_node_optimizer_has_solved = false;
 
     std::list<Var> m_first_stage_variables;
     std::vector<CutGenerationInterface::ActiveCut> m_first_stage_cuts;

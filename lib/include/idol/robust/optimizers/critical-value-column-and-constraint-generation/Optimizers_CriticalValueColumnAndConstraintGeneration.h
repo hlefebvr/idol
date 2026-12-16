@@ -60,6 +60,8 @@ public:
     [[nodiscard]] auto branching_candidates() const { return ConstIteratorForward(m_branching_candidates); }
 
     [[nodiscard]] std::vector<ActiveCut> active_cuts() const override;
+
+    void set_uncertainty_var_bounds(const Var& t_var, double t_lb, double t_ub) override;
     void set_unc_var_lb(const Var& t_var, double t_lb);
     void set_unc_var_ub(const Var& t_var, double t_ub);
 protected:
