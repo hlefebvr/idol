@@ -5,92 +5,108 @@
 #ifndef IDOL_OPTIMIZERS_MAXMINRELAXATION_H
 #define IDOL_OPTIMIZERS_MAXMINRELAXATION_H
 
+#include <list>
+#include <memory>
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/general/optimizers/Algorithm.h"
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/robust/modeling/Description.h"
-#include "idol/mixed-integer/modeling/objects/Env.h"
-
-#define THROW_NOT_IMPLEMENTED { throw Exception("Called function " + std::string(__FUNCTION__) + " in " + std::string(__FILE__) + ":" + std::to_string(__LINE__) + ", which is not implemented."); }
+#include "idol/robust/optimizers/RobustOptimizerInterface.h"
 
 namespace idol::Optimizers::Robust {
     class MaxMinRelaxation;
 }
 
+/**
+ * The max-min relaxation of a two-stage robust problem (see Robust::MaxMinRelaxation), as the relaxation of a
+ * branch-and-bound over the first-stage decisions. The branch-and-bound changes the bounds of the first-stage
+ * variables; every other edit is rejected.
+ *
+ * After a solve: Infeasible if the max-min value is +infinity (some scenario has no deterministic point in the node);
+ * otherwise get_best_bound is a lower bound on the max-min value, valid for the robust value of the node, and
+ * get_best_obj an upper bound on the max-min value. The first-stage variables take the combination of the first-stage
+ * decisions of the active cuts weighted by their duals, if the node optimizer provides them, or their average; when a
+ * node is certified (see MaxMinBranching.h), the cuts considered share one first-stage decision x̂, and this point is x̂.
+ * The recourse variables have no value: they depend on the uncertainty.
+ */
 class idol::Optimizers::Robust::MaxMinRelaxation : public Algorithm {
     const idol::Robust::Description& m_description;
     const idol::Bilevel::Description& m_bilevel_description;
-    std::unique_ptr<OptimizerFactory> m_master_optimizer_factory;
-    std::unique_ptr<OptimizerFactory> m_deterministic_optimizer_factory;
-    const bool m_use_indicator;
+    std::unique_ptr<OptimizerFactory> m_node_optimizer_factory;
     const std::list<PrimalPoint> m_initial_scenarios;
 
     struct Formulation {
         Model model;
         idol::Robust::Description description;
-
-        Formulation(Model&& t_hpr, idol::Robust::Description&& t_description);
+        Formulation(Model&& t_model, idol::Robust::Description&& t_description);
     };
-
     std::unique_ptr<Formulation> m_formulation;
-public:
-    void validate_edit(ModelEdit t_edit, const Var* = nullptr, const Ctr* = nullptr) const override {
-        if (t_edit != ModelEdit::VarLb && t_edit != ModelEdit::VarUb) {
-            throw Exception("This max-min relaxation does not support the requested model edit.");
-        }
-    }
 
+    std::list<Var> m_first_stage_variables;
+    std::vector<CutGenerationInterface::ActiveCut> m_first_stage_cuts;
+    PrimalPoint m_branching_point;
+
+    void build_formulation();
+    void save_first_stage_cuts();
+    void throw_unsupported_edit() const;
+public:
     MaxMinRelaxation(const Model& t_model,
                      const idol::Robust::Description& t_description,
                      const idol::Bilevel::Description& t_bilevel_description,
-                     const OptimizerFactory& t_master_optimizer,
-                     const OptimizerFactory& t_deterministic_optimizer,
-                     bool t_use_indicator,
-                     const std::list<PrimalPoint>& t_initial_scenarios
-    );
+                     const OptimizerFactory& t_node_optimizer,
+                     const std::list<PrimalPoint>& t_initial_scenarios);
+
+    void validate_edit(ModelEdit t_edit, const Var* = nullptr, const Ctr* = nullptr) const override {
+        if (t_edit != ModelEdit::VarLb && t_edit != ModelEdit::VarUb) {
+            throw Exception("The max-min relaxation only supports changes of the bounds of the first-stage variables.");
+        }
+    }
 
     [[nodiscard]] std::string name() const override { return "max-min relaxation"; }
-    [[nodiscard]] double get_var_primal(const Var& t_var) const override;
-    [[nodiscard]] double get_var_reduced_cost(const Var& t_var) const override THROW_NOT_IMPLEMENTED
-    [[nodiscard]] double get_var_ray(const Var& t_var) const override THROW_NOT_IMPLEMENTED
-    [[nodiscard]] double get_ctr_dual(const Ctr& t_ctr) const override THROW_NOT_IMPLEMENTED
-    [[nodiscard]] double get_ctr_farkas(const Ctr& t_ctr) const override THROW_NOT_IMPLEMENTED
-    [[nodiscard]] unsigned get_n_solutions() const override THROW_NOT_IMPLEMENTED
-    [[nodiscard]] unsigned get_solution_index() const override THROW_NOT_IMPLEMENTED
 
     [[nodiscard]] const idol::Robust::Description& description() const { return m_description; }
-    [[nodiscard]] const OptimizerFactory& get_master_optimizer_factory() const { return *m_master_optimizer_factory; }
-    [[nodiscard]] const OptimizerFactory& get_deterministic_optimizer_factory() const { return *m_deterministic_optimizer_factory; }
-    [[nodiscard]] bool use_indicator() const { return m_use_indicator; }
-    [[nodiscard]] const Formulation& get_formulation() const { return *m_formulation; }
+    [[nodiscard]] const idol::Bilevel::Description& bilevel_description() const { return m_bilevel_description; }
+    [[nodiscard]] const std::list<Var>& first_stage_variables() const { return m_first_stage_variables; }
 
-    void build_model();
+    /** See CutGenerationInterface::compute_iis_of_cuts: indices in first_stage_cuts. */
+    [[nodiscard]] std::optional<std::vector<unsigned int>> compute_iis_of_cuts(double t_time_limit) const;
+
+    /** The scenario of the uncertainty set chosen by the node optimizer (a worst case of the relaxation). */
+    [[nodiscard]] PrimalPoint worst_case_scenario() const;
+
+    /** The active cuts of the node optimizer, with the first-stage decisions of their scenarios. */
+    [[nodiscard]] const std::vector<CutGenerationInterface::ActiveCut>& first_stage_cuts() const { return m_first_stage_cuts; }
+
+    [[nodiscard]] double get_var_primal(const Var& t_var) const override;
+    [[nodiscard]] double get_var_reduced_cost(const Var& t_var) const override;
+    [[nodiscard]] double get_var_ray(const Var& t_var) const override;
+    [[nodiscard]] double get_ctr_dual(const Ctr& t_ctr) const override;
+    [[nodiscard]] double get_ctr_farkas(const Ctr& t_ctr) const override;
+    [[nodiscard]] unsigned int get_n_solutions() const override;
+    [[nodiscard]] unsigned int get_solution_index() const override;
 protected:
-    void add(const Var& t_var) override THROW_NOT_IMPLEMENTED
-    void add(const Ctr& t_ctr) override THROW_NOT_IMPLEMENTED
-    void add(const QCtr& t_ctr) override THROW_NOT_IMPLEMENTED
-    void add(const SOSCtr& t_ctr) override THROW_NOT_IMPLEMENTED
-    void remove(const Var& t_var) override THROW_NOT_IMPLEMENTED
-    void remove(const Ctr& t_ctr) override THROW_NOT_IMPLEMENTED
-    void remove(const QCtr& t_ctr) override THROW_NOT_IMPLEMENTED
-    void remove(const SOSCtr& t_ctr) override THROW_NOT_IMPLEMENTED
+    void add(const Var& t_var) override { throw_unsupported_edit(); }
+    void add(const Ctr& t_ctr) override { throw_unsupported_edit(); }
+    void add(const QCtr& t_ctr) override { throw_unsupported_edit(); }
+    void add(const SOSCtr& t_ctr) override { throw_unsupported_edit(); }
+    void remove(const Var& t_var) override { throw_unsupported_edit(); }
+    void remove(const Ctr& t_ctr) override { throw_unsupported_edit(); }
+    void remove(const QCtr& t_ctr) override { throw_unsupported_edit(); }
+    void remove(const SOSCtr& t_ctr) override { throw_unsupported_edit(); }
     void update() override {}
-    void write(const std::string& t_name) override THROW_NOT_IMPLEMENTED
-    void hook_before_optimize() override;
+    void write(const std::string& t_name) override;
     void hook_optimize() override;
-    void set_solution_index(unsigned t_index) override THROW_NOT_IMPLEMENTED
-    void update_obj() override {}
-    void update_rhs() override THROW_NOT_IMPLEMENTED
-    void update_obj_constant() override THROW_NOT_IMPLEMENTED
-    void update_mat_coeff(const Ctr& t_ctr, const Var& t_var) override THROW_NOT_IMPLEMENTED
-    void update_ctr_type(const Ctr& t_ctr) override THROW_NOT_IMPLEMENTED
-    void update_ctr_rhs(const Ctr& t_ctr) override THROW_NOT_IMPLEMENTED
-    void update_var_type(const Var& t_var) override THROW_NOT_IMPLEMENTED
-    void update_var_lb(const Var& t_var) override;
-    void update_var_ub(const Var& t_var) override;
-    void update_var_obj(const Var& t_var) override THROW_NOT_IMPLEMENTED
-
-    void throw_if_no_formulation() const;
+    void set_solution_index(unsigned int t_index) override;
+    void update_obj() override { throw_unsupported_edit(); }
+    void update_rhs() override { throw_unsupported_edit(); }
+    void update_obj_constant() override { throw_unsupported_edit(); }
+    void update_mat_coeff(const Ctr& t_ctr, const Var& t_var) override { throw_unsupported_edit(); }
+    void update_ctr_type(const Ctr& t_ctr) override { throw_unsupported_edit(); }
+    void update_ctr_rhs(const Ctr& t_ctr) override { throw_unsupported_edit(); }
+    void update_var_type(const Var& t_var) override { throw_unsupported_edit(); }
+    void update_var_lb(const Var& t_var) override {}
+    void update_var_ub(const Var& t_var) override {}
+    void update_var_obj(const Var& t_var) override { throw_unsupported_edit(); }
 };
 
 #endif //IDOL_OPTIMIZERS_MAXMINRELAXATION_H

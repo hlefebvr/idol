@@ -20,6 +20,14 @@ target_link_libraries(test_robust_critical_value_ccg PRIVATE idol Catch2::Catch2
 add_test(NAME robust.critical_value_ccg COMMAND test_robust_critical_value_ccg)
 set_tests_properties(robust.critical_value_ccg PROPERTIES LABELS "robust;CCG;GLPK;free-solver" TIMEOUT 120)
 
+# The max-min relaxation in a branch-and-bound over the first-stage decisions (GLPK).
+add_executable(test_robust_max_min_relaxation max-min-relaxation.cpp)
+target_link_libraries(test_robust_max_min_relaxation PRIVATE idol Catch2::Catch2WithMain)
+add_test(NAME robust.max_min_relaxation COMMAND test_robust_max_min_relaxation "~[iis-gurobi]")
+set_tests_properties(robust.max_min_relaxation PROPERTIES LABELS "robust;GLPK;free-solver" TIMEOUT 120)
+add_test(NAME robust.max_min_relaxation.Gurobi COMMAND test_robust_max_min_relaxation "[iis-gurobi]")
+set_tests_properties(robust.max_min_relaxation.Gurobi PROPERTIES LABELS "robust;Gurobi;commercial-solver" TIMEOUT 120)
+
 # Tests that need a MILP solver with SOS1 constraints: the solver is chosen at run time (tests/test-solver.h), and the
 # tests run with Gurobi and with SCIP.
 add_executable(test_robust_ccg_separation ccg-separation.cpp)

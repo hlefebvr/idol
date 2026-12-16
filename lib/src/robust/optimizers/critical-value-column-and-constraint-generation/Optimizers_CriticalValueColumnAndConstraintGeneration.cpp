@@ -156,6 +156,17 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::solve
 
         const auto status = sub_problem.get_status();
 
+        if (status == Infeasible) {
+            // The uncertainty set at the master solution is empty: every robust constraint holds and the worst case of
+            // the objective is -infinity at this feasible decision, so the problem is unbounded.
+            set_status(Unbounded);
+            set_reason(Proved);
+            set_best_bound(-Inf);
+            set_best_obj(-Inf);
+            terminate();
+            return;
+        }
+
         if (status != Optimal) {
             set_status(status);
             set_reason(sub_problem.get_reason());
@@ -322,4 +333,36 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::set_u
 
 void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::set_unc_var_ub(const Var& t_var, double t_ub) {
     m_formulation->set_unc_var_ub(t_var, t_ub);
+}
+
+std::vector<idol::Optimizers::Robust::CutGenerationInterface::ActiveCut>
+idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::active_cuts() const {
+
+    if (!m_formulation) {
+        throw Exception("Not available.");
+    }
+
+    const auto& master = m_formulation->master();
+
+    // Duals exist only for a continuous master problem solved to optimality.
+    bool has_duals = master.get_status() == Optimal;
+    for (const auto& var : master.vars()) {
+        if (master.get_var_type(var) != Continuous) {
+            has_duals = false;
+            break;
+        }
+    }
+
+    std::vector<ActiveCut> result;
+    for (const auto& uncertainty : m_formulation->uncertainties()) {
+        for (const auto& cut : uncertainty.currently_present_cuts()) {
+            std::optional<double> dual;
+            if (has_duals) {
+                dual = master.get_ctr_dual(cut.cut);
+            }
+            result.push_back({ cut.scenario->scenario, dual });
+        }
+    }
+
+    return result;
 }
