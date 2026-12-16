@@ -162,12 +162,12 @@ public:
 
     void set_ctr_dual_lb(const Ctr& t_ctr, double t_value) { set(m_ctr_dual, t_ctr.name(), t_value); }
     void set_ctr_dual_ub(const Ctr& t_ctr, double t_value) { set(m_ctr_dual, t_ctr.name(), t_value); }
-    void set_ctr_slack_lb(const Ctr& t_ctr, double t_value) { set(m_ctr_dual, t_ctr.name(), t_value); }
-    void set_ctr_slack_ub(const Ctr& t_ctr, double t_value) { set(m_ctr_dual, t_ctr.name(), t_value); }
+    void set_ctr_slack_lb(const Ctr& t_ctr, double t_value) { set(m_ctr_slack, t_ctr.name(), t_value); }
+    void set_ctr_slack_ub(const Ctr& t_ctr, double t_value) { set(m_ctr_slack, t_ctr.name(), t_value); }
     void set_var_lb_dual_ub(const Var& t_var, double t_value) { set(m_var_lb_dual, t_var.name(), t_value); }
-    void set_var_ub_dual_lb(const Var& t_var, double t_value) { set(m_var_lb_dual, t_var.name(), t_value); }
+    void set_var_ub_dual_lb(const Var& t_var, double t_value) { set(m_var_ub_dual, t_var.name(), t_value); }
     void set_var_lb(const Var& t_var, double t_value) { set(m_var_lb, t_var.name(), t_value); }
-    void set_var_ub(const Var& t_var, double t_value) { set(m_var_lb, t_var.name(), t_value); }
+    void set_var_ub(const Var& t_var, double t_value) { set(m_var_ub, t_var.name(), t_value); }
 
     [[nodiscard]] BoundProvider* clone() const override;
 

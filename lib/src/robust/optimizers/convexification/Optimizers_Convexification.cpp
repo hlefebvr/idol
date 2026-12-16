@@ -239,9 +239,11 @@ void idol::Optimizers::Robust::Convexification::build_deterministic_model() {
         [this](const auto& t_var) { return m_robust_description.uncertainty_set().has(t_var); }
     );
 
-    m_deterministic_model->set_obj_expr(0.);
-    reformulator.add_dual(*m_deterministic_model);
-    m_deterministic_model->set_obj_expr(parent.get_obj_expr() - m_deterministic_model->get_obj_expr());
+    // The worst case of the uncertain part, max_u, is minus the optimal value of min_u -(...), that is, minus its dual
+    // objective at a dual optimum: minimizing the objective minus the dual objective over the dual feasible points
+    // takes the dual objective at its maximum.
+    reformulator.add_dual(*m_deterministic_model, false);
+    m_deterministic_model->set_obj_expr(parent.get_obj_expr() - reformulator.get_dual_obj_expr());
 
 }
 

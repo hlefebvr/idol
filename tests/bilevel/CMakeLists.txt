@@ -21,6 +21,20 @@ idol_register_catch_test(bilevel.augmented_lagrangian.Gurobi test_bilevel_augmen
 idol_add_catch_executable(test_kkt_scip kkt-scip.test.cpp)
 idol_register_catch_test(kkt.SCIP test_kkt_scip "[kkt-scip]" "bilevel;KKT;SCIP;free-solver")
 
+# The KKT reformulation with big-M complementarity (MILP) and with complementarity products (NLP), against SOS1; SCIP.
+idol_add_catch_executable(test_kkt_variants kkt-variants.test.cpp)
+idol_register_catch_test(kkt.big_M test_kkt_variants "[kkt-big-m]" "bilevel;KKT;SCIP;free-solver")
+idol_register_catch_test(kkt.NLP test_kkt_variants "[kkt-nlp]" "bilevel;KKT;SCIP;free-solver")
+
+# Zero-sum LP games, dualized: as an NLP (SCIP) and, with bounds on the duals, as a linearized MILP (GLPK).
+idol_add_catch_executable(test_bilevel_minmax_dualize minmax-dualize.test.cpp)
+idol_register_catch_test(bilevel.minmax_dualize test_bilevel_minmax_dualize "[minmax-dualize]"
+        "bilevel;GLPK;SCIP;free-solver")
+
+# Pessimistic bilevel problems through their optimistic reformulation (KKT with SOS1, SCIP).
+idol_add_catch_executable(test_bilevel_pessimistic pessimistic.test.cpp)
+idol_register_catch_test(bilevel.pessimistic test_bilevel_pessimistic "[pessimistic]" "bilevel;KKT;SCIP;free-solver")
+
 # Beers is loaded at run time (IDOL_BEERS_PATH); the reference values come from the KKT reformulation, solved by SCIP.
 idol_add_catch_executable(test_bilevel_beers beers.test.cpp)
 idol_register_catch_test(bilevel.Beers test_bilevel_beers "[beers]" "bilevel;Beers;SCIP;free-solver")

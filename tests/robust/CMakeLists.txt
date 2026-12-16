@@ -8,6 +8,18 @@ target_link_libraries(test_robust_ccg_inexact_master PRIVATE idol Catch2::Catch2
 add_test(NAME robust.ccg.inexact-master COMMAND test_robust_ccg_inexact_master)
 set_tests_properties(robust.ccg.inexact-master PROPERTIES LABELS "robust;CCG;GLPK;free-solver" TIMEOUT 120)
 
+# Objective uncertainty with a binary recourse: branch-and-price on the convexified recourse (GLPK).
+add_executable(test_robust_convexification convexification.cpp)
+target_link_libraries(test_robust_convexification PRIVATE idol Catch2::Catch2WithMain)
+add_test(NAME robust.convexification COMMAND test_robust_convexification)
+set_tests_properties(robust.convexification PROPERTIES LABELS "robust;GLPK;free-solver" TIMEOUT 120)
+
+# Decision-dependent uncertainty: critical-value column-and-constraint generation (GLPK).
+add_executable(test_robust_critical_value_ccg critical-value-ccg.cpp)
+target_link_libraries(test_robust_critical_value_ccg PRIVATE idol Catch2::Catch2WithMain)
+add_test(NAME robust.critical_value_ccg COMMAND test_robust_critical_value_ccg)
+set_tests_properties(robust.critical_value_ccg PROPERTIES LABELS "robust;CCG;GLPK;free-solver" TIMEOUT 120)
+
 # Tests that need a MILP solver with SOS1 constraints: the solver is chosen at run time (tests/test-solver.h), and the
 # tests run with Gurobi and with SCIP.
 add_executable(test_robust_ccg_separation ccg-separation.cpp)

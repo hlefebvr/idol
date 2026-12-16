@@ -23,10 +23,18 @@ idol::Optimizer *idol::Bilevel::MinMax::Dualize::create(const idol::Model &t_mod
         throw Exception("No deterministic optimizer has been set.");
     }
 
+    const bool linearize = m_linearize.value_or(m_bound_provider != nullptr);
+
+    if (linearize && !m_bound_provider) {
+        throw Exception("Linearizing the products of the leader's variables and the duals requires bounds on the duals "
+                        "(with_bound_provider).");
+    }
+
     auto* result = new Optimizers::Bilevel::MinMax::Dualize(t_model,
                                                             *m_description,
                                                             *m_single_level_optimizer,
-                                                            m_bound_provider);
+                                                            m_bound_provider,
+                                                            linearize);
 
     return result;
 }
@@ -48,7 +56,8 @@ idol::Bilevel::MinMax::Dualize::Dualize(const idol::Bilevel::MinMax::Dualize &t_
         : OptimizerFactoryWithDefaultParameters<Dualize>(t_src),
           m_description(t_src.m_description),
           m_single_level_optimizer(t_src.m_single_level_optimizer ? t_src.m_single_level_optimizer->clone() : nullptr),
-          m_bound_provider(t_src.m_bound_provider ? t_src.m_bound_provider->clone() : nullptr)  {
+          m_bound_provider(t_src.m_bound_provider ? t_src.m_bound_provider->clone() : nullptr),
+          m_linearize(t_src.m_linearize) {
 
 }
 
@@ -76,7 +85,8 @@ void idol::Bilevel::MinMax::Dualize::set_bilevel_description(const idol::Bilevel
 
 idol::Model
 idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const idol::Bilevel::Description &t_description,
-                                           idol::Reformulators::KKT::BoundProvider &t_bound_provider) {
+                                           idol::Reformulators::KKT::BoundProvider &t_bound_provider,
+                                           bool t_linearize) {
 
     auto& env = t_model.env();
 
@@ -88,6 +98,10 @@ idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const ido
     reformulator.add_dual(result, false);
     result.set_obj_expr(-reformulator.get_dual_obj_expr() + t_model.get_obj_expr().affine().constant());
     reformulator.add_bounds_on_dual_variables(result, t_bound_provider);
+
+    if (!t_linearize) {
+        return std::move(result);
+    }
 
     const auto& obj = result.get_obj_expr();
     AffExpr linearized_objective = obj.affine();
@@ -131,6 +145,17 @@ idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const ido
     result.set_obj_expr(std::move(linearized_objective));
 
     return std::move(result);
+}
+
+idol::Bilevel::MinMax::Dualize &idol::Bilevel::MinMax::Dualize::with_linearization(bool t_value) {
+
+    if (m_linearize) {
+        throw Exception("Linearization has already been configured.");
+    }
+
+    m_linearize = t_value;
+
+    return *this;
 }
 
 idol::Bilevel::MinMax::Dualize &
