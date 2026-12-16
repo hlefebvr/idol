@@ -1,0 +1,20 @@
+name: "Upload coverage"
+description: "Captures the coverage of the tests that ran and uploads it for the Codecov job (scripts/merge_coverage.sh)."
+
+inputs:
+  name:
+    description: "A name unique within the run"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Build coverage report
+      shell: bash
+      run: lcov --directory . --capture --output-file "coverage__${{ inputs.name }}__${{ github.run_id }}.info"
+
+    - name: Upload coverage
+      uses: actions/upload-artifact@v7
+      with:
+        name: coverage__${{ inputs.name }}__${{ github.run_id }}
+        path: "coverage__*.info"

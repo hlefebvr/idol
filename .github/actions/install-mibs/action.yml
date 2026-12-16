@@ -1,0 +1,29 @@
+name: "Install MibS"
+description: "Builds MibS (the idol fork, linked at compile time) into coin-or/dist, cached on the commit of the fork. Configure idol with -DUSE_MIBS=YES -DCOIN_OR_DIR=$GITHUB_WORKSPACE/coin-or/dist."
+
+runs:
+  using: "composite"
+  steps:
+    - name: Find the latest MibS@idol commit (cache key)
+      id: mibs
+      shell: bash
+      run: echo "sha=$(git ls-remote https://github.com/hlefebvr/MibS refs/heads/idol | cut -f1)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the MibS build
+      id: mibs-cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ github.workspace }}/coin-or/dist
+        key: mibs-${{ runner.os }}-${{ steps.mibs.outputs.sha }}
+
+    - name: Build MibS
+      if: steps.mibs-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y gfortran liblapack-dev libblas-dev
+        mkdir -p coin-or && cd coin-or
+        wget https://raw.githubusercontent.com/coin-or/coinbrew/master/coinbrew
+        chmod +x coinbrew
+        ./coinbrew fetch https://github.com/hlefebvr/MibS@idol --no-prompt
+        ./coinbrew build https://github.com/hlefebvr/MibS@idol --no-prompt --disable-cplex-libcheck --tests=none

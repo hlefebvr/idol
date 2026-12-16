@@ -1,0 +1,17 @@
+name: "Build idol"
+description: "Configures and builds idol with its tests and coverage instrumentation."
+
+inputs:
+  cmake-flags:
+    description: "Extra CMake flags (e.g., -DUSE_OSI_CLP=YES -DCOIN_OR_DIR=/usr)"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Build idol
+      shell: bash
+      run: |
+        cmake -B "$GITHUB_WORKSPACE/build" -DBUILD_TESTS=YES -DTEST_COVERAGE=YES ${{ inputs.cmake-flags }}
+        cmake --build "$GITHUB_WORKSPACE/build" -j 6

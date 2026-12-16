@@ -1,0 +1,63 @@
+name: "Install solvers"
+description: "Installs lcov and the requested free solvers. GLPK, HiGHS and SCIP are loaded by idol at run time; OsiClp is linked at compile time (configure idol with -DUSE_OSI_CLP=YES -DCOIN_OR_DIR=/usr)."
+
+inputs:
+  solvers:
+    description: "Space-separated list among: GLPK HiGHS SCIP OsiClp"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+
+    - name: Install lcov, GLPK and OsiClp
+      shell: bash
+      run: |
+        PACKAGES="lcov"
+        if [[ " ${{ inputs.solvers }} " == *" GLPK "* ]]; then PACKAGES="$PACKAGES glpk-utils libglpk-dev"; fi
+        if [[ " ${{ inputs.solvers }} " == *" OsiClp "* ]]; then PACKAGES="$PACKAGES coinor-libcoinutils-dev coinor-libosi-dev coinor-libclp-dev"; fi
+        sudo apt-get update
+        sudo apt-get install -y $PACKAGES
+
+    # The official package of the SCIP Optimization Suite provides libscip; it must match the Ubuntu release of the runner.
+    - name: Install SCIP
+      if: contains(format(' {0} ', inputs.solvers), ' SCIP ')
+      shell: bash
+      run: |
+        . /etc/os-release
+        PACKAGE="scipoptsuite_10.1.0-1+${VERSION_CODENAME}_amd64.deb"
+        wget -q "https://github.com/scipopt/scip/releases/download/v10.1.0/${PACKAGE}"
+        sudo apt-get install -y "./${PACKAGE}"
+
+    # HiGHS is built from source once per release and runner image, then restored from the cache.
+    - name: Find the runner image (cache key)
+      if: contains(format(' {0} ', inputs.solvers), ' HiGHS ')
+      id: image
+      shell: bash
+      run: echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the HiGHS build
+      if: contains(format(' {0} ', inputs.solvers), ' HiGHS ')
+      id: highs-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/highs-install
+        key: highs-v1.16.0-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.image }}
+
+    - name: Build HiGHS
+      if: contains(format(' {0} ', inputs.solvers), ' HiGHS ') && steps.highs-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        git clone --depth 1 --branch v1.16.0 https://github.com/ERGO-Code/HiGHS.git "$RUNNER_TEMP/HiGHS"
+        cmake -S "$RUNNER_TEMP/HiGHS" -B "$RUNNER_TEMP/HiGHS/build" -DCMAKE_INSTALL_PREFIX="$HOME/highs-install"
+        cmake --build "$RUNNER_TEMP/HiGHS/build" -j 6
+        cmake --install "$RUNNER_TEMP/HiGHS/build"
+
+    - name: Install HiGHS
+      if: contains(format(' {0} ', inputs.solvers), ' HiGHS ')
+      shell: bash
+      run: sudo cp -a "$HOME/highs-install/." /usr/local/
+
+    - name: Refresh the library cache
+      shell: bash
+      run: sudo ldconfig
