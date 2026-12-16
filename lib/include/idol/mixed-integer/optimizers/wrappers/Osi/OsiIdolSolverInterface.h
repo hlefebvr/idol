@@ -19,6 +19,11 @@ class OsiIdolSolverInterface : public OsiSolverInterface {
     std::vector<int> m_constraint_indices_in_mibs;
     std::unique_ptr<idol::OptimizerFactory> m_optimizer;
 
+    // OSI objective sense (1: minimize, -1: maximize). The idol model always minimizes: it holds the coefficients
+    // multiplied by the sense, and every objective quantity (coefficients, value, duals, reduced costs) is multiplied by
+    // it again when OSI reads it.
+    double m_obj_sense = 1.;
+
     mutable double* m_col_lower = nullptr;
     mutable double* m_col_upper = nullptr;
     mutable double* m_col_obj = nullptr;

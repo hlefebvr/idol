@@ -85,7 +85,7 @@ idol::Heuristics::IntegerMaster<NodeInfoT>::IntegerMaster(const IntegerMaster& t
         : m_optimizer_factory(t_src.m_optimizer_factory ? t_src.m_optimizer_factory->clone() : nullptr),
           m_integer_columns(t_src.m_integer_columns),
           m_time_limit(t_src.m_time_limit),
-          m_iteration_limit(t_src.m_time_limit),
+          m_iteration_limit(t_src.m_iteration_limit),
           m_max_depth(t_src.m_max_depth),
           m_frequency(t_src.m_frequency)
 {}
@@ -221,6 +221,13 @@ void idol::Heuristics::IntegerMaster<NodeInfoT>::Strategy::operator()(CallbackEv
 
     // Use different master optimizer
     dw.set_master_optimizer_factory(*m_optimizer_factory);
+    auto& integer_master = dw.formulation().master();
+    integer_master.use(*m_optimizer_factory);
+    // The Dantzig-Wolfe limit below disables pricing; this limit caps the MIP solve.
+    if (m_iteration_limit != std::numeric_limits<unsigned int>::max()) {
+        auto& optimizer = integer_master.optimizer();
+        optimizer.set_param_iteration_limit(std::min(m_iteration_limit, optimizer.get_param_iteration_limit()));
+    }
 
     // Set parameters
     dw.set_param_logs(false);

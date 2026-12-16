@@ -289,7 +289,7 @@ reports every applicable method.
 
 Column-and-constraint generation iteratively adds adversarial
 scenarios and their recourse constraints until the gap closes. idol
-ships three separation methods for two-stage problems; they differ in
+ships four separation methods for two-stage problems; they differ in
 their assumptions on the uncertainty set and the second stage.
 
 | Method | Uncertainty set | Second stage | Extra requirement |
@@ -297,6 +297,7 @@ their assumptions on the uncertainty set and the second stage.
 | `CCG_KKT_SOS1` | Any (continuous or integer) | Continuous LP | Solver with SOS1 (Gurobi, CPLEX) |
 | `CCG_Farkas`   | Binary or \f$\{0,1\}\f$ polytope | Continuous LP | — |
 | `CCG_MibS`     | General integer | LP or MIP | MibS; `--complete-recourse` when the recourse is always feasible |
+| `CCG_ALD`      | Binary | LP or MIP | Solver with SOS1 (Gurobi, CPLEX) |
 
 **`CCG_KKT_SOS1`** solves the adversarial problem via its KKT
 single-level reformulation with SOS1 complementarities. Requires a
@@ -307,7 +308,7 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
     --method CCG_KKT_SOS1
 ```
 
-**`CCG_Farkas`** uses a big-M-free Farkas-based separation valid when
+**`CCG_Farkas`** uses `UnifiedSeparation`, a Farkas-based separation valid when
 \f$U\f$ is binary or a \f$\{0,1\}\f$ polytope. No commercial solver
 required.
 
@@ -323,6 +324,16 @@ recourse is always feasible.
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
     --method CCG_MibS --complete-recourse
+```
+
+**`CCG_ALD`** solves the adversarial problem by the augmented Lagrangian dual method of Subramanyam (2022), with
+the correction of Lefebvre and Subramanyam (2025), when \f$U\f$ is binary. The second stage may contain integer
+variables. The penalty parameter of the method is checked only at the last iteration, so the upper bound remains
+infinite until then. Requires a solver with SOS1 support; see \ref lib_bilevel_augmented_lagrangian.
+
+```shell
+idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
+    --method CCG_ALD
 ```
 
 \note No separation method certifies robustness from a heuristic

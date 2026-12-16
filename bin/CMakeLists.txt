@@ -12,6 +12,8 @@ add_executable(idol_cl
         method-managers/robust/RobustMethodManager.cpp
         method-managers/robust/RobustMethodManager.h
         method-managers/AbstractMethodManager.h
+        method-managers/robust/CCG_ALD.cpp
+        method-managers/robust/CCG_ALD.h
         method-managers/robust/CCG_Farkas.cpp
         method-managers/robust/CCG_Farkas.h
         method-managers/robust/CCG_KKT_SOS1.cpp
@@ -30,12 +32,16 @@ add_executable(idol_cl
         method-managers/milp/GLPK.h
         method-managers/milp/HiGHS.cpp
         method-managers/milp/HiGHS.h
+        method-managers/milp/SCIP.cpp
+        method-managers/milp/SCIP.h
         method-managers/milp/Cplex.cpp
         method-managers/milp/Cplex.h
         method-managers/milp/JuMP.cpp
         method-managers/milp/JuMP.h
         method-managers/bilevel/BilevelMethodManager.cpp
         method-managers/bilevel/BilevelMethodManager.h
+        method-managers/bilevel/Beers.cpp
+        method-managers/bilevel/Beers.h
         method-managers/bilevel/MibS.cpp
         method-managers/bilevel/MibS.h
         method-managers/bilevel/KKT_NLP.cpp

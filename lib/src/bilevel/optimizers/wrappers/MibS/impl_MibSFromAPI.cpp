@@ -157,7 +157,7 @@ void idol::impl::MibSFromAPI::load_problem_data() {
 #endif
 }
 
-void idol::impl::MibSFromAPI::solve() {
+void idol::impl::MibSFromAPI::solve(double t_time_limit) {
 #ifdef IDOL_USE_MIBS
     auto* mibs = static_cast<IdolMibSModel*>(m_mibs);
 
@@ -165,7 +165,7 @@ void idol::impl::MibSFromAPI::solve() {
     osi_solver->messageHandler()->setLogLevel(0);
     mibs->setSolver(osi_solver);
 
-    const auto time_limit = std::to_string(std::ceil(m_model.optimizer().get_remaining_time()));
+    const auto time_limit = std::to_string(std::ceil(t_time_limit));
 
     int argc = 5;
     const char* argv[] = {"./mibs",

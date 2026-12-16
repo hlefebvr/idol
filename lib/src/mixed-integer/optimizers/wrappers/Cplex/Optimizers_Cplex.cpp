@@ -136,7 +136,10 @@ int Cplex::hook_add(const idol::Var& var, bool add_column) {
 
 int Cplex::hook_add(const idol::Ctr& ctr) {
     const auto& row=parent().get_ctr_row(ctr); std::vector<int> ind; std::vector<double> val;
-    for(const auto& [var,coef]:row){ind.push_back(lazy(var).impl());val.push_back(coef);} int beg=0;
+    for(const auto& [var,coef]:row){
+        if (!has_lazy(var)) { continue; } // if the variable has no lazy, it will be created right after, with its column
+        ind.push_back(lazy(var).impl());val.push_back(coef);
+    } int beg=0;
     double rhs=parent().get_ctr_rhs(ctr); char sense=cplex_ctr_type(parent().get_ctr_type(ctr)); char* name=const_cast<char*>(ctr.name().c_str());
     check(get_dynamic_lib().CPXaddrows(m_env,m_model,0,1,(int)ind.size(),&rhs,&sense,&beg,ind.data(),val.data(),nullptr,&name));
     return parent().get_ctr_index(ctr);

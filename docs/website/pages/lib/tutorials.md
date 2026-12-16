@@ -15,12 +15,14 @@
 <div id="cards">
 \card{lib_bilevel_linear||bilevel_kkt||Linear Bilevel Optimization||Solve an LP-LP bilevel program with `Bilevel::KKT` (SOS1 or big-M complementarities), `Bilevel::StrongDuality`, or `Bilevel::MinMax::Dualize`.}
 \card{lib_bilevel_mixed_integer||bilevel||Mixed-Integer Bilevel Optimization||Solve a mixed-integer bilevel program with the MibS branch-and-cut backend through `Bilevel::MibS`.}
+\card{lib_bilevel_augmented_lagrangian||ald-two-stage||Min-Max Problems with Binary Leaders via Augmented Lagrangian Dual and CCG||Solve zero-sum bilevel problems with binary leaders and a mixed-integer follower with `Bilevel::MinMax::AugmentedLagrangian`.}
 \card{lib_padm_bilevel||padm-bilevel||PADM for Bilevel Problems||Solve a bilevel program by composing `Bilevel::StrongDuality` with PADM, keeping the dual-feasibility equation exact while the KKT bilinearity is penalised.}
 </div>
 
 <span style="font-weight:500;">Robust Optimization</span>
 
 <div id="cards">
-\card{lib_robust_ccg_basics||ccg-thin||CCG (1/2): Robust Facility Location, End to End||Model a two-stage robust MILP and solve it with column-and-constraint generation.}
-\card{lib_robust_ccg_separation||second||CCG (2/2): Solving the Adversarial Problem||Choose a separator and a bilevel backend; configure the slack and dual bounds they require; use the big-M-free separator of Ayoub & Poss.}
+\card{lib_robust_ccg_basics||ccg-thin||CCG (1/3): Robust Facility Location, End to End||Model a two-stage robust MILP and solve it with column-and-constraint generation.}
+\card{lib_robust_ccg_separation||second||CCG (2/3): Solving the Adversarial Problem||Choose a separator and a bilevel backend; configure the slack and dual bounds they require; use `UnifiedSeparation` (Ayoub & Poss).}
+\card{lib_robust_ccg_master||ccg-thin||CCG (3/3): Solving the Master Problem Inexactly||Solve the master problem to a relative gap or within a time limit with valid lower bounds (Tsang, Shehadeh & Curtis).}
 </div>

@@ -11,6 +11,7 @@
 #include "Formulation.h"
 #include "idol/bilevel/modeling/Description.h"
 #include "separation/Separation.h"
+#include "master-strategies/MasterStrategy.h"
 
 namespace idol::Optimizers::Robust {
     class ColumnAndConstraintGeneration;
@@ -35,8 +36,18 @@ class idol::Optimizers::Robust::ColumnAndConstraintGeneration : public Algorithm
     std::vector<std::unique_ptr<idol::Robust::CCG::Separation>> m_separations;
     unsigned int m_separation_index = 0;
 
+    // Master problem
+    std::unique_ptr<idol::Robust::CCG::MasterStrategy> m_master_strategy;
+
     std::optional<PrimalPoint> m_last_master_solution;
     std::optional<PrimalPoint> m_incumbent_solution;
+
+    // Deferred certification: estimated upper bound and its first-stage solution, distinct from the certified ones.
+    double m_estimated_upper_bound = Inf;
+    std::optional<PrimalPoint> m_estimated_incumbent;
+    idol::Robust::CCG::Separation* m_estimate_separation = nullptr;
+    bool m_estimate_certified = false;
+    unsigned int m_n_certifications = 0;
 
     // Timers
     Timer m_master_timer;
@@ -50,7 +61,8 @@ public:
                                   OptimizerFactory* t_initial_scenario_by_minimization,
                                   OptimizerFactory* t_initial_scenario_by_maximization,
                                   const std::list<std::unique_ptr<idol::Robust::CCG::Separation>>& t_separations,
-                                  bool t_check_for_repeated_scenarios);
+                                  bool t_check_for_repeated_scenarios,
+                                  const idol::Robust::CCG::MasterStrategy& t_master_strategy);
 
     [[nodiscard]] std::string name() const override;
 
@@ -68,12 +80,17 @@ public:
     [[nodiscard]] unsigned int get_n_solutions() const override;
     [[nodiscard]] unsigned int get_solution_index() const override;
     [[nodiscard]] unsigned int get_n_scenarios() const { return m_formulation->n_added_scenarios(); }
+    /** The best uncertified estimate of the robust value (deferred certification); not a certified upper bound. */
+    [[nodiscard]] double get_estimated_upper_bound() const { return m_estimated_upper_bound; }
+    /** The number of deferred certifications performed during the last solve. */
+    [[nodiscard]] unsigned int get_n_certifications() const { return m_n_certifications; }
     [[nodiscard]] unsigned int get_n_iterations() const { return m_n_iterations; }
     [[nodiscard]] const Timer& get_master_timer() const { return m_master_timer; }
     [[nodiscard]] const Timer& get_separation_timer() const { return m_separation_timer; }
     [[nodiscard]] bool check_for_repeated_scenarios() const { return m_check_for_repeated_scenarios; }
 
     [[nodiscard]] const idol::CCG::Formulation& get_formulation() const { return *m_formulation; }
+    [[nodiscard]] const idol::Robust::CCG::MasterStrategy& get_master_strategy() const { return *m_master_strategy; }
     [[nodiscard]] const idol::Robust::Description& get_robust_description() const { return m_robust_description; }
     [[nodiscard]] const idol::Bilevel::Description& get_bilevel_description() const { return m_bilevel_description; }
 
@@ -104,6 +121,9 @@ protected:
     void add_initial_scenario_by_min_or_max(const OptimizerFactory& t_optimizer, double t_coefficient);
     void solve_master_problem();
     void check_termination_criteria();
+    bool certify_estimate();
+    bool certify_if_estimated_gap_closed();
+    [[nodiscard]] std::optional<double> evaluate_first_stage_objective(const PrimalPoint& t_first_stage) const;
 
     void log_banner();
     void log_iteration();
@@ -111,6 +131,7 @@ protected:
 
     void solve_adversarial_problem();
 
+    friend class idol::Robust::CCG::MasterStrategy;
 };
 
 

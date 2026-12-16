@@ -19,7 +19,8 @@ idol::Optimizers::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGene
                                                                                        OptimizerFactory* t_initial_scenario_by_minimization,
                                                                                        OptimizerFactory* t_initial_scenario_by_maximization,
                                                                                        const std::list<std::unique_ptr<idol::Robust::CCG::Separation>>& t_separations,
-                                                                                       bool t_check_for_repeated_scenarios)
+                                                                                       bool t_check_for_repeated_scenarios,
+                                                                                       const idol::Robust::CCG::MasterStrategy& t_master_strategy)
                                                                                        : Algorithm(t_parent),
                                                                                          m_robust_description(t_robust_description),
                                                                                          m_bilevel_description(t_bilevel_description),
@@ -27,7 +28,8 @@ idol::Optimizers::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGene
                                                                                          m_initial_scenario_by_minimization(t_initial_scenario_by_minimization),
                                                                                          m_initial_scenario_by_maximization(t_initial_scenario_by_maximization),
                                                                                          m_initial_scenarios(std::move(t_initial_scenarios)),
-                                                                                         m_check_for_repeated_scenarios(t_check_for_repeated_scenarios) {
+                                                                                         m_check_for_repeated_scenarios(t_check_for_repeated_scenarios),
+                                                                                         m_master_strategy(t_master_strategy.clone()) {
 
     m_separations.reserve(t_separations.size());
     for (const auto& optimizer : t_separations) {
@@ -122,6 +124,11 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimi
     m_last_master_solution.reset();
     m_incumbent_solution.reset();
     m_n_iterations = 0;
+    m_estimated_upper_bound = Inf;
+    m_estimated_incumbent.reset();
+    m_estimate_separation = nullptr;
+    m_estimate_certified = false;
+    m_n_certifications = 0;
     set_status(Loaded);
     set_reason(NotSpecified);
     set_best_obj(Inf);
@@ -147,12 +154,18 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimi
     }
 
     m_formulation->master().use(*m_master_optimizer);
+    m_master_strategy->m_parent = this;
 
     m_separation_index = 0;
 
 }
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_optimize() {
+
+    for (auto& separation : m_separations) {
+        separation->initialize();
+    }
+    m_master_strategy->initialize();
 
     add_initial_scenarios();
 
@@ -161,6 +174,11 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_optimize() {
     while (true) {
 
         solve_master_problem();
+
+        if (is_terminated()) { break; }
+
+        // The estimated gap may close as soon as the lower bound increases.
+        certify_if_estimated_gap_closed();
 
         if (is_terminated()) { break; }
 
@@ -266,20 +284,24 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::add_initial_scenar
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_problem() {
 
     auto& master = m_formulation->master();
-    auto& optimizer = master.optimizer();
 
     m_master_timer.start();
-    with_nested_resource_limits(*this, optimizer, [&] { master.optimize(); });
+    m_master_strategy->solve_master_problem();
     m_master_timer.stop();
 
     const auto status = master.get_status();
     const auto reason = master.get_reason();
 
-    if (status != Optimal) {
+    // The strategy tells which lower bound the master solve provides; without epigraph, none (the master problem
+    // ignores the second-stage cost). The lower bound is the best of the valid bounds obtained so far.
+    const auto bound = m_master_strategy->process_master_problem();
+    const bool has_bound = bound && !m_formulation->should_have_epigraph_and_epigraph_is_not_in_master();
+
+    const bool usable = status == Optimal || (status == Feasible && m_master_strategy->accepts_stopped_master_problem());
+    if (!usable) {
         const bool proved_infeasible = status == Infeasible && reason == Proved;
-        if (!(proved_infeasible && m_incumbent_solution) &&
-            !m_formulation->should_have_epigraph_and_epigraph_is_not_in_master()) {
-            set_best_bound(std::max(get_best_bound(), master.get_best_bound()));
+        if (!(proved_infeasible && m_incumbent_solution) && has_bound) {
+            set_best_bound(std::max(get_best_bound(), *bound));
         }
         // A stopped or unbounded scenario master does not certify a robust
         // primal point or robust unboundedness. Infeasibility is inherited only
@@ -311,11 +333,104 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_probl
     }
 
     // Update lower bound
-    if (!m_formulation->should_have_epigraph_and_epigraph_is_not_in_master()) {
-        set_best_bound(master.get_best_bound());
+    if (has_bound) {
+        set_best_bound(std::max(get_best_bound(), *bound));
     }
 
     check_termination_criteria();
+}
+
+bool idol::Optimizers::Robust::ColumnAndConstraintGeneration::certify_if_estimated_gap_closed() {
+
+    if (is_terminated() || !m_estimated_incumbent || m_estimate_certified) {
+        return false;
+    }
+
+    // Nothing to certify if the certified incumbent is already at least as good as the estimate.
+    if (m_estimated_upper_bound >= get_best_obj()) {
+        return false;
+    }
+
+    // Closing the estimated gap only triggers a certification; termination requires the certified bounds.
+    const double lower_bound = get_best_bound();
+    const bool estimated_gap_closed = absolute_gap(lower_bound, m_estimated_upper_bound) <= get_tol_mip_absolute_gap()
+                                      || relative_gap(lower_bound, m_estimated_upper_bound) <= get_tol_mip_relative_gap();
+    if (!estimated_gap_closed) {
+        return false;
+    }
+
+    certify_estimate();
+    return true;
+}
+
+bool idol::Optimizers::Robust::ColumnAndConstraintGeneration::certify_estimate() {
+
+    if (!m_estimated_incumbent || m_estimate_certified) {
+        return false;
+    }
+
+    if (get_param_logs()) {
+        std::cout << "Certifying the estimated incumbent: estimated UB = " << m_estimated_upper_bound
+                  << ", certified UB = " << get_best_obj() << ", LB = " << get_best_bound() << "." << std::endl;
+    }
+
+    ++m_n_certifications;
+    const auto certification = m_estimate_separation->certify_best_estimate();
+    m_estimate_certified = true;
+
+    // A certified upper bound concerns the estimated incumbent, not the last master solution.
+    if (certification.upper_bound && *certification.upper_bound < get_best_obj()) {
+        set_best_obj(*certification.upper_bound);
+        set_status(Feasible);
+        m_incumbent_solution = *m_estimated_incumbent;
+    }
+
+    // An interrupted certification proves nothing beyond the certified bounds already available.
+    const auto reason = certification.reason;
+    const bool interrupted = (certification.status != Optimal && certification.status != Feasible)
+            || reason == TimeLimit || reason == IterLimit || reason == NodeLimit || reason == MemoryLimit
+            || reason == Interrupted || reason == Numerical;
+    if (interrupted) {
+        set_status(m_incumbent_solution ? Feasible : Unknown);
+        set_reason(reason == Proved ? NotSpecified : reason);
+        terminate();
+        return false;
+    }
+
+    // The certified bound replaces the estimate (UB <- Z in the correction); a larger value shows that the estimate
+    // was too optimistic, and the algorithm continues with the existing master problem.
+    const double estimate = m_estimated_upper_bound;
+    const bool too_optimistic = !certification.upper_bound
+            || *certification.upper_bound > estimate + std::max(get_tol_mip_absolute_gap(), get_tol_mip_relative_gap() * std::abs(estimate));
+    if (certification.upper_bound) {
+        m_estimated_upper_bound = *certification.upper_bound;
+    }
+
+    if (get_param_logs()) {
+        std::cout << "Certified UB = " << get_best_obj() << (too_optimistic ? " (estimate too optimistic)" : "") << "." << std::endl;
+    }
+
+    check_termination_criteria();
+
+    return too_optimistic && !is_terminated();
+}
+
+std::optional<double> idol::Optimizers::Robust::ColumnAndConstraintGeneration::evaluate_first_stage_objective(const PrimalPoint& t_first_stage) const {
+
+    const auto& objective = parent().get_obj_expr();
+    if (objective.has_quadratic()) {
+        return std::nullopt;
+    }
+
+    double result = objective.affine().constant();
+    for (const auto& [var, coefficient] : objective.affine().linear()) {
+        if (!get_bilevel_description().is_upper(var)) {
+            return std::nullopt;
+        }
+        result += coefficient * t_first_stage.get(var);
+    }
+
+    return result;
 }
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::check_termination_criteria() {
@@ -360,6 +475,25 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::check_termination_
         }
         set_status(Optimal);
         set_reason(Proved);
+        terminate();
+        return;
+    }
+
+    // Objective stops end the solve without claiming optimality; bounds are kept as proved.
+    if (!is_pos_inf(get_best_obj()) && get_best_obj() <= get_param_best_obj_stop()) {
+        if (get_param_logs()) {
+            std::cout << "The best objective stop has been reached. Terminating..." << std::endl;
+        }
+        set_reason(ObjLimit);
+        terminate();
+        return;
+    }
+
+    if (!is_neg_inf(get_best_bound()) && get_best_bound() >= get_param_best_bound_stop()) {
+        if (get_param_logs()) {
+            std::cout << "The best bound stop has been reached. Terminating..." << std::endl;
+        }
+        set_reason(ObjLimit);
         terminate();
         return;
     }
@@ -432,6 +566,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
 
         separation.m_scenarios.clear();
         separation.m_submitted_upper_bound.reset();
+        separation.m_submitted_estimate.reset();
         separation.m_parent = this;
         separation.m_status = Loaded;
         separation.m_reason = NotSpecified;
@@ -444,6 +579,14 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
             set_best_obj(*separation.m_submitted_upper_bound);
             set_status(Feasible);
             m_incumbent_solution = *m_last_master_solution;
+        }
+
+        // An uncertified estimate never updates the certified incumbent; it defines the estimated incumbent.
+        if (separation.m_submitted_estimate && *separation.m_submitted_estimate < m_estimated_upper_bound) {
+            m_estimated_upper_bound = *separation.m_submitted_estimate;
+            m_estimated_incumbent = *m_last_master_solution;
+            m_estimate_separation = &separation;
+            m_estimate_certified = false;
         }
 
         const bool is_last_separation = i == n_separations - 1;
@@ -463,7 +606,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
             terminate();
             return;
         }
-        if (is_last_separation && separation.m_status != Optimal && scenarios_to_add.size() == 0) {
+        if (is_last_separation && separation.m_status != Optimal && scenarios_to_add.size() == 0 && !separation.m_submitted_estimate) {
             set_status(m_incumbent_solution ? Feasible : Unknown);
             set_reason(separation.m_reason);
             terminate();
@@ -481,17 +624,56 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
         log_iteration();
 
         if (scenarios_to_add.size() > 0) {
+            m_master_strategy->backtrack(true);
+            certify_if_estimated_gap_closed();
             return;
         }
 
-        if (is_last_separation && (separation.certifies_optimality() || !m_formulation->has_second_stage_objective())) {
-            set_best_obj(get_best_bound());
-            set_status(Optimal);
-            set_reason(Proved);
-            m_incumbent_solution = *m_last_master_solution;
-            terminate();
+        if (!is_last_separation) {
+            continue;
+        }
+
+        // Without second-stage costs, a first-stage decision whose robust feasibility is established is worth
+        // exactly its first-stage cost, which is a certified upper bound.
+        if (feasibility_certified && !m_formulation->has_second_stage_objective()) {
+            if (const auto value = evaluate_first_stage_objective(*m_last_master_solution) ; value && *value < get_best_obj()) {
+                set_best_obj(*value);
+                set_status(Feasible);
+                m_incumbent_solution = *m_last_master_solution;
+            }
+            if (check_termination_criteria() ; is_terminated()) {
+                return;
+            }
+        }
+
+        // No violated scenario was found and the certified bounds do not close the gap. From the cheapest to the most
+        // expensive step:
+        //  1. if the estimated gap is closed, the estimated incumbent is certified (deferred certification);
+        //  2. if the master problem can be solved more accurately (inexact master), it is, with the same scenarios;
+        //  3. otherwise, an uncertified estimate, if any, is certified now.
+        // A certification that shows the estimate to be too optimistic increases the penalty of the separation, and
+        // the algorithm continues with the existing master problem.
+        if (certify_if_estimated_gap_closed()) {
             return;
         }
+
+        if (m_master_strategy->backtrack(false)) {
+            return;
+        }
+
+        if (certify_estimate() || is_terminated()) {
+            return;
+        }
+
+        // No violated scenario was found, but the certified bounds do not close the gap: the separation is not
+        // accurate enough to conclude. No bound is inferred and no scenario is repeated.
+        if (get_param_logs()) {
+            std::cout << "No violated scenario was found, but the gap is not closed by certified bounds. Terminating..." << std::endl;
+        }
+        set_status(m_incumbent_solution ? Feasible : Unknown);
+        set_reason(NotSpecified);
+        terminate();
+        return;
 
     }
 

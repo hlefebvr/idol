@@ -127,5 +127,7 @@ returns `Optimal / Proved` when it certifies optimality.
 
 - \ref lib_bilevel_linear — linear (LP-LP) bilevel programs,
   solvable by KKT, strong duality, or min–max dualization.
+- \ref lib_bilevel_augmented_lagrangian — zero-sum problems with binary
+  leaders, by a nested CCG on an exact augmented Lagrangian.
 - \ref lib_padm_bilevel — PADM applied to a bilevel reformulation
   when a pure MILP solve is not available.

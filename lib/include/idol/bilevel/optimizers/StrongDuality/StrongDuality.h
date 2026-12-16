@@ -16,6 +16,7 @@ namespace idol::Bilevel {
 class idol::Bilevel::StrongDuality : public OptimizerFactoryWithDefaultParameters<StrongDuality>, public Bilevel::OptimizerInterface {
     const Bilevel::Description* m_description = nullptr;
     std::unique_ptr<OptimizerFactory> m_single_level_optimizer;
+    bool m_single_leader_multi_follower = false;
 protected:
     [[nodiscard]] Optimizer *create(const Model &t_model) const override;
 public:
@@ -31,9 +32,17 @@ public:
 
     StrongDuality& with_single_level_optimizer(const OptimizerFactory& t_deterministic_optimizer);
 
+    /**
+     * Disaggregate strong duality by lower-level annotation ID.
+     * Each follower must have an independent feasible set and a separable objective.
+     */
+    StrongDuality& with_single_leader_multi_follower(bool t_value = true);
+
     StrongDuality& operator+=(const OptimizerFactory& t_optimizer) { return with_single_level_optimizer(t_optimizer); }
 
-    static Model make_model(const Model& t_model, const Bilevel::Description& t_description);
+    static Model make_model(const Model& t_model,
+                            const Bilevel::Description& t_description,
+                            bool t_single_leader_multi_follower = false);
 };
 
 namespace idol {

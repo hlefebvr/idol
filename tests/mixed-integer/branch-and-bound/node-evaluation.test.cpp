@@ -15,6 +15,7 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/node-selection-rules/factories/BestEstimate.h"
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/DantzigWolfeDecomposition.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
+#include "idol/mixed-integer/optimizers/presolve/StandardScaling.h"
 
 using namespace idol;
 
@@ -592,4 +593,31 @@ TEST_CASE("Deferred evaluation works with branch-and-price node information", "[
     REQUIRE(model.get_status() == Optimal);
     CHECK(model.get_best_obj() == Catch::Approx(2.));
     CHECK(model.get_best_bound() == Catch::Approx(2.));
+}
+
+TEST_CASE("Unsupported SOS edits leave a presolved branch-and-bound model unchanged", "[model-lifecycle]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Binary, 1.);
+    const auto y = model.add_var(0., 1., Binary, 1.);
+    model.add_ctr(x + y >= 1.);
+
+    model.use(BranchAndBound()
+                      .with_node_optimizer(GLPK::ContinuousRelaxation())
+                      .with_branching_rule(MostInfeasible())
+                      .with_node_selection_rule(BestBound())
+                      .add_presolver(Presolvers::StandardScaling()));
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    const auto old_objective = model.get_best_obj();
+
+    const auto sos = SOSCtr::SOS1(env, { x, y }, { 1., 2. });
+    CHECK_THROWS_WITH(model.add(sos), "SOS constraints are not supported by this optimizer.");
+    CHECK_FALSE(model.has(sos));
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Catch::Approx(old_objective));
+
+    model.optimize();
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Catch::Approx(old_objective));
 }

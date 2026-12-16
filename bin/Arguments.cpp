@@ -2,10 +2,12 @@
 // Created by Henri on 02/03/2026.
 //
 #include "Arguments.h"
+#include "idol/bilevel/optimizers/wrappers/Beers/Optimizers_Beers.h"
 #include "idol/general/optimizers/logs.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/Optimizers_GLPK.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Optimizers_Gurobi.h"
 #include "idol/mixed-integer/optimizers/wrappers/HiGHS/Optimizers_HiGHS.h"
+#include "idol/mixed-integer/optimizers/wrappers/SCIP/Optimizers_SCIP.h"
 #include "idol/mixed-integer/optimizers/wrappers/JuMP/Optimizers_JuMP.h"
 
 #include <CLI/CLI.hpp>
@@ -77,9 +79,25 @@ void Arguments::print_versions() {
     }
     std::cout << "\n";
 
+    std::cout << "--\tSCIP: ";
+    if (idol::Optimizers::SCIP::is_available()) {
+        std::cout << "available (version " << idol::Optimizers::SCIP::get_version() << ")";
+    } else {
+        std::cout << "not found";
+    }
+    std::cout << "\n";
+
     std::cout << "--\tJulia: ";
     if (idol::Optimizers::JuMP::is_available()) {
         std::cout << "available (version " << idol::Optimizers::JuMP::get_version() << ")";
+    } else {
+        std::cout << "not found";
+    }
+    std::cout << "\n";
+
+    std::cout << "--\tBeers: ";
+    if (idol::Optimizers::Bilevel::Beers::is_available()) {
+        std::cout << "available (version " << idol::Optimizers::Bilevel::Beers::get_version() << ")";
     } else {
         std::cout << "not found";
     }

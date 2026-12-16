@@ -1,4 +1,4 @@
-\page lib_robust_ccg_basics CCG (1/2): Robust Facility Location, End to End
+\page lib_robust_ccg_basics CCG (1/3): Robust Facility Location, End to End
 \brief Model a two-stage robust MILP and solve it with column-and-constraint generation.
 
 \tableofcontents
@@ -273,5 +273,7 @@ does not certify robustness: pair it with an exact separator.
 
 - \subpage lib_robust_ccg_separation — the three separators shipped
   with idol (`OptimalitySeparation`, `FeasibilitySeparation`,
-  `BigMFreeSeparation`), their bilevel backends, and the slack and
+  `UnifiedSeparation`), their bilevel backends, and the slack and
   dual bounds they require.
+- \subpage lib_robust_ccg_master — solving the master problem inexactly, with
+  valid lower bounds.

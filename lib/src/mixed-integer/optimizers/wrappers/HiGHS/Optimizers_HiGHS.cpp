@@ -146,9 +146,9 @@ void idol::Optimizers::HiGHS::terminate() {
 }
 
 idol::Optimizers::HiGHS::DynamicLib::~DynamicLib() {
-    if (m_handle) {
-        dlclose(m_handle);
-    }
+    // The library is not unloaded: this object is only destroyed at exit. HiGHS runs a global pool of worker threads,
+    // which would execute unmapped code once the library is unloaded. They cannot be stopped here either: libhighs is
+    // loaded after this object is created, so its own static objects, the scheduler among them, are destroyed first.
 }
 
 idol::Optimizers::HiGHS::DynamicLib& idol::Optimizers::HiGHS::get_dynamic_lib(bool t_throw_on_fail) {
@@ -244,11 +244,14 @@ int idol::Optimizers::HiGHS::hook_add(const Var &t_var, bool t_add_column) {
 
         unsigned int i = 0;
         for (const auto& [ctr, constant] : column_linear) {
-            int ctr_index = lazy(ctr).impl();
-            ctr_indices[i] = ctr_index;
+            if (!has_lazy(ctr)) { // if the constraint has no lazy, it will be created right after
+                continue;
+            }
+            ctr_indices[i] = lazy(ctr).impl();
             ctr_coefficients[i] = constant;
             ++i;
         }
+        n_coefficients = i;
 
         lib.Highs_addCol(m_model,
                         obj,
@@ -311,11 +314,14 @@ int idol::Optimizers::HiGHS::hook_add(const Ctr &t_ctr) {
 
     unsigned int i = 0;
     for (const auto& [var, constant] : row) {
-        int ctr_index = lazy(var).impl();
-        var_indices[i] = ctr_index;
+        if (!has_lazy(var)) { // if the variable has no lazy, it will be created right after, with its column
+            continue;
+        }
+        var_indices[i] = lazy(var).impl();
         var_coefficients[i] = constant;
         ++i;
     }
+    n_coefficients = i;
 
     switch (type) {
         case LessOrEqual:

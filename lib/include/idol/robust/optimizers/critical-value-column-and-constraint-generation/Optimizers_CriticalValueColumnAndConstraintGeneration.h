@@ -25,6 +25,13 @@ class idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration : pub
     unsigned int m_n_iterations = 0;
     bool m_is_diving = false;
 public:
+    void validate_edit(ModelEdit t_edit, const Var* = nullptr, const Ctr* = nullptr) const override {
+        Optimizer::validate_edit(t_edit);
+        if (t_edit == ModelEdit::AddQCtr || t_edit == ModelEdit::RemoveQCtr) {
+            throw Exception("CVCCG does not support quadratic constraints.");
+        }
+    }
+
     CriticalValueColumnAndConstraintGeneration(const Model& t_model,
                                                const idol::Robust::Description& t_description,
                                                const OptimizerFactory& t_master_optimizer,

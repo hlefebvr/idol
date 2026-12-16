@@ -21,5 +21,5 @@ listing, see the \ref cli_reference.
 <span style="font-weight:500;">Robust Optimization</span>
 
 <div id="cards">
-\card{cli_robust_basics||robust||Basics||Solve a static or two-stage robust program from the command line: `.mps`, `.par`, and `.aux` files; `CG_Indicator` for static; `CCG_KKT_SOS1`, `CCG_Farkas`, `CCG_MibS` for two-stage.}
+\card{cli_robust_basics||robust||Basics||Solve a static or two-stage robust program from the command line: `.mps`, `.par`, and `.aux` files; `CG_Indicator` for static; `CCG_KKT_SOS1`, `CCG_Farkas`, `CCG_MibS`, `CCG_ALD` for two-stage.}
 </div>

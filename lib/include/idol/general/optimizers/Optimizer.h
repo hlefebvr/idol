@@ -133,7 +133,11 @@ public:
 
     [[nodiscard]] virtual std::string name() const = 0;
 
-    virtual void validate_edit(ModelEdit, const Var* = nullptr, const Ctr* = nullptr) const {}
+    virtual void validate_edit(ModelEdit t_edit, const Var* = nullptr, const Ctr* = nullptr) const {
+        if (t_edit == ModelEdit::AddSOSCtr || t_edit == ModelEdit::RemoveSOSCtr) {
+            throw Exception("SOS constraints are not supported by this optimizer.");
+        }
+    }
 
     virtual void validate_objective(const QuadExpr<Var, double>&) const {}
 

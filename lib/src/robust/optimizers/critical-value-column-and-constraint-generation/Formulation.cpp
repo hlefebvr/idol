@@ -25,6 +25,10 @@ void idol::CVCCG::Formulation::check_assumptions() {
     const auto& model = m_parent.parent();
     const auto& description = m_parent.description();
     const auto& uncertainty_set = description.uncertainty_set();
+    if (model.qctrs().size() > 0 || model.sosctrs().size() > 0 ||
+        uncertainty_set.qctrs().size() > 0 || uncertainty_set.sosctrs().size() > 0) {
+        throw Exception("CVCCG supports only linear constraints.");
+    }
 
     // Check that all linking variables are binary
     // and checks if has linking variables

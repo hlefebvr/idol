@@ -29,6 +29,10 @@ idol_add_catch_executable(test_bap_root_checkpoint root-checkpoint.cpp)
 idol_register_catch_test(bap.root_checkpoint test_bap_root_checkpoint "[root-checkpoint]"
         "branch-and-price;callback;free-solver"
 )
+idol_add_catch_executable(test_bap_integer_master_limits integer-master-limits.cpp)
+idol_register_catch_test(bap.integer_master_limits test_bap_integer_master_limits "[integer-master-limits]"
+        "branch-and-price;heuristic;free-solver"
+)
 idol_register_catch_test(bap.preset.GLPK test_bap_preset "[preset][GLPK]"
         "branch-and-price;preset;GLPK;free-solver"
 )

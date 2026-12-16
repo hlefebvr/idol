@@ -5,15 +5,16 @@
 #include "idol/bilevel/optimizers/PessimisticAsOptimistic/PessimisticAsOptimistic.h"
 #include "idol/mixed-integer/modeling/variables/TempVar.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
-#include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
 #include "idol/general/optimizers/NestedOptimizer.h"
 
 idol::Optimizers::Bilevel::PessimisticAsOptimistic::PessimisticAsOptimistic(const Model &t_parent,
                                                                             const ::idol::Bilevel::Description &t_description,
-                                                                            const OptimizerFactory &t_optimistic_bilevel_optimizer)
+                                                                            const OptimizerFactory &t_optimistic_bilevel_optimizer,
+                                                                            const OptimizerFactory *t_follower_optimizer)
                                                                             : Algorithm(t_parent),
                                                                               m_description(t_description),
-                                                                              m_optimistic_bilevel_optimizer(t_optimistic_bilevel_optimizer.clone()) {
+                                                                              m_optimistic_bilevel_optimizer(t_optimistic_bilevel_optimizer.clone()),
+                                                                              m_follower_optimizer(t_follower_optimizer ? t_follower_optimizer->clone() : nullptr) {
 
 }
 
@@ -22,8 +23,8 @@ std::string idol::Optimizers::Bilevel::PessimisticAsOptimistic::name() const {
 }
 
 double idol::Optimizers::Bilevel::PessimisticAsOptimistic::get_var_primal(const idol::Var &t_var) const {
-    if (m_follower_solution && m_description.is_lower(t_var)) {
-        return m_follower_solution->get(t_var);
+    if (m_description.is_lower(t_var)) {
+        return follower_solution().get(t_var);
     }
     return m_optimistic_bilevel_model->get_var_primal(t_var);
 }
@@ -88,6 +89,7 @@ void idol::Optimizers::Bilevel::PessimisticAsOptimistic::hook_optimize() {
 
     m_optimistic_bilevel_model.reset();
     m_optimistic_bilevel_annotation.reset();
+    m_follower_solution.reset();
 
     const auto& original_model = parent();
     auto [model, annotation] = ::idol::Bilevel::PessimisticAsOptimistic::make_model(original_model, m_description);
@@ -102,37 +104,50 @@ void idol::Optimizers::Bilevel::PessimisticAsOptimistic::hook_optimize() {
     inherit_reformulation_parameters(*this, optimizer);
     with_nested_resource_limits(*this, optimizer, [&] { m_optimistic_bilevel_model->optimize(); });
 
-    const auto status = m_optimistic_bilevel_model->get_status();
+}
 
-    if (false || (status != Optimal && status != Feasible)) {
-        return;
+const idol::PrimalPoint& idol::Optimizers::Bilevel::PessimisticAsOptimistic::follower_solution() const {
+
+    if (m_follower_solution) {
+        return *m_follower_solution;
     }
 
-    Model lower_level_model(original_model.env());
+    const auto status = m_optimistic_bilevel_model ? m_optimistic_bilevel_model->get_status() : Loaded;
+    if (status != Optimal && status != Feasible) {
+        throw Exception("Primal solution not available.");
+    }
 
-    for (const auto& var : original_model.vars()) {
+    if (!m_follower_optimizer) {
+        throw Exception("PessimisticAsOptimistic: the values of the follower variables need an optimizer for the "
+                        "follower's problem, see with_follower_optimizer.");
+    }
+
+    // The follower's problem at the leader's decision, solved for the follower's response.
+    Model lower_level_model(parent().env());
+
+    for (const auto& var : parent().vars()) {
 
         if (m_description.is_upper(var)) {
             continue;
         }
 
-        const auto lb = original_model.get_var_lb(var);
-        const auto ub = original_model.get_var_ub(var);
-        const auto type = original_model.get_var_type(var);
+        const auto lb = parent().get_var_lb(var);
+        const auto ub = parent().get_var_ub(var);
+        const auto type = parent().get_var_type(var);
 
         lower_level_model.add(var, TempVar(lb, ub, type, 0., LinExpr<Ctr>()));
 
     }
 
-    for (const auto& ctr : original_model.ctrs()) {
+    for (const auto& ctr : parent().ctrs()) {
 
         if (m_description.is_upper(ctr)) {
             continue;
         }
 
-        const auto row = original_model.get_ctr_row(ctr);
-        const auto type = original_model.get_ctr_type(ctr);
-        double rhs = original_model.get_ctr_rhs(ctr);
+        const auto row = parent().get_ctr_row(ctr);
+        const auto type = parent().get_ctr_type(ctr);
+        double rhs = parent().get_ctr_rhs(ctr);
 
         LinExpr<Var> lhs;
         for (const auto& [var, coeff] : row) {
@@ -149,11 +164,12 @@ void idol::Optimizers::Bilevel::PessimisticAsOptimistic::hook_optimize() {
 
     lower_level_model.set_obj_expr(m_description.lower_level_obj());
 
-    lower_level_model.use(Gurobi());
+    lower_level_model.use(*m_follower_optimizer);
     lower_level_model.optimize();
 
     m_follower_solution = save_primal(lower_level_model);
 
+    return *m_follower_solution;
 }
 
 void idol::Optimizers::Bilevel::PessimisticAsOptimistic::set_solution_index(unsigned int t_index) {

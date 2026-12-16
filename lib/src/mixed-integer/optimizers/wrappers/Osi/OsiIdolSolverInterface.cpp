@@ -77,6 +77,7 @@ OsiIdolSolverInterface::~OsiIdolSolverInterface() {
     delete[] m_col_upper; m_col_upper = nullptr;
     delete[] m_col_obj; m_col_obj = nullptr;
     delete[] m_col_solution; m_col_solution = nullptr;
+    delete[] m_reduced_cost; m_reduced_cost = nullptr;
 
     if (m_model_has_to_be_destroy) {
         delete m_model; m_model = nullptr;
@@ -290,7 +291,7 @@ const double *OsiIdolSolverInterface::getObjCoefficients() const {
         m_col_obj = new double[n_cols];
         for (int i = 0 ; i < n_cols ; ++i) {
             const auto var = m_model->get_var_by_index(i);
-            m_col_obj[i] = m_model->get_var_obj(var);
+            m_col_obj[i] = m_obj_sense * m_model->get_var_obj(var);
         }
     }
     return m_col_obj;
@@ -298,7 +299,7 @@ const double *OsiIdolSolverInterface::getObjCoefficients() const {
 
 double OsiIdolSolverInterface::getObjSense() const {
     OSI_IDOL_DEBUG
-    return 1.;
+    return m_obj_sense;
 }
 
 bool OsiIdolSolverInterface::isContinuous(int colIndex) const {
@@ -390,7 +391,7 @@ const double *OsiIdolSolverInterface::getRowPrice() const {
         m_row_price = new double[n_rows];
         for (int i = 0 ; i < n_rows ; ++i) {
             const auto ctr = m_model->get_ctr_by_index(i);
-            m_row_price[i] = m_model->get_ctr_dual(ctr);
+            m_row_price[i] = m_obj_sense * m_model->get_ctr_dual(ctr);
         }
 
     }
@@ -407,7 +408,7 @@ const double *OsiIdolSolverInterface::getReducedCost() const {
         m_reduced_cost = new double[n_cols];
         for (int i = 0 ; i < n_cols ; ++i) {
             const auto var = m_model->get_var_by_index(i);
-            m_reduced_cost[i] = m_model->get_var_reduced_cost(var);
+            m_reduced_cost[i] = m_obj_sense * m_model->get_var_reduced_cost(var);
         }
 
     }
@@ -433,7 +434,7 @@ const double *OsiIdolSolverInterface::getRowActivity() const {
 
 double OsiIdolSolverInterface::getObjValue() const {
     assert(idol::equals(m_model->get_obj_expr().affine().constant(), 0., 1e-4));
-    return m_model->get_best_obj();
+    return m_obj_sense * m_model->get_best_obj();
 }
 
 int OsiIdolSolverInterface::getIterationCount() const {
@@ -483,13 +484,25 @@ void OsiIdolSolverInterface::setObjCoeff(int elementIndex, double elementValue) 
     }
 
     const auto var = m_model->get_var_by_index(elementIndex);
-    m_model->set_var_obj(var, elementValue);
+    m_model->set_var_obj(var, m_obj_sense * elementValue);
 }
 
 void OsiIdolSolverInterface::setObjSense(double s) {
-    if (s < 0.) {
-        throw idol::Exception("idol models are minimization problems; OSI maximization sense is unsupported.");
+    OSI_IDOL_DEBUG
+
+    const double sense = s < 0. ? -1. : 1.;
+    if (sense == m_obj_sense) {
+        return;
     }
+
+    // max c^T x is solved as min -c^T x: the coefficients held by the model change sign.
+    m_obj_sense = sense;
+    auto objective = m_model->get_obj_expr();
+    objective *= -1.;
+    m_model->set_obj_expr(std::move(objective));
+
+    delete[] m_row_price; m_row_price = nullptr;
+    delete[] m_reduced_cost; m_reduced_cost = nullptr;
 }
 
 void OsiIdolSolverInterface::setColLower(int elementIndex, double elementValue) {
@@ -606,7 +619,7 @@ void OsiIdolSolverInterface::addCol(const CoinPackedVectorBase &vec, const doubl
         column.set(ctr, value);
     }
 
-    m_model->add_var(collb, colub, idol::Continuous, obj, std::move(column));
+    m_model->add_var(collb, colub, idol::Continuous, m_obj_sense * obj, std::move(column));
 
     std::cout << "WARNING: adding column relying on potentially wrong indices..." << std::endl;
 }
@@ -778,13 +791,13 @@ void OsiIdolSolverInterface::loadProblem(const CoinPackedMatrix &matrix,
                 const auto& ctr = m_model->get_ctr_by_index(row);
                 column += value * ctr;
             }
-            m_model->add_var(collb[i], colub[i], idol::Continuous, obj[i], std::move(column));
+            m_model->add_var(collb[i], colub[i], idol::Continuous, m_obj_sense * obj[i], std::move(column));
         }
     } else {
 
         // Add variables
         for (int i = 0 ; i < n_cols ; ++i) {
-            m_model->add_var(collb[i], colub[i], idol::Continuous, obj[i]);
+            m_model->add_var(collb[i], colub[i], idol::Continuous, m_obj_sense * obj[i]);
         }
 
         // Add constraints

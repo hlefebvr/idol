@@ -1,4 +1,4 @@
-\page lib_robust_ccg_separation CCG (2/2): Solving the Adversarial Problem
+\page lib_robust_ccg_separation CCG (2/3): Solving the Adversarial Problem
 \brief The three CCG separators shipped with idol, their bilevel backends, and the slack and dual bounds they require.
 
 \tableofcontents
@@ -8,7 +8,7 @@ problem inside \ref lib_robust_ccg_basics, configure its bilevel
 backend, and set the slack and dual bounds the backend needs.
 
 The three separators (`OptimalitySeparation`, `FeasibilitySeparation`,
-`BigMFreeSeparation`) differ in which kind of violation they detect
+`UnifiedSeparation`) differ in which kind of violation they detect
 and in how they express the adversarial problem as a bilevel. The
 bilevel backend (`Bilevel::KKT`, `Bilevel::StrongDuality`,
 `Bilevel::MibS`) determines how the bilevel is reformulated and solved;
@@ -57,7 +57,7 @@ When `OptimalitySeparation` is used without `FeasibilitySeparation`, CCG assumes
 for every first-stage decision considered and every \f$u\in U\f$, a feasible
 second-stage decision exists. This is a modeling assumption supplied by the
 caller; CCG does not prove it. With incomplete recourse, add feasibility
-separation before optimality separation. `BigMFreeSeparation` is a separate
+separation before optimality separation. `UnifiedSeparation` is a separate
 joint feasibility-and-optimality oracle.
 
 A feasible but unfinished adversarial solve may supply a scenario. It does not
@@ -96,7 +96,7 @@ Options:
 - `with_bounds_on_slack_variables(bool)` — upper-bound each slack
   (see \ref lib_robust_ccg_separation_slack_bounds).
 
-\subsection lib_robust_ccg_separation_problem_bigmfree BigMFreeSeparation (Ayoub and Poss)
+\subsection lib_robust_ccg_separation_problem_unified UnifiedSeparation (Ayoub and Poss)
 
 Joint feasibility and optimality in a single bilevel, with no big-M. On
 top of the recourse-row slacks \f$s_k\f$, we attach one slack per finite
@@ -136,7 +136,7 @@ A single call thus separates on both criteria. Every second-stage
 variable must carry finite bounds.
 
 ```cpp
-ccg.add_separation(Robust::CCG::BigMFreeSeparation()
+ccg.add_separation(Robust::CCG::UnifiedSeparation()
     .with_single_level_optimizer(Gurobi()));          // no bilevel backend needed
 ```
 
@@ -150,8 +150,13 @@ factory is passed via `with_bilevel_optimizer(...)`:
 | `Bilevel::StrongDuality` | LP | primal feasibility \f$+\f$ dual feasibility \f$+\f$ primal-dual equality on \f$(y, \lambda)\f$; bilinear in \f$\tilde h(u)^\top\lambda\f$. |
 | `Bilevel::KKT`           | LP | KKT system; complementarity linearised by SOS1 or by big-M; requires dual and slack bounds (see \ref lib_robust_ccg_separation_dual_bounds). |
 | `Bilevel::MibS`          | integer allowed | hands off the bilevel to MibS; requires a bounded high-point relaxation (see \ref lib_robust_ccg_separation_slack_bounds). |
+| `Bilevel::MinMax::AugmentedLagrangian` | integer allowed | binary uncertainty only; nested CCG on an exact augmented Lagrangian, no big-M (see \ref lib_bilevel_augmented_lagrangian). |
 
-`BigMFreeSeparation` performs its own bilevel-to-single-level
+Both separators accept `with_lazy_certification(true)`: the bilevel backend may then stop at the first scenario that
+violates the master, and is solved to proved optimality only when no such scenario exists (see the example
+\ref example_robust_ccg_sub).
+
+`UnifiedSeparation` performs its own bilevel-to-single-level
 reformulation and takes a single-level MILP optimizer:
 
 - **Default:** `Bilevel::KKT` with Kleinart cuts
@@ -164,7 +169,7 @@ reformulation and takes a single-level MILP optimizer:
   linearises \f$u \odot \lambda\f$ exactly (binary times continuous).
 
 ```cpp
-Robust::CCG::BigMFreeSeparation()
+Robust::CCG::UnifiedSeparation()
     .with_single_level_optimizer(Gurobi())
     .with_binary_uncertainty_set(true);               // if U is binary
 ```
@@ -238,7 +243,7 @@ ccg.add_separation(Robust::CCG::FeasibilitySeparation().with_bilevel_optimizer(k
    .add_separation(Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(kkt));
 ```
 
-`BigMFreeSeparation` ships its own `BigMFreeSeparation::BoundProvider`
+`UnifiedSeparation` ships its own `UnifiedSeparation::BoundProvider`
 auto-derived from the deterministic model. Subclass it when tighter
 problem-specific bounds are available.
 

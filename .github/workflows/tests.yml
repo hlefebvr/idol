@@ -12,7 +12,7 @@ jobs:
     name: "Modeling"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install lcov
         run: sudo apt-get install lcov
@@ -24,6 +24,11 @@ jobs:
           cmake -S HiGHS -B HiGHS/build
           cmake --build HiGHS/build -j 6
           sudo cmake --install HiGHS/build
+          . /etc/os-release
+          PACKAGE="scipoptsuite_10.1.0-1+${VERSION_CODENAME}_amd64.deb"
+          wget -q "https://github.com/scipopt/scip/releases/download/v10.1.0/${PACKAGE}"
+          sudo apt-get update
+          sudo apt-get install -y "./${PACKAGE}"
           sudo ldconfig
 
       - name: Configure CMake
@@ -39,7 +44,7 @@ jobs:
         run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info
 
       - name: Upload coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage__${{ github.job }}__${{ github.run_id }}
           path: "coverage__*.info"
@@ -52,19 +57,15 @@ jobs:
         test:
           - "GLPK"
           - "HiGHS"
-          #- "Clp"
+          - "OsiClp"
+          - "SCIP"
           #- "JuMP"
           #- "MibS"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install lcov
         run: sudo apt-get install lcov
-
-      - name: Build idol
-        run: |
-          cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES
-          (cd ${{github.workspace}}/build && make -j 6)
 
       - name: Install GLPK
         if: matrix.test == 'GLPK'
@@ -80,9 +81,37 @@ jobs:
           sudo cmake --install HiGHS/build
           sudo ldconfig
 
+      - name: Install OsiClp
+        if: matrix.test == 'OsiClp'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y coinor-libcoinutils-dev coinor-libosi-dev coinor-libclp-dev
+
+      # SCIP is loaded at run time: the official package of the SCIP Optimization Suite provides libscip.
+      - name: Install SCIP
+        if: matrix.test == 'SCIP'
+        run: |
+          # The package must match the Ubuntu release of the runner (e.g., noble, resolute).
+          . /etc/os-release
+          PACKAGE="scipoptsuite_10.1.0-1+${VERSION_CODENAME}_amd64.deb"
+          wget -q "https://github.com/scipopt/scip/releases/download/v10.1.0/${PACKAGE}"
+          sudo apt-get update
+          sudo apt-get install -y "./${PACKAGE}"
+          sudo ldconfig
+
+      # The solver is installed first: idol detects compiled-in solvers (e.g., OsiClp) at configure time.
+      - name: Build idol
+        run: |
+          EXTRA_FLAGS=""
+          if [ "${{ matrix.test }}" == "OsiClp" ]; then
+            EXTRA_FLAGS="-DUSE_OSI_CLP=YES -DCOIN_OR_DIR=/usr"
+          fi
+          cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES ${EXTRA_FLAGS}
+          (cd ${{github.workspace}}/build && make -j 6)
+
       - name: Set up Julia
         if: matrix.test == 'JuMP'
-        uses: julia-actions/setup-julia@v2
+        uses: julia-actions/setup-julia@v3
 
       - name: Install JuMP with HiGHS
         if: matrix.test == 'JuMP'
@@ -130,6 +159,17 @@ jobs:
       - name: Run strict basic free-solver tests
         run: ctest --test-dir ${{github.workspace}}/build -R '^(wrapper\.${{ matrix.test }}\.(basic|file_import)|bab\.${{ matrix.test }}\.(node_info|best_estimate|strong_branching))$' --output-on-failure
 
+      # Every test that uses OsiClp: wrappers, dualizer, branch-and-bound and branch-and-price.
+      - name: Run all OsiClp tests
+        if: matrix.test == 'OsiClp'
+        run: ctest --test-dir ${{github.workspace}}/build -L OsiClp --output-on-failure
+
+      # Every test that uses SCIP, except the bilevel and robust ones, which have their own jobs: wrappers, branch-and-bound and
+      # branch-and-price.
+      - name: Run all SCIP tests
+        if: matrix.test == 'SCIP'
+        run: ctest --test-dir ${{github.workspace}}/build -L SCIP -LE "bilevel|robust" --output-on-failure
+
       - name: Build coverage report
         run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info
 
@@ -142,21 +182,162 @@ jobs:
           echo "hashed_string=${HASHED_STRING}" >> $GITHUB_OUTPUT
 
       - name: Upload coverage with hashed name
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage__${{ github.job }}__${{ github.run_id }}__${{ steps.hash.outputs.hashed_string }}
+          path: "coverage__*.info"
+
+  Bilevel:
+    name: "LP-LP Bilevel"
+    runs-on: ubuntu-latest
+    # Bilevel methods build on the modeling layer and the solver interfaces: they run once those pass.
+    needs: [Modeling, Wrappers]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install lcov
+        run: sudo apt-get install lcov
+
+      # SCIP solves the single-level reformulations; GLPK solves the reference problems of some tests.
+      - name: Install GLPK and SCIP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglpk-dev
+          . /etc/os-release
+          PACKAGE="scipoptsuite_10.1.0-1+${VERSION_CODENAME}_amd64.deb"
+          wget -q "https://github.com/scipopt/scip/releases/download/v10.1.0/${PACKAGE}"
+          sudo apt-get install -y "./${PACKAGE}"
+          sudo ldconfig
+
+      - name: Build idol
+        run: |
+          cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES
+          (cd ${{github.workspace}}/build && make -j 6)
+
+      # LP-LP bilevel tests: KKT with SOS1, strong duality and bilevel PADM, and the augmented Lagrangian method.
+      - name: Run bilevel tests with SCIP
+        run: ctest --test-dir ${{github.workspace}}/build -L bilevel -L SCIP -LE "robust|MibS|Beers" --output-on-failure
+
+      - name: Build coverage report
+        run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage__${{ github.job }}__${{ github.run_id }}
+          path: "coverage__*.info"
+
+  MibS:
+    name: "MILP-MILP Bilevel"
+    runs-on: ubuntu-latest
+    # MibS is a bilevel solver interface: it runs once the modeling layer and the solver interfaces pass.
+    needs: [Modeling, Wrappers]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install lcov
+        run: sudo apt-get install lcov
+
+      # MibS (the idol fork) is linked at compile time; its build is cached on the commit of the fork.
+      - name: Find the latest MibS@idol commit (cache key)
+        id: mibs
+        run: echo "sha=$(git ls-remote https://github.com/hlefebvr/MibS refs/heads/idol | cut -f1)" >> $GITHUB_OUTPUT
+
+      - name: Restore the MibS build
+        id: mibs-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{github.workspace}}/coin-or/dist
+          key: mibs-${{ runner.os }}-${{ steps.mibs.outputs.sha }}
+
+      - name: Build MibS
+        if: steps.mibs-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran liblapack-dev libblas-dev
+          mkdir -p coin-or && cd coin-or
+          wget https://raw.githubusercontent.com/coin-or/coinbrew/master/coinbrew
+          chmod +x coinbrew
+          ./coinbrew fetch https://github.com/hlefebvr/MibS@idol --no-prompt
+          ./coinbrew build https://github.com/hlefebvr/MibS@idol --no-prompt --disable-cplex-libcheck --tests=none
+
+      # MibS checks the follower with GLPK; the reference values of the tests are computed with SCIP.
+      - name: Install GLPK and SCIP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglpk-dev
+          . /etc/os-release
+          PACKAGE="scipoptsuite_10.1.0-1+${VERSION_CODENAME}_amd64.deb"
+          wget -q "https://github.com/scipopt/scip/releases/download/v10.1.0/${PACKAGE}"
+          sudo apt-get install -y "./${PACKAGE}"
+          sudo ldconfig
+
+      - name: Build idol
+        run: |
+          cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES -DUSE_MIBS=YES -DCOIN_OR_DIR=${{github.workspace}}/coin-or/dist
+          (cd ${{github.workspace}}/build && make -j 6)
+
+      - name: Run MibS tests (bilevel and two-stage robust with integer recourse)
+        run: ctest --test-dir ${{github.workspace}}/build -R '^(bilevel\.wrapper\.MibS|robust\.ccg\.MibS|wrapper\.Osi\.objective_sense)$' --output-on-failure
+
+      - name: Build coverage report
+        run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage__${{ github.job }}__${{ github.run_id }}
+          path: "coverage__*.info"
+
+  Robust:
+    name: "Two-Stage Robust"
+    runs-on: ubuntu-latest
+    # Column-and-constraint generation builds on the bilevel methods: it runs once the LP-LP bilevel tests pass.
+    needs: [Bilevel]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install lcov
+        run: sudo apt-get install lcov
+
+      # GLPK and SCIP solve the master problems, the separation problems and the reference problems.
+      - name: Install GLPK and SCIP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglpk-dev
+          . /etc/os-release
+          PACKAGE="scipoptsuite_10.1.0-1+${VERSION_CODENAME}_amd64.deb"
+          wget -q "https://github.com/scipopt/scip/releases/download/v10.1.0/${PACKAGE}"
+          sudo apt-get install -y "./${PACKAGE}"
+          sudo ldconfig
+
+      - name: Build idol
+        run: |
+          cmake -B ${{github.workspace}}/build -DBUILD_TESTS=YES -DTEST_COVERAGE=YES
+          (cd ${{github.workspace}}/build && make -j 6)
+
+      - name: Run two-stage robust tests
+        run: ctest --test-dir ${{github.workspace}}/build -L robust -LE commercial-solver --output-on-failure
+
+      - name: Build coverage report
+        run: lcov --directory . --capture --output-file coverage__${{ github.job }}__${{ github.run_id }}.info
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage__${{ github.job }}__${{ github.run_id }}
           path: "coverage__*.info"
 
   Coverage:
     name: "Send coverage report to Codecov"
     runs-on: ubuntu-latest
-    needs: [Modeling, Wrappers]
+    needs: [MibS, Robust]
     if: github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
       - name: Download coverage report
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
 
       - name: Install lcov
         run: sudo apt-get install lcov
@@ -165,8 +346,8 @@ jobs:
         run: ./scripts/merge_coverage.sh
 
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           token: ${{secrets.CODECOV_TOKEN}}
-          file: coverage.info
+          files: coverage.info
           flags: default

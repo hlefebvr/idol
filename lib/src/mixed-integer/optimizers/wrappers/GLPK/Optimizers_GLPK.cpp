@@ -538,7 +538,7 @@ int idol::Optimizers::GLPK::hook_add(const Ctr &t_ctr) {
 
     int i = 1;
     for (const auto& [var, constant] : row) {
-        if (!model.has(var)) {
+        if (!has_lazy(var)) { // if the variable has no lazy, it will be created right after, with its column
             --n;
             continue;
         }
@@ -729,12 +729,7 @@ void idol::Optimizers::GLPK::hook_optimize() {
             return;
         }
 
-        m_mip_parameters.gmi_cuts = GLP_ON;
-        m_mip_parameters.clq_cuts = GLP_ON;
-        m_mip_parameters.cov_cuts = GLP_ON;
-        m_mip_parameters.mir_cuts = GLP_ON;
-        m_mip_parameters.fp_heur = GLP_ON;
-        m_mip_parameters.sr_heur = GLP_ON;
+        // Cuts and heuristics keep GLPK's defaults (glp_init_iocp): the cover cuts of GLPK 5.0 abort on some models.
         m_mip_parameters.presolve = !m_callback && get_param_presolve() ? GLP_ON : GLP_OFF;
 
         result = lib.glp_intopt(m_model, &m_mip_parameters);

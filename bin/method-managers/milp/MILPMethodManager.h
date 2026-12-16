@@ -23,6 +23,7 @@ public:
         bool requires_gurobi = false;
         bool requires_cplex = false;
         bool requires_highs = false;
+        bool requires_scip = false;
         bool requires_glpk = false;
         bool requires_jump = false;
         bool requires_jump_optimizer = false;

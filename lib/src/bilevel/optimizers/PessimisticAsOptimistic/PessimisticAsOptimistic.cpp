@@ -39,12 +39,15 @@ void Helper::copy_description() {
     const auto& src_annotation = m_src_description.lower_level();
     const auto& dest_annotation = m_dest_description.lower_level();
 
+    // Setting another annotation can reallocate the object's annotation storage.
     for (const auto& var : m_src_model.vars()) {
-        var.set(dest_annotation, var.get(src_annotation));
+        const auto level = var.get(src_annotation);
+        var.set(dest_annotation, level);
     }
 
     for (const auto& ctr : m_src_model.ctrs()) {
-        ctr.set(dest_annotation, ctr.get(src_annotation));
+        const auto level = ctr.get(src_annotation);
+        ctr.set(dest_annotation, level);
     }
 
 }
@@ -182,7 +185,8 @@ idol::Optimizer *idol::Bilevel::PessimisticAsOptimistic::create(const idol::Mode
 
     auto* result = new Optimizers::Bilevel::PessimisticAsOptimistic(t_model,
                                                                     *m_description,
-                                                                    *m_optimistic_bilevel_optimizer);
+                                                                    *m_optimistic_bilevel_optimizer,
+                                                                    m_follower_optimizer.get());
 
     return result;
 }
@@ -206,6 +210,17 @@ idol::Bilevel::PessimisticAsOptimistic &idol::Bilevel::PessimisticAsOptimistic::
     return *this;
 }
 
+idol::Bilevel::PessimisticAsOptimistic &idol::Bilevel::PessimisticAsOptimistic::with_follower_optimizer(const idol::OptimizerFactory &t_optimizer) {
+
+    if (m_follower_optimizer) {
+        throw Exception("Follower optimizer already set.");
+    }
+
+    m_follower_optimizer.reset(t_optimizer.clone());
+
+    return *this;
+}
+
 idol::Bilevel::PessimisticAsOptimistic::PessimisticAsOptimistic(const idol::Bilevel::Description &t_description)
     :
     OptimizerFactoryWithDefaultParameters<PessimisticAsOptimistic>(),
@@ -214,4 +229,5 @@ idol::Bilevel::PessimisticAsOptimistic::PessimisticAsOptimistic(const idol::Bile
 idol::Bilevel::PessimisticAsOptimistic::PessimisticAsOptimistic(const idol::Bilevel::PessimisticAsOptimistic &t_src)
     : OptimizerFactoryWithDefaultParameters<PessimisticAsOptimistic>(t_src),
       m_optimistic_bilevel_optimizer(t_src.m_optimistic_bilevel_optimizer ? t_src.m_optimistic_bilevel_optimizer->clone() : nullptr),
+      m_follower_optimizer(t_src.m_follower_optimizer ? t_src.m_follower_optimizer->clone() : nullptr),
       m_description(t_src.m_description) {}

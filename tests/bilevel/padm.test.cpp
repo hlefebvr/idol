@@ -10,8 +10,8 @@
 #include "idol/mixed-integer/optimizers/padm/Formulation.h"
 #include "idol/mixed-integer/optimizers/padm/PADM.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
-#include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
-#include "idol/mixed-integer/optimizers/wrappers/Gurobi/Optimizers_Gurobi.h"
+#include "../test-solver.h"
+
 
 using namespace idol;
 
@@ -184,8 +184,8 @@ TEST_CASE("PADM update styles use sequential or frozen block values", "[padm-sty
 }
 
 static void check_bilevel_padm(bool direct, ADM::Style style) {
-    if (!Optimizers::Gurobi::is_available()) {
-        SKIP("Gurobi is unavailable");
+    if (!test_solver::is_available()) {
+        SKIP("The solver is unavailable");
     }
 
     Env env;
@@ -204,13 +204,13 @@ static void check_bilevel_padm(bool direct, ADM::Style style) {
     description.set_lower_level_obj(-2. * x - y);
 
     if (direct) {
-        model.use(Bilevel::PADM(description).with_single_level_optimizer(Gurobi()).with_style(style));
+        model.use(Bilevel::PADM(description).with_single_level_optimizer(test_solver::factory()).with_style(style));
     } else {
         Annotation<unsigned int> decomposition(env, "block", 0);
         delta.set(decomposition, 1);
         Annotation<double> penalties(env, "penalty", 100.);
         auto padm = PADM(decomposition, penalties)
-                        .with_default_sub_problem_spec(ADM::SubProblem().with_optimizer(Gurobi()))
+                        .with_default_sub_problem_spec(ADM::SubProblem().with_optimizer(test_solver::factory()))
                         .with_style(style);
         model.use(Bilevel::StrongDuality(description) + padm);
     }
@@ -237,8 +237,8 @@ TEST_CASE("Bilevel PADM finds the bilevel solution", "[padm-bilevel]") {
 }
 
 TEST_CASE("Bilevel PADM accepts Jacobi style", "[padm-bilevel]") {
-    if (!Optimizers::Gurobi::is_available()) {
-        SKIP("Gurobi is unavailable");
+    if (!test_solver::is_available()) {
+        SKIP("The solver is unavailable");
     }
 
     Env env;
@@ -249,7 +249,7 @@ TEST_CASE("Bilevel PADM accepts Jacobi style", "[padm-bilevel]") {
     description.make_lower_level(y);
     description.set_lower_level_obj(y);
 
-    model.use(Bilevel::PADM(description).with_single_level_optimizer(Gurobi()).with_style(ADM::Jacobi));
+    model.use(Bilevel::PADM(description).with_single_level_optimizer(test_solver::factory()).with_style(ADM::Jacobi));
     model.optimize();
 
     REQUIRE(model.get_status() == Feasible);
@@ -259,8 +259,8 @@ TEST_CASE("Bilevel PADM accepts Jacobi style", "[padm-bilevel]") {
 }
 
 TEST_CASE("Both bilevel PADM paths rebuild after a follower bound edit", "[padm-bilevel-edits]") {
-    if (!Optimizers::Gurobi::is_available()) {
-        SKIP("Gurobi is unavailable");
+    if (!test_solver::is_available()) {
+        SKIP("The solver is unavailable");
     }
 
     for (const bool direct : { false, true }) {
@@ -272,13 +272,13 @@ TEST_CASE("Both bilevel PADM paths rebuild after a follower bound edit", "[padm-
         description.set_lower_level_obj(y);
 
         if (direct) {
-            model.use(Bilevel::PADM(description).with_single_level_optimizer(Gurobi()));
+            model.use(Bilevel::PADM(description).with_single_level_optimizer(test_solver::factory()));
         } else {
             Annotation<unsigned int> decomposition(env, "block", 0);
             Annotation<double> penalties(env, "penalty", 100.);
             model.use(Bilevel::StrongDuality(description) +
                       PADM(decomposition, penalties)
-                          .with_default_sub_problem_spec(ADM::SubProblem().with_optimizer(Gurobi())));
+                          .with_default_sub_problem_spec(ADM::SubProblem().with_optimizer(test_solver::factory())));
         }
 
         model.optimize();
@@ -286,6 +286,8 @@ TEST_CASE("Both bilevel PADM paths rebuild after a follower bound edit", "[padm-
         CHECK(model.get_var_primal(y) == Catch::Approx(0.));
 
         model.set_var_lb(y, 1.);
+        CHECK(model.get_status() == Loaded);
+        CHECK_THROWS(model.get_var_primal(y));
         model.optimize();
         REQUIRE(model.get_status() == Feasible);
         CHECK(model.get_var_primal(y) == Catch::Approx(1.));

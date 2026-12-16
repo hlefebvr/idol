@@ -47,7 +47,7 @@ idol::impl::MibSFromFile::~MibSFromFile() {
 #endif
 }
 
-void idol::impl::MibSFromFile::solve() {
+void idol::impl::MibSFromFile::solve(double t_time_limit) {
 #ifdef IDOL_USE_MIBS
     if (!m_variable_index_in_mps.empty()) {
         throw Exception("solve() has already been called.");
@@ -80,7 +80,7 @@ void idol::impl::MibSFromFile::solve() {
 
     mibs->setSolver(osi_solver);
 
-    const auto time_limit = std::to_string(m_model.optimizer().get_remaining_time());
+    const auto time_limit = std::to_string(t_time_limit);
 
     const int argc = 9;
     const char* argv[] = {"./mibs",

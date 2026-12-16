@@ -90,6 +90,9 @@ unsigned int idol::Optimizers::Bilevel::MibS::get_solution_index() const {
 }
 
 void idol::Optimizers::Bilevel::MibS::build() {
+    if (parent().qctrs().size() > 0 || parent().sosctrs().size() > 0) {
+        throw Exception("MibS supports only linear constraints.");
+    }
 }
 
 void idol::Optimizers::Bilevel::MibS::add(const idol::Var &t_var) {
@@ -123,6 +126,25 @@ void idol::Optimizers::Bilevel::MibS::hook_optimize() {
         return;
     }
 
+    // MibS is not written for an empty follower. Without follower variables, it solves a copy of the model with a
+    // dummy follower variable, fixed to zero, in no constraint and with no cost: its response is unique, so the bilevel
+    // problem is the leader's problem. The copy shares the variables of the model, whose values it reports.
+    const Model* model = &parent();
+    m_model_with_follower.reset();
+    bool has_follower = false;
+    for (const auto& var : parent().vars()) {
+        if (m_description.is_lower(var)) {
+            has_follower = true;
+            break;
+        }
+    }
+    if (!has_follower) {
+        m_model_with_follower.emplace(parent().copy());
+        const auto dummy = m_model_with_follower->add_var(0., 0., Continuous, 0., "__dummy_follower");
+        dummy.set(m_description.lower_level(), 0);
+        model = &*m_model_with_follower;
+    }
+
     if (m_use_file) {
         if (!m_callbacks.empty()) {
             throw Exception("Callbacks are not supported when using file interface.");
@@ -130,12 +152,12 @@ void idol::Optimizers::Bilevel::MibS::hook_optimize() {
         if (m_feasibility_checker) {
             throw Exception("Non-native feasibility checker is not supported when using file interface.");
         }
-        m_mibs = std::make_unique<impl::MibSFromFile>(parent(),
+        m_mibs = std::make_unique<impl::MibSFromFile>(*model,
                                                      m_description,
                                                      m_native_feasibility_checker,
                                                      get_param_logs());
     } else {
-        m_mibs = std::make_unique<impl::MibSFromAPI>(parent(),
+        m_mibs = std::make_unique<impl::MibSFromAPI>(*model,
                                                      m_description,
                                                      m_callbacks,
                                                      m_native_feasibility_checker,
@@ -143,7 +165,7 @@ void idol::Optimizers::Bilevel::MibS::hook_optimize() {
                                                      get_param_logs());
     }
     
-    m_mibs->solve();
+    m_mibs->solve(get_remaining_time());
 #else
     throw Exception("idol was not linked with MibS.");
 #endif

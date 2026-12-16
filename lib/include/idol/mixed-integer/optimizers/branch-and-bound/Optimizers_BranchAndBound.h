@@ -220,6 +220,7 @@ public:
     [[nodiscard]] double root_node_best_obj() const { return m_root_node_best_obj; }
 
     void validate_edit(ModelEdit t_edit, const Var* t_var = nullptr, const Ctr* t_ctr = nullptr) const override {
+        Algorithm::validate_edit(t_edit, t_var, t_ctr);
         if (!m_presolve.empty()) { return; }
         for (const auto& relaxation : m_relaxations) {
             if (relaxation->has_optimizer()) {
@@ -701,7 +702,9 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::hook_before_optimize() {
     // Reset solution
     set_status(Loaded);
     set_reason(NotSpecified);
-    set_best_bound(std::max(-Inf, get_param_best_obj_stop()));
+    // The best-bound stop is a pruning cutoff: nodes whose bound reaches it cannot improve on it.
+    // The best-objective stop is checked when an incumbent is accepted; neither creates a bound.
+    set_best_bound(-Inf);
     set_best_obj(std::min(+Inf, get_param_best_bound_stop()));
     m_incumbents.clear();
 
@@ -821,6 +824,14 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::hook_optimize() {
         set_best_bound(get_best_obj());
         if (!has_incumbent() && is_pos_inf(get_best_obj())) {
             set_reason(Proved);
+        }
+    }
+
+    // Without an incumbent, a finite best objective can only be the best-bound stop cutoff.
+    if (!has_incumbent() && !is_pos_inf(get_best_obj()) && !is_neg_inf(get_best_obj())) {
+        set_best_obj(Inf);
+        if (get_reason() == NotSpecified) {
+            set_reason(ObjLimit);
         }
     }
 
@@ -1247,15 +1258,20 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::analyze(const BranchAndBound::
     *t_explore_children_flag = false;
     *t_reoptimize_flag = false;
 
+    const auto& status = t_node.info().status();
+    const auto& reason = t_node.info().reason();
+
+    if (t_node.level() == 0 && (status == Optimal || status == Feasible)) {
+        m_root_node_best_bound = t_node.info().best_bound();
+        set_best_bound(std::max(m_root_node_best_bound, get_best_bound()));
+    }
+
     if (get_best_bound() > get_best_obj()) {
         set_status(Unknown);
         set_reason(NotSpecified);
         terminate();
         return;
     }
-
-    const auto& status = t_node.info().status();
-    const auto& reason = t_node.info().reason();
 
     if (get_remaining_time() == 0 || reason == TimeLimit) {
         set_reason(TimeLimit);
@@ -1301,11 +1317,6 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::analyze(const BranchAndBound::
         terminate();
         call_callbacks(PrunedSolution, t_node, t_relaxation_id);
         return;
-    }
-
-    if (t_node.level() == 0) {
-        m_root_node_best_bound = t_node.info().best_bound();
-        set_best_bound(std::max(m_root_node_best_bound, get_best_bound()));
     }
 
     if (t_node.info().best_bound() < get_best_obj()) {
@@ -1370,6 +1381,11 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::set_as_incumbent(const BranchA
     m_incumbents.push(TreeNode::create_detached_node(incumbent_info));
     set_best_obj(t_node.info().best_obj());
     set_status(Feasible);
+
+    if (get_best_obj() <= get_param_best_obj_stop()) {
+        set_reason(ObjLimit);
+        terminate();
+    }
 }
 
 template<class NodeInfoT>

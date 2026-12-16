@@ -28,9 +28,11 @@ public:
     struct Conditions {
         bool requires_binary_linking_variables = false;
         bool requires_integer_linking_variables = false;
+        bool requires_continuous_leader = false;
         bool requires_continuous_follower = false;
         bool requires_big_M_file = false;
         bool requires_MibS = false;
+        bool requires_Beers = false;
     };
 
     virtual std::vector<Conditions> conditions() = 0;
