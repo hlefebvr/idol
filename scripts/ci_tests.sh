@@ -22,8 +22,8 @@ THEMES=(
   'branch-and-price    ^(bap|cg)\.                                     -'
   'padm                ^padm\.                                         -'
   'bilevel-lp          ^(bilevel|kkt|strong_duality)\.                  ^bilevel\.wrapper\.MibS$'
-  'bilevel-mibs        ^(bilevel\.wrapper\.MibS|robust\.ccg\.MibS)$     -'
-  'robust              ^robust\.                                        ^robust\.ccg\.MibS$'
+  'bilevel-milp        ^bilevel\.wrapper\.MibS$                          -'
+  'robust              ^robust\.                                        -'
 )
 
 NOT_IN_CI_LABELS="commercial-solver|Beers"
