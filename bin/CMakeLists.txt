@@ -18,6 +18,15 @@ add_executable(idol_cl
         method-managers/robust/CCG_Farkas.h
         method-managers/robust/CCG_KKT_SOS1.cpp
         method-managers/robust/CCG_KKT_SOS1.h
+        method-managers/robust/CCG_KKT_BigM.cpp
+        method-managers/robust/CCG_KKT_BigM.h
+        method-managers/robust/SICG_Configuration.h
+        method-managers/robust/SICG_Farkas.cpp
+        method-managers/robust/SICG_Farkas.h
+        method-managers/robust/SICG_KKT_SOS1.cpp
+        method-managers/robust/SICG_KKT_SOS1.h
+        method-managers/robust/SICG_KKT_BigM.cpp
+        method-managers/robust/SICG_KKT_BigM.h
         method-managers/robust/CCG_MibS.cpp
         method-managers/robust/CCG_MibS.h
         method-managers/robust/CCG_CV.cpp

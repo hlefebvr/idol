@@ -138,12 +138,12 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--default-method` | string | — | MILP solver for internal sub-problems. |
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
-| `--complete-recourse` | flag | off | Signal that the second stage always has a feasible solution (required by `CCG_MibS`; skips the feasibility separation of `CCG_KKT_SOS1`, `CCG_MibS` and `CCG_ALD`). |
+| `--complete-recourse` | flag | off | Signal that the second stage always has a feasible solution (required by `CCG_MibS`; skips the feasibility separation of the CCG and SICG KKT methods, `CCG_MibS` and `CCG_ALD`). |
 | `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
 | `--oracle` | string | auto | Node oracle of `BBBB`: `cut-generation` (objective uncertainty, continuous uncertainty set; branching on the convex combination of the cuts), `dantzig-wolfe` (binary uncertainty) or `critical-value`. By default, chosen in this order from the problem. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary. |
-| `--bound-provider` | file | — | Big-M bounds file for KKT-based separation. |
+| `--bound-provider` | file | — | Bounds for `CCG_KKT_BigM` and `SICG_KKT_BigM` separation models. Bounds must cover the generated feasibility and optimality models. |
 
 **Available methods:**
 
@@ -151,7 +151,11 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 |:-----------|:--------|:------------|:----------|:-------------|
 | `CG_Indicator` | Static | Any | — | — |
 | `CCG_KKT_SOS1` | Two-stage | Any integer/continuous | Continuous | Solver with SOS1 |
+| `CCG_KKT_BigM` | Two-stage | Any integer/continuous | Continuous | Valid `--bound-provider` file |
 | `CCG_Farkas` | Two-stage | Binary / {0,1} polytope | Continuous | — |
+| `SICG_Farkas` | Two-stage | Binary | Continuous | No objective uncertainty |
+| `SICG_KKT_SOS1` | Two-stage | Any integer/continuous | Continuous | Solver with SOS1 |
+| `SICG_KKT_BigM` | Two-stage | Any integer/continuous | Continuous | Valid `--bound-provider` file |
 | `CCG_MibS` | Two-stage | General integer | Any | MibS, `--complete-recourse` |
 | `CCG_ALD` | Two-stage | Binary | Any | Solver with SOS1 |
 | `Convexification` | Two-stage | Continuous, objective only | Continuous | — |

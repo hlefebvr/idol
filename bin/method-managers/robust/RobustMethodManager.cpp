@@ -12,6 +12,10 @@
 #include "CCG_ALD.h"
 #include "CCG_Farkas.h"
 #include "CCG_KKT_SOS1.h"
+#include "CCG_KKT_BigM.h"
+#include "SICG_Farkas.h"
+#include "SICG_KKT_SOS1.h"
+#include "SICG_KKT_BigM.h"
 #include "CCG_MibS.h"
 #include "CG_Indicator.h"
 #include "idol/general/utils/SilentMode.h"
@@ -23,6 +27,10 @@ RobustMethodManager::RobustMethodManager(const Arguments& t_args) : AbstractMeth
     add<RobustMethods::CCG_Farkas>();
     add<RobustMethods::CCG_ALD>();
     add<RobustMethods::CCG_KKT_SOS1>();
+    add<RobustMethods::CCG_KKT_BigM>();
+    add<RobustMethods::SICG_Farkas>();
+    add<RobustMethods::SICG_KKT_SOS1>();
+    add<RobustMethods::SICG_KKT_BigM>();
     add<RobustMethods::CCG_MibS>();
     add<RobustMethods::CCG_CV>();
     add<RobustMethods::CG_Indicator>();
@@ -226,6 +234,12 @@ void RobustMethodManager::do_method_analysis(const std::vector<RobustMethod*>& m
                     "Requires bounded second stage."
                 )
             }
+            if (condition.requires_big_M_file) {
+                CHECK(
+                    !m_arguments.bound_provider.empty(),
+                    "Requires a --bound-provider file with valid big-M bounds for the separation models."
+                )
+            }
             if (condition.requires_binary_second_stage) {
                 CHECK(
                     !m_stage_analysis.second_stage.has_continuous && !m_stage_analysis.second_stage.has_general_integer,
@@ -242,6 +256,12 @@ void RobustMethodManager::do_method_analysis(const std::vector<RobustMethod*>& m
                 CHECK(
                     !m_uncertainty_set_analysis.has_rhs_uncertainty && !m_uncertainty_set_analysis.has_matrix_uncertainty,
                     "Requires objective uncertainty."
+                )
+            }
+            if (condition.requires_no_objective_uncertainty) {
+                CHECK(
+                    m_robust_description->uncertain_obj().empty(),
+                    "Requires no objective uncertainty."
                 )
             }
             is_applicable |= condition_is_met;

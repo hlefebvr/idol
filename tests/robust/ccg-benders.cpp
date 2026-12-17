@@ -11,6 +11,7 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/BendersSeparation.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/separation/UnifiedSeparation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/scenario-strategies/RecourseCopies.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/scenario-strategies/BendersCuts.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
@@ -254,6 +255,35 @@ TEST_CASE("Benders, CCG and SICG agree with enumeration", "[robust][ccg][benders
     CHECK(n_climbing_problems > 0);
     CHECK(n_climbing_runs > n_climbing_problems);
     CHECK(n_inner_iterations > 0);
+}
+
+TEST_CASE("SICG with unified binary separation agrees with enumeration", "[robust][ccg][benders][sicg-farkas]") {
+    std::mt19937 engine(20251491);
+    for (const bool complete_recourse : { true, false }) {
+        const Data data(engine, complete_recourse);
+        const auto expected = data.brute_force();
+
+        Instance instance(data);
+        auto ccg = Robust::ColumnAndConstraintGeneration(*instance.robust, instance.stages);
+        ccg.with_master_optimizer(Gurobi().with_infeasible_or_unbounded_info(true));
+        ccg.add_initial_scenario(PrimalPoint());
+        ccg.with_scenario_strategy(Robust::CCG::BendersCuts().with_optimizer(Gurobi()));
+        ccg.add_separation(Robust::CCG::BendersSeparation().with_cut_selection(true).with_pool_expansion(true));
+        ccg.add_separation(Robust::CCG::UnifiedSeparation()
+                                   .with_single_level_optimizer(Gurobi())
+                                   .with_binary_uncertainty_set(true));
+
+        instance.model.use(ccg);
+        instance.model.optimize();
+
+        if (expected) {
+            CHECK(instance.model.get_status() == Optimal);
+            CHECK(instance.model.get_best_obj() == Approx(*expected).margin(1e-5));
+            CHECK(instance.model.get_best_bound() <= *expected + 1e-5);
+        } else {
+            CHECK(instance.model.get_status() == Infeasible);
+        }
+    }
 }
 
 TEST_CASE("Benders separation requires Benders cuts", "[robust][ccg][benders]") {

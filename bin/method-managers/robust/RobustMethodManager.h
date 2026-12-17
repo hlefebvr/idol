@@ -51,6 +51,7 @@ public:
         bool requires_binary_linking_variables_in_uncertainty_set = false;
         bool requires_integer_linking_variables_in_uncertainty_set = false;
         bool requires_objective_uncertainty_only = false;
+        bool requires_no_objective_uncertainty = false;
 
         // First-stage conditions
 
@@ -59,6 +60,7 @@ public:
         bool requires_binary_second_stage = false;
         bool requires_complete_recourse = false;
         bool requires_bounded_second_stage = false;
+        bool requires_big_M_file = false;
 
         // Solver capabilities
         bool requires_a_solver_with_sos1 = false;
