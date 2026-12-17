@@ -343,6 +343,11 @@ add_library(idol STATIC
         src/robust/optimizers/bilevel-based-branch-and-bound/MaxMinRelaxation.cpp
         include/idol/robust/optimizers/bilevel-based-branch-and-bound/Optimizers_MaxMinRelaxation.h
         src/robust/optimizers/bilevel-based-branch-and-bound/Optimizers_MaxMinRelaxation.cpp
+        include/idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinBranching.h
+        include/idol/robust/optimizers/bilevel-based-branch-and-bound/DantzigWolfe.h
+        include/idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinHeuristics.h
+        src/robust/optimizers/bilevel-based-branch-and-bound/DantzigWolfe.cpp
+        include/idol/robust/optimizers/RobustOptimizerInterface.h
         include/idol/mixed-integer/optimizers/presolve/StandardScaling.h
         src/mixed-integer/optimizers/presolve/StandardScaling.cpp
 )

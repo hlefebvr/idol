@@ -49,6 +49,7 @@ public:
     std::string uncertainty_param_file;
     bool complete_recourse = false;
     unsigned int n_policies = -1;
+    std::string max_min_oracle;
 
     static Arguments parse(int t_argc, const char** t_argv);
 };

@@ -339,6 +339,15 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             ->configurable();
 
         t_target->add_option(
+            "--oracle",
+            result.max_min_oracle,
+            "The node oracle of the bilevel-based branch-and-bound (BBBB): cut-generation (objective uncertainty, "
+            "continuous uncertainty set), dantzig-wolfe (binary uncertainty) or critical-value; chosen from the problem "
+            "by default.")
+            ->check(CLI::IsMember({ "cut-generation", "dantzig-wolfe", "critical-value" }))
+            ->configurable();
+
+        t_target->add_option(
             "--n-policies",
             result.n_policies,
             "The number of policies for K-adaptability approaches.")

@@ -5,6 +5,10 @@
 #include "../milp/MILPMethodManager.h"
 #include "idol/bilevel/optimizers/wrappers/MibS/MibS.h"
 #include "idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinRelaxation.h"
+#include "idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinBranching.h"
+#include "idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinHeuristics.h"
+#include "idol/robust/optimizers/bilevel-based-branch-and-bound/DantzigWolfe.h"
+#include "idol/mixed-integer/optimizers/branch-and-bound/logs/Info.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/BranchAndBound.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/branching-rules/factories/PseudoCost.h"
@@ -19,75 +23,6 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/critical-value-column-and-constraint-generation/CriticalValueColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/critical-value-column-and-constraint-generation/Optimizers_CriticalValueColumnAndConstraintGeneration.h"
-
-template<class NodeInfoT = idol::DefaultNodeInfo>
-class EvaluateCallback : public idol::BranchAndBoundCallbackFactory<NodeInfoT> {
-public:
-    class Strategy : public idol::BranchAndBoundCallback<NodeInfoT> {
-        const unsigned int m_max_evaluations = 10;
-        const unsigned int m_node_frequency = 20;
-    protected:
-        void operator()(idol::CallbackEvent t_event) override;
-    };
-
-    idol::BranchAndBoundCallback<NodeInfoT>* operator()() override { return new Strategy(); }
-    [[nodiscard]] idol::BranchAndBoundCallbackFactory<NodeInfoT>* clone() const override { return new EvaluateCallback<NodeInfoT>(*this); }
-};
-
-template <class NodeInfoT>
-void EvaluateCallback<NodeInfoT>::Strategy::operator()(idol::CallbackEvent t_event) {
-
-    if (t_event != idol::InvalidSolution) {
-        return;
-    }
-
-    if (this->node_count() % m_node_frequency != 0) {
-        return;
-    }
-
-    const auto& max_min_relaxation = this->relaxation().optimizer().template as<idol::Optimizers::Robust::MaxMinRelaxation>();
-    const auto& cvccg = max_min_relaxation.get_formulation().model.optimizer().template as<idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration>();
-    const auto& branching_candidates = cvccg.branching_candidates();
-
-    auto relaxation_fixed = this->relaxation().copy();
-    relaxation_fixed.optimizer().set_param_time_limit(1e-2);
-    relaxation_fixed.optimize();
-
-    unsigned int n_evaluations = 0;
-    for (const auto& uncertainty : cvccg.get_formulation().uncertainties()) {
-
-        std::vector<idol::CVCCG::Formulation::CurrentlyPresentCut> cuts;
-        std::copy(uncertainty.currently_present_cuts().begin(), uncertainty.currently_present_cuts().end(), std::back_inserter(cuts));
-        std::sort(cuts.begin(), cuts.end(), [](const auto& t_a, const auto& t_b) {
-            return t_a.scenario->scenario.objective_value() < t_b.scenario->scenario.objective_value();
-        });
-
-        for (const auto& cut : cuts) {
-
-            for (const auto& var : branching_candidates) {
-                const double val = cut.scenario->scenario.get(var);
-                relaxation_fixed.set_var_lb(var, val);
-                relaxation_fixed.set_var_ub(var, val);
-            }
-            const double remaining_time = this->original_model().optimizer().get_remaining_time();
-            relaxation_fixed.optimizer().set_param_time_limit(remaining_time);
-            relaxation_fixed.optimize();
-
-            const auto status = relaxation_fixed.get_status();
-            if (status == idol::Optimal || status == idol::Feasible) {
-                auto* info = new idol::DefaultNodeInfo();
-                info->set_primal_solution(idol::save_primal(relaxation_fixed));
-                this->submit_heuristic_solution(info);
-            }
-
-            n_evaluations++;
-            if (n_evaluations >= m_max_evaluations) {
-                return;
-            }
-        }
-    }
-
-}
 
 std::string RobustMethods::BBBB::description() const {
     return "Bilevel-based branch-and-bound.";
@@ -124,61 +59,65 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
     const auto& bilevel_description = t_manager.bilevel_description();
     const auto& robust_description = t_manager.robust_description();
     const auto& args = t_manager.args();
+    const auto& uncertainty = t_manager.uncertainty_analysis();
 
     const auto sub_milp_optimizer = MILPMethodManager::get_sub_milp_optimizer(args);
 
-    for (const auto& var : t_model.vars()) {
-        if (t_model.get_var_type(var) == idol::Continuous) {
-            t_model.set_var_type(var, idol::Integer);
+    const bool objective_uncertainty_only = !uncertainty.has_rhs_uncertainty && !uncertainty.has_matrix_uncertainty;
+    const bool continuous_uncertainty = !uncertainty.has_binary && !uncertainty.has_general_integer;
+    const bool binary_uncertainty = !uncertainty.has_continuous && !uncertainty.has_general_integer;
+
+    // The node oracle: given (--oracle), or chosen from the problem.
+    std::string oracle = args.max_min_oracle;
+    if (oracle.empty()) {
+        if (objective_uncertainty_only && continuous_uncertainty) {
+            oracle = "cut-generation";
+        } else if (binary_uncertainty) {
+            oracle = "dantzig-wolfe";
+        } else {
+            oracle = "critical-value";
         }
     }
 
-    std::list<idol::PrimalPoint> initial_scenarios;
-
-    if (false) {
-
-        auto ccg = idol::Robust::ColumnAndConstraintGeneration(robust_description, bilevel_description);
-        ccg.with_master_optimizer(idol::Gurobi());
-        ccg.add_separation(idol::Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(idol::Bilevel::MibS()));
-        ccg.with_logs(true);
-        ccg.with_iteration_limit(2);
-
-        t_model.use(ccg);
-        t_model.optimize();
-
-        const auto& optimizer = t_model.optimizer().as<idol::Optimizers::Robust::ColumnAndConstraintGeneration>();
-        for (const auto& scenario : optimizer.get_formulation().generated_scenarios()) {
-            initial_scenarios.emplace_back(scenario);
-        }
-
-        std::cout << "Initializing with " << initial_scenarios.size() << " scenarios." << std::endl;
-
+    if (oracle == "cut-generation" && !(objective_uncertainty_only && continuous_uncertainty)) {
+        std::cerr << "The cut-generation oracle requires objective uncertainty with a continuous uncertainty set." << std::endl;
+        exit(1);
     }
-
-    // Branching Candidates
-    std::list<idol::Var> branching_candidates;
-    for (const auto& var : t_model.vars()) {
-        if (bilevel_description.is_upper(var) && t_model.get_var_type(var) != idol::Continuous) {
-            branching_candidates.push_back(var);
-        }
+    if (oracle == "dantzig-wolfe" && !binary_uncertainty) {
+        std::cerr << "The dantzig-wolfe oracle requires binary uncertainty." << std::endl;
+        exit(1);
     }
-
-    auto branch_and_bound = idol::BranchAndBound();
-    branch_and_bound.with_branching_rule(idol::PseudoCost(branching_candidates.begin(), branching_candidates.end()));
-    branch_and_bound.with_node_selection_rule(idol::BestBound());
-    branch_and_bound.with_logs(true);
-    branch_and_bound.with_logger(idol::Logs::BranchAndBound::Info().with_frequency_in_seconds(0).with_node_logs(false));
-
-    branch_and_bound.add_callback(EvaluateCallback());
+    std::cout << "-- BBBB node oracle: " << oracle << "." << std::endl;
 
     auto max_min_relaxation = idol::Robust::MaxMinRelaxation(robust_description, bilevel_description);
-    max_min_relaxation.with_master_optimizer(*sub_milp_optimizer);
-    max_min_relaxation.with_deterministic_optimizer(*sub_milp_optimizer);
-    max_min_relaxation.with_indicator(false);
+    auto branch_and_bound = idol::BranchAndBound<idol::Robust::MaxMin::NodeInfo>();
 
-    for (const auto& scenario : initial_scenarios) {
-        max_min_relaxation.add_initial_scenario(scenario);
+    if (oracle == "dantzig-wolfe") {
+        auto node_optimizer = idol::Robust::MaxMin::DantzigWolfe();
+        node_optimizer.with_master_optimizer(*sub_milp_optimizer);
+        node_optimizer.with_sub_problem_optimizer(*sub_milp_optimizer);
+        max_min_relaxation.with_node_optimizer(node_optimizer);
+    } else {
+        auto node_optimizer = idol::Robust::CriticalValueColumnAndConstraintGeneration();
+        node_optimizer.with_master_optimizer(*sub_milp_optimizer);
+        node_optimizer.with_deterministic_optimizer(*sub_milp_optimizer);
+        max_min_relaxation.with_node_optimizer(node_optimizer);
     }
 
+    if (oracle == "cut-generation") {
+        // The duals of the cuts give the convex combination to branch on (Kurtz et al.); the first-stage decisions of
+        // the cuts are robust feasible.
+        branch_and_bound.with_branching_rule(idol::Robust::MaxMin::ConvexCombination());
+        branch_and_bound.add_callback(idol::Robust::MaxMin::FixedFirstStageHeuristic());
+    } else {
+        branch_and_bound.with_branching_rule(idol::Robust::MaxMin::Centroid());
+        branch_and_bound.add_callback(idol::Robust::MaxMin::ConsensusHeuristic().with_optimizer(*sub_milp_optimizer));
+    }
+
+    branch_and_bound.with_node_selection_rule(idol::BestBound());
+    branch_and_bound.with_logs(true);
+    branch_and_bound.with_logger(idol::Logs::BranchAndBound::Info<idol::Robust::MaxMin::NodeInfo>().with_frequency_in_seconds(0).with_node_logs(false));
+
     t_model.use(branch_and_bound + max_min_relaxation);
+
 }

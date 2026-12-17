@@ -120,7 +120,7 @@ protected:
     void prune_nodes_by_bound(SetOfActiveNodes& t_active_nodes);
     void update_lower_bound(const SetOfActiveNodes& t_active_nodes);
     bool is_valid(const TreeNode& t_node) const;
-    [[nodiscard]] bool is_original_feasible(const PrimalPoint& t_point) const;
+    [[nodiscard]] bool is_original_feasible(const NodeInfoT& t_info) const;
 
     void log_node_after_solve(const Node<NodeInfoT>& t_node);
     void log_after_termination();
@@ -532,6 +532,10 @@ double idol::Optimizers::BranchAndBound<NodeInfoT>::get_var_primal(const Var &t_
         throw Exception("Trying to access primal values while no incumbent was found.");
     }
 
+    if (!incumbent().info().has_value(t_var)) {
+        throw Exception("The solution gives no value to " + t_var.name() + ".");
+    }
+
     return incumbent().info().primal_solution().get(t_var);
 }
 
@@ -574,11 +578,14 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::submit_heuristic_solution(Node
     // to Node::create_detached_node.
     std::unique_ptr<NodeInfoT> info_guard(t_info);
 
-    if (!is_original_feasible(info_guard->primal_solution())) {
+    if (!is_original_feasible(*info_guard)) {
         return;
     }
-    info_guard->primal_solution().set_objective_value(
-        evaluate(parent().get_obj_expr(), info_guard->primal_solution()));
+    // An incomplete solution (e.g., first-stage decisions of a robust problem) comes with its objective value.
+    if (info_guard->has_complete_solution()) {
+        info_guard->primal_solution().set_objective_value(
+            evaluate(parent().get_obj_expr(), info_guard->primal_solution()));
+    }
     m_presolve.forward_primal(info_guard->primal_solution());
 
     // create_detached_node takes ownership via shared_ptr.
@@ -1371,7 +1378,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::set_as_incumbent(const BranchA
         incumbent_info = t_node.info().clone();
     }
     m_presolve.recover_primal(incumbent_info->primal_solution());
-    if (!is_original_feasible(incumbent_info->primal_solution())) {
+    if (!is_original_feasible(*incumbent_info)) {
         delete incumbent_info;
         set_status(Unknown);
         set_reason(Numerical);
@@ -1389,14 +1396,21 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::set_as_incumbent(const BranchA
 }
 
 template<class NodeInfoT>
-bool idol::Optimizers::BranchAndBound<NodeInfoT>::is_original_feasible(const PrimalPoint& t_point) const {
+bool idol::Optimizers::BranchAndBound<NodeInfoT>::is_original_feasible(const NodeInfoT& t_info) const {
+    const auto& t_point = t_info.primal_solution();
     const double tolerance = get_tol_feasibility();
     for (const auto& var : parent().vars()) {
+        if (!t_info.has_value(var)) {
+            continue;
+        }
         const double value = t_point.get(var);
         if (value < parent().get_var_lb(var) - tolerance || value > parent().get_var_ub(var) + tolerance)
             return false;
         if (parent().get_var_type(var) != Continuous && !is_integer(value, get_tol_integer()))
             return false;
+    }
+    if (!t_info.has_complete_solution()) {
+        return true;
     }
     for (const auto& ctr : parent().ctrs()) {
         const double activity = evaluate(parent().get_ctr_row(ctr), t_point);

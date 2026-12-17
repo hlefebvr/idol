@@ -140,6 +140,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
 | `--complete-recourse` | flag | off | Signal that the second stage always has a feasible solution (required by `CCG_MibS`; skips the feasibility separation of `CCG_KKT_SOS1`, `CCG_MibS` and `CCG_ALD`). |
 | `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
+| `--oracle` | string | auto | Node oracle of `BBBB`: `cut-generation` (objective uncertainty, continuous uncertainty set; branching on the convex combination of the cuts), `dantzig-wolfe` (binary uncertainty) or `critical-value`. By default, chosen in this order from the problem. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary. |
 | `--bound-provider` | file | — | Big-M bounds file for KKT-based separation. |
@@ -154,6 +155,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `CCG_MibS` | Two-stage | General integer | Any | MibS, `--complete-recourse` |
 | `CCG_ALD` | Two-stage | Binary | Any | Solver with SOS1 |
 | `Convexification` | Two-stage | Continuous, objective only | Continuous | — |
+| `BBBB` | Two-stage | Binary or general integer; continuous with objective uncertainty only | Any | Integer first-stage variables; see `--oracle` |
 
 \subsection cli_ref_robust_list robust list \<file\>
 

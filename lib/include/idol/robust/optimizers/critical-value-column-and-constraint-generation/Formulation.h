@@ -89,6 +89,7 @@ public:
     Formulation(const idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration& t_parent);
 
     Model& master() { return m_master; }
+    [[nodiscard]] const Model& master() const { return m_master; }
     Model& sub_problem() { return m_sub_problem; }
 
     auto uncertainties() { return IteratorForward(m_uncertainties); }

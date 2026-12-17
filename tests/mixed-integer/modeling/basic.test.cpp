@@ -283,12 +283,13 @@ TEST_CASE("Max-min relaxation accepts bound edits before its first solve", "[bas
     Robust::Description robust_description(uncertainty_set);
     Bilevel::Description bilevel_description(env);
     Model model(env);
-    const auto x = model.add_var(0., 2., Continuous, 1.);
-    const auto y = model.add_var(0., 2., Continuous, 0.);
+    const auto x = model.add_var(0., 2., Integer, 1.);
+    const auto y = model.add_var(0., 2., Integer, 0.);
 
-    model.use(Robust::MaxMinRelaxation(robust_description, bilevel_description)
-                      .with_master_optimizer(GLPK())
-                      .with_deterministic_optimizer(GLPK()));
+    auto node_optimizer = Robust::CriticalValueColumnAndConstraintGeneration();
+    node_optimizer.with_master_optimizer(GLPK());
+    node_optimizer.with_deterministic_optimizer(GLPK());
+    model.use(Robust::MaxMinRelaxation(robust_description, bilevel_description).with_node_optimizer(node_optimizer));
 
     model.set_var_lb(x, 1.);
     model.set_var_ub(x, 1.);

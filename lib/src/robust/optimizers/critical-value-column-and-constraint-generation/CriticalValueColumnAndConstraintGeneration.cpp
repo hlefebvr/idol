@@ -6,7 +6,7 @@
 #include "idol/robust/optimizers/critical-value-column-and-constraint-generation/Optimizers_CriticalValueColumnAndConstraintGeneration.h"
 
 idol::Robust::CriticalValueColumnAndConstraintGeneration::CriticalValueColumnAndConstraintGeneration(const Robust::Description& t_description)
-    : m_description(t_description) {
+    : m_description(&t_description) {
 
 }
 
@@ -20,11 +20,19 @@ idol::Robust::CriticalValueColumnAndConstraintGeneration::CriticalValueColumnAnd
 
 }
 
+void idol::Robust::CriticalValueColumnAndConstraintGeneration::set_robust_description(const Description& t_description) {
+    m_description = &t_description;
+}
+
 idol::OptimizerFactory* idol::Robust::CriticalValueColumnAndConstraintGeneration::clone() const {
     return new CriticalValueColumnAndConstraintGeneration(*this);
 }
 
 idol::Optimizer* idol::Robust::CriticalValueColumnAndConstraintGeneration::create(const Model& t_model) const {
+
+    if (!m_description) {
+        throw Exception("No robust description has been set.");
+    }
 
     if (!m_master_optimizer_factory) {
         throw Exception("No master optimizer has been configured.");
@@ -36,7 +44,7 @@ idol::Optimizer* idol::Robust::CriticalValueColumnAndConstraintGeneration::creat
 
     auto* result = new Optimizers::Robust::CriticalValueColumnAndConstraintGeneration(
         t_model,
-        m_description,
+        *m_description,
         *m_master_optimizer_factory,
         *m_deterministic_optimizer_factory,
         m_use_indicator.value_or(false)
