@@ -20,6 +20,7 @@ namespace idol {
 
     namespace Robust::CCG {
         class Separation;
+        class ScenarioStrategy;
     }
 
     namespace Optimizers::Robust {
@@ -31,6 +32,7 @@ class idol::Robust::CCG::Separation {
     std::vector<PrimalPoint> m_scenarios;
     std::optional<double> m_submitted_upper_bound;
     std::optional<double> m_submitted_estimate;
+    bool m_master_updated = false;
     SolutionStatus m_status = Loaded;
     SolutionReason m_reason = NotSpecified;
     idol::Optimizers::Robust::ColumnAndConstraintGeneration* m_parent = nullptr;
@@ -50,6 +52,9 @@ protected:
     // Certifies the best estimate submitted by this separation during the current run.
     virtual Certification certify_best_estimate();
     void add_scenario(PrimalPoint t_scenario) { m_scenarios.emplace_back(std::move(t_scenario)); }
+    // Reports that the separation changed the master problem itself (e.g., Benders cuts for pooled scenarios).
+    void notify_master_updated() { m_master_updated = true; }
+    [[nodiscard]] idol::Robust::CCG::ScenarioStrategy& get_scenario_strategy() const;
     void clear_scenarios() { m_scenarios.clear(); }
     void terminate();
     void set_status(SolutionStatus t_status, SolutionReason t_reason);
@@ -66,6 +71,11 @@ public:
     [[nodiscard]] auto scenarios() const { return ConstIteratorForward(m_scenarios); }
 
     [[nodiscard]] virtual Separation* clone() const = 0;
+
+    // Whether the separation refines the representation of scenarios already in the master problem (an inner loop),
+    // rather than searching for new scenarios. Iterations ending with an inner separation are not counted as
+    // iterations of column-and-constraint generation.
+    [[nodiscard]] virtual bool is_inner() const { return false; }
 
     // An optimal solve with no new scenario certifies the current recourse value.
     [[nodiscard]] virtual bool certifies_optimality() const { return false; }

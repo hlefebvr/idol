@@ -11,6 +11,7 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/scenario-strategies/BendersCuts.h"
 #include "idol/bilevel/optimizers/BilevelOptimizerInterface.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/general/optimizers/LambdaOptimizer/LambdaOptimizer.h"
@@ -645,6 +646,51 @@ TEST_CASE("CCG certifies the best estimated incumbent when the estimated gap clo
         CHECK(instance.model.get_reason() == TimeLimit);
         CHECK(is_pos_inf(instance.model.get_best_obj()));
     }
+}
+
+namespace {
+
+// Always returns the worst scenario u = 3 with a loose upper bound (robust value + 1), whether violated or not.
+class StubbornSeparation final : public Robust::CCG::Separation {
+    Var m_x, m_u;
+public:
+    StubbornSeparation(Var t_x, Var t_u) : m_x(std::move(t_x)), m_u(std::move(t_u)) {}
+    Separation* clone() const override { return new StubbornSeparation(*this); }
+protected:
+    void operator()() override {
+        const double x = std::round(get_master_solution().get(m_x));
+        submit_upper_bound(x + 2. * std::max(0., 3. - x) + 1.);
+        PrimalPoint scenario;
+        scenario.set(m_u, 3.);
+        add_scenario(std::move(scenario));
+        set_status(Optimal, Proved);
+    }
+};
+
+}
+
+TEST_CASE("A scenario that does not change the master problem is not repeated", "[robust][ccg]") {
+
+    // min x + max_{u in {0..3}} min { 2y : x + y >= u, y >= 0 }, x integer in [0, 3]. With Benders cuts, the cut of
+    // u = 3 is tight at x = 3 from the second iteration on: returning u = 3 again changes nothing, and since the upper
+    // bound is loose, the run must stop without proof instead of solving the same master problem again.
+    DeferredInstance instance;
+    PrimalPoint initial;
+    initial.set(instance.u, 0.);
+    instance.model.use(Robust::ColumnAndConstraintGeneration(*instance.robust, instance.stages)
+                               .with_master_optimizer(GLPK())
+                               .with_scenario_strategy(Robust::CCG::BendersCuts())
+                               .with_iteration_limit(50)
+                               .add_initial_scenario(initial)
+                               .add_separation(StubbornSeparation(instance.x, instance.u)));
+    instance.model.optimize();
+
+    const auto& ccg = instance.model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+    CHECK(instance.model.get_status() == Feasible);
+    CHECK(instance.model.get_reason() == NotSpecified);
+    CHECK(ccg.get_n_iterations() <= 2);
+    CHECK(instance.model.get_best_bound() == Approx(3.));
+    CHECK(instance.model.get_best_obj() == Approx(4.));
 }
 
 TEST_CASE("CCG master represents uncertain first-stage objective coefficients", "[robust][ccg]") {

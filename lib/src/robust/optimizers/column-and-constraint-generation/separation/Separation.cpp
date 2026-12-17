@@ -167,3 +167,7 @@ idol::Robust::CCG::Separation::build_separation_problem() {
         std::move(result_description)
     };
 }
+
+idol::Robust::CCG::ScenarioStrategy& idol::Robust::CCG::Separation::get_scenario_strategy() const {
+    return *m_parent->m_scenario_strategy;
+}

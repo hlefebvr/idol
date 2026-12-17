@@ -12,6 +12,7 @@
 #include "idol/bilevel/modeling/Description.h"
 #include "separation/Separation.h"
 #include "master-strategies/MasterStrategy.h"
+#include "scenario-strategies/ScenarioStrategy.h"
 
 namespace idol::Optimizers::Robust {
     class ColumnAndConstraintGeneration;
@@ -24,7 +25,9 @@ class idol::Optimizers::Robust::ColumnAndConstraintGeneration : public Algorithm
     std::unique_ptr<OptimizerFactory> m_master_optimizer;
     std::unique_ptr<idol::CCG::Formulation> m_formulation;
     bool m_check_for_repeated_scenarios;
-    unsigned int m_n_iterations = 0;
+    unsigned int m_n_iterations = 0;        // outer iterations: a master solve followed by a search for new scenarios
+    unsigned int m_n_master_solves = 0;
+    bool m_last_iteration_was_inner = false; // the last master solve was only followed by an inner separation
 
     // Initial scenarios
     std::vector<Point<Var>> m_initial_scenarios;
@@ -38,6 +41,7 @@ class idol::Optimizers::Robust::ColumnAndConstraintGeneration : public Algorithm
 
     // Master problem
     std::unique_ptr<idol::Robust::CCG::MasterStrategy> m_master_strategy;
+    std::unique_ptr<idol::Robust::CCG::ScenarioStrategy> m_scenario_strategy;
 
     std::optional<PrimalPoint> m_last_master_solution;
     std::optional<PrimalPoint> m_incumbent_solution;
@@ -62,7 +66,8 @@ public:
                                   OptimizerFactory* t_initial_scenario_by_maximization,
                                   const std::list<std::unique_ptr<idol::Robust::CCG::Separation>>& t_separations,
                                   bool t_check_for_repeated_scenarios,
-                                  const idol::Robust::CCG::MasterStrategy& t_master_strategy);
+                                  const idol::Robust::CCG::MasterStrategy& t_master_strategy,
+                                  const idol::Robust::CCG::ScenarioStrategy& t_scenario_strategy);
 
     [[nodiscard]] std::string name() const override;
 
@@ -84,13 +89,19 @@ public:
     [[nodiscard]] double get_estimated_upper_bound() const { return m_estimated_upper_bound; }
     /** The number of deferred certifications performed during the last solve. */
     [[nodiscard]] unsigned int get_n_certifications() const { return m_n_certifications; }
+    /** The number of outer iterations of the last run, i.e., of master solves followed by a search for new scenarios.
+     *  Master solves followed only by an inner separation (Robust::CCG::BendersSeparation) are not counted; the
+     *  iteration limit applies to outer iterations. */
     [[nodiscard]] unsigned int get_n_iterations() const { return m_n_iterations; }
+    /** The number of master solves of the last run, inner iterations included. */
+    [[nodiscard]] unsigned int get_n_master_solves() const { return m_n_master_solves; }
     [[nodiscard]] const Timer& get_master_timer() const { return m_master_timer; }
     [[nodiscard]] const Timer& get_separation_timer() const { return m_separation_timer; }
     [[nodiscard]] bool check_for_repeated_scenarios() const { return m_check_for_repeated_scenarios; }
 
     [[nodiscard]] const idol::CCG::Formulation& get_formulation() const { return *m_formulation; }
     [[nodiscard]] const idol::Robust::CCG::MasterStrategy& get_master_strategy() const { return *m_master_strategy; }
+    [[nodiscard]] const idol::Robust::CCG::ScenarioStrategy& get_scenario_strategy() const { return *m_scenario_strategy; }
     [[nodiscard]] const idol::Robust::Description& get_robust_description() const { return m_robust_description; }
     [[nodiscard]] const idol::Bilevel::Description& get_bilevel_description() const { return m_bilevel_description; }
 
@@ -132,6 +143,8 @@ protected:
     void solve_adversarial_problem();
 
     friend class idol::Robust::CCG::MasterStrategy;
+    friend class idol::Robust::CCG::ScenarioStrategy;
+    friend class idol::Robust::CCG::Separation;
 };
 
 

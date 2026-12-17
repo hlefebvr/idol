@@ -110,6 +110,10 @@ private:
     void dispatch_qctr(const Model& t_src_model, const QCtr& t_ctr, unsigned int t_sub_problem_id);
     void dispatch_obj(const Model& t_src_model);
     void dispatch_obj(const Model& t_src_model, unsigned int t_sub_problem_id);
+public:
+    /** Dispatches the objective of the source model again, after it has been edited. */
+    void redispatch_obj(const Model& t_src_model);
+private:
     double evaluate(const QuadExpr<Var>& t_expr, const std::vector<Point<Var>>& t_primals);
     QuadExpr<Var> evaluate(const QuadExpr<Var, QuadExpr<Var>>& t_expr, const std::vector<Point<Var>>& t_primals);
     std::pair<LinExpr<Var>, AffExpr<Var>> dispatch(const LinExpr<Var>& t_expr, unsigned int t_sub_problem_id);

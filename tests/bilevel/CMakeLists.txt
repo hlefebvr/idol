@@ -48,3 +48,6 @@ idol_register_catch_test(bilevel.augmented_lagrangian.SCIP test_bilevel_augmente
         "[augmented-lagrangian-solver],[augmented-lagrangian-scip]" "bilevel;SCIP;free-solver")
 set_tests_properties(padm.bilevel.strong_duality.SCIP padm.bilevel.direct.SCIP padm.bilevel.edits.SCIP
         bilevel.augmented_lagrangian.SCIP PROPERTIES ENVIRONMENT "IDOL_TEST_SOLVER=SCIP")
+
+idol_add_catch_executable(test_kkt kkt.test.cpp)
+idol_register_catch_test(kkt.edits test_kkt "[kkt-edits]" "bilevel;KKT;Gurobi;commercial-solver")
