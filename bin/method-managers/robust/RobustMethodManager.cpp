@@ -72,6 +72,10 @@ void RobustMethodManager::set_optimizer(idol::Model& t_model) const {
     std::cout << "]\n";
     const auto& method = get_method(m_arguments.method);
     std::cout << "-- Using method " << method.name() << '.' << std::endl;
+    if (m_arguments.max_min_use_iis && method.name() != "BBBB") {
+        std::cerr << "The --iis option is only available with --method BBBB." << std::endl;
+        exit(1);
+    }
     method.set_optimizer(t_model, *this);
 }
 

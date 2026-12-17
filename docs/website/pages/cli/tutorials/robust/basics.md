@@ -356,6 +356,12 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
 general integer variables. Pass `--complete-recourse` when the
 recourse is always feasible.
 
+For `BBBB` with binary uncertainty, `--oracle dantzig-wolfe --iis` enables
+adaptive IIS-selected centroid branching. The default without `--iis` uses
+the centroid of all active cuts. IIS affects branching only, not bounds or
+cuts; if the selected master solver has no IIS support, it falls back to
+the all-cut centroid. Use `--default-method Gurobi` to compute IISs.
+
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
     --method CCG_MibS --complete-recourse

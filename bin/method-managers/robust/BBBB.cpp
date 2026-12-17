@@ -87,6 +87,10 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
         std::cerr << "The dantzig-wolfe oracle requires binary uncertainty." << std::endl;
         exit(1);
     }
+    if (args.max_min_use_iis && oracle != "dantzig-wolfe") {
+        std::cerr << "The --iis option requires the dantzig-wolfe BBBB node oracle." << std::endl;
+        exit(1);
+    }
     std::cout << "-- BBBB node oracle: " << oracle << "." << std::endl;
 
     auto max_min_relaxation = idol::Robust::MaxMinRelaxation(robust_description, bilevel_description);
@@ -110,7 +114,7 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
         branch_and_bound.with_branching_rule(idol::Robust::MaxMin::ConvexCombination());
         branch_and_bound.add_callback(idol::Robust::MaxMin::FixedFirstStageHeuristic());
     } else {
-        branch_and_bound.with_branching_rule(idol::Robust::MaxMin::Centroid());
+        branch_and_bound.with_branching_rule(idol::Robust::MaxMin::Centroid().with_iis(args.max_min_use_iis));
         branch_and_bound.add_callback(idol::Robust::MaxMin::ConsensusHeuristic().with_optimizer(*sub_milp_optimizer));
     }
 

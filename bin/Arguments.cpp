@@ -347,6 +347,13 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             ->check(CLI::IsMember({ "cut-generation", "dantzig-wolfe", "critical-value" }))
             ->configurable();
 
+        t_target->add_flag(
+            "--iis",
+            result.max_min_use_iis,
+            "Use adaptive IIS-selected centroid branching with the BBBB dantzig-wolfe oracle. Requires a master "
+            "solver with IIS support, such as Gurobi; otherwise branching falls back to the all-cut centroid.")
+            ->configurable();
+
         t_target->add_option(
             "--n-policies",
             result.n_policies,

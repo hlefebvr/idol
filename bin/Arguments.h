@@ -50,6 +50,7 @@ public:
     bool complete_recourse = false;
     unsigned int n_policies = -1;
     std::string max_min_oracle;
+    bool max_min_use_iis = false;
 
     static Arguments parse(int t_argc, const char** t_argv);
 };

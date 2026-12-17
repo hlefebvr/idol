@@ -141,6 +141,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--complete-recourse` | flag | off | Signal that the second stage always has a feasible solution (required by `CCG_MibS`; skips feasibility separation for CCG/SICG KKT and `SICG_Dual`, `CCG_MibS` and `CCG_ALD`). |
 | `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
 | `--oracle` | string | auto | Node oracle of `BBBB`: `cut-generation` (objective uncertainty, continuous uncertainty set; branching on the convex combination of the cuts), `dantzig-wolfe` (binary uncertainty) or `critical-value`. By default, chosen in this order from the problem. |
+| `--iis` | flag | off | With `BBBB --oracle dantzig-wolfe`, use adaptive IIS-selected centroid branching. Requires an IIS-capable master solver (for example `--default-method Gurobi`); otherwise falls back to the all-cut centroid. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary. |
 | `--bound-provider` | file | — | Bounds for `CCG_KKT_BigM`, `SICG_KKT_BigM` and `SICG_Dual` separation models. Bounds must cover the generated feasibility and optimality models. |
