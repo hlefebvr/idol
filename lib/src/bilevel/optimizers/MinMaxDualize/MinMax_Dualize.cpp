@@ -74,7 +74,9 @@ idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const ido
     reformulator.add_coupling_variables(result);
     reformulator.add_coupling_constraints(result);
     reformulator.add_dual(result, false);
-    result.set_obj_expr(-reformulator.get_dual_obj_expr() + t_model.get_obj_expr().affine().constant());
+    result.set_obj_expr(-reformulator.get_dual_obj_expr()
+                        + t_model.get_obj_expr().affine().constant()
+                        + t_description.lower_level_obj().affine().constant());
 
     return std::move(result);
 }
@@ -96,7 +98,9 @@ idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const ido
     reformulator.add_coupling_variables(result);
     reformulator.add_coupling_constraints(result);
     reformulator.add_dual(result, false);
-    result.set_obj_expr(-reformulator.get_dual_obj_expr() + t_model.get_obj_expr().affine().constant());
+    result.set_obj_expr(-reformulator.get_dual_obj_expr()
+                        + t_model.get_obj_expr().affine().constant()
+                        + t_description.lower_level_obj().affine().constant());
     reformulator.add_bounds_on_dual_variables(result, t_bound_provider);
 
     if (!t_linearize) {

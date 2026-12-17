@@ -143,6 +143,8 @@ The supported tags are:
 | Tag           | Role                                                                                                 |
 |---------------|------------------------------------------------------------------------------------------------------|
 | `@CTR_DUAL`   | Bound on the dual variable of a (primal) constraint                                                  |
+| `@CTR_DUAL_LB` | Lower bound on a constraint dual (needed for a free equality-row dual) |
+| `@CTR_DUAL_UB` | Upper bound on a constraint dual (needed for a free equality-row dual) |
 | `@CTR_PRIMAL` | Bound on the slack of a (primal) constraint                                                          |
 | `@LB_DUAL`    | Bound on the dual variable of the lower-bound constraint of a variable                               |
 | `@LB_PRIMAL`  | Lower bound of a variable (optional when it is already in the model)                                 |

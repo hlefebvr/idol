@@ -143,6 +143,8 @@ public:
 
 class idol::Reformulators::KKT::BoundProviderMap : public BoundProvider {
     Map<std::string, double> m_ctr_dual;
+    Map<std::string, double> m_ctr_dual_lb;
+    Map<std::string, double> m_ctr_dual_ub;
     Map<std::string, double> m_ctr_slack;
     Map<std::string, double> m_var_lb_dual;
     Map<std::string, double> m_var_lb;
@@ -160,8 +162,8 @@ public:
     double get_var_lb(const Var& t_var) override;
     double get_var_ub(const Var& t_var) override;
 
-    void set_ctr_dual_lb(const Ctr& t_ctr, double t_value) { set(m_ctr_dual, t_ctr.name(), t_value); }
-    void set_ctr_dual_ub(const Ctr& t_ctr, double t_value) { set(m_ctr_dual, t_ctr.name(), t_value); }
+    void set_ctr_dual_lb(const Ctr& t_ctr, double t_value) { set(m_ctr_dual_lb, t_ctr.name(), t_value); }
+    void set_ctr_dual_ub(const Ctr& t_ctr, double t_value) { set(m_ctr_dual_ub, t_ctr.name(), t_value); }
     void set_ctr_slack_lb(const Ctr& t_ctr, double t_value) { set(m_ctr_slack, t_ctr.name(), t_value); }
     void set_ctr_slack_ub(const Ctr& t_ctr, double t_value) { set(m_ctr_slack, t_ctr.name(), t_value); }
     void set_var_lb_dual_ub(const Var& t_var, double t_value) { set(m_var_lb_dual, t_var.name(), t_value); }

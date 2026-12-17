@@ -298,6 +298,7 @@ their assumptions on the uncertainty set and the second stage.
 | `CCG_KKT_BigM` | Any (continuous or integer) | Continuous LP | Valid `--bound-provider` file |
 | `CCG_Farkas`   | Binary or \f$\{0,1\}\f$ polytope | Continuous LP | — |
 | `SICG_Farkas`  | Binary | Continuous LP | No objective uncertainty |
+| `SICG_Dual` | Binary | Continuous LP | No objective uncertainty; valid dual bounds in `--bound-provider` file |
 | `SICG_KKT_SOS1` | Any (continuous or integer) | Continuous LP | Solver with SOS1 |
 | `SICG_KKT_BigM` | Any (continuous or integer) | Continuous LP | Valid `--bound-provider` file |
 | `CCG_MibS`     | General integer | LP or MIP | MibS; `--complete-recourse` when the recourse is always feasible |
@@ -330,10 +331,21 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
     --method CCG_Farkas
 ```
 
-**`SICG_Farkas`**, **`SICG_KKT_SOS1`** and **`SICG_KKT_BigM`** use
+**`SICG_Farkas`**, **`SICG_Dual`**, **`SICG_KKT_SOS1`** and **`SICG_KKT_BigM`** use
 Benders cuts and an inner separation over pooled scenarios. All three enable
-cut selection and pool expansion (the SICG-PECS configuration). Their outer
-separators match the corresponding `CCG_*` methods.
+cut selection and pool expansion (the SICG-PECS configuration). The Farkas
+and KKT outer separators match their corresponding `CCG_*` methods.
+
+`SICG_Dual` dualizes the recourse LP in the outer separator and exactly
+linearizes products of binary uncertainty variables and bounded dual variables.
+Its bounds file must contain valid bounds for both generated separation models
+unless `--complete-recourse` skips feasibility separation. Equality-row duals
+need separate `@CTR_DUAL_LB` and `@CTR_DUAL_UB` entries.
+
+```shell
+idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
+    --method SICG_Dual --bound-provider bounds.txt
+```
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \

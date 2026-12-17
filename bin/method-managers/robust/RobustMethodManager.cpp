@@ -14,6 +14,7 @@
 #include "CCG_KKT_SOS1.h"
 #include "CCG_KKT_BigM.h"
 #include "SICG_Farkas.h"
+#include "SICG_Dual.h"
 #include "SICG_KKT_SOS1.h"
 #include "SICG_KKT_BigM.h"
 #include "CCG_MibS.h"
@@ -29,6 +30,7 @@ RobustMethodManager::RobustMethodManager(const Arguments& t_args) : AbstractMeth
     add<RobustMethods::CCG_KKT_SOS1>();
     add<RobustMethods::CCG_KKT_BigM>();
     add<RobustMethods::SICG_Farkas>();
+    add<RobustMethods::SICG_Dual>();
     add<RobustMethods::SICG_KKT_SOS1>();
     add<RobustMethods::SICG_KKT_BigM>();
     add<RobustMethods::CCG_MibS>();
