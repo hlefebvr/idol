@@ -142,6 +142,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
 | `--oracle` | string | auto | Node oracle of `BBBB`: `cut-generation` (objective uncertainty, continuous uncertainty set; branching on the convex combination of the cuts), `dantzig-wolfe` (binary uncertainty) or `critical-value`. By default, chosen in this order from the problem. |
 | `--iis` | flag | off | With `BBBB --oracle dantzig-wolfe`, use adaptive IIS-selected centroid branching. Requires an IIS-capable master solver (for example `--default-method Gurobi`); otherwise falls back to the all-cut centroid. |
+| `--inexact` | flag | off | Use `InexactMaster` with its library defaults for any `CCG_ALD*` method. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary. |
 | `--bound-provider` | file | — | Bounds for `CCG_KKT_BigM`, `SICG_KKT_BigM` and `SICG_Dual` separation models. Bounds must cover the generated feasibility and optimality models. |
@@ -160,6 +161,9 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `SICG_KKT_BigM` | Two-stage | Any integer/continuous | Continuous | Valid `--bound-provider` file |
 | `CCG_MibS` | Two-stage | General integer | Any | MibS, `--complete-recourse` |
 | `CCG_ALD` | Two-stage | Binary | Any | Solver with SOS1 |
+| `CCG_ALD_Systematic` | Two-stage | Binary | Any | Solver with SOS1; verify every outer adversary solve |
+| `CCG_ALD_Lazy` | Two-stage | Binary | Any | Solver with SOS1; same configuration as `CCG_ALD` |
+| `CCG_ALD_Deferred` | Two-stage | Binary | Any | Solver with SOS1; defer penalty certification |
 | `Convexification` | Two-stage | Continuous, objective only | Continuous | — |
 | `BBBB` | Two-stage | Binary or general integer; continuous with objective uncertainty only | Any | Integer first-stage variables; see `--oracle` |
 

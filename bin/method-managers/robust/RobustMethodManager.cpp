@@ -27,6 +27,9 @@ RobustMethodManager::RobustMethodManager(const Arguments& t_args) : AbstractMeth
 
     add<RobustMethods::CCG_Farkas>();
     add<RobustMethods::CCG_ALD>();
+    add<RobustMethods::CCG_ALD_Systematic>();
+    add<RobustMethods::CCG_ALD_Lazy>();
+    add<RobustMethods::CCG_ALD_Deferred>();
     add<RobustMethods::CCG_KKT_SOS1>();
     add<RobustMethods::CCG_KKT_BigM>();
     add<RobustMethods::SICG_Farkas>();
@@ -74,6 +77,10 @@ void RobustMethodManager::set_optimizer(idol::Model& t_model) const {
     std::cout << "-- Using method " << method.name() << '.' << std::endl;
     if (m_arguments.max_min_use_iis && method.name() != "BBBB") {
         std::cerr << "The --iis option is only available with --method BBBB." << std::endl;
+        exit(1);
+    }
+    if (m_arguments.inexact && method.name().rfind("CCG_ALD", 0) != 0) {
+        std::cerr << "The --inexact option is only available with CCG_ALD methods." << std::endl;
         exit(1);
     }
     method.set_optimizer(t_model, *this);

@@ -354,6 +354,12 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             "solver with IIS support, such as Gurobi; otherwise branching falls back to the all-cut centroid.")
             ->configurable();
 
+        t_target->add_flag(
+            "--inexact",
+            result.inexact,
+            "Use the inexact CCG master strategy with a CCG_ALD method (library default settings).")
+            ->configurable();
+
         t_target->add_option(
             "--n-policies",
             result.n_policies,

@@ -51,6 +51,7 @@ public:
     unsigned int n_policies = -1;
     std::string max_min_oracle;
     bool max_min_use_iis = false;
+    bool inexact = false;
 
     static Arguments parse(int t_argc, const char** t_argv);
 };

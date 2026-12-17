@@ -303,6 +303,7 @@ their assumptions on the uncertainty set and the second stage.
 | `SICG_KKT_BigM` | Any (continuous or integer) | Continuous LP | Valid `--bound-provider` file |
 | `CCG_MibS`     | General integer | LP or MIP | MibS; `--complete-recourse` when the recourse is always feasible |
 | `CCG_ALD`      | Binary | LP or MIP | Solver with SOS1 (Gurobi, CPLEX) |
+| `CCG_ALD_Systematic`, `CCG_ALD_Lazy`, `CCG_ALD_Deferred` | Binary | LP or MIP | Solver with SOS1 (Gurobi, CPLEX) |
 
 **`CCG_KKT_SOS1`** solves the adversarial problem via its KKT
 single-level reformulation with SOS1 complementarities. Requires a
@@ -369,12 +370,20 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
 
 **`CCG_ALD`** solves the adversarial problem by the augmented Lagrangian dual method of Subramanyam (2022), with
 the correction of Lefebvre and Subramanyam (2025), when \f$U\f$ is binary. The second stage may contain integer
-variables. The penalty parameter of the method is checked only at the last iteration, so the upper bound remains
-infinite until then. Requires a solver with SOS1 support; see \ref lib_bilevel_augmented_lagrangian.
+variables. `CCG_ALD` is an alias for `CCG_ALD_Lazy`: the penalty is verified when separation finds no violated
+scenario. `CCG_ALD_Systematic` verifies at each adversary solve, while `CCG_ALD_Deferred` postpones verification
+until the CCG algorithm needs a certified upper bound. These three configurations preserve certified results.
+The optional `--inexact` flag uses the library's inexact master strategy with its default settings. Requires a
+solver with SOS1 support; see \ref lib_bilevel_augmented_lagrangian.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
     --method CCG_ALD
+```
+
+```shell
+idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
+    --method CCG_ALD_Deferred --inexact
 ```
 
 \note No separation method certifies robustness from a heuristic
