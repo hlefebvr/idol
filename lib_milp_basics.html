@@ -1,0 +1,400 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Basics</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Basics </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#lib_milp_basics_problem">A First MILP </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_basics_model">The idol Program </a>
+    <ul>
+      <li class="level2">
+        <a href="#lib_milp_basics_env">Environment and model </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_basics_vars">Variables and constraints </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_basics_solve">Attaching an optimizer </a>
+      </li>
+      <li class="level2">
+        <a href="#lib_milp_basics_result">Reading the result </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_basics_status">Status and Reason </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_basics_next">Next Steps </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Model a mixed-integer linear program and solve it with idol.</p>
+<p>The purpose of this page is to solve a first mixed-integer linear program (MILP) with idol and interpret its output. It introduces the four core objects of the library — <span class="tt">Env</span>, <span class="tt">Model</span>, <span class="tt">Var</span>, <span class="tt">Ctr</span> — and the factory mechanism used to attach a solver.</p>
+<p>A detailed treatment of the modeling layer is given in <a class="el" href="lib_milp_modeling.html" title="Modeling Reference">Modeling Reference</a>, and the optimizer interface is covered in <a class="el" href="lib_milp_optimizers.html" title="Optimizers and Solutions">Optimizers and Solutions</a>.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_basics_problem"></a>
+A First MILP</h1>
+<p>Consider the integer program</p>
+<p class="formulaDsp">
+\[\begin{aligned}
+\min_{x,y} \quad &amp; -x - 2y \\
+\text{s.t.}\quad &amp; -x + y \le 1, \\
+                 &amp; 2x + 3y \le 12, \\
+                 &amp; 3x + 2y \le 12, \\
+                 &amp; x,y \in \mathbb{Z}_{\ge 0}.
+\end{aligned}
+\]
+</p>
+<p>Its continuous relaxation admits the unique optimum \((x^\star, y^\star) = (2.4, 2.4)\) with value \(-7.2\). The integer-constrained problem admits the unique optimum \((x^\star, y^\star) = (2, 2)\) with value \(-6\).</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_basics_model"></a>
+The idol Program</h1>
+<p>The following program declares the model, attaches an open-source MILP solver, and prints the solution.</p>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &lt;iostream&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/modeling.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/wrappers/HiGHS/HiGHS.h&quot;</span></div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">using namespace </span>idol;</div>
+<div class="line"> </div>
+<div class="line"><span class="keywordtype">int</span> main() {</div>
+<div class="line"> </div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Env.html">Env</a> env;</div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Model.html">Model</a> model(env);</div>
+<div class="line"> </div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> x = model.add_var(0, Inf, Integer, -1, <span class="stringliteral">&quot;x&quot;</span>);</div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> y = model.add_var(0, Inf, Integer, -2, <span class="stringliteral">&quot;y&quot;</span>);</div>
+<div class="line"> </div>
+<div class="line">    model.add_ctr(-x +     y &lt;= 1);</div>
+<div class="line">    model.add_ctr(2 * x + 3 * y &lt;= 12);</div>
+<div class="line">    model.add_ctr(3 * x + 2 * y &lt;= 12);</div>
+<div class="line"> </div>
+<div class="line">    model.use(<a class="code hl_class" href="classidol_1_1HiGHS.html">HiGHS</a>());</div>
+<div class="line">    model.optimize();</div>
+<div class="line"> </div>
+<div class="line">    std::cout &lt;&lt; <span class="stringliteral">&quot;Status:    &quot;</span> &lt;&lt; model.get_status()    &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;Reason:    &quot;</span> &lt;&lt; model.get_reason()    &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;Objective: &quot;</span> &lt;&lt; model.get_best_obj()  &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;x = &quot;</span>        &lt;&lt; model.get_var_primal(x) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;y = &quot;</span>        &lt;&lt; model.get_var_primal(y) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line"> </div>
+<div class="line">    <span class="keywordflow">return</span> 0;</div>
+<div class="line">}</div>
+<div class="ttc" id="aclassidol_1_1Env_html"><div class="ttname"><a href="classidol_1_1Env.html">idol::Env</a></div><div class="ttdef"><b>Definition</b> <a href="Env_8h_source.html#l00217">Env.h:217</a></div></div>
+<div class="ttc" id="aclassidol_1_1HiGHS_html"><div class="ttname"><a href="classidol_1_1HiGHS.html">idol::HiGHS</a></div><div class="ttdef"><b>Definition</b> <a href="HiGHS_8h_source.html#l00015">HiGHS.h:15</a></div></div>
+<div class="ttc" id="aclassidol_1_1Model_html"><div class="ttname"><a href="classidol_1_1Model.html">idol::Model</a></div><div class="ttdef"><b>Definition</b> <a href="Model_8h_source.html#l00055">Model.h:55</a></div></div>
+</div><!-- fragment --><p>The program prints</p>
+<div class="fragment"><div class="line">Status:    Optimal</div>
+<div class="line">Reason:    Proved</div>
+<div class="line">Objective: -6</div>
+<div class="line">x = 2</div>
+<div class="line">y = 2</div>
+</div><!-- fragment --><p>The remaining paragraphs walk through its four building blocks.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_basics_env"></a>
+Environment and model</h2>
+<p>An <span class="tt">Env</span> owns every optimization object created within it and tracks their model-specific versions. It must outlive every <span class="tt">Model</span>, <span class="tt">Var</span>, and <span class="tt">Ctr</span> constructed from it. In practice, one environment per program is sufficient.</p>
+<p>A <span class="tt">Model</span> groups a set of variables, a set of constraints, and an objective function. Every model in idol is a minimization problem. A maximization objective is modeled by negating the objective expression.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_basics_vars"></a>
+Variables and constraints</h2>
+<p>The call <span class="tt">model.add_var(lb, ub, type, obj, name)</span> creates a variable with the given lower bound, upper bound, type (<span class="tt">Continuous</span>, <span class="tt">Integer</span>, or <span class="tt">Binary</span>), objective coefficient, and name. The sentinel values <span class="tt">Inf</span> and <span class="tt">-Inf</span> encode the absence of a finite bound; they are the magnitudes <span class="tt">±1e20</span>, not the IEEE infinities, because many external solvers interpret large finite values as unbounded.</p>
+<p>Linear constraints are built directly from the arithmetic operators. The expressions <span class="tt">-x + y &lt;= 1</span>, <span class="tt">2*x + 3*y &lt;= 12</span>, and <span class="tt">3*x + 2*y &lt;= 12</span> produce temporary constraint objects; <span class="tt">model.add_ctr</span> turns each into a <span class="tt">Ctr</span> attached to the model.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_basics_solve"></a>
+Attaching an optimizer</h2>
+<p>Formulating a model and solving it are kept separate. The library provides <em>optimizer factories</em> that store configuration independently of any model — for instance <span class="tt">HiGHS()</span>, <span class="tt">GLPK()</span>, <span class="tt">Gurobi()</span>, <span class="tt">Cplex()</span>, or the native <span class="tt">BranchAndBound&lt;DefaultNodeInfo&gt;()</span>. The call <span class="tt">model.use(factory)</span> instructs the model to construct an optimizer from the factory and bind it to the model. From that point, <span class="tt">model.optimize()</span> runs the solver.</p>
+<p>Switching to a different solver is a single-line change,</p>
+<div class="fragment"><div class="line">model.use(<a class="code hl_class" href="classidol_1_1Gurobi.html">Gurobi</a>());   <span class="comment">// commercial, requires a license</span></div>
+<div class="line">model.use(<a class="code hl_class" href="classidol_1_1HiGHS.html">HiGHS</a>());    <span class="comment">// open-source, MIT license</span></div>
+<div class="line">model.use(<a class="code hl_class" href="classidol_1_1GLPK.html">GLPK</a>());     <span class="comment">// open-source, GPL license</span></div>
+<div class="ttc" id="aclassidol_1_1GLPK_html"><div class="ttname"><a href="classidol_1_1GLPK.html">idol::GLPK</a></div><div class="ttdef"><b>Definition</b> <a href="GLPK_8h_source.html#l00016">GLPK.h:16</a></div></div>
+<div class="ttc" id="aclassidol_1_1Gurobi_html"><div class="ttname"><a href="classidol_1_1Gurobi.html">idol::Gurobi</a></div><div class="ttdef"><b>Definition</b> <a href="Gurobi_8h_source.html#l00020">Gurobi.h:20</a></div></div>
+</div><!-- fragment --><p>provided that the chosen solver is available at build time. See <a class="el" href="solver_configuration.html" title="External Solver Configuration">External Solver Configuration</a> for environment variables and build options.</p>
+<h2 class="doxsection"><a class="anchor" id="lib_milp_basics_result"></a>
+Reading the result</h2>
+<p>After <span class="tt">model.optimize()</span> returns, the model exposes a solution status, a termination reason, and the objective and primal values. The status should always be checked before the primal values are read, because an incumbent need not exist on termination (for instance, if the time limit expires before any feasible point is found).</p>
+<div class="fragment"><div class="line"><span class="keywordflow">if</span> (model.get_status() == Optimal || model.get_status() == Feasible) {</div>
+<div class="line">    std::cout &lt;&lt; model.get_best_obj() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">    std::cout &lt;&lt; model.get_var_primal(x) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">}</div>
+</div><!-- fragment --><p>Dual values, reduced costs, rays, Farkas certificates, and the solution pool are discussed in <a class="el" href="lib_milp_optimizers.html#lib_milp_optimizers_results" title="Querying Results">Querying Results</a>.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_basics_status"></a>
+Status and Reason</h1>
+<p>Two orthogonal enumerations summarize the outcome of a solve.</p>
+<ul>
+<li><span class="tt">SolutionStatus</span> describes what is available: a certified optimum (<span class="tt">Optimal</span>), a feasible incumbent without optimality proof (<span class="tt">Feasible</span>), a proof of infeasibility (<span class="tt">Infeasible</span>), a proof of unboundedness (<span class="tt">Unbounded</span>), the two-way disjunction (<span class="tt">InfOrUnbnd</span>), or none of the above (<span class="tt">Unknown</span>). The status <span class="tt">Loaded</span> means that no solve has been performed yet.</li>
+<li><span class="tt">SolutionReason</span> records why optimization stopped: by proof (<span class="tt">Proved</span>), by a resource limit (<span class="tt">TimeLimit</span>, <span class="tt">NodeLimit</span>, <span class="tt">IterLimit</span>, <span class="tt">MemoryLimit</span>, …), by cycling or numerical difficulties, by user interruption, or for no specific reason (<span class="tt">NotSpecified</span>).</li>
+</ul>
+<p>The absence of an incumbent is not a proof of infeasibility. In particular, <span class="tt">Unknown</span> never implies <span class="tt">Infeasible</span>. The combination <span class="tt">Infeasible / Proved</span> is the only one that enables a Farkas certificate, and <span class="tt">Unbounded / Proved</span> is the only one that enables a primal ray.</p>
+<p> 
+<div class="example">
+<div class="example-title">Example</div>
+</p>
+<p>A solve that hits its time limit before finding a feasible point reports <span class="tt">Unknown / TimeLimit</span>. A solve that proves no feasible point exists reports <span class="tt">Infeasible / Proved</span>. The two outcomes are distinct and must be tested separately.</p>
+<p> 
+</div>
+</p>
+<p>The following table enumerates every valid combination; any pair not listed cannot occur.</p>
+<table class="markdownTable">
+<tr>
+<th>Status</th><th>Valid reason</th><th>Meaning</th></tr>
+<tr>
+<td><code>Loaded</code></td><td><code>NotSpecified</code></td><td>The model has not produced a solve result.</td></tr>
+<tr>
+<td><code>Optimal</code></td><td><code>Proved</code></td><td>A feasible point is available and optimality is proven.</td></tr>
+<tr>
+<td rowspan="10" style="vertical-align:middle"><code>Feasible</code></td><td><code>NotSpecified</code></td><td>A feasible point is available; the optimizer supplied no specific termination reason.</td></tr>
+<tr>
+<td><code>TimeLimit</code></td><td>A feasible point is available and the time limit stopped optimization.</td></tr>
+<tr>
+<td><code>IterLimit</code></td><td>A feasible point is available and the iteration limit stopped optimization.</td></tr>
+<tr>
+<td><code>NodeLimit</code></td><td>A feasible point is available and the node limit stopped optimization.</td></tr>
+<tr>
+<td><code>ObjLimit</code></td><td>A feasible point is available and an objective limit stopped optimization.</td></tr>
+<tr>
+<td><code>SolutionLimit</code></td><td>A feasible point is available and the solution limit stopped optimization.</td></tr>
+<tr>
+<td><code>MemoryLimit</code></td><td>A feasible point is available and the memory limit stopped optimization.</td></tr>
+<tr>
+<td><code>Cycling</code></td><td>A feasible point is available and cycling stopped optimization.</td></tr>
+<tr>
+<td><code>Numerical</code></td><td>A feasible point is available, but numerical difficulties prevented a proof of optimality.</td></tr>
+<tr>
+<td><code>Interrupted</code></td><td>A feasible point is available and optimization was interrupted.</td></tr>
+<tr>
+<td><code>Infeasible</code></td><td><code>Proved</code></td><td>Infeasibility is proven.</td></tr>
+<tr>
+<td><code>InfOrUnbnd</code></td><td><code>Proved</code></td><td>Only the infeasible-or-unbounded disjunction is proven.</td></tr>
+<tr>
+<td><code>Unbounded</code></td><td><code>Proved</code></td><td>Unboundedness is proven.</td></tr>
+<tr>
+<td rowspan="9" style="vertical-align:middle"><code>Unknown</code></td><td><code>NotSpecified</code></td><td>No feasible point or proof is available and no specific reason was supplied.</td></tr>
+<tr>
+<td><code>TimeLimit</code></td><td>The time limit was reached without a feasible point or proof.</td></tr>
+<tr>
+<td><code>IterLimit</code></td><td>The iteration limit was reached without a feasible point or proof.</td></tr>
+<tr>
+<td><code>NodeLimit</code></td><td>The node limit was reached without a feasible point or proof.</td></tr>
+<tr>
+<td><code>ObjLimit</code></td><td>An objective limit was reached without a feasible point or proof.</td></tr>
+<tr>
+<td><code>MemoryLimit</code></td><td>The memory limit was reached without a feasible point or proof.</td></tr>
+<tr>
+<td><code>Cycling</code></td><td>Cycling stopped optimization without a feasible point or proof.</td></tr>
+<tr>
+<td><code>Numerical</code></td><td>Numerical difficulties stopped optimization without a feasible point or proof.</td></tr>
+<tr>
+<td><code>Interrupted</code></td><td>Optimization was interrupted without a feasible point or proof.</td></tr>
+</table>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_basics_next"></a>
+Next Steps</h1>
+<ul>
+<li><a class="el" href="lib_milp_modeling.html" title="Modeling Reference">Modeling Reference</a> covers environments, models, variables, expressions, linear/quadratic/SOS constraints, objectives, and annotations.</li>
+<li><a class="el" href="lib_milp_optimizers.html" title="Optimizers and Solutions">Optimizers and Solutions</a> covers optimizer factories, parameters, solution access, re-optimization, algorithmic composition, and the interface for writing a custom optimizer.</li>
+<li><a class="el" href="lib_milp_branch_and_bound.html" title="Branch-and-Bound">Branch-and-Bound</a> introduces the native branch-and-bound algorithm.</li>
+<li><a class="el" href="lib_milp_branch_and_price.html" title="Branch-and-Price">Branch-and-Price</a> introduces the native branch-and-price algorithm built on Dantzig-Wolfe decomposition. </li>
+</ul>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

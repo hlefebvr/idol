@@ -1,0 +1,399 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Custom pricing with presolve</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Custom pricing with presolve </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><p>Shows how a custom branch-and-price pricer uses presolve metadata to recover original coordinates.</p>
+<p>This example has one branch-and-price solve. Its <span class="tt">LambdaOptimizer</span> receives a pricing model changed by presolve, solves an equivalent model in original coordinates with CPLEX, and returns a point in the pricing model's coordinates.</p>
+<h1 class="doxsection"><a class="anchor" id="autotoc_md7"></a>
+Original model</h1>
+<p>Let \(x\) be a continuous production level. We solve</p>
+<p class="formulaDsp">
+\[    \begin{aligned}
+        \min_x \quad &amp; -8x \\
+        \text{s.t.} \quad &amp; x \le 2, \\
+                          &amp; 0 \le x \le 4.
+    \end{aligned}
+\]
+</p>
+<p>The capacity row is tighter than the variable bound, so the custom pricer must reconstruct that row. The optimal production level is \(x=2\), with objective \(-16\).</p>
+<h1 class="doxsection"><a class="anchor" id="autotoc_md8"></a>
+Decomposition</h1>
+<p>The production variable and capacity row belong to one Dantzig&ndash;Wolfe subproblem. Its feasible set is \(X=\{x:0\le x\le4,\ x\le2\}\). The restricted master uses columns \(v\in X\) and convexity weights:</p>
+<p class="formulaDsp">
+\[    \min_{\lambda\ge0}\ \sum_{v\in V}(-8v)\lambda_v
+    \qquad\text{s.t.}\qquad \sum_{v\in V}\lambda_v=1.
+\]
+</p>
+<p>Here \(V\) is the set of columns generated so far. GLPK solves this master. The custom pricer finds another feasible production level when column generation requests one. If \(\sigma\) is the dual multiplier of the convexity equation, the original-coordinate pricing problem is</p>
+<p class="formulaDsp">
+\[    \min_{x\in X}\ (-8x-\sigma).
+\]
+</p>
+<p>The constant \(-\sigma\) changes the reduced cost, but not the minimizing production level.</p>
+<h1 class="doxsection"><a class="anchor" id="autotoc_md9"></a>
+Pricing with presolve</h1>
+<p>Before decomposition, <span class="tt">StandardScaling</span> changes the continuous variable to \(z\), with \(x=Dz\) and \(D&gt;0\). Row scaling is disabled in this example. Thus the scaled pricing problem has the form</p>
+<p class="formulaDsp">
+\[    \min_{z}\ (-8Dz-\sigma)
+    \qquad\text{s.t.}\qquad Dz\le2,\quad 0\le Dz\le4.
+\]
+</p>
+<p>More generally, if the current pricing model has objective coefficient \(\widetilde c\), row coefficient \(\widetilde a\), and bounds \([\widetilde\ell,\widetilde u]\), the custom pricer reconstructs</p>
+<p class="formulaDsp">
+\[    c=\widetilde c/D,\qquad
+    a=\widetilde a/D,\qquad
+    [\ell,u]=[D\widetilde\ell,D\widetilde u].
+\]
+</p>
+<p>The <span class="tt">LambdaOptimizer</span> reads the <em>current</em> pricing objective, bounds, and rows on every call. It obtains \(D\) from <span class="tt">StandardScaling::Info</span>, builds the equivalent original-coordinate pricing model, and solves it with CPLEX. Thus any pricing objective updates are included in the reconstructed model. Infinite bounds remain infinite rather than being multiplied by the scale factor.</p>
+<p>CPLEX returns \(x^*\). Column generation expects a point for its scaled pricing model, so the pricer submits \(z^*=x^*/D\). It evaluates that point with the current pricing objective to report the correct value, including any objective constant. The same conversion is applied to every variable and linear row in the pricing model. The pricer reports <span class="tt">Optimal</span> and an exact objective bound only after CPLEX proves the reconstructed LP optimal; otherwise it raises an exception. The example uses continuous pricing, so this LP requirement is explicit.</p>
+<p>The final solution is reported for the original model: objective \(-16\) and production \(2\).</p>
+<p>See <a class="el" href="lib_milp_bnb_presolve.html#lib_milp_bnb_presolve_custom_pricing" title="Custom Pricing after Presolve">Custom Pricing after Presolve</a> for the general coordinate convention.</p>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &lt;iostream&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;unordered_map&gt;</span></div>
+<div class="line"> </div>
+<div class="line"><span class="preprocessor">#include &quot;idol/modeling.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/general/optimizers/LambdaOptimizer/LambdaOptimizer.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/general/optimizers/LambdaOptimizer/LambdaContext.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/branch-and-bound/BranchAndBound.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/branch-and-bound/branching-rules/factories/MostInfeasible.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/branch-and-bound/node-selection-rules/factories/BestBound.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/dantzig-wolfe/DantzigWolfeDecomposition.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/dantzig-wolfe/infeasibility-strategies/ArtificialCosts.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/presolve/StandardScaling.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/wrappers/Cplex/Cplex.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h&quot;</span></div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">using namespace </span>idol;</div>
+<div class="line"> </div>
+<div class="line"><span class="keywordtype">int</span> main() {</div>
+<div class="line"> </div>
+<div class="line"><span class="comment">    /********/</span></div>
+<div class="line">    <span class="comment">/* Data */</span></div>
+<div class="line"><span class="comment">    /********/</span></div>
+<div class="line"> </div>
+<div class="line">    <span class="comment">// The model minimizes -8 x subject to 0 &lt;= x &lt;= 4 and x &lt;= 2.</span></div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Env.html">Env</a> env;</div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Annotation.html">Annotation&lt;unsigned int&gt;</a> decomposition(env, <span class="stringliteral">&quot;decomposition&quot;</span>, MasterId);</div>
+<div class="line"> </div>
+<div class="line"><span class="comment">    /****************/</span></div>
+<div class="line">    <span class="comment">/* Build model  */</span></div>
+<div class="line"><span class="comment">    /****************/</span></div>
+<div class="line"> </div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Model.html">Model</a> model(env);</div>
+<div class="line"> </div>
+<div class="line">    <span class="comment">// The production variable and its capacity row form one Dantzig-Wolfe block.</span></div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> production = model.add_var(0., 4., Continuous, -8., <span class="stringliteral">&quot;production&quot;</span>);</div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> capacity = model.add_ctr(production &lt;= 2., <span class="stringliteral">&quot;capacity&quot;</span>);</div>
+<div class="line">    production.set(decomposition, 0);</div>
+<div class="line">    capacity.set(decomposition, 0);</div>
+<div class="line"> </div>
+<div class="line"><span class="comment">    /****************************************************/</span></div>
+<div class="line">    <span class="comment">/* Define a presolve-aware custom pricing optimizer */</span></div>
+<div class="line"><span class="comment">    /****************************************************/</span></div>
+<div class="line"> </div>
+<div class="line">    <span class="comment">// Presolve scales continuous variables before branch-and-price invokes this pricer. Use its</span></div>
+<div class="line">    <span class="comment">// typed metadata to rebuild the current pricing problem in original coordinates for CPLEX,</span></div>
+<div class="line">    <span class="comment">// then return primal values in the scaled coordinates expected by column generation.</span></div>
+<div class="line">    <span class="keyword">const</span> <a class="code hl_class" href="classidol_1_1LambdaOptimizer.html">LambdaOptimizer</a> cplex_pricing([](<a class="code hl_class" href="classidol_1_1LambdaContext.html">LambdaContext</a>&amp; t_context) {</div>
+<div class="line">        <span class="keyword">const</span> <span class="keyword">auto</span>&amp; pricing = t_context.get_model();</div>
+<div class="line">        <a class="code hl_class" href="classidol_1_1Model.html">Model</a> original_pricing(pricing.env());</div>
+<div class="line">        std::unordered_map&lt;Var, Var&gt; original_variables;</div>
+<div class="line"> </div>
+<div class="line">        <span class="keyword">const</span> <span class="keyword">auto</span> column_scale = [&amp;pricing](<span class="keyword">const</span> <a class="code hl_class" href="classidol_1_1Var.html">Var</a>&amp; t_var) {</div>
+<div class="line">            <span class="keywordflow">if</span> (!pricing.has_presolve_info&lt;<a class="code hl_class" href="classidol_1_1Presolvers_1_1StandardScaling.html">Presolvers::StandardScaling</a>&gt;()) <span class="keywordflow">return</span> 1.;</div>
+<div class="line">            <span class="keywordflow">return</span> pricing.presolve_info&lt;<a class="code hl_class" href="classidol_1_1Presolvers_1_1StandardScaling.html">Presolvers::StandardScaling</a>&gt;().get_column_scale(t_var);</div>
+<div class="line">        };</div>
+<div class="line"> </div>
+<div class="line">        <span class="comment">// Undo x = D z: original bounds are D times scaled bounds, and original costs are</span></div>
+<div class="line">        <span class="comment">// scaled costs divided by D. Missing factors mean that the variable was not scaled.</span></div>
+<div class="line">        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; var : pricing.vars()) {</div>
+<div class="line">            <span class="keyword">const</span> <span class="keywordtype">double</span> scale = column_scale(var);</div>
+<div class="line">            original_variables.emplace(var, original_pricing.add_var(</div>
+<div class="line">                is_neg_inf(pricing.get_var_lb(var)) ? -Inf : pricing.get_var_lb(var) * scale,</div>
+<div class="line">                is_pos_inf(pricing.get_var_ub(var)) ? Inf : pricing.get_var_ub(var) * scale,</div>
+<div class="line">                pricing.get_var_type(var),</div>
+<div class="line">                pricing.get_var_obj(var) / scale,</div>
+<div class="line">                var.name()));</div>
+<div class="line">        }</div>
+<div class="line"> </div>
+<div class="line">        <span class="comment">// Recover the original matrix coefficients while retaining current pricing rows and RHSs.</span></div>
+<div class="line">        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; ctr : pricing.ctrs()) {</div>
+<div class="line">            <a class="code hl_class" href="classidol_1_1LinExpr.html">LinExpr&lt;Var&gt;</a> row;</div>
+<div class="line">            <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; [var, coefficient] : pricing.get_ctr_row(ctr)) {</div>
+<div class="line">                <span class="keyword">const</span> <span class="keywordtype">double</span> scale = column_scale(var);</div>
+<div class="line">                row += (coefficient / scale) * original_variables.at(var);</div>
+<div class="line">            }</div>
+<div class="line">            original_pricing.add_ctr(std::move(row), pricing.get_ctr_type(ctr),</div>
+<div class="line">                                     pricing.get_ctr_rhs(ctr), ctr.name());</div>
+<div class="line">        }</div>
+<div class="line"> </div>
+<div class="line">        original_pricing.use(Cplex::ContinuousRelaxation());</div>
+<div class="line">        original_pricing.optimize();</div>
+<div class="line">        <span class="keywordflow">if</span> (original_pricing.get_status() != Optimal)</div>
+<div class="line">            <span class="keywordflow">throw</span> <a class="code hl_class" href="classidol_1_1Exception.html">Exception</a>(<span class="stringliteral">&quot;Custom pricing requires an optimal CPLEX LP solution.&quot;</span>);</div>
+<div class="line"> </div>
+<div class="line">        <span class="comment">// CPLEX returns x; the pricing optimizer must submit z = D^{-1} x.</span></div>
+<div class="line">        PrimalPoint pricing_solution;</div>
+<div class="line">        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; var : pricing.vars()) {</div>
+<div class="line">            <span class="keyword">const</span> <span class="keywordtype">double</span> scale = column_scale(var);</div>
+<div class="line">            <span class="keyword">const</span> <span class="keywordtype">double</span> value = original_pricing.get_var_primal(original_variables.at(var)) / scale;</div>
+<div class="line">            pricing_solution.set(var, value);</div>
+<div class="line">            t_context.set_var_primal(var, value);</div>
+<div class="line">        }</div>
+<div class="line"> </div>
+<div class="line">        <span class="keyword">const</span> <span class="keywordtype">double</span> objective = evaluate(pricing.get_obj_expr(), pricing_solution);</div>
+<div class="line">        t_context.set_best_obj(objective);</div>
+<div class="line">        t_context.set_best_bound(objective);</div>
+<div class="line">        t_context.set_status(Optimal);</div>
+<div class="line">    });</div>
+<div class="line"> </div>
+<div class="line"><span class="comment">    /****************************************/</span></div>
+<div class="line">    <span class="comment">/* Configure branch-and-price and solve */</span></div>
+<div class="line"><span class="comment">    /****************************************/</span></div>
+<div class="line"> </div>
+<div class="line">    <span class="comment">// Use GLPK for the restricted master and the custom CPLEX-backed optimizer for pricing.</span></div>
+<div class="line">    <span class="keyword">auto</span> column_generation = <a class="code hl_class" href="classidol_1_1DantzigWolfeDecomposition.html">DantzigWolfeDecomposition</a>(decomposition);</div>
+<div class="line">    column_generation.with_master_optimizer(GLPK::ContinuousRelaxation());</div>
+<div class="line">    column_generation.with_default_sub_problem_spec(</div>
+<div class="line">        <a class="code hl_class" href="classidol_1_1DantzigWolfe_1_1SubProblem.html">DantzigWolfe::SubProblem</a>().add_optimizer(cplex_pricing));</div>
+<div class="line">    column_generation.with_infeasibility_strategy(<a class="code hl_class" href="classidol_1_1DantzigWolfe_1_1ArtificialCosts.html">DantzigWolfe::ArtificialCosts</a>());</div>
+<div class="line"> </div>
+<div class="line">    <span class="comment">// Continuous-column scaling creates the coordinate conversion exercised by the custom pricer.</span></div>
+<div class="line">    <span class="keyword">auto</span> branch_and_bound = <a class="code hl_class" href="classidol_1_1BranchAndBound.html">BranchAndBound&lt;DefaultNodeInfo&gt;</a>();</div>
+<div class="line">    branch_and_bound.with_node_optimizer(column_generation);</div>
+<div class="line">    branch_and_bound.with_node_selection_rule(<a class="code hl_class" href="classidol_1_1BestBound.html">BestBound</a>());</div>
+<div class="line">    branch_and_bound.with_branching_rule(<a class="code hl_class" href="classidol_1_1MostInfeasible.html">MostInfeasible</a>());</div>
+<div class="line">    branch_and_bound.add_presolver(<a class="code hl_class" href="classidol_1_1Presolvers_1_1StandardScaling.html">Presolvers::StandardScaling</a>()</div>
+<div class="line">                                       .with_row_scaling(<span class="keyword">false</span>)</div>
+<div class="line">                                       .with_column_scaling(<span class="keyword">true</span>));</div>
+<div class="line"> </div>
+<div class="line">    model.use(branch_and_bound);</div>
+<div class="line">    model.optimize();</div>
+<div class="line">    <span class="keywordflow">if</span> (model.get_status() != Optimal)</div>
+<div class="line">        <span class="keywordflow">throw</span> <a class="code hl_class" href="classidol_1_1Exception.html">Exception</a>(<span class="stringliteral">&quot;Branch-and-price did not solve the production model to optimality.&quot;</span>);</div>
+<div class="line"> </div>
+<div class="line">    std::cout &lt;&lt; <span class="stringliteral">&quot;Optimal objective: &quot;</span> &lt;&lt; model.get_best_obj() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span></div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;Production: &quot;</span> &lt;&lt; model.get_var_primal(production) &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line"> </div>
+<div class="line">    <span class="keywordflow">return</span> 0;</div>
+<div class="line">}</div>
+<div class="ttc" id="aclassidol_1_1Annotation_html"><div class="ttname"><a href="classidol_1_1Annotation.html">idol::Annotation</a></div><div class="ttdef"><b>Definition</b> <a href="Annotation_8h_source.html#l00016">Annotation.h:16</a></div></div>
+<div class="ttc" id="aclassidol_1_1BestBound_html"><div class="ttname"><a href="classidol_1_1BestBound.html">idol::BestBound</a></div><div class="ttdef"><b>Definition</b> <a href="factories_2BestBound_8h_source.html#l00015">BestBound.h:15</a></div></div>
+<div class="ttc" id="aclassidol_1_1BranchAndBound_html"><div class="ttname"><a href="classidol_1_1BranchAndBound.html">idol::BranchAndBound</a></div><div class="ttdef"><b>Definition</b> <a href="BranchAndBound_8h_source.html#l00031">BranchAndBound.h:31</a></div></div>
+<div class="ttc" id="aclassidol_1_1DantzigWolfeDecomposition_html"><div class="ttname"><a href="classidol_1_1DantzigWolfeDecomposition.html">idol::DantzigWolfeDecomposition</a></div><div class="ttdef"><b>Definition</b> <a href="DantzigWolfeDecomposition_8h_source.html#l00021">DantzigWolfeDecomposition.h:21</a></div></div>
+<div class="ttc" id="aclassidol_1_1DantzigWolfe_1_1ArtificialCosts_html"><div class="ttname"><a href="classidol_1_1DantzigWolfe_1_1ArtificialCosts.html">idol::DantzigWolfe::ArtificialCosts</a></div><div class="ttdef"><b>Definition</b> <a href="ArtificialCosts_8h_source.html#l00015">ArtificialCosts.h:15</a></div></div>
+<div class="ttc" id="aclassidol_1_1DantzigWolfe_1_1SubProblem_html"><div class="ttname"><a href="classidol_1_1DantzigWolfe_1_1SubProblem.html">idol::DantzigWolfe::SubProblem</a></div><div class="ttdef"><b>Definition</b> <a href="dantzig-wolfe_2SubProblem_8h_source.html#l00018">SubProblem.h:18</a></div></div>
+<div class="ttc" id="aclassidol_1_1Env_html"><div class="ttname"><a href="classidol_1_1Env.html">idol::Env</a></div><div class="ttdef"><b>Definition</b> <a href="Env_8h_source.html#l00217">Env.h:217</a></div></div>
+<div class="ttc" id="aclassidol_1_1Exception_html"><div class="ttname"><a href="classidol_1_1Exception.html">idol::Exception</a></div><div class="ttdef"><b>Definition</b> <a href="Exception_8h_source.html#l00015">Exception.h:15</a></div></div>
+<div class="ttc" id="aclassidol_1_1LambdaContext_html"><div class="ttname"><a href="classidol_1_1LambdaContext.html">idol::LambdaContext</a></div><div class="ttdef"><b>Definition</b> <a href="LambdaContext_8h_source.html#l00013">LambdaContext.h:13</a></div></div>
+<div class="ttc" id="aclassidol_1_1LambdaOptimizer_html"><div class="ttname"><a href="classidol_1_1LambdaOptimizer.html">idol::LambdaOptimizer</a></div><div class="ttdef"><b>Definition</b> <a href="LambdaOptimizer_8h_source.html#l00017">LambdaOptimizer.h:17</a></div></div>
+<div class="ttc" id="aclassidol_1_1LinExpr_html"><div class="ttname"><a href="classidol_1_1LinExpr.html">idol::LinExpr</a></div><div class="ttdef"><b>Definition</b> <a href="LinExpr_8h_source.html#l00028">LinExpr.h:28</a></div></div>
+<div class="ttc" id="aclassidol_1_1Model_html"><div class="ttname"><a href="classidol_1_1Model.html">idol::Model</a></div><div class="ttdef"><b>Definition</b> <a href="Model_8h_source.html#l00055">Model.h:55</a></div></div>
+<div class="ttc" id="aclassidol_1_1MostInfeasible_html"><div class="ttname"><a href="classidol_1_1MostInfeasible.html">idol::MostInfeasible</a></div><div class="ttdef"><b>Definition</b> <a href="factories_2MostInfeasible_8h_source.html#l00015">MostInfeasible.h:15</a></div></div>
+<div class="ttc" id="aclassidol_1_1Presolvers_1_1StandardScaling_html"><div class="ttname"><a href="classidol_1_1Presolvers_1_1StandardScaling.html">idol::Presolvers::StandardScaling</a></div><div class="ttdef"><b>Definition</b> <a href="StandardScaling_8h_source.html#l00026">StandardScaling.h:26</a></div></div>
+<div class="ttc" id="aclassidol_1_1Var_html"><div class="ttname"><a href="classidol_1_1Var.html">idol::Var</a></div><div class="ttdef"><b>Definition</b> <a href="Var_8h_source.html#l00027">Var.h:27</a></div></div>
+</div><!-- fragment --> </div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

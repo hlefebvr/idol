@@ -1,0 +1,2470 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Optimizers::Cplex::DynamicLib Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Optimizers</b></li><li class="navelem"><a href="classidol_1_1Optimizers_1_1Cplex.html">Cplex</a></li><li class="navelem"><a href="classidol_1_1Optimizers_1_1Cplex_1_1DynamicLib.html">DynamicLib</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#pub-types">Public Types</a> &#124;
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="#pub-attribs">Public Attributes</a> &#124;
+<a href="classidol_1_1Optimizers_1_1Cplex_1_1DynamicLib-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Optimizers::Cplex::DynamicLib Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00108">108</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
+Public Types</h2></td></tr>
+<tr class="memitem:a4272136f1895833eb9651822dc190506" id="r_a4272136f1895833eb9651822dc190506"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a4272136f1895833eb9651822dc190506">version_t</a> = const char*(IDOL_CPXPUBLIC*)(CPXCENVptr)</td></tr>
+<tr class="memitem:ac12319e47e75202f4cfeb97ee02925eb" id="r_ac12319e47e75202f4cfeb97ee02925eb"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ac12319e47e75202f4cfeb97ee02925eb">open_t</a> = CPXENVptr(IDOL_CPXPUBLIC*)(int*)</td></tr>
+<tr class="memitem:acdcdd087052401b3988384e522bcc0be" id="r_acdcdd087052401b3988384e522bcc0be"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#acdcdd087052401b3988384e522bcc0be">close_t</a> = int(IDOL_CPXPUBLIC*)(CPXENVptr*)</td></tr>
+<tr class="memitem:a6a610106bca66522707a2576a64e3011" id="r_a6a610106bca66522707a2576a64e3011"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a6a610106bca66522707a2576a64e3011">create_t</a> = CPXLPptr(IDOL_CPXPUBLIC*)(CPXCENVptr,int*,const char*)</td></tr>
+<tr class="memitem:ab9d4c751471f8d2bd57d434ad0e7d96e" id="r_ab9d4c751471f8d2bd57d434ad0e7d96e"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ab9d4c751471f8d2bd57d434ad0e7d96e">free_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr*)</td></tr>
+<tr class="memitem:a5d569affa81ba28756d90838d670688b" id="r_a5d569affa81ba28756d90838d670688b"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a5d569affa81ba28756d90838d670688b">error_t</a> = char*(IDOL_CPXPUBLIC*)(CPXCENVptr,int,char*)</td></tr>
+<tr class="memitem:ae50539be9244e3688562ee004d3d2940" id="r_ae50539be9244e3688562ee004d3d2940"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ae50539be9244e3688562ee004d3d2940">addcols_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int,const double*,const int*,const int*,const double*,const double*,const double*,char**)</td></tr>
+<tr class="memitem:afdae00565ffe474c50216820cdd679ea" id="r_afdae00565ffe474c50216820cdd679ea"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#afdae00565ffe474c50216820cdd679ea">addrows_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int,int,const double*,const char*,const int*,const int*,const double*,char**,char**)</td></tr>
+<tr class="memitem:abbba3d28786f0c977d11ad15afb94476" id="r_abbba3d28786f0c977d11ad15afb94476"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#abbba3d28786f0c977d11ad15afb94476">addqconstr_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int,double,int,const int*,const double*,const int*,const int*,const double*,const char*)</td></tr>
+<tr class="memitem:a067345e1fc03beb6b2ed5d9cc841f6a9" id="r_a067345e1fc03beb6b2ed5d9cc841f6a9"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a067345e1fc03beb6b2ed5d9cc841f6a9">addsos_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int,const char*,const int*,const int*,const double*,char**)</td></tr>
+<tr class="memitem:abe45bef02bb02b4ed5bccbf6098a685e" id="r_abe45bef02bb02b4ed5bccbf6098a685e"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#abe45bef02bb02b4ed5bccbf6098a685e">opt_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr)</td></tr>
+<tr class="memitem:a36c4e990da5ea8409f0aaf00a5730ab0" id="r_a36c4e990da5ea8409f0aaf00a5730ab0"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a36c4e990da5ea8409f0aaf00a5730ab0">stat_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr)</td></tr>
+<tr class="memitem:a400c31e4c26e02bcbb8b8a20239e20b7" id="r_a400c31e4c26e02bcbb8b8a20239e20b7"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a400c31e4c26e02bcbb8b8a20239e20b7">solninfo_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,int*,int*)</td></tr>
+<tr class="memitem:aef9bc16b6654769c38855c4f0bfa6d7f" id="r_aef9bc16b6654769c38855c4f0bfa6d7f"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#aef9bc16b6654769c38855c4f0bfa6d7f">getdbl_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*)</td></tr>
+<tr class="memitem:a70a5781bc61453fccb5b5320acba2d9f" id="r_a70a5781bc61453fccb5b5320acba2d9f"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a70a5781bc61453fccb5b5320acba2d9f">getvec_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*,int,int)</td></tr>
+<tr class="memitem:a9955c1b070eb54970ca32ff0821aac27" id="r_a9955c1b070eb54970ca32ff0821aac27"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a9955c1b070eb54970ca32ff0821aac27">getray_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*)</td></tr>
+<tr class="memitem:afd3c6556c727efec6f0014e5e43be985" id="r_afd3c6556c727efec6f0014e5e43be985"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#afd3c6556c727efec6f0014e5e43be985">farkas_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*,double*)</td></tr>
+<tr class="memitem:a924ab78894a83b6515d3a37790d6e219" id="r_a924ab78894a83b6515d3a37790d6e219"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a924ab78894a83b6515d3a37790d6e219">chgbds_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,const int*,const char*,const double*)</td></tr>
+<tr class="memitem:af57d78e7f4a20f0b613c75b17c8d55f2" id="r_af57d78e7f4a20f0b613c75b17c8d55f2"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#af57d78e7f4a20f0b613c75b17c8d55f2">chgctype_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,const int*,const char*)</td></tr>
+<tr class="memitem:a6a97d72a16a29eb65c4d3add79a9cb07" id="r_a6a97d72a16a29eb65c4d3add79a9cb07"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a6a97d72a16a29eb65c4d3add79a9cb07">chgvec_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,const int*,const double*)</td></tr>
+<tr class="memitem:ae1b8943ee5260af4786488f69ce2c4e9" id="r_ae1b8943ee5260af4786488f69ce2c4e9"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ae1b8943ee5260af4786488f69ce2c4e9">chgsense_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,const int*,const char*)</td></tr>
+<tr class="memitem:ab2477049510a32e6b385626974a15982" id="r_ab2477049510a32e6b385626974a15982"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ab2477049510a32e6b385626974a15982">chgcoef_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int,double)</td></tr>
+<tr class="memitem:a771496fedb257555d377c6c413ee5f44" id="r_a771496fedb257555d377c6c413ee5f44"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a771496fedb257555d377c6c413ee5f44">chgoffset_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,double)</td></tr>
+<tr class="memitem:a3dfaeb37a3341606e32dcff1bda2508b" id="r_a3dfaeb37a3341606e32dcff1bda2508b"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a3dfaeb37a3341606e32dcff1bda2508b">chgsen_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int)</td></tr>
+<tr class="memitem:ad1cdb07ef6472ce9bd7f5f961b37001c" id="r_ad1cdb07ef6472ce9bd7f5f961b37001c"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ad1cdb07ef6472ce9bd7f5f961b37001c">chgprob_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int)</td></tr>
+<tr class="memitem:a1eae3ac9e90ad21bec28a90c1dc53016" id="r_a1eae3ac9e90ad21bec28a90c1dc53016"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a1eae3ac9e90ad21bec28a90c1dc53016">del_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int)</td></tr>
+<tr class="memitem:a7d010821ca2baf0752355057c83a2a3c" id="r_a7d010821ca2baf0752355057c83a2a3c"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a7d010821ca2baf0752355057c83a2a3c">setint_t</a> = int(IDOL_CPXPUBLIC*)(CPXENVptr,int,int)</td></tr>
+<tr class="memitem:a311b55696868e39f4ddd673a3ac95845" id="r_a311b55696868e39f4ddd673a3ac95845"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a311b55696868e39f4ddd673a3ac95845">setdbl_t</a> = int(IDOL_CPXPUBLIC*)(CPXENVptr,int,double)</td></tr>
+<tr class="memitem:a2da4f67fd71de8947c04243a975b06fe" id="r_a2da4f67fd71de8947c04243a975b06fe"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a2da4f67fd71de8947c04243a975b06fe">write_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,const char*,const char*)</td></tr>
+<tr class="memitem:acbf0f79d2ca06ac5e460429de700347a" id="r_acbf0f79d2ca06ac5e460429de700347a"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#acbf0f79d2ca06ac5e460429de700347a">read_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,const char*,const char*)</td></tr>
+<tr class="memitem:a4d13b0b97e9706e36b3c930d45762545" id="r_a4d13b0b97e9706e36b3c930d45762545"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a4d13b0b97e9706e36b3c930d45762545">getnum_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr)</td></tr>
+<tr class="memitem:a7ea6e0e3827a7fa3eb975c42c0bb0b86" id="r_a7ea6e0e3827a7fa3eb975c42c0bb0b86"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a7ea6e0e3827a7fa3eb975c42c0bb0b86">getarray_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*,int,int)</td></tr>
+<tr class="memitem:aab2e5fcd718058a3bfcef8787f322fc4" id="r_aab2e5fcd718058a3bfcef8787f322fc4"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#aab2e5fcd718058a3bfcef8787f322fc4">getchararray_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,char*,int,int)</td></tr>
+<tr class="memitem:a5dea183f60449700b9e9c722e039e0ea" id="r_a5dea183f60449700b9e9c722e039e0ea"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a5dea183f60449700b9e9c722e039e0ea">getscalar_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*)</td></tr>
+<tr class="memitem:a8be74cd12169e7ef3bd0efcc3b41e7d8" id="r_a8be74cd12169e7ef3bd0efcc3b41e7d8"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a8be74cd12169e7ef3bd0efcc3b41e7d8">getname_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,char**,char*,int,int*,int,int)</td></tr>
+<tr class="memitem:afb87dc5931f9fdc51c2cfb35879f7b4f" id="r_afb87dc5931f9fdc51c2cfb35879f7b4f"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#afb87dc5931f9fdc51c2cfb35879f7b4f">getrows_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,int*,double*,int,int*,int,int)</td></tr>
+<tr class="memitem:a8c593e5ebc1a5a043789ce319384ef6e" id="r_a8c593e5ebc1a5a043789ce319384ef6e"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a8c593e5ebc1a5a043789ce319384ef6e">getonename_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,char*,int,int*,int)</td></tr>
+<tr class="memitem:a791874a63bb9bb1d7b01fab2644d78bc" id="r_a791874a63bb9bb1d7b01fab2644d78bc"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a791874a63bb9bb1d7b01fab2644d78bc">getquad_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,int*,double*,int,int*,int,int)</td></tr>
+<tr class="memitem:a3ddd8b9247904502ba0f04d04da55cea" id="r_a3ddd8b9247904502ba0f04d04da55cea"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a3ddd8b9247904502ba0f04d04da55cea">getqctr_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,double*,char*,int*,double*,int,int*,int*,int*,double*,int,int*,int)</td></tr>
+<tr class="memitem:a38598a94249b7083f55a862daff39471" id="r_a38598a94249b7083f55a862daff39471"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a38598a94249b7083f55a862daff39471">getsos_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,char*,int*,int*,double*,int,int*,int,int)</td></tr>
+<tr class="memitem:a17a33c4acfe6a74d9f35b9495328751b" id="r_a17a33c4acfe6a74d9f35b9495328751b"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a17a33c4acfe6a74d9f35b9495328751b">poolnum_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr)</td></tr>
+<tr class="memitem:a07471292d0dd3336251ce03c7321b2fa" id="r_a07471292d0dd3336251ce03c7321b2fa"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a07471292d0dd3336251ce03c7321b2fa">poolx_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int,double*,int,int)</td></tr>
+<tr class="memitem:ac1f071683d748d55e49d460151c2c39b" id="r_ac1f071683d748d55e49d460151c2c39b"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ac1f071683d748d55e49d460151c2c39b">setcutcb_t</a> = int(IDOL_CPXPUBLIC*)(CPXENVptr,idol_cpx_cut_callback,void*)</td></tr>
+<tr class="memitem:a4b8ef880a5724ce51034a4e3a561e4bf" id="r_a4b8ef880a5724ce51034a4e3a561e4bf"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a4b8ef880a5724ce51034a4e3a561e4bf">setheurcb_t</a> = int(IDOL_CPXPUBLIC*)(CPXENVptr,idol_cpx_heuristic_callback,void*)</td></tr>
+<tr class="memitem:ab099f188f387da34d6d8960ab4d73a8e" id="r_ab099f188f387da34d6d8960ab4d73a8e"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ab099f188f387da34d6d8960ab4d73a8e">setinfocb_t</a> = int(IDOL_CPXPUBLIC*)(CPXENVptr,idol_cpx_info_callback,void*)</td></tr>
+<tr class="memitem:ac81d8958c36633905d43bc4471ae2ce6" id="r_ac81d8958c36633905d43bc4471ae2ce6"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ac81d8958c36633905d43bc4471ae2ce6">cbinfo_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,int,void*)</td></tr>
+<tr class="memitem:a2685e5e433f0bdb95ea83a2b5bfd9fb9" id="r_a2685e5e433f0bdb95ea83a2b5bfd9fb9"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a2685e5e433f0bdb95ea83a2b5bfd9fb9">cbx_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,double*,int,int)</td></tr>
+<tr class="memitem:a6551f29e25204b258a4500126d4afd1d" id="r_a6551f29e25204b258a4500126d4afd1d"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a6551f29e25204b258a4500126d4afd1d">cutadd_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,int,double,int,const int*,const double*,int)</td></tr>
+<tr class="memitem:ae6dd6bba0f7544906e33a7bef634605e" id="r_ae6dd6bba0f7544906e33a7bef634605e"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#ae6dd6bba0f7544906e33a7bef634605e">terminate_t</a> = int(IDOL_CPXPUBLIC*)(CPXENVptr,volatile int*)</td></tr>
+<tr class="memitem:af25593e33e48de902182a94f400bb226" id="r_af25593e33e48de902182a94f400bb226"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#af25593e33e48de902182a94f400bb226">refineconflict_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int*,int*)</td></tr>
+<tr class="memitem:a783b978d4bbbe58edc7c6fcd9a414ebb" id="r_a783b978d4bbbe58edc7c6fcd9a414ebb"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="#a783b978d4bbbe58edc7c6fcd9a414ebb">getconflict_t</a> = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,int*,int*,int*,int*,int*)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:ae64a1c66a8aa7645b2e22af29eaf8d5f" id="r_ae64a1c66a8aa7645b2e22af29eaf8d5f"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ae64a1c66a8aa7645b2e22af29eaf8d5f">is_available</a> () const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
+Public Attributes</h2></td></tr>
+<tr class="memitem:a2c023b5b08f77d4afd23b7930cf73e07" id="r_a2c023b5b08f77d4afd23b7930cf73e07"><td class="memItemLeft">version_t&#160;</td><td class="memItemRight"><a class="el" href="#a2c023b5b08f77d4afd23b7930cf73e07">CPXversion</a> =nullptr</td></tr>
+<tr class="memitem:a190452837d00a55d203e4d1b468b536c" id="r_a190452837d00a55d203e4d1b468b536c"><td class="memItemLeft">open_t&#160;</td><td class="memItemRight"><a class="el" href="#a190452837d00a55d203e4d1b468b536c">CPXopenCPLEX</a> =nullptr</td></tr>
+<tr class="memitem:aed1013ad785dbc31e7e4c29728daace0" id="r_aed1013ad785dbc31e7e4c29728daace0"><td class="memItemLeft">close_t&#160;</td><td class="memItemRight"><a class="el" href="#aed1013ad785dbc31e7e4c29728daace0">CPXcloseCPLEX</a> =nullptr</td></tr>
+<tr class="memitem:ac1d8475f84fbac00ed0b160d05f670f0" id="r_ac1d8475f84fbac00ed0b160d05f670f0"><td class="memItemLeft">create_t&#160;</td><td class="memItemRight"><a class="el" href="#ac1d8475f84fbac00ed0b160d05f670f0">CPXcreateprob</a> =nullptr</td></tr>
+<tr class="memitem:a9ba418a418b80a5d0b3368e26fb23d4e" id="r_a9ba418a418b80a5d0b3368e26fb23d4e"><td class="memItemLeft">free_t&#160;</td><td class="memItemRight"><a class="el" href="#a9ba418a418b80a5d0b3368e26fb23d4e">CPXfreeprob</a> =nullptr</td></tr>
+<tr class="memitem:a59cc9de99cc1809ff5801a8ee3d00106" id="r_a59cc9de99cc1809ff5801a8ee3d00106"><td class="memItemLeft">error_t&#160;</td><td class="memItemRight"><a class="el" href="#a59cc9de99cc1809ff5801a8ee3d00106">CPXgeterrorstring</a> =nullptr</td></tr>
+<tr class="memitem:a5ac22aabb6fe9471f44087597e502e46" id="r_a5ac22aabb6fe9471f44087597e502e46"><td class="memItemLeft">addcols_t&#160;</td><td class="memItemRight"><a class="el" href="#a5ac22aabb6fe9471f44087597e502e46">CPXaddcols</a> =nullptr</td></tr>
+<tr class="memitem:a942eaa7710958925053d6d54049b7a0b" id="r_a942eaa7710958925053d6d54049b7a0b"><td class="memItemLeft">addrows_t&#160;</td><td class="memItemRight"><a class="el" href="#a942eaa7710958925053d6d54049b7a0b">CPXaddrows</a> =nullptr</td></tr>
+<tr class="memitem:a8b080ff9d6d7c9d499fc414ae5104813" id="r_a8b080ff9d6d7c9d499fc414ae5104813"><td class="memItemLeft">addqconstr_t&#160;</td><td class="memItemRight"><a class="el" href="#a8b080ff9d6d7c9d499fc414ae5104813">CPXaddqconstr</a> =nullptr</td></tr>
+<tr class="memitem:a1a88709332c2491bf09cf6daed775fca" id="r_a1a88709332c2491bf09cf6daed775fca"><td class="memItemLeft">addsos_t&#160;</td><td class="memItemRight"><a class="el" href="#a1a88709332c2491bf09cf6daed775fca">CPXaddsos</a> =nullptr</td></tr>
+<tr class="memitem:ae9890e282d2de87b3b252be8d82713a6" id="r_ae9890e282d2de87b3b252be8d82713a6"><td class="memItemLeft">opt_t&#160;</td><td class="memItemRight"><a class="el" href="#ae9890e282d2de87b3b252be8d82713a6">CPXlpopt</a> =nullptr</td></tr>
+<tr class="memitem:a1bb17627adb3e6a4fb11dc70db1e92d2" id="r_a1bb17627adb3e6a4fb11dc70db1e92d2"><td class="memItemLeft">opt_t&#160;</td><td class="memItemRight"><a class="el" href="#a1bb17627adb3e6a4fb11dc70db1e92d2">CPXmipopt</a> =nullptr</td></tr>
+<tr class="memitem:ab68f32addfe8c0e684c0d6daa17403f6" id="r_ab68f32addfe8c0e684c0d6daa17403f6"><td class="memItemLeft">opt_t&#160;</td><td class="memItemRight"><a class="el" href="#ab68f32addfe8c0e684c0d6daa17403f6">CPXqpopt</a> =nullptr</td></tr>
+<tr class="memitem:a4297dcdc487bf5f5274b6ffb3bc60864" id="r_a4297dcdc487bf5f5274b6ffb3bc60864"><td class="memItemLeft">opt_t&#160;</td><td class="memItemRight"><a class="el" href="#a4297dcdc487bf5f5274b6ffb3bc60864">CPXbaropt</a> =nullptr</td></tr>
+<tr class="memitem:acd65bef8c8cc936eeb0a23e306fda540" id="r_acd65bef8c8cc936eeb0a23e306fda540"><td class="memItemLeft">stat_t&#160;</td><td class="memItemRight"><a class="el" href="#acd65bef8c8cc936eeb0a23e306fda540">CPXgetstat</a> =nullptr</td></tr>
+<tr class="memitem:a0a4bd144e2ff973bed1c79789004c523" id="r_a0a4bd144e2ff973bed1c79789004c523"><td class="memItemLeft">solninfo_t&#160;</td><td class="memItemRight"><a class="el" href="#a0a4bd144e2ff973bed1c79789004c523">CPXsolninfo</a> =nullptr</td></tr>
+<tr class="memitem:acbfafd92956e003cc338f1a60e0efedf" id="r_acbfafd92956e003cc338f1a60e0efedf"><td class="memItemLeft">getdbl_t&#160;</td><td class="memItemRight"><a class="el" href="#acbfafd92956e003cc338f1a60e0efedf">CPXgetobjval</a> =nullptr</td></tr>
+<tr class="memitem:a7fe95b16b4e6ec6323c5d51e219b31b2" id="r_a7fe95b16b4e6ec6323c5d51e219b31b2"><td class="memItemLeft">getdbl_t&#160;</td><td class="memItemRight"><a class="el" href="#a7fe95b16b4e6ec6323c5d51e219b31b2">CPXgetbestobjval</a> =nullptr</td></tr>
+<tr class="memitem:a9cfae8deb2cebabb5e04cfb60ae96bdc" id="r_a9cfae8deb2cebabb5e04cfb60ae96bdc"><td class="memItemLeft">getdbl_t&#160;</td><td class="memItemRight"><a class="el" href="#a9cfae8deb2cebabb5e04cfb60ae96bdc">CPXgetmiprelgap</a> =nullptr</td></tr>
+<tr class="memitem:abfc1d966dd206129f4fb5af25a932364" id="r_abfc1d966dd206129f4fb5af25a932364"><td class="memItemLeft">getvec_t&#160;</td><td class="memItemRight"><a class="el" href="#abfc1d966dd206129f4fb5af25a932364">CPXgetx</a> =nullptr</td></tr>
+<tr class="memitem:a7255a466c2f5872106625498c662acf2" id="r_a7255a466c2f5872106625498c662acf2"><td class="memItemLeft">getvec_t&#160;</td><td class="memItemRight"><a class="el" href="#a7255a466c2f5872106625498c662acf2">CPXgetpi</a> =nullptr</td></tr>
+<tr class="memitem:a1a7342f39fcaf885c2025a22d51dcaad" id="r_a1a7342f39fcaf885c2025a22d51dcaad"><td class="memItemLeft">getvec_t&#160;</td><td class="memItemRight"><a class="el" href="#a1a7342f39fcaf885c2025a22d51dcaad">CPXgetdj</a> =nullptr</td></tr>
+<tr class="memitem:aba03e0612bb5ef72470a5c169d38603d" id="r_aba03e0612bb5ef72470a5c169d38603d"><td class="memItemLeft">getray_t&#160;</td><td class="memItemRight"><a class="el" href="#aba03e0612bb5ef72470a5c169d38603d">CPXgetray</a> =nullptr</td></tr>
+<tr class="memitem:a2de10e03967a6e58da787ba1844e9552" id="r_a2de10e03967a6e58da787ba1844e9552"><td class="memItemLeft">farkas_t&#160;</td><td class="memItemRight"><a class="el" href="#a2de10e03967a6e58da787ba1844e9552">CPXdualfarkas</a> =nullptr</td></tr>
+<tr class="memitem:a7a1b3ce0d6c22fa562935b3611d713f6" id="r_a7a1b3ce0d6c22fa562935b3611d713f6"><td class="memItemLeft">chgbds_t&#160;</td><td class="memItemRight"><a class="el" href="#a7a1b3ce0d6c22fa562935b3611d713f6">CPXchgbds</a> =nullptr</td></tr>
+<tr class="memitem:abc8438e9700b1f0908aeed30aba4c0c3" id="r_abc8438e9700b1f0908aeed30aba4c0c3"><td class="memItemLeft">chgctype_t&#160;</td><td class="memItemRight"><a class="el" href="#abc8438e9700b1f0908aeed30aba4c0c3">CPXchgctype</a> =nullptr</td></tr>
+<tr class="memitem:ad500b624ac8cd07d83f59963201d9090" id="r_ad500b624ac8cd07d83f59963201d9090"><td class="memItemLeft">chgvec_t&#160;</td><td class="memItemRight"><a class="el" href="#ad500b624ac8cd07d83f59963201d9090">CPXchgobj</a> =nullptr</td></tr>
+<tr class="memitem:ac783b41fd67f9c0dff7fb635d23a2b4c" id="r_ac783b41fd67f9c0dff7fb635d23a2b4c"><td class="memItemLeft">chgvec_t&#160;</td><td class="memItemRight"><a class="el" href="#ac783b41fd67f9c0dff7fb635d23a2b4c">CPXchgrhs</a> =nullptr</td></tr>
+<tr class="memitem:a5eb087861d01f34b223d0d7742b0287c" id="r_a5eb087861d01f34b223d0d7742b0287c"><td class="memItemLeft">chgsense_t&#160;</td><td class="memItemRight"><a class="el" href="#a5eb087861d01f34b223d0d7742b0287c">CPXchgsense</a> =nullptr</td></tr>
+<tr class="memitem:ac35765beb84a95315c2c4e8550d0ff43" id="r_ac35765beb84a95315c2c4e8550d0ff43"><td class="memItemLeft">chgcoef_t&#160;</td><td class="memItemRight"><a class="el" href="#ac35765beb84a95315c2c4e8550d0ff43">CPXchgcoef</a> =nullptr</td></tr>
+<tr class="memitem:a68416cf8afbff892eddc4ada8afb9dab" id="r_a68416cf8afbff892eddc4ada8afb9dab"><td class="memItemLeft">chgoffset_t&#160;</td><td class="memItemRight"><a class="el" href="#a68416cf8afbff892eddc4ada8afb9dab">CPXchgobjoffset</a> =nullptr</td></tr>
+<tr class="memitem:a884689b58e00d1b2f058f3de8ef56cd6" id="r_a884689b58e00d1b2f058f3de8ef56cd6"><td class="memItemLeft">chgsen_t&#160;</td><td class="memItemRight"><a class="el" href="#a884689b58e00d1b2f058f3de8ef56cd6">CPXchgobjsen</a> =nullptr</td></tr>
+<tr class="memitem:ab3890bb08d0df265289e17abb26f2ea0" id="r_ab3890bb08d0df265289e17abb26f2ea0"><td class="memItemLeft">chgcoef_t&#160;</td><td class="memItemRight"><a class="el" href="#ab3890bb08d0df265289e17abb26f2ea0">CPXchgqpcoef</a> =nullptr</td></tr>
+<tr class="memitem:a60d7808cf8857e0f17ec521280226d25" id="r_a60d7808cf8857e0f17ec521280226d25"><td class="memItemLeft">chgprob_t&#160;</td><td class="memItemRight"><a class="el" href="#a60d7808cf8857e0f17ec521280226d25">CPXchgprobtype</a> =nullptr</td></tr>
+<tr class="memitem:ab94c30551b4d341fc47079c25490a06b" id="r_ab94c30551b4d341fc47079c25490a06b"><td class="memItemLeft">del_t&#160;</td><td class="memItemRight"><a class="el" href="#ab94c30551b4d341fc47079c25490a06b">CPXdelcols</a> =nullptr</td></tr>
+<tr class="memitem:a0d217086ffedb0a2d0444e03859f31a8" id="r_a0d217086ffedb0a2d0444e03859f31a8"><td class="memItemLeft">del_t&#160;</td><td class="memItemRight"><a class="el" href="#a0d217086ffedb0a2d0444e03859f31a8">CPXdelrows</a> =nullptr</td></tr>
+<tr class="memitem:aa5fde7576943e64b9166d214a851734a" id="r_aa5fde7576943e64b9166d214a851734a"><td class="memItemLeft">del_t&#160;</td><td class="memItemRight"><a class="el" href="#aa5fde7576943e64b9166d214a851734a">CPXdelqconstrs</a> =nullptr</td></tr>
+<tr class="memitem:acc479b9ff01d41c055ca64d376db2a1d" id="r_acc479b9ff01d41c055ca64d376db2a1d"><td class="memItemLeft">del_t&#160;</td><td class="memItemRight"><a class="el" href="#acc479b9ff01d41c055ca64d376db2a1d">CPXdelsos</a> =nullptr</td></tr>
+<tr class="memitem:a88061134208e38a94273dd2b3a70910f" id="r_a88061134208e38a94273dd2b3a70910f"><td class="memItemLeft">setint_t&#160;</td><td class="memItemRight"><a class="el" href="#a88061134208e38a94273dd2b3a70910f">CPXsetintparam</a> =nullptr</td></tr>
+<tr class="memitem:af5ca4aa89f088d77840345646a3f8bec" id="r_af5ca4aa89f088d77840345646a3f8bec"><td class="memItemLeft">setdbl_t&#160;</td><td class="memItemRight"><a class="el" href="#af5ca4aa89f088d77840345646a3f8bec">CPXsetdblparam</a> =nullptr</td></tr>
+<tr class="memitem:a42a1caac92df07b9e714691b41968294" id="r_a42a1caac92df07b9e714691b41968294"><td class="memItemLeft">write_t&#160;</td><td class="memItemRight"><a class="el" href="#a42a1caac92df07b9e714691b41968294">CPXwriteprob</a> =nullptr</td></tr>
+<tr class="memitem:a8746613667b3831573c034e53a515e09" id="r_a8746613667b3831573c034e53a515e09"><td class="memItemLeft">read_t&#160;</td><td class="memItemRight"><a class="el" href="#a8746613667b3831573c034e53a515e09">CPXreadcopyprob</a> =nullptr</td></tr>
+<tr class="memitem:a29f29815ceda47724eb0c65cc46291a4" id="r_a29f29815ceda47724eb0c65cc46291a4"><td class="memItemLeft">getnum_t&#160;</td><td class="memItemRight"><a class="el" href="#a29f29815ceda47724eb0c65cc46291a4">CPXgetnumcols</a> =nullptr</td></tr>
+<tr class="memitem:af28e180dea5093b9986395c7f6908cb1" id="r_af28e180dea5093b9986395c7f6908cb1"><td class="memItemLeft">getnum_t&#160;</td><td class="memItemRight"><a class="el" href="#af28e180dea5093b9986395c7f6908cb1">CPXgetnumrows</a> =nullptr</td></tr>
+<tr class="memitem:a2de121fd4f04ba41954a1a5005983163" id="r_a2de121fd4f04ba41954a1a5005983163"><td class="memItemLeft">getnum_t&#160;</td><td class="memItemRight"><a class="el" href="#a2de121fd4f04ba41954a1a5005983163">CPXgetnumqconstrs</a> =nullptr</td></tr>
+<tr class="memitem:aefd7398c949659173f276b720d5cf0e1" id="r_aefd7398c949659173f276b720d5cf0e1"><td class="memItemLeft">getnum_t&#160;</td><td class="memItemRight"><a class="el" href="#aefd7398c949659173f276b720d5cf0e1">CPXgetnumsos</a> =nullptr</td></tr>
+<tr class="memitem:ada5c45aa0464245a375509b1bbcef948" id="r_ada5c45aa0464245a375509b1bbcef948"><td class="memItemLeft">getnum_t&#160;</td><td class="memItemRight"><a class="el" href="#ada5c45aa0464245a375509b1bbcef948">CPXgetnumindconstrs</a> =nullptr</td></tr>
+<tr class="memitem:afab1ad9ab1a8b7e323fbe86cab36cda4" id="r_afab1ad9ab1a8b7e323fbe86cab36cda4"><td class="memItemLeft">getnum_t&#160;</td><td class="memItemRight"><a class="el" href="#afab1ad9ab1a8b7e323fbe86cab36cda4">CPXgetnumpwl</a> =nullptr</td></tr>
+<tr class="memitem:ab3645491999ae206980fe1b31032aaff" id="r_ab3645491999ae206980fe1b31032aaff"><td class="memItemLeft">getnum_t&#160;</td><td class="memItemRight"><a class="el" href="#ab3645491999ae206980fe1b31032aaff">CPXgetnumobjs</a> =nullptr</td></tr>
+<tr class="memitem:a9dc12aa1efcf27ae1f6f5f16ffa64dea" id="r_a9dc12aa1efcf27ae1f6f5f16ffa64dea"><td class="memItemLeft">getnum_t&#160;</td><td class="memItemRight"><a class="el" href="#a9dc12aa1efcf27ae1f6f5f16ffa64dea">CPXgetnumquad</a> =nullptr</td></tr>
+<tr class="memitem:a2be89ce95c45a752c1ad0c447df32900" id="r_a2be89ce95c45a752c1ad0c447df32900"><td class="memItemLeft">getarray_t&#160;</td><td class="memItemRight"><a class="el" href="#a2be89ce95c45a752c1ad0c447df32900">CPXgetobj</a> =nullptr</td></tr>
+<tr class="memitem:a7fe2e84a2424c4f176af1ca193638306" id="r_a7fe2e84a2424c4f176af1ca193638306"><td class="memItemLeft">getarray_t&#160;</td><td class="memItemRight"><a class="el" href="#a7fe2e84a2424c4f176af1ca193638306">CPXgetlb</a> =nullptr</td></tr>
+<tr class="memitem:a4f368874bc36580dbe46221a25b1f976" id="r_a4f368874bc36580dbe46221a25b1f976"><td class="memItemLeft">getarray_t&#160;</td><td class="memItemRight"><a class="el" href="#a4f368874bc36580dbe46221a25b1f976">CPXgetub</a> =nullptr</td></tr>
+<tr class="memitem:aeb3a765e346b063ac8785f5bbaefed6c" id="r_aeb3a765e346b063ac8785f5bbaefed6c"><td class="memItemLeft">getarray_t&#160;</td><td class="memItemRight"><a class="el" href="#aeb3a765e346b063ac8785f5bbaefed6c">CPXgetrhs</a> =nullptr</td></tr>
+<tr class="memitem:a493938debcb16b5b90f310cbd1441ac2" id="r_a493938debcb16b5b90f310cbd1441ac2"><td class="memItemLeft">getarray_t&#160;</td><td class="memItemRight"><a class="el" href="#a493938debcb16b5b90f310cbd1441ac2">CPXgetrngval</a> =nullptr</td></tr>
+<tr class="memitem:af1fcc4c64cc2c0b29c5a640f5363e2f2" id="r_af1fcc4c64cc2c0b29c5a640f5363e2f2"><td class="memItemLeft">getchararray_t&#160;</td><td class="memItemRight"><a class="el" href="#af1fcc4c64cc2c0b29c5a640f5363e2f2">CPXgetctype</a> =nullptr</td></tr>
+<tr class="memitem:ad66575f7628ec55ed6c59c4a22801628" id="r_ad66575f7628ec55ed6c59c4a22801628"><td class="memItemLeft">getchararray_t&#160;</td><td class="memItemRight"><a class="el" href="#ad66575f7628ec55ed6c59c4a22801628">CPXgetsense</a> =nullptr</td></tr>
+<tr class="memitem:abfe04886cfd04f5b28344f0853a7f4d0" id="r_abfe04886cfd04f5b28344f0853a7f4d0"><td class="memItemLeft">getscalar_t&#160;</td><td class="memItemRight"><a class="el" href="#abfe04886cfd04f5b28344f0853a7f4d0">CPXgetobjoffset</a> =nullptr</td></tr>
+<tr class="memitem:aeff9ba355861b05d6b207fe2b46ca2ab" id="r_aeff9ba355861b05d6b207fe2b46ca2ab"><td class="memItemLeft">getnum_t&#160;</td><td class="memItemRight"><a class="el" href="#aeff9ba355861b05d6b207fe2b46ca2ab">CPXgetobjsen</a> =nullptr</td></tr>
+<tr class="memitem:a83642c46d434412ceb79d90632c9695f" id="r_a83642c46d434412ceb79d90632c9695f"><td class="memItemLeft">getname_t&#160;</td><td class="memItemRight"><a class="el" href="#a83642c46d434412ceb79d90632c9695f">CPXgetcolname</a> =nullptr</td></tr>
+<tr class="memitem:afa6970c2a6651076ee4674b6836908d5" id="r_afa6970c2a6651076ee4674b6836908d5"><td class="memItemLeft">getname_t&#160;</td><td class="memItemRight"><a class="el" href="#afa6970c2a6651076ee4674b6836908d5">CPXgetrowname</a> =nullptr</td></tr>
+<tr class="memitem:ac314161d8edd7378cd6db5fcb4a527c4" id="r_ac314161d8edd7378cd6db5fcb4a527c4"><td class="memItemLeft">getname_t&#160;</td><td class="memItemRight"><a class="el" href="#ac314161d8edd7378cd6db5fcb4a527c4">CPXgetsosname</a> =nullptr</td></tr>
+<tr class="memitem:ab7e48052372ae667ed7d8fbfe40082a5" id="r_ab7e48052372ae667ed7d8fbfe40082a5"><td class="memItemLeft">getrows_t&#160;</td><td class="memItemRight"><a class="el" href="#ab7e48052372ae667ed7d8fbfe40082a5">CPXgetrows</a> =nullptr</td></tr>
+<tr class="memitem:ad1d345ea401474a6d29878c8076b497d" id="r_ad1d345ea401474a6d29878c8076b497d"><td class="memItemLeft">getonename_t&#160;</td><td class="memItemRight"><a class="el" href="#ad1d345ea401474a6d29878c8076b497d">CPXgetqconstrname</a> =nullptr</td></tr>
+<tr class="memitem:a17d46a460430924d563c58e4176bceee" id="r_a17d46a460430924d563c58e4176bceee"><td class="memItemLeft">getquad_t&#160;</td><td class="memItemRight"><a class="el" href="#a17d46a460430924d563c58e4176bceee">CPXgetquad</a> =nullptr</td></tr>
+<tr class="memitem:a1e188a4092f77890f7e4c367a54e1366" id="r_a1e188a4092f77890f7e4c367a54e1366"><td class="memItemLeft">getqctr_t&#160;</td><td class="memItemRight"><a class="el" href="#a1e188a4092f77890f7e4c367a54e1366">CPXgetqconstr</a> =nullptr</td></tr>
+<tr class="memitem:a4028b1eed713b74569df0ac3e6254540" id="r_a4028b1eed713b74569df0ac3e6254540"><td class="memItemLeft">getsos_t&#160;</td><td class="memItemRight"><a class="el" href="#a4028b1eed713b74569df0ac3e6254540">CPXgetsos</a> =nullptr</td></tr>
+<tr class="memitem:ad64429e790ff0dbff87b37b366540103" id="r_ad64429e790ff0dbff87b37b366540103"><td class="memItemLeft">poolnum_t&#160;</td><td class="memItemRight"><a class="el" href="#ad64429e790ff0dbff87b37b366540103">CPXgetsolnpoolnumsolns</a> =nullptr</td></tr>
+<tr class="memitem:a83fe0f90255664a585f6c4cb46137707" id="r_a83fe0f90255664a585f6c4cb46137707"><td class="memItemLeft">poolx_t&#160;</td><td class="memItemRight"><a class="el" href="#a83fe0f90255664a585f6c4cb46137707">CPXgetsolnpoolx</a> =nullptr</td></tr>
+<tr class="memitem:af3f65629ef8efad04fd97a6dd77ee731" id="r_af3f65629ef8efad04fd97a6dd77ee731"><td class="memItemLeft">setcutcb_t&#160;</td><td class="memItemRight"><a class="el" href="#af3f65629ef8efad04fd97a6dd77ee731">CPXsetusercutcallbackfunc</a> =nullptr</td></tr>
+<tr class="memitem:a2cfb36ca4dfc1126cec120b6e01406b4" id="r_a2cfb36ca4dfc1126cec120b6e01406b4"><td class="memItemLeft">setcutcb_t&#160;</td><td class="memItemRight"><a class="el" href="#a2cfb36ca4dfc1126cec120b6e01406b4">CPXsetlazyconstraintcallbackfunc</a> =nullptr</td></tr>
+<tr class="memitem:a469bc80fa585490036f2b87ced9f831a" id="r_a469bc80fa585490036f2b87ced9f831a"><td class="memItemLeft">setheurcb_t&#160;</td><td class="memItemRight"><a class="el" href="#a469bc80fa585490036f2b87ced9f831a">CPXsetheuristiccallbackfunc</a> =nullptr</td></tr>
+<tr class="memitem:ad625d48e430023f2d8504a75ed6a150d" id="r_ad625d48e430023f2d8504a75ed6a150d"><td class="memItemLeft">setinfocb_t&#160;</td><td class="memItemRight"><a class="el" href="#ad625d48e430023f2d8504a75ed6a150d">CPXsetinfocallbackfunc</a> =nullptr</td></tr>
+<tr class="memitem:abdde465ab8cdc6d31a823ad1b576948c" id="r_abdde465ab8cdc6d31a823ad1b576948c"><td class="memItemLeft">cbinfo_t&#160;</td><td class="memItemRight"><a class="el" href="#abdde465ab8cdc6d31a823ad1b576948c">CPXgetcallbackinfo</a> =nullptr</td></tr>
+<tr class="memitem:a345651995d8c9cdcc47d87dcd175cc19" id="r_a345651995d8c9cdcc47d87dcd175cc19"><td class="memItemLeft">cbx_t&#160;</td><td class="memItemRight"><a class="el" href="#a345651995d8c9cdcc47d87dcd175cc19">CPXgetcallbacknodex</a> =nullptr</td></tr>
+<tr class="memitem:a42c1da6c499fdb34710d995ef985c47b" id="r_a42c1da6c499fdb34710d995ef985c47b"><td class="memItemLeft">cutadd_t&#160;</td><td class="memItemRight"><a class="el" href="#a42c1da6c499fdb34710d995ef985c47b">CPXcutcallbackadd</a> =nullptr</td></tr>
+<tr class="memitem:adbf4e9d97f70784761251aeb904975eb" id="r_adbf4e9d97f70784761251aeb904975eb"><td class="memItemLeft">terminate_t&#160;</td><td class="memItemRight"><a class="el" href="#adbf4e9d97f70784761251aeb904975eb">CPXsetterminate</a> =nullptr</td></tr>
+<tr class="memitem:a11490b454f3525b9b79c24ac4c8e7e46" id="r_a11490b454f3525b9b79c24ac4c8e7e46"><td class="memItemLeft">refineconflict_t&#160;</td><td class="memItemRight"><a class="el" href="#a11490b454f3525b9b79c24ac4c8e7e46">CPXrefineconflict</a> =nullptr</td></tr>
+<tr class="memitem:a6341c1b1ae7a337b274c92ca4f6478f9" id="r_a6341c1b1ae7a337b274c92ca4f6478f9"><td class="memItemLeft">getconflict_t&#160;</td><td class="memItemRight"><a class="el" href="#a6341c1b1ae7a337b274c92ca4f6478f9">CPXgetconflict</a> =nullptr</td></tr>
+</table>
+<a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
+<a id="ae50539be9244e3688562ee004d3d2940" name="ae50539be9244e3688562ee004d3d2940"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae50539be9244e3688562ee004d3d2940">&#9670;&#160;</a></span>addcols_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::addcols_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int,const double*,const int*,const int*,const double*,const double*,const double*,char**)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00117">117</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="abbba3d28786f0c977d11ad15afb94476" name="abbba3d28786f0c977d11ad15afb94476"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abbba3d28786f0c977d11ad15afb94476">&#9670;&#160;</a></span>addqconstr_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::addqconstr_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int,double,int,const int*,const double*,const int*,const int*,const double*,const char*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00119">119</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="afdae00565ffe474c50216820cdd679ea" name="afdae00565ffe474c50216820cdd679ea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afdae00565ffe474c50216820cdd679ea">&#9670;&#160;</a></span>addrows_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::addrows_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int,int,const double*,const char*,const int*,const int*,const double*,char**,char**)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00118">118</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a067345e1fc03beb6b2ed5d9cc841f6a9" name="a067345e1fc03beb6b2ed5d9cc841f6a9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a067345e1fc03beb6b2ed5d9cc841f6a9">&#9670;&#160;</a></span>addsos_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::addsos_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int,const char*,const int*,const int*,const double*,char**)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00120">120</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ac81d8958c36633905d43bc4471ae2ce6" name="ac81d8958c36633905d43bc4471ae2ce6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac81d8958c36633905d43bc4471ae2ce6">&#9670;&#160;</a></span>cbinfo_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::cbinfo_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,int,void*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00167">167</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a2685e5e433f0bdb95ea83a2b5bfd9fb9" name="a2685e5e433f0bdb95ea83a2b5bfd9fb9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2685e5e433f0bdb95ea83a2b5bfd9fb9">&#9670;&#160;</a></span>cbx_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::cbx_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,double*,int,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00168">168</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a924ab78894a83b6515d3a37790d6e219" name="a924ab78894a83b6515d3a37790d6e219"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a924ab78894a83b6515d3a37790d6e219">&#9670;&#160;</a></span>chgbds_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::chgbds_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,const int*,const char*,const double*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00129">129</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ab2477049510a32e6b385626974a15982" name="ab2477049510a32e6b385626974a15982"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab2477049510a32e6b385626974a15982">&#9670;&#160;</a></span>chgcoef_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::chgcoef_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int,double)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00133">133</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="af57d78e7f4a20f0b613c75b17c8d55f2" name="af57d78e7f4a20f0b613c75b17c8d55f2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af57d78e7f4a20f0b613c75b17c8d55f2">&#9670;&#160;</a></span>chgctype_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::chgctype_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,const int*,const char*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00130">130</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a771496fedb257555d377c6c413ee5f44" name="a771496fedb257555d377c6c413ee5f44"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a771496fedb257555d377c6c413ee5f44">&#9670;&#160;</a></span>chgoffset_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::chgoffset_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,double)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00134">134</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ad1cdb07ef6472ce9bd7f5f961b37001c" name="ad1cdb07ef6472ce9bd7f5f961b37001c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad1cdb07ef6472ce9bd7f5f961b37001c">&#9670;&#160;</a></span>chgprob_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::chgprob_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00138">138</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a3dfaeb37a3341606e32dcff1bda2508b" name="a3dfaeb37a3341606e32dcff1bda2508b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3dfaeb37a3341606e32dcff1bda2508b">&#9670;&#160;</a></span>chgsen_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::chgsen_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00134">134</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ae1b8943ee5260af4786488f69ce2c4e9" name="ae1b8943ee5260af4786488f69ce2c4e9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae1b8943ee5260af4786488f69ce2c4e9">&#9670;&#160;</a></span>chgsense_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::chgsense_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,const int*,const char*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00132">132</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a6a97d72a16a29eb65c4d3add79a9cb07" name="a6a97d72a16a29eb65c4d3add79a9cb07"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6a97d72a16a29eb65c4d3add79a9cb07">&#9670;&#160;</a></span>chgvec_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::chgvec_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,const int*,const double*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00131">131</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="acdcdd087052401b3988384e522bcc0be" name="acdcdd087052401b3988384e522bcc0be"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acdcdd087052401b3988384e522bcc0be">&#9670;&#160;</a></span>close_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::close_t = int(IDOL_CPXPUBLIC*)(CPXENVptr*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00113">113</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a6a610106bca66522707a2576a64e3011" name="a6a610106bca66522707a2576a64e3011"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6a610106bca66522707a2576a64e3011">&#9670;&#160;</a></span>create_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::create_t = CPXLPptr(IDOL_CPXPUBLIC*)(CPXCENVptr,int*,const char*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00113">113</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a6551f29e25204b258a4500126d4afd1d" name="a6551f29e25204b258a4500126d4afd1d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6551f29e25204b258a4500126d4afd1d">&#9670;&#160;</a></span>cutadd_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::cutadd_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,int,double,int,const int*,const double*,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00169">169</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a1eae3ac9e90ad21bec28a90c1dc53016" name="a1eae3ac9e90ad21bec28a90c1dc53016"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1eae3ac9e90ad21bec28a90c1dc53016">&#9670;&#160;</a></span>del_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::del_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00139">139</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a5d569affa81ba28756d90838d670688b" name="a5d569affa81ba28756d90838d670688b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5d569affa81ba28756d90838d670688b">&#9670;&#160;</a></span>error_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::error_t = char*(IDOL_CPXPUBLIC*)(CPXCENVptr,int,char*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00114">114</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="afd3c6556c727efec6f0014e5e43be985" name="afd3c6556c727efec6f0014e5e43be985"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afd3c6556c727efec6f0014e5e43be985">&#9670;&#160;</a></span>farkas_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::farkas_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*,double*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00128">128</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ab9d4c751471f8d2bd57d434ad0e7d96e" name="ab9d4c751471f8d2bd57d434ad0e7d96e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab9d4c751471f8d2bd57d434ad0e7d96e">&#9670;&#160;</a></span>free_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::free_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00114">114</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a7ea6e0e3827a7fa3eb975c42c0bb0b86" name="a7ea6e0e3827a7fa3eb975c42c0bb0b86"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7ea6e0e3827a7fa3eb975c42c0bb0b86">&#9670;&#160;</a></span>getarray_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getarray_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*,int,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00146">146</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="aab2e5fcd718058a3bfcef8787f322fc4" name="aab2e5fcd718058a3bfcef8787f322fc4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aab2e5fcd718058a3bfcef8787f322fc4">&#9670;&#160;</a></span>getchararray_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getchararray_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,char*,int,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00147">147</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a783b978d4bbbe58edc7c6fcd9a414ebb" name="a783b978d4bbbe58edc7c6fcd9a414ebb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a783b978d4bbbe58edc7c6fcd9a414ebb">&#9670;&#160;</a></span>getconflict_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getconflict_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,int*,int*,int*,int*,int*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00173">173</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="aef9bc16b6654769c38855c4f0bfa6d7f" name="aef9bc16b6654769c38855c4f0bfa6d7f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aef9bc16b6654769c38855c4f0bfa6d7f">&#9670;&#160;</a></span>getdbl_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getdbl_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00125">125</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a8be74cd12169e7ef3bd0efcc3b41e7d8" name="a8be74cd12169e7ef3bd0efcc3b41e7d8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8be74cd12169e7ef3bd0efcc3b41e7d8">&#9670;&#160;</a></span>getname_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getname_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,char**,char*,int,int*,int,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00149">149</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a4d13b0b97e9706e36b3c930d45762545" name="a4d13b0b97e9706e36b3c930d45762545"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4d13b0b97e9706e36b3c930d45762545">&#9670;&#160;</a></span>getnum_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getnum_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00144">144</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a8c593e5ebc1a5a043789ce319384ef6e" name="a8c593e5ebc1a5a043789ce319384ef6e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8c593e5ebc1a5a043789ce319384ef6e">&#9670;&#160;</a></span>getonename_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getonename_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,char*,int,int*,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00154">154</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a3ddd8b9247904502ba0f04d04da55cea" name="a3ddd8b9247904502ba0f04d04da55cea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3ddd8b9247904502ba0f04d04da55cea">&#9670;&#160;</a></span>getqctr_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getqctr_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,double*,char*,int*,double*,int,int*,int*,int*,double*,int,int*,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00156">156</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a791874a63bb9bb1d7b01fab2644d78bc" name="a791874a63bb9bb1d7b01fab2644d78bc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a791874a63bb9bb1d7b01fab2644d78bc">&#9670;&#160;</a></span>getquad_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getquad_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,int*,double*,int,int*,int,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00155">155</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a9955c1b070eb54970ca32ff0821aac27" name="a9955c1b070eb54970ca32ff0821aac27"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9955c1b070eb54970ca32ff0821aac27">&#9670;&#160;</a></span>getray_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getray_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00127">127</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="afb87dc5931f9fdc51c2cfb35879f7b4f" name="afb87dc5931f9fdc51c2cfb35879f7b4f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afb87dc5931f9fdc51c2cfb35879f7b4f">&#9670;&#160;</a></span>getrows_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getrows_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,int*,double*,int,int*,int,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00150">150</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a5dea183f60449700b9e9c722e039e0ea" name="a5dea183f60449700b9e9c722e039e0ea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5dea183f60449700b9e9c722e039e0ea">&#9670;&#160;</a></span>getscalar_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getscalar_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00148">148</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a38598a94249b7083f55a862daff39471" name="a38598a94249b7083f55a862daff39471"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a38598a94249b7083f55a862daff39471">&#9670;&#160;</a></span>getsos_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getsos_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,char*,int*,int*,double*,int,int*,int,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00157">157</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a70a5781bc61453fccb5b5320acba2d9f" name="a70a5781bc61453fccb5b5320acba2d9f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a70a5781bc61453fccb5b5320acba2d9f">&#9670;&#160;</a></span>getvec_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::getvec_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,double*,int,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00126">126</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ac12319e47e75202f4cfeb97ee02925eb" name="ac12319e47e75202f4cfeb97ee02925eb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac12319e47e75202f4cfeb97ee02925eb">&#9670;&#160;</a></span>open_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::open_t = CPXENVptr(IDOL_CPXPUBLIC*)(int*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00112">112</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="abe45bef02bb02b4ed5bccbf6098a685e" name="abe45bef02bb02b4ed5bccbf6098a685e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abe45bef02bb02b4ed5bccbf6098a685e">&#9670;&#160;</a></span>opt_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::opt_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00122">122</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a17a33c4acfe6a74d9f35b9495328751b" name="a17a33c4acfe6a74d9f35b9495328751b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a17a33c4acfe6a74d9f35b9495328751b">&#9670;&#160;</a></span>poolnum_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::poolnum_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00159">159</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a07471292d0dd3336251ce03c7321b2fa" name="a07471292d0dd3336251ce03c7321b2fa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a07471292d0dd3336251ce03c7321b2fa">&#9670;&#160;</a></span>poolx_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::poolx_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int,double*,int,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00160">160</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="acbf0f79d2ca06ac5e460429de700347a" name="acbf0f79d2ca06ac5e460429de700347a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acbf0f79d2ca06ac5e460429de700347a">&#9670;&#160;</a></span>read_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::read_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,const char*,const char*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00143">143</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="af25593e33e48de902182a94f400bb226" name="af25593e33e48de902182a94f400bb226"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af25593e33e48de902182a94f400bb226">&#9670;&#160;</a></span>refineconflict_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::refineconflict_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int*,int*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00172">172</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ac1f071683d748d55e49d460151c2c39b" name="ac1f071683d748d55e49d460151c2c39b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac1f071683d748d55e49d460151c2c39b">&#9670;&#160;</a></span>setcutcb_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::setcutcb_t = int(IDOL_CPXPUBLIC*)(CPXENVptr,idol_cpx_cut_callback,void*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00161">161</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a311b55696868e39f4ddd673a3ac95845" name="a311b55696868e39f4ddd673a3ac95845"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a311b55696868e39f4ddd673a3ac95845">&#9670;&#160;</a></span>setdbl_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::setdbl_t = int(IDOL_CPXPUBLIC*)(CPXENVptr,int,double)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00140">140</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a4b8ef880a5724ce51034a4e3a561e4bf" name="a4b8ef880a5724ce51034a4e3a561e4bf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4b8ef880a5724ce51034a4e3a561e4bf">&#9670;&#160;</a></span>setheurcb_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::setheurcb_t = int(IDOL_CPXPUBLIC*)(CPXENVptr,idol_cpx_heuristic_callback,void*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00162">162</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ab099f188f387da34d6d8960ab4d73a8e" name="ab099f188f387da34d6d8960ab4d73a8e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab099f188f387da34d6d8960ab4d73a8e">&#9670;&#160;</a></span>setinfocb_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::setinfocb_t = int(IDOL_CPXPUBLIC*)(CPXENVptr,idol_cpx_info_callback,void*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00163">163</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a7d010821ca2baf0752355057c83a2a3c" name="a7d010821ca2baf0752355057c83a2a3c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7d010821ca2baf0752355057c83a2a3c">&#9670;&#160;</a></span>setint_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::setint_t = int(IDOL_CPXPUBLIC*)(CPXENVptr,int,int)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00140">140</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a400c31e4c26e02bcbb8b8a20239e20b7" name="a400c31e4c26e02bcbb8b8a20239e20b7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a400c31e4c26e02bcbb8b8a20239e20b7">&#9670;&#160;</a></span>solninfo_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::solninfo_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,int*,int*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00124">124</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a36c4e990da5ea8409f0aaf00a5730ab0" name="a36c4e990da5ea8409f0aaf00a5730ab0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a36c4e990da5ea8409f0aaf00a5730ab0">&#9670;&#160;</a></span>stat_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::stat_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00123">123</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ae6dd6bba0f7544906e33a7bef634605e" name="ae6dd6bba0f7544906e33a7bef634605e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae6dd6bba0f7544906e33a7bef634605e">&#9670;&#160;</a></span>terminate_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::terminate_t = int(IDOL_CPXPUBLIC*)(CPXENVptr,volatile int*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00171">171</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a4272136f1895833eb9651822dc190506" name="a4272136f1895833eb9651822dc190506"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4272136f1895833eb9651822dc190506">&#9670;&#160;</a></span>version_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::version_t = const char*(IDOL_CPXPUBLIC*)(CPXCENVptr)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00112">112</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a2da4f67fd71de8947c04243a975b06fe" name="a2da4f67fd71de8947c04243a975b06fe"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2da4f67fd71de8947c04243a975b06fe">&#9670;&#160;</a></span>write_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using idol::Optimizers::Cplex::DynamicLib::write_t = int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,const char*,const char*)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00142">142</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="ae64a1c66a8aa7645b2e22af29eaf8d5f" name="ae64a1c66a8aa7645b2e22af29eaf8d5f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae64a1c66a8aa7645b2e22af29eaf8d5f">&#9670;&#160;</a></span>is_available()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Optimizers::Cplex::DynamicLib::is_available </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00175">175</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="a5ac22aabb6fe9471f44087597e502e46" name="a5ac22aabb6fe9471f44087597e502e46"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5ac22aabb6fe9471f44087597e502e46">&#9670;&#160;</a></span>CPXaddcols</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">addcols_t idol::Optimizers::Cplex::DynamicLib::CPXaddcols =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00121">121</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a8b080ff9d6d7c9d499fc414ae5104813" name="a8b080ff9d6d7c9d499fc414ae5104813"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8b080ff9d6d7c9d499fc414ae5104813">&#9670;&#160;</a></span>CPXaddqconstr</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">addqconstr_t idol::Optimizers::Cplex::DynamicLib::CPXaddqconstr =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00121">121</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a942eaa7710958925053d6d54049b7a0b" name="a942eaa7710958925053d6d54049b7a0b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a942eaa7710958925053d6d54049b7a0b">&#9670;&#160;</a></span>CPXaddrows</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">addrows_t idol::Optimizers::Cplex::DynamicLib::CPXaddrows =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00121">121</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a1a88709332c2491bf09cf6daed775fca" name="a1a88709332c2491bf09cf6daed775fca"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1a88709332c2491bf09cf6daed775fca">&#9670;&#160;</a></span>CPXaddsos</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">addsos_t idol::Optimizers::Cplex::DynamicLib::CPXaddsos =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00121">121</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a4297dcdc487bf5f5274b6ffb3bc60864" name="a4297dcdc487bf5f5274b6ffb3bc60864"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4297dcdc487bf5f5274b6ffb3bc60864">&#9670;&#160;</a></span>CPXbaropt</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">opt_t idol::Optimizers::Cplex::DynamicLib::CPXbaropt =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00122">122</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a7a1b3ce0d6c22fa562935b3611d713f6" name="a7a1b3ce0d6c22fa562935b3611d713f6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7a1b3ce0d6c22fa562935b3611d713f6">&#9670;&#160;</a></span>CPXchgbds</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">chgbds_t idol::Optimizers::Cplex::DynamicLib::CPXchgbds =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00135">135</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ac35765beb84a95315c2c4e8550d0ff43" name="ac35765beb84a95315c2c4e8550d0ff43"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac35765beb84a95315c2c4e8550d0ff43">&#9670;&#160;</a></span>CPXchgcoef</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">chgcoef_t idol::Optimizers::Cplex::DynamicLib::CPXchgcoef =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00136">136</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="abc8438e9700b1f0908aeed30aba4c0c3" name="abc8438e9700b1f0908aeed30aba4c0c3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abc8438e9700b1f0908aeed30aba4c0c3">&#9670;&#160;</a></span>CPXchgctype</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">chgctype_t idol::Optimizers::Cplex::DynamicLib::CPXchgctype =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00135">135</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ad500b624ac8cd07d83f59963201d9090" name="ad500b624ac8cd07d83f59963201d9090"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad500b624ac8cd07d83f59963201d9090">&#9670;&#160;</a></span>CPXchgobj</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">chgvec_t idol::Optimizers::Cplex::DynamicLib::CPXchgobj =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00135">135</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a68416cf8afbff892eddc4ada8afb9dab" name="a68416cf8afbff892eddc4ada8afb9dab"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a68416cf8afbff892eddc4ada8afb9dab">&#9670;&#160;</a></span>CPXchgobjoffset</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">chgoffset_t idol::Optimizers::Cplex::DynamicLib::CPXchgobjoffset =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00136">136</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a884689b58e00d1b2f058f3de8ef56cd6" name="a884689b58e00d1b2f058f3de8ef56cd6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a884689b58e00d1b2f058f3de8ef56cd6">&#9670;&#160;</a></span>CPXchgobjsen</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">chgsen_t idol::Optimizers::Cplex::DynamicLib::CPXchgobjsen =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00136">136</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a60d7808cf8857e0f17ec521280226d25" name="a60d7808cf8857e0f17ec521280226d25"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a60d7808cf8857e0f17ec521280226d25">&#9670;&#160;</a></span>CPXchgprobtype</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">chgprob_t idol::Optimizers::Cplex::DynamicLib::CPXchgprobtype =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00138">138</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ab3890bb08d0df265289e17abb26f2ea0" name="ab3890bb08d0df265289e17abb26f2ea0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab3890bb08d0df265289e17abb26f2ea0">&#9670;&#160;</a></span>CPXchgqpcoef</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">chgcoef_t idol::Optimizers::Cplex::DynamicLib::CPXchgqpcoef =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00137">137</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ac783b41fd67f9c0dff7fb635d23a2b4c" name="ac783b41fd67f9c0dff7fb635d23a2b4c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac783b41fd67f9c0dff7fb635d23a2b4c">&#9670;&#160;</a></span>CPXchgrhs</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">chgvec_t idol::Optimizers::Cplex::DynamicLib::CPXchgrhs =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00135">135</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a5eb087861d01f34b223d0d7742b0287c" name="a5eb087861d01f34b223d0d7742b0287c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5eb087861d01f34b223d0d7742b0287c">&#9670;&#160;</a></span>CPXchgsense</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">chgsense_t idol::Optimizers::Cplex::DynamicLib::CPXchgsense =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00136">136</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="aed1013ad785dbc31e7e4c29728daace0" name="aed1013ad785dbc31e7e4c29728daace0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aed1013ad785dbc31e7e4c29728daace0">&#9670;&#160;</a></span>CPXcloseCPLEX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">close_t idol::Optimizers::Cplex::DynamicLib::CPXcloseCPLEX =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00115">115</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ac1d8475f84fbac00ed0b160d05f670f0" name="ac1d8475f84fbac00ed0b160d05f670f0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac1d8475f84fbac00ed0b160d05f670f0">&#9670;&#160;</a></span>CPXcreateprob</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">create_t idol::Optimizers::Cplex::DynamicLib::CPXcreateprob =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00115">115</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a42c1da6c499fdb34710d995ef985c47b" name="a42c1da6c499fdb34710d995ef985c47b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a42c1da6c499fdb34710d995ef985c47b">&#9670;&#160;</a></span>CPXcutcallbackadd</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">cutadd_t idol::Optimizers::Cplex::DynamicLib::CPXcutcallbackadd =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00170">170</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ab94c30551b4d341fc47079c25490a06b" name="ab94c30551b4d341fc47079c25490a06b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab94c30551b4d341fc47079c25490a06b">&#9670;&#160;</a></span>CPXdelcols</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">del_t idol::Optimizers::Cplex::DynamicLib::CPXdelcols =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00139">139</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="aa5fde7576943e64b9166d214a851734a" name="aa5fde7576943e64b9166d214a851734a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa5fde7576943e64b9166d214a851734a">&#9670;&#160;</a></span>CPXdelqconstrs</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">del_t idol::Optimizers::Cplex::DynamicLib::CPXdelqconstrs =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00139">139</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a0d217086ffedb0a2d0444e03859f31a8" name="a0d217086ffedb0a2d0444e03859f31a8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0d217086ffedb0a2d0444e03859f31a8">&#9670;&#160;</a></span>CPXdelrows</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">del_t idol::Optimizers::Cplex::DynamicLib::CPXdelrows =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00139">139</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="acc479b9ff01d41c055ca64d376db2a1d" name="acc479b9ff01d41c055ca64d376db2a1d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acc479b9ff01d41c055ca64d376db2a1d">&#9670;&#160;</a></span>CPXdelsos</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">del_t idol::Optimizers::Cplex::DynamicLib::CPXdelsos =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00139">139</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a2de10e03967a6e58da787ba1844e9552" name="a2de10e03967a6e58da787ba1844e9552"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2de10e03967a6e58da787ba1844e9552">&#9670;&#160;</a></span>CPXdualfarkas</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">farkas_t idol::Optimizers::Cplex::DynamicLib::CPXdualfarkas =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00128">128</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a9ba418a418b80a5d0b3368e26fb23d4e" name="a9ba418a418b80a5d0b3368e26fb23d4e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9ba418a418b80a5d0b3368e26fb23d4e">&#9670;&#160;</a></span>CPXfreeprob</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">free_t idol::Optimizers::Cplex::DynamicLib::CPXfreeprob =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00116">116</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a7fe95b16b4e6ec6323c5d51e219b31b2" name="a7fe95b16b4e6ec6323c5d51e219b31b2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7fe95b16b4e6ec6323c5d51e219b31b2">&#9670;&#160;</a></span>CPXgetbestobjval</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getdbl_t idol::Optimizers::Cplex::DynamicLib::CPXgetbestobjval =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00125">125</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="abdde465ab8cdc6d31a823ad1b576948c" name="abdde465ab8cdc6d31a823ad1b576948c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abdde465ab8cdc6d31a823ad1b576948c">&#9670;&#160;</a></span>CPXgetcallbackinfo</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">cbinfo_t idol::Optimizers::Cplex::DynamicLib::CPXgetcallbackinfo =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00170">170</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a345651995d8c9cdcc47d87dcd175cc19" name="a345651995d8c9cdcc47d87dcd175cc19"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a345651995d8c9cdcc47d87dcd175cc19">&#9670;&#160;</a></span>CPXgetcallbacknodex</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">cbx_t idol::Optimizers::Cplex::DynamicLib::CPXgetcallbacknodex =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00170">170</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a83642c46d434412ceb79d90632c9695f" name="a83642c46d434412ceb79d90632c9695f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a83642c46d434412ceb79d90632c9695f">&#9670;&#160;</a></span>CPXgetcolname</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getname_t idol::Optimizers::Cplex::DynamicLib::CPXgetcolname =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00153">153</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a6341c1b1ae7a337b274c92ca4f6478f9" name="a6341c1b1ae7a337b274c92ca4f6478f9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6341c1b1ae7a337b274c92ca4f6478f9">&#9670;&#160;</a></span>CPXgetconflict</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getconflict_t idol::Optimizers::Cplex::DynamicLib::CPXgetconflict =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00174">174</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="af1fcc4c64cc2c0b29c5a640f5363e2f2" name="af1fcc4c64cc2c0b29c5a640f5363e2f2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af1fcc4c64cc2c0b29c5a640f5363e2f2">&#9670;&#160;</a></span>CPXgetctype</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getchararray_t idol::Optimizers::Cplex::DynamicLib::CPXgetctype =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00152">152</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a1a7342f39fcaf885c2025a22d51dcaad" name="a1a7342f39fcaf885c2025a22d51dcaad"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1a7342f39fcaf885c2025a22d51dcaad">&#9670;&#160;</a></span>CPXgetdj</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getvec_t idol::Optimizers::Cplex::DynamicLib::CPXgetdj =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00126">126</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a59cc9de99cc1809ff5801a8ee3d00106" name="a59cc9de99cc1809ff5801a8ee3d00106"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a59cc9de99cc1809ff5801a8ee3d00106">&#9670;&#160;</a></span>CPXgeterrorstring</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">error_t idol::Optimizers::Cplex::DynamicLib::CPXgeterrorstring =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00116">116</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a7fe2e84a2424c4f176af1ca193638306" name="a7fe2e84a2424c4f176af1ca193638306"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7fe2e84a2424c4f176af1ca193638306">&#9670;&#160;</a></span>CPXgetlb</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getarray_t idol::Optimizers::Cplex::DynamicLib::CPXgetlb =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00151">151</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a9cfae8deb2cebabb5e04cfb60ae96bdc" name="a9cfae8deb2cebabb5e04cfb60ae96bdc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9cfae8deb2cebabb5e04cfb60ae96bdc">&#9670;&#160;</a></span>CPXgetmiprelgap</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getdbl_t idol::Optimizers::Cplex::DynamicLib::CPXgetmiprelgap =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00125">125</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a29f29815ceda47724eb0c65cc46291a4" name="a29f29815ceda47724eb0c65cc46291a4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a29f29815ceda47724eb0c65cc46291a4">&#9670;&#160;</a></span>CPXgetnumcols</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getnum_t idol::Optimizers::Cplex::DynamicLib::CPXgetnumcols =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00144">144</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ada5c45aa0464245a375509b1bbcef948" name="ada5c45aa0464245a375509b1bbcef948"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ada5c45aa0464245a375509b1bbcef948">&#9670;&#160;</a></span>CPXgetnumindconstrs</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getnum_t idol::Optimizers::Cplex::DynamicLib::CPXgetnumindconstrs =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00145">145</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ab3645491999ae206980fe1b31032aaff" name="ab3645491999ae206980fe1b31032aaff"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab3645491999ae206980fe1b31032aaff">&#9670;&#160;</a></span>CPXgetnumobjs</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getnum_t idol::Optimizers::Cplex::DynamicLib::CPXgetnumobjs =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00145">145</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="afab1ad9ab1a8b7e323fbe86cab36cda4" name="afab1ad9ab1a8b7e323fbe86cab36cda4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afab1ad9ab1a8b7e323fbe86cab36cda4">&#9670;&#160;</a></span>CPXgetnumpwl</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getnum_t idol::Optimizers::Cplex::DynamicLib::CPXgetnumpwl =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00145">145</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a2de121fd4f04ba41954a1a5005983163" name="a2de121fd4f04ba41954a1a5005983163"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2de121fd4f04ba41954a1a5005983163">&#9670;&#160;</a></span>CPXgetnumqconstrs</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getnum_t idol::Optimizers::Cplex::DynamicLib::CPXgetnumqconstrs =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00144">144</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a9dc12aa1efcf27ae1f6f5f16ffa64dea" name="a9dc12aa1efcf27ae1f6f5f16ffa64dea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9dc12aa1efcf27ae1f6f5f16ffa64dea">&#9670;&#160;</a></span>CPXgetnumquad</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getnum_t idol::Optimizers::Cplex::DynamicLib::CPXgetnumquad =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00145">145</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="af28e180dea5093b9986395c7f6908cb1" name="af28e180dea5093b9986395c7f6908cb1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af28e180dea5093b9986395c7f6908cb1">&#9670;&#160;</a></span>CPXgetnumrows</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getnum_t idol::Optimizers::Cplex::DynamicLib::CPXgetnumrows =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00144">144</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="aefd7398c949659173f276b720d5cf0e1" name="aefd7398c949659173f276b720d5cf0e1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aefd7398c949659173f276b720d5cf0e1">&#9670;&#160;</a></span>CPXgetnumsos</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getnum_t idol::Optimizers::Cplex::DynamicLib::CPXgetnumsos =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00144">144</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a2be89ce95c45a752c1ad0c447df32900" name="a2be89ce95c45a752c1ad0c447df32900"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2be89ce95c45a752c1ad0c447df32900">&#9670;&#160;</a></span>CPXgetobj</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getarray_t idol::Optimizers::Cplex::DynamicLib::CPXgetobj =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00151">151</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="abfe04886cfd04f5b28344f0853a7f4d0" name="abfe04886cfd04f5b28344f0853a7f4d0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abfe04886cfd04f5b28344f0853a7f4d0">&#9670;&#160;</a></span>CPXgetobjoffset</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getscalar_t idol::Optimizers::Cplex::DynamicLib::CPXgetobjoffset =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00152">152</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="aeff9ba355861b05d6b207fe2b46ca2ab" name="aeff9ba355861b05d6b207fe2b46ca2ab"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeff9ba355861b05d6b207fe2b46ca2ab">&#9670;&#160;</a></span>CPXgetobjsen</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getnum_t idol::Optimizers::Cplex::DynamicLib::CPXgetobjsen =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00153">153</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="acbfafd92956e003cc338f1a60e0efedf" name="acbfafd92956e003cc338f1a60e0efedf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acbfafd92956e003cc338f1a60e0efedf">&#9670;&#160;</a></span>CPXgetobjval</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getdbl_t idol::Optimizers::Cplex::DynamicLib::CPXgetobjval =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00125">125</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a7255a466c2f5872106625498c662acf2" name="a7255a466c2f5872106625498c662acf2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7255a466c2f5872106625498c662acf2">&#9670;&#160;</a></span>CPXgetpi</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getvec_t idol::Optimizers::Cplex::DynamicLib::CPXgetpi =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00126">126</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a1e188a4092f77890f7e4c367a54e1366" name="a1e188a4092f77890f7e4c367a54e1366"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1e188a4092f77890f7e4c367a54e1366">&#9670;&#160;</a></span>CPXgetqconstr</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getqctr_t idol::Optimizers::Cplex::DynamicLib::CPXgetqconstr =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00158">158</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ad1d345ea401474a6d29878c8076b497d" name="ad1d345ea401474a6d29878c8076b497d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad1d345ea401474a6d29878c8076b497d">&#9670;&#160;</a></span>CPXgetqconstrname</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getonename_t idol::Optimizers::Cplex::DynamicLib::CPXgetqconstrname =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00154">154</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a17d46a460430924d563c58e4176bceee" name="a17d46a460430924d563c58e4176bceee"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a17d46a460430924d563c58e4176bceee">&#9670;&#160;</a></span>CPXgetquad</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getquad_t idol::Optimizers::Cplex::DynamicLib::CPXgetquad =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00158">158</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="aba03e0612bb5ef72470a5c169d38603d" name="aba03e0612bb5ef72470a5c169d38603d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aba03e0612bb5ef72470a5c169d38603d">&#9670;&#160;</a></span>CPXgetray</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getray_t idol::Optimizers::Cplex::DynamicLib::CPXgetray =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00127">127</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="aeb3a765e346b063ac8785f5bbaefed6c" name="aeb3a765e346b063ac8785f5bbaefed6c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeb3a765e346b063ac8785f5bbaefed6c">&#9670;&#160;</a></span>CPXgetrhs</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getarray_t idol::Optimizers::Cplex::DynamicLib::CPXgetrhs =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00151">151</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a493938debcb16b5b90f310cbd1441ac2" name="a493938debcb16b5b90f310cbd1441ac2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a493938debcb16b5b90f310cbd1441ac2">&#9670;&#160;</a></span>CPXgetrngval</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getarray_t idol::Optimizers::Cplex::DynamicLib::CPXgetrngval =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00151">151</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="afa6970c2a6651076ee4674b6836908d5" name="afa6970c2a6651076ee4674b6836908d5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afa6970c2a6651076ee4674b6836908d5">&#9670;&#160;</a></span>CPXgetrowname</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getname_t idol::Optimizers::Cplex::DynamicLib::CPXgetrowname =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00153">153</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ab7e48052372ae667ed7d8fbfe40082a5" name="ab7e48052372ae667ed7d8fbfe40082a5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab7e48052372ae667ed7d8fbfe40082a5">&#9670;&#160;</a></span>CPXgetrows</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getrows_t idol::Optimizers::Cplex::DynamicLib::CPXgetrows =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00153">153</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ad66575f7628ec55ed6c59c4a22801628" name="ad66575f7628ec55ed6c59c4a22801628"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad66575f7628ec55ed6c59c4a22801628">&#9670;&#160;</a></span>CPXgetsense</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getchararray_t idol::Optimizers::Cplex::DynamicLib::CPXgetsense =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00152">152</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ad64429e790ff0dbff87b37b366540103" name="ad64429e790ff0dbff87b37b366540103"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad64429e790ff0dbff87b37b366540103">&#9670;&#160;</a></span>CPXgetsolnpoolnumsolns</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">poolnum_t idol::Optimizers::Cplex::DynamicLib::CPXgetsolnpoolnumsolns =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00159">159</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a83fe0f90255664a585f6c4cb46137707" name="a83fe0f90255664a585f6c4cb46137707"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a83fe0f90255664a585f6c4cb46137707">&#9670;&#160;</a></span>CPXgetsolnpoolx</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">poolx_t idol::Optimizers::Cplex::DynamicLib::CPXgetsolnpoolx =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00160">160</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a4028b1eed713b74569df0ac3e6254540" name="a4028b1eed713b74569df0ac3e6254540"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4028b1eed713b74569df0ac3e6254540">&#9670;&#160;</a></span>CPXgetsos</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getsos_t idol::Optimizers::Cplex::DynamicLib::CPXgetsos =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00158">158</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ac314161d8edd7378cd6db5fcb4a527c4" name="ac314161d8edd7378cd6db5fcb4a527c4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac314161d8edd7378cd6db5fcb4a527c4">&#9670;&#160;</a></span>CPXgetsosname</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getname_t idol::Optimizers::Cplex::DynamicLib::CPXgetsosname =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00153">153</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="acd65bef8c8cc936eeb0a23e306fda540" name="acd65bef8c8cc936eeb0a23e306fda540"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acd65bef8c8cc936eeb0a23e306fda540">&#9670;&#160;</a></span>CPXgetstat</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">stat_t idol::Optimizers::Cplex::DynamicLib::CPXgetstat =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00123">123</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a4f368874bc36580dbe46221a25b1f976" name="a4f368874bc36580dbe46221a25b1f976"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4f368874bc36580dbe46221a25b1f976">&#9670;&#160;</a></span>CPXgetub</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getarray_t idol::Optimizers::Cplex::DynamicLib::CPXgetub =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00151">151</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="abfc1d966dd206129f4fb5af25a932364" name="abfc1d966dd206129f4fb5af25a932364"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abfc1d966dd206129f4fb5af25a932364">&#9670;&#160;</a></span>CPXgetx</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">getvec_t idol::Optimizers::Cplex::DynamicLib::CPXgetx =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00126">126</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ae9890e282d2de87b3b252be8d82713a6" name="ae9890e282d2de87b3b252be8d82713a6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae9890e282d2de87b3b252be8d82713a6">&#9670;&#160;</a></span>CPXlpopt</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">opt_t idol::Optimizers::Cplex::DynamicLib::CPXlpopt =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00122">122</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a1bb17627adb3e6a4fb11dc70db1e92d2" name="a1bb17627adb3e6a4fb11dc70db1e92d2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1bb17627adb3e6a4fb11dc70db1e92d2">&#9670;&#160;</a></span>CPXmipopt</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">opt_t idol::Optimizers::Cplex::DynamicLib::CPXmipopt =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00122">122</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a190452837d00a55d203e4d1b468b536c" name="a190452837d00a55d203e4d1b468b536c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a190452837d00a55d203e4d1b468b536c">&#9670;&#160;</a></span>CPXopenCPLEX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">open_t idol::Optimizers::Cplex::DynamicLib::CPXopenCPLEX =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00115">115</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ab68f32addfe8c0e684c0d6daa17403f6" name="ab68f32addfe8c0e684c0d6daa17403f6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab68f32addfe8c0e684c0d6daa17403f6">&#9670;&#160;</a></span>CPXqpopt</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">opt_t idol::Optimizers::Cplex::DynamicLib::CPXqpopt =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00122">122</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a8746613667b3831573c034e53a515e09" name="a8746613667b3831573c034e53a515e09"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8746613667b3831573c034e53a515e09">&#9670;&#160;</a></span>CPXreadcopyprob</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">read_t idol::Optimizers::Cplex::DynamicLib::CPXreadcopyprob =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00143">143</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a11490b454f3525b9b79c24ac4c8e7e46" name="a11490b454f3525b9b79c24ac4c8e7e46"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a11490b454f3525b9b79c24ac4c8e7e46">&#9670;&#160;</a></span>CPXrefineconflict</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">refineconflict_t idol::Optimizers::Cplex::DynamicLib::CPXrefineconflict =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00174">174</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="af5ca4aa89f088d77840345646a3f8bec" name="af5ca4aa89f088d77840345646a3f8bec"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af5ca4aa89f088d77840345646a3f8bec">&#9670;&#160;</a></span>CPXsetdblparam</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">setdbl_t idol::Optimizers::Cplex::DynamicLib::CPXsetdblparam =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00141">141</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a469bc80fa585490036f2b87ced9f831a" name="a469bc80fa585490036f2b87ced9f831a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a469bc80fa585490036f2b87ced9f831a">&#9670;&#160;</a></span>CPXsetheuristiccallbackfunc</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">setheurcb_t idol::Optimizers::Cplex::DynamicLib::CPXsetheuristiccallbackfunc =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00165">165</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ad625d48e430023f2d8504a75ed6a150d" name="ad625d48e430023f2d8504a75ed6a150d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad625d48e430023f2d8504a75ed6a150d">&#9670;&#160;</a></span>CPXsetinfocallbackfunc</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">setinfocb_t idol::Optimizers::Cplex::DynamicLib::CPXsetinfocallbackfunc =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00166">166</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a88061134208e38a94273dd2b3a70910f" name="a88061134208e38a94273dd2b3a70910f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a88061134208e38a94273dd2b3a70910f">&#9670;&#160;</a></span>CPXsetintparam</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">setint_t idol::Optimizers::Cplex::DynamicLib::CPXsetintparam =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00141">141</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a2cfb36ca4dfc1126cec120b6e01406b4" name="a2cfb36ca4dfc1126cec120b6e01406b4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2cfb36ca4dfc1126cec120b6e01406b4">&#9670;&#160;</a></span>CPXsetlazyconstraintcallbackfunc</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">setcutcb_t idol::Optimizers::Cplex::DynamicLib::CPXsetlazyconstraintcallbackfunc =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00164">164</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="adbf4e9d97f70784761251aeb904975eb" name="adbf4e9d97f70784761251aeb904975eb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adbf4e9d97f70784761251aeb904975eb">&#9670;&#160;</a></span>CPXsetterminate</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">terminate_t idol::Optimizers::Cplex::DynamicLib::CPXsetterminate =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00171">171</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="af3f65629ef8efad04fd97a6dd77ee731" name="af3f65629ef8efad04fd97a6dd77ee731"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af3f65629ef8efad04fd97a6dd77ee731">&#9670;&#160;</a></span>CPXsetusercutcallbackfunc</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">setcutcb_t idol::Optimizers::Cplex::DynamicLib::CPXsetusercutcallbackfunc =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00164">164</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a0a4bd144e2ff973bed1c79789004c523" name="a0a4bd144e2ff973bed1c79789004c523"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0a4bd144e2ff973bed1c79789004c523">&#9670;&#160;</a></span>CPXsolninfo</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">solninfo_t idol::Optimizers::Cplex::DynamicLib::CPXsolninfo =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00124">124</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a2c023b5b08f77d4afd23b7930cf73e07" name="a2c023b5b08f77d4afd23b7930cf73e07"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2c023b5b08f77d4afd23b7930cf73e07">&#9670;&#160;</a></span>CPXversion</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">version_t idol::Optimizers::Cplex::DynamicLib::CPXversion =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00115">115</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a42a1caac92df07b9e714691b41968294" name="a42a1caac92df07b9e714691b41968294"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a42a1caac92df07b9e714691b41968294">&#9670;&#160;</a></span>CPXwriteprob</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">write_t idol::Optimizers::Cplex::DynamicLib::CPXwriteprob =nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00142">142</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

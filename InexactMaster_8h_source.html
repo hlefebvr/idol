@@ -1,0 +1,321 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol/robust/optimizers/column-and-constraint-generation/master-strategies/InexactMaster.h Source File</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>robust</b></li><li class="navelem"><b>optimizers</b></li><li class="navelem"><b>column-and-constraint-generation</b></li><li class="navelem"><b>master-strategies</b></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="headertitle"><div class="title">InexactMaster.h</div></div>
+</div><!--header-->
+<div class="contents">
+<div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">//</span></div>
+<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="comment">// Created by henri on 14.12.26.</span></div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="comment">//</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span> </div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#ifndef IDOL_CCG_INEXACTMASTER_H</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#define IDOL_CCG_INEXACTMASTER_H</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span> </div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="preprocessor">#include &quot;MasterStrategy.h&quot;</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="preprocessor">#include &quot;idol/mixed-integer/modeling/constraints/Ctr.h&quot;</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="preprocessor">#include &quot;idol/general/numericals.h&quot;</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span> </div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="keyword">namespace </span>idol::Robust::CCG {</div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span>    <span class="keyword">class </span><a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a>;</div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span>}</div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span></div>
+<div class="foldopen" id="foldopen00041" data-start="{" data-end="};">
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">   41</a></span><span class="keyword">class </span><a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">idol::Robust::CCG::InexactMaster</a> : <span class="keyword">public</span> <a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html">MasterStrategy</a> {</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    <span class="comment">// Configuration</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>    std::optional&lt;double&gt; m_initial_relative_gap;</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>    std::optional&lt;double&gt; m_gap_reduction;</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>    std::optional&lt;double&gt; m_exploration_tolerance;</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>    std::optional&lt;bool&gt; m_aggressive_floor;</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    std::optional&lt;double&gt; m_initial_time_limit;</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    <span class="keywordtype">double</span> m_time_limit_increase = 0.;</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    std::optional&lt;unsigned int&gt; m_exploitation_frequency;</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span> </div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="comment">// Run-local state</span></div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    <span class="keywordtype">double</span> m_relative_gap = Inf;           <span class="comment">// current relative gap of the master problem</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    <span class="keywordtype">double</span> m_absolute_gap = Inf;           <span class="comment">// current absolute gap of the master problem</span></div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>    <span class="keywordtype">double</span> m_min_relative_gap = 0.;        <span class="comment">// target accuracy of the master problem</span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>    <span class="keywordtype">double</span> m_min_absolute_gap = 0.;</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    <span class="keywordtype">double</span> m_validity_margin_relative = 0.;<span class="comment">// tolerances of the master optimizer, used to accept bounds above the floor</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    <span class="keywordtype">double</span> m_validity_margin_absolute = 0.;</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    <span class="keywordtype">double</span> m_master_time_limit = Inf;      <span class="comment">// time limit of the master optimizer, never exceeded</span></div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="keywordtype">double</span> m_time_limit = Inf;             <span class="comment">// current time limit of the master problem</span></div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="keywordtype">double</span> m_tolerance = 0.;               <span class="comment">// exploration tolerance used in this run</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    std::optional&lt;Ctr&gt; m_floor_ctr;</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    <span class="keywordtype">double</span> m_floor = -Inf;                 <span class="comment">// L</span></div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    <span class="keywordtype">double</span> m_solved_floor = -Inf;          <span class="comment">// floor of the last master solve</span></div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keywordtype">bool</span> m_last_floor_was_valid = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    <span class="keywordtype">bool</span> m_last_solve_was_stopped = <span class="keyword">false</span>; <span class="comment">// the last master solve stopped at the time limit of the strategy</span></div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>    <span class="keywordtype">double</span> m_last_master_value = Inf;      <span class="comment">// U^j</span></div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> m_n_solves_without_valid_bound = 0;</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> m_n_exploitations = 0;</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> m_n_valid_bounds = 0;</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span><span class="keyword">protected</span>:</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a312e7e3d352438817fde151709792bc2">   71</a></span>    <span class="keywordtype">void</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a312e7e3d352438817fde151709792bc2">initialize</a>() <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a78d3e9bfcac824c29a0117e8191a976f">   72</a></span>    <span class="keywordtype">void</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a78d3e9bfcac824c29a0117e8191a976f">solve_master_problem</a>() <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#acf37f688b1942a698f5e8d72575ee655">   73</a></span>    [[nodiscard]] <span class="keywordtype">bool</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#acf37f688b1942a698f5e8d72575ee655">accepts_stopped_master_problem</a>()<span class="keyword"> const override </span>{ <span class="keywordflow">return</span> m_last_solve_was_stopped; }</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#af30980381cc0a787837bd44b14377cbb">   74</a></span>    std::optional&lt;double&gt; <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#af30980381cc0a787837bd44b14377cbb">process_master_problem</a>() <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a4f02a1143e417571a100d7b06d232c8a">   75</a></span>    <span class="keywordtype">bool</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a4f02a1143e417571a100d7b06d232c8a">backtrack</a>(<span class="keywordtype">bool</span> t_scenarios_added) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span></div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#ac127c7f2d3babeadec481dd8a2e17ff7">   79</a></span>    <span class="keywordtype">bool</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#ac127c7f2d3babeadec481dd8a2e17ff7">exploit</a>();</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span></div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#ae18f3eb25f114ed55b6f5ec210bd012a">   82</a></span>    <span class="keywordtype">void</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#ae18f3eb25f114ed55b6f5ec210bd012a">update_floor</a>();</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span></div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#aded60ad8f31cda60674b238d33f6a2b6">   85</a></span>    [[nodiscard]] <span class="keywordtype">bool</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#aded60ad8f31cda60674b238d33f6a2b6">is_valid_floor</a>(<span class="keywordtype">double</span> t_floor) <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span></div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a420ed6cbce80debcccd62754d591f5d4">   89</a></span>    [[nodiscard]] <span class="keywordtype">bool</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a420ed6cbce80debcccd62754d591f5d4">is_last_solve_at_full_accuracy</a>() <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span><span class="keyword">public</span>:</div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a9d73c34fe17c2db3cfd909645f1f2540">   92</a></span>    <a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a>&amp; <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a9d73c34fe17c2db3cfd909645f1f2540">with_initial_relative_gap</a>(<span class="keywordtype">double</span> t_value);</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span></div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#ad0b7c61e7368d06869c92e0feb492c19">   95</a></span>    <a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a>&amp; <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#ad0b7c61e7368d06869c92e0feb492c19">with_gap_reduction</a>(<span class="keywordtype">double</span> t_value);</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span></div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a897dc4aa049b971496bad46e1c8f89aa">   99</a></span>    <a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a>&amp; <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a897dc4aa049b971496bad46e1c8f89aa">with_exploration_tolerance</a>(<span class="keywordtype">double</span> t_value);</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span></div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a1f125e0be88ca87099e733aca6278550">  102</a></span>    <a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a>&amp; <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a1f125e0be88ca87099e733aca6278550">with_aggressive_floor</a>(<span class="keywordtype">bool</span> t_value);</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span></div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a4fb1555b08b72eed037409904848e5a0">  105</a></span>    <a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a>&amp; <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a4fb1555b08b72eed037409904848e5a0">with_time_limit</a>(<span class="keywordtype">double</span> t_initial, <span class="keywordtype">double</span> t_increase);</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span></div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#af9b2571a067cd2ffc7e6bec606108c81">  108</a></span>    <a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a>&amp; <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#af9b2571a067cd2ffc7e6bec606108c81">with_exploitation_frequency</a>(<span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> t_value);</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span></div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a4321852a0529d922fd3f107afde61767">  111</a></span>    [[nodiscard]] <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a4321852a0529d922fd3f107afde61767">get_n_exploitations</a>()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> m_n_exploitations; }</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span></div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a211cbf87f1ed84e179bf4479c34876ba">  114</a></span>    [[nodiscard]] <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a211cbf87f1ed84e179bf4479c34876ba">get_n_valid_bounds</a>()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> m_n_valid_bounds; }</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span></div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a5062309b403e235b2738d889badb9b8c">  117</a></span>    [[nodiscard]] <span class="keywordtype">double</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a5062309b403e235b2738d889badb9b8c">get_relative_gap</a>()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> m_relative_gap; }</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span></div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a1e08b4f939425627c3c46271f0e2cf88">  120</a></span>    [[nodiscard]] <span class="keywordtype">double</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a1e08b4f939425627c3c46271f0e2cf88">get_absolute_gap</a>()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> m_absolute_gap; }</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span></div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a208208e84e027944b490f3c68336db9b">  123</a></span>    [[nodiscard]] <span class="keywordtype">double</span> <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a208208e84e027944b490f3c68336db9b">get_time_limit</a>()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> m_time_limit; }</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span></div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno"><a class="line" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a1cfd702ec12954da39519ec2b6bbe8cd">  126</a></span>    [[nodiscard]] <a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html">MasterStrategy</a>* <a class="code hl_function" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a1cfd702ec12954da39519ec2b6bbe8cd">clone</a>()<span class="keyword"> const override </span>{ <span class="keywordflow">return</span> <span class="keyword">new</span> <a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a>(*<span class="keyword">this</span>); }</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>};</div>
+</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span> </div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span><span class="preprocessor">#endif </span><span class="comment">//IDOL_CCG_INEXACTMASTER_H</span></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">idol::Robust::CCG::InexactMaster</a></div><div class="ttdef"><b>Definition</b> <a href="#l00041">InexactMaster.h:41</a></div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a1cfd702ec12954da39519ec2b6bbe8cd"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a1cfd702ec12954da39519ec2b6bbe8cd">idol::Robust::CCG::InexactMaster::clone</a></div><div class="ttdeci">MasterStrategy * clone() const override</div><div class="ttdef"><b>Definition</b> <a href="#l00126">InexactMaster.h:126</a></div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a1e08b4f939425627c3c46271f0e2cf88"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a1e08b4f939425627c3c46271f0e2cf88">idol::Robust::CCG::InexactMaster::get_absolute_gap</a></div><div class="ttdeci">double get_absolute_gap() const</div><div class="ttdef"><b>Definition</b> <a href="#l00120">InexactMaster.h:120</a></div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a1f125e0be88ca87099e733aca6278550"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a1f125e0be88ca87099e733aca6278550">idol::Robust::CCG::InexactMaster::with_aggressive_floor</a></div><div class="ttdeci">InexactMaster &amp; with_aggressive_floor(bool t_value)</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a208208e84e027944b490f3c68336db9b"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a208208e84e027944b490f3c68336db9b">idol::Robust::CCG::InexactMaster::get_time_limit</a></div><div class="ttdeci">double get_time_limit() const</div><div class="ttdef"><b>Definition</b> <a href="#l00123">InexactMaster.h:123</a></div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a211cbf87f1ed84e179bf4479c34876ba"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a211cbf87f1ed84e179bf4479c34876ba">idol::Robust::CCG::InexactMaster::get_n_valid_bounds</a></div><div class="ttdeci">unsigned int get_n_valid_bounds() const</div><div class="ttdef"><b>Definition</b> <a href="#l00114">InexactMaster.h:114</a></div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a312e7e3d352438817fde151709792bc2"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a312e7e3d352438817fde151709792bc2">idol::Robust::CCG::InexactMaster::initialize</a></div><div class="ttdeci">void initialize() override</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a420ed6cbce80debcccd62754d591f5d4"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a420ed6cbce80debcccd62754d591f5d4">idol::Robust::CCG::InexactMaster::is_last_solve_at_full_accuracy</a></div><div class="ttdeci">bool is_last_solve_at_full_accuracy() const</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a4321852a0529d922fd3f107afde61767"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a4321852a0529d922fd3f107afde61767">idol::Robust::CCG::InexactMaster::get_n_exploitations</a></div><div class="ttdeci">unsigned int get_n_exploitations() const</div><div class="ttdef"><b>Definition</b> <a href="#l00111">InexactMaster.h:111</a></div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a4f02a1143e417571a100d7b06d232c8a"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a4f02a1143e417571a100d7b06d232c8a">idol::Robust::CCG::InexactMaster::backtrack</a></div><div class="ttdeci">bool backtrack(bool t_scenarios_added) override</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a4fb1555b08b72eed037409904848e5a0"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a4fb1555b08b72eed037409904848e5a0">idol::Robust::CCG::InexactMaster::with_time_limit</a></div><div class="ttdeci">InexactMaster &amp; with_time_limit(double t_initial, double t_increase)</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a5062309b403e235b2738d889badb9b8c"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a5062309b403e235b2738d889badb9b8c">idol::Robust::CCG::InexactMaster::get_relative_gap</a></div><div class="ttdeci">double get_relative_gap() const</div><div class="ttdef"><b>Definition</b> <a href="#l00117">InexactMaster.h:117</a></div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a78d3e9bfcac824c29a0117e8191a976f"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a78d3e9bfcac824c29a0117e8191a976f">idol::Robust::CCG::InexactMaster::solve_master_problem</a></div><div class="ttdeci">void solve_master_problem() override</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a897dc4aa049b971496bad46e1c8f89aa"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a897dc4aa049b971496bad46e1c8f89aa">idol::Robust::CCG::InexactMaster::with_exploration_tolerance</a></div><div class="ttdeci">InexactMaster &amp; with_exploration_tolerance(double t_value)</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_a9d73c34fe17c2db3cfd909645f1f2540"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a9d73c34fe17c2db3cfd909645f1f2540">idol::Robust::CCG::InexactMaster::with_initial_relative_gap</a></div><div class="ttdeci">InexactMaster &amp; with_initial_relative_gap(double t_value)</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_ac127c7f2d3babeadec481dd8a2e17ff7"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#ac127c7f2d3babeadec481dd8a2e17ff7">idol::Robust::CCG::InexactMaster::exploit</a></div><div class="ttdeci">bool exploit()</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_acf37f688b1942a698f5e8d72575ee655"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#acf37f688b1942a698f5e8d72575ee655">idol::Robust::CCG::InexactMaster::accepts_stopped_master_problem</a></div><div class="ttdeci">bool accepts_stopped_master_problem() const override</div><div class="ttdef"><b>Definition</b> <a href="#l00073">InexactMaster.h:73</a></div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_ad0b7c61e7368d06869c92e0feb492c19"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#ad0b7c61e7368d06869c92e0feb492c19">idol::Robust::CCG::InexactMaster::with_gap_reduction</a></div><div class="ttdeci">InexactMaster &amp; with_gap_reduction(double t_value)</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_aded60ad8f31cda60674b238d33f6a2b6"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#aded60ad8f31cda60674b238d33f6a2b6">idol::Robust::CCG::InexactMaster::is_valid_floor</a></div><div class="ttdeci">bool is_valid_floor(double t_floor) const</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_ae18f3eb25f114ed55b6f5ec210bd012a"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#ae18f3eb25f114ed55b6f5ec210bd012a">idol::Robust::CCG::InexactMaster::update_floor</a></div><div class="ttdeci">void update_floor()</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_af30980381cc0a787837bd44b14377cbb"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#af30980381cc0a787837bd44b14377cbb">idol::Robust::CCG::InexactMaster::process_master_problem</a></div><div class="ttdeci">std::optional&lt; double &gt; process_master_problem() override</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1InexactMaster_html_af9b2571a067cd2ffc7e6bec606108c81"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#af9b2571a067cd2ffc7e6bec606108c81">idol::Robust::CCG::InexactMaster::with_exploitation_frequency</a></div><div class="ttdeci">InexactMaster &amp; with_exploitation_frequency(unsigned int t_value)</div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1MasterStrategy_html"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html">idol::Robust::CCG::MasterStrategy</a></div><div class="ttdef"><b>Definition</b> <a href="MasterStrategy_8h_source.html#l00029">MasterStrategy.h:29</a></div></div>
+</div><!-- fragment --></div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

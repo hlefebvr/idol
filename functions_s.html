@@ -1,0 +1,228 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Class Members</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+</div><!-- top -->
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="contents">
+<div class="textblock">Here is a list of all documented class members with links to the class documentation for each member:</div>
+
+<h3 class="doxsection"><a id="index_s" name="index_s"></a>- s -</h3><ul>
+<li>save_certification_context()&#160;:&#160;<a class="el" href="classidol_1_1Bilevel_1_1DeferredCertificationInterface.html#ab99389d234639f34e5805708fd882313">idol::Bilevel::DeferredCertificationInterface</a>, <a class="el" href="classidol_1_1Optimizers_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a199524e7c9767713afb4db57a1ac97de">idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian</a></li>
+<li>scenario&#160;:&#160;<a class="el" href="structidol_1_1Optimizers_1_1Robust_1_1CutGenerationInterface_1_1ActiveCut.html#aa58a9416d26b41d1ec4f291fc9159b51">idol::Optimizers::Robust::CutGenerationInterface::ActiveCut</a></li>
+<li>scenario_at()&#160;:&#160;<a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a6fe89e234396fffa6d51dd6dd0094b72">idol::Robust::CCG::BendersCuts</a></li>
+<li>scenario_objective()&#160;:&#160;<a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a90fb5cfd8e87868290b373ad47211f4f">idol::Robust::CCG::BendersCuts</a></li>
+<li>select_scenario()&#160;:&#160;<a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersSeparation.html#a9acc54f98f4e1dcb92ed16ac61915229">idol::Robust::CCG::BendersSeparation</a></li>
+<li>separate()&#160;:&#160;<a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#ad3846780e600b66d0ea320b7da6f7368">idol::Robust::CCG::BendersCuts</a></li>
+<li>set()&#160;:&#160;<a class="el" href="classidol_1_1Object.html#a7d1921eca2bb0e0453867839e80dde63">idol::Object&lt; T, CRTP &gt;</a></li>
+<li>set_first_stage_solution()&#160;:&#160;<a class="el" href="classidol_1_1Robust_1_1MaxMin_1_1NodeInfo.html#a1bbdc06eb68abcc8598ddd8b85f6bac6">idol::Robust::MaxMin::NodeInfo</a></li>
+<li>set_lb()&#160;:&#160;<a class="el" href="classidol_1_1TempVar.html#a0f437cb9e1aa828b263be4e09b7fe0c2">idol::TempVar</a></li>
+<li>set_type()&#160;:&#160;<a class="el" href="classidol_1_1TempCtr.html#a864b1daa13c5671d4d1bd111c50de72b">idol::TempCtr</a>, <a class="el" href="classidol_1_1TempVar.html#a49488fba31d59ad3cdfeea5b578576c4">idol::TempVar</a></li>
+<li>set_ub()&#160;:&#160;<a class="el" href="classidol_1_1TempVar.html#a7bc8216524501353d1bfcdf151c89995">idol::TempVar</a></li>
+<li>set_uncertainty_var_bounds()&#160;:&#160;<a class="el" href="classidol_1_1Optimizers_1_1Robust_1_1CriticalValueColumnAndConstraintGeneration.html#acb4d5513f74414e6ffcf9eb3d896216e">idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration</a>, <a class="el" href="classidol_1_1Optimizers_1_1Robust_1_1CutGenerationInterface.html#af94b91d132f007c49cb899fd6c35d6ae">idol::Optimizers::Robust::CutGenerationInterface</a>, <a class="el" href="classidol_1_1Optimizers_1_1Robust_1_1MaxMin_1_1DantzigWolfe.html#a797266e310ac965a44235195d8c53321">idol::Optimizers::Robust::MaxMin::DantzigWolfe</a></li>
+<li>side_effect_registry()&#160;:&#160;<a class="el" href="classidol_1_1BranchAndBoundCallback.html#a2dd664ba2acaffb86a06475b64ec1492">idol::BranchAndBoundCallback&lt; NodeInfoT &gt;</a></li>
+<li>solve_master_problem()&#160;:&#160;<a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html#a78d3e9bfcac824c29a0117e8191a976f">idol::Robust::CCG::InexactMaster</a>, <a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html#a76d37d52691cb462c6dcbb7765faec9a">idol::Robust::CCG::MasterStrategy</a></li>
+<li>sources&#160;:&#160;<a class="el" href="structidol_1_1Robust_1_1CCG_1_1BendersCuts_1_1MountainClimbing.html#a89c25070b57003049ca8f60899f234a5">idol::Robust::CCG::BendersCuts::MountainClimbing</a></li>
+<li>start()&#160;:&#160;<a class="el" href="classidol_1_1Timer.html#ad0a054b259477ddb2f8de6ea07616ce5">idol::Timer</a></li>
+<li>status&#160;:&#160;<a class="el" href="structidol_1_1Bilevel_1_1DeferredCertificate.html#a671258664119d6077b1cee3a712249b7">idol::Bilevel::DeferredCertificate</a></li>
+<li>stop()&#160;:&#160;<a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#aaa298d78b9399e761932a04f0e77e744">idol::Robust::CCG::ScenarioStrategy</a>, <a class="el" href="classidol_1_1Timer.html#a194a67e24d9478af21d2b109385161ca">idol::Timer</a></li>
+<li>submit_bound()&#160;:&#160;<a class="el" href="classidol_1_1BranchAndBoundCallback.html#ae81dfc23113d406f7be2e4ecba59b0e4">idol::BranchAndBoundCallback&lt; NodeInfoT &gt;</a></li>
+<li>submit_heuristic_solution()&#160;:&#160;<a class="el" href="classidol_1_1BranchAndBoundCallback.html#a20f80c0b74e78b6bc7ee8cc8ef8c174d">idol::BranchAndBoundCallback&lt; NodeInfoT &gt;</a>, <a class="el" href="classidol_1_1Callback.html#aba8b5815a8701fadc611bea822bca68b">idol::Callback</a></li>
+</ul>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

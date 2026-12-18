@@ -1,0 +1,249 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Member List</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Robust</b></li><li class="navelem"><b>CCG</b></li><li class="navelem"><a href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">BendersCuts</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="headertitle"><div class="title">idol::Robust::CCG::BendersCuts Member List</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>This is the complete list of members for <a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a>, including all inherited members.</p>
+<table class="directory">
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a8e684265fd5039afaa7834fbebd7cec6">add</a>(const Cut &amp;t_cut)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">inline</span><span class="mlabel">protected</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a5841bbf7e062847c716570c3fd06c9f9">add_copy</a>(const Point&lt; Var &gt; &amp;t_scenario) const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">idol::Robust::CCG::ScenarioStrategy</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a05716c1a1a0ce35c53edb8ce2a0e7999">add_initial_scenario</a>(const Point&lt; Var &gt; &amp;t_scenario) override</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span><span class="mlabel">virtual</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a050e7a47db6454fa029d9fd851a40cf3">add_scenario</a>(const Point&lt; Var &gt; &amp;t_scenario) override</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span><span class="mlabel">virtual</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a649d4d8059886cd8d6fd853ba5ac2bd0">add_to_pool</a>(const Point&lt; Var &gt; &amp;t_scenario, const PrimalPoint &amp;t_master_solution)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#aa071a9b30a492b8114945ff1cd30a71f">after_initial_scenarios</a>() override</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span><span class="mlabel">virtual</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a3932fdee7853d2c3cee6a6db91ade758">as</a>() const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">idol::Robust::CCG::ScenarioStrategy</a></td><td class="entry"><span class="mlabel">inline</span></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>BendersCuts</b>()=default (defined in <a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a>)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#aa70592dfb6b2fb893969ceb54235741d">BendersCuts</a>(const BendersCuts &amp;t_src)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a3ad50c987095ea1201701946c528634a">clone</a>() const override</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">inline</span><span class="mlabel">virtual</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a6b9fbdaa514a46190baa7aacb015a5bb">cut_at</a>(const MountainClimbing &amp;t_problem, const PrimalPoint &amp;t_point, const PrimalPoint &amp;t_master_solution) const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#ac63d9bd958ca2954e06f1195208eeb8d">get_formulation</a>() const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">idol::Robust::CCG::ScenarioStrategy</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a46a541888b43c928646b9112509938aa">get_master_optimizer</a>() const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">idol::Robust::CCG::ScenarioStrategy</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a44632bfa6e230e03dfd0f89ecd598912">get_master_solution</a>() const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">idol::Robust::CCG::ScenarioStrategy</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#afecaaaa2d987dddd2ccefc9e8b0d6e3e">get_n_cuts</a>() const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">inline</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#acb13535f110fe1e0f32a653b58757f35">get_n_mountain_climbing_problems</a>() const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">inline</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a59ac1ca12fc4da8c02c40a6e851ddff2">get_n_mountain_climbing_runs</a>() const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">inline</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a779c41c366be830a194d741a2ba3a612">get_n_pooled_scenarios</a>() const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">inline</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#aa70dde28fd3dd0a040e5766fc1a9e0d0">get_n_recourse_solves</a>() const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">inline</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#ad074afecfe86c19cfc0f9d77266132aa">get_n_separated_scenarios</a>() const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">inline</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#adfb2333dab506892798973e52704a2ad">get_parent</a>() const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">idol::Robust::CCG::ScenarioStrategy</a></td><td class="entry"><span class="mlabel">inline</span><span class="mlabel">protected</span></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>idol::Robust::CCG::BendersSeparation</b> (defined in <a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a>)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">friend</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a1f409fef6b05f1b5b0cccc63db35a15f">initialize</a>() override</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span><span class="mlabel">virtual</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a46689650735e015cd53c95f026a8e994">is_pooled</a>(const Point&lt; Var &gt; &amp;t_scenario) const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a06a04edb0dff3ddb2fad81e4670c291f">is_violated</a>(const Cut &amp;t_cut, const PrimalPoint &amp;t_master_solution) const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a26a668c386179ca0f8ad58d5a0be055a">mountain_climbing_problem</a>(unsigned int t_index, const PrimalPoint &amp;t_master_solution)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>operator=</b>(const BendersCuts &amp;)=delete (defined in <a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a>)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a6fe89e234396fffa6d51dd6dd0094b72">scenario_at</a>(const MountainClimbing &amp;t_problem, const PrimalPoint &amp;t_point) const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a90fb5cfd8e87868290b373ad47211f4f">scenario_objective</a>(unsigned int t_index, const PrimalPoint &amp;t_master_solution) const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#ad3846780e600b66d0ea320b7da6f7368">separate</a>(unsigned int t_index, const PrimalPoint &amp;t_master_solution)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a74a9d826921739c1e36bc2b823d7b32b">separate</a>(const Point&lt; Var &gt; &amp;t_scenario, const PrimalPoint &amp;t_master_solution)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#aaa298d78b9399e761932a04f0e77e744">stop</a>(SolutionReason t_reason) const</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">idol::Robust::CCG::ScenarioStrategy</a></td><td class="entry"><span class="mlabel">protected</span></td></tr>
+  <tr class="even"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a75103654285e63df6674ebb405eb4370">with_initial_scenarios_as_copies</a>(bool t_value)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"></td></tr>
+  <tr class="odd"><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a5409228d8ca2d16df165b3907745d26b">with_optimizer</a>(const OptimizerFactory &amp;t_optimizer)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">idol::Robust::CCG::BendersCuts</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>~ScenarioStrategy</b>()=default (defined in <a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">idol::Robust::CCG::ScenarioStrategy</a>)</td><td class="entry"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">idol::Robust::CCG::ScenarioStrategy</a></td><td class="entry"><span class="mlabel">virtual</span></td></tr>
+</table></div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

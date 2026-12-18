@@ -1,0 +1,430 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Robust::CCG::BendersCuts::MountainClimbing Struct Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Robust</b></li><li class="navelem"><b>CCG</b></li><li class="navelem"><a href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html">BendersCuts</a></li><li class="navelem"><a href="structidol_1_1Robust_1_1CCG_1_1BendersCuts_1_1MountainClimbing.html">MountainClimbing</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#nested-classes">Classes</a> &#124;
+<a href="#pub-attribs">Public Attributes</a> &#124;
+<a href="structidol_1_1Robust_1_1CCG_1_1BendersCuts_1_1MountainClimbing-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Robust::CCG::BendersCuts::MountainClimbing Struct Reference</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="BendersCuts_8h_source.html">idol/robust/optimizers/column-and-constraint-generation/scenario-strategies/BendersCuts.h</a>&gt;</code></p>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock"><p>The mountain climbing problem: max over u in U and (pi, alpha, beta) dual feasible of pi (b(u) - t(u) x^) + alpha l + beta u_y [+ c(u) x^], written as a minimization with two blocks, the uncertainty (block 0) and the duals of the second-stage problem (block 1). </p>
+
+<p class="definition">Definition at line <a class="el" href="BendersCuts_8h_source.html#l00054">54</a> of file <a class="el" href="BendersCuts_8h_source.html">BendersCuts.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:Run" id="r_Run"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structidol_1_1Robust_1_1CCG_1_1BendersCuts_1_1MountainClimbing_1_1Run.html">Run</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
+Public Attributes</h2></td></tr>
+<tr class="memitem:ac75d9d28cd56bf84c626202828f9a8bb" id="r_ac75d9d28cd56bf84c626202828f9a8bb"><td class="memItemLeft">std::unique_ptr&lt; <a class="el" href="classidol_1_1Model.html">Model</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ac75d9d28cd56bf84c626202828f9a8bb">model</a></td></tr>
+<tr class="memdesc:ac75d9d28cd56bf84c626202828f9a8bb"><td class="mdescLeft">&#160;</td><td class="mdescRight">The problem.  <br /></td></tr>
+<tr class="memitem:ac30b768b42e807b92314e613499242e2" id="r_ac30b768b42e807b92314e613499242e2"><td class="memItemLeft">std::optional&lt; <a class="el" href="classidol_1_1Annotation.html">Annotation</a>&lt; unsigned int &gt; &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ac30b768b42e807b92314e613499242e2">decomposition</a></td></tr>
+<tr class="memdesc:ac30b768b42e807b92314e613499242e2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Block of each variable.  <br /></td></tr>
+<tr class="memitem:a90e06492c58b8c48437ce9253b8a6aa5" id="r_a90e06492c58b8c48437ce9253b8a6aa5"><td class="memItemLeft">std::vector&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a90e06492c58b8c48437ce9253b8a6aa5">uncertainty</a></td></tr>
+<tr class="memdesc:a90e06492c58b8c48437ce9253b8a6aa5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Uncertainty variables (block 0).  <br /></td></tr>
+<tr class="memitem:a89c25070b57003049ca8f60899f234a5" id="r_a89c25070b57003049ca8f60899f234a5"><td class="memItemLeft">std::vector&lt; <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a89c25070b57003049ca8f60899f234a5">sources</a></td></tr>
+<tr class="memdesc:a89c25070b57003049ca8f60899f234a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Second-stage rows of the original model.  <br /></td></tr>
+<tr class="memitem:a5e971f7dde0c90947fc98e975e2c09b5" id="r_a5e971f7dde0c90947fc98e975e2c09b5"><td class="memItemLeft">std::vector&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a5e971f7dde0c90947fc98e975e2c09b5">row_duals</a></td></tr>
+<tr class="memdesc:a5e971f7dde0c90947fc98e975e2c09b5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Duals of these rows (block 1).  <br /></td></tr>
+<tr class="memitem:a042d113fd9961e15b0c640cf5bd129d1" id="r_a042d113fd9961e15b0c640cf5bd129d1"><td class="memItemLeft">std::vector&lt; std::pair&lt; <a class="el" href="classidol_1_1Var.html">Var</a>, double &gt; &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a042d113fd9961e15b0c640cf5bd129d1">bound_duals</a></td></tr>
+<tr class="memdesc:a042d113fd9961e15b0c640cf5bd129d1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Duals of the second-stage bounds, with the bounds (block 1).  <br /></td></tr>
+<tr class="memitem:ad00307c3bbc723e8e9dfd96ceea3da72" id="r_ad00307c3bbc723e8e9dfd96ceea3da72"><td class="memItemLeft">PrimalPoint&#160;</td><td class="memItemRight"><a class="el" href="#ad00307c3bbc723e8e9dfd96ceea3da72">initial_scenario</a></td></tr>
+<tr class="memdesc:ad00307c3bbc723e8e9dfd96ceea3da72"><td class="mdescLeft">&#160;</td><td class="mdescRight">The pooled scenario of departure.  <br /></td></tr>
+<tr class="memitem:a5a89634737dccde99e227402ee6c3cb8" id="r_a5a89634737dccde99e227402ee6c3cb8"><td class="memItemLeft">PrimalPoint&#160;</td><td class="memItemRight"><a class="el" href="#a5a89634737dccde99e227402ee6c3cb8">initial_duals</a></td></tr>
+<tr class="memdesc:a5a89634737dccde99e227402ee6c3cb8"><td class="mdescLeft">&#160;</td><td class="mdescRight">The duals of its last cut.  <br /></td></tr>
+<tr class="memitem:a4bbeb97d715773a5005d857c088b4c10" id="r_a4bbeb97d715773a5005d857c088b4c10"><td class="memItemLeft">std::shared_ptr&lt; <a class="el" href="structidol_1_1Robust_1_1CCG_1_1BendersCuts_1_1MountainClimbing_1_1Run.html">Run</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a4bbeb97d715773a5005d857c088b4c10">run</a> = std::make_shared&lt;<a class="el" href="structidol_1_1Robust_1_1CCG_1_1BendersCuts_1_1MountainClimbing_1_1Run.html">Run</a>&gt;()</td></tr>
+<tr class="memdesc:a4bbeb97d715773a5005d857c088b4c10"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shared with the iteration callback.  <br /></td></tr>
+<tr class="memitem:a7a13c3b6a67125d1dc886e4fff5dec09" id="r_a7a13c3b6a67125d1dc886e4fff5dec09"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a7a13c3b6a67125d1dc886e4fff5dec09">has_optimizer</a> = false</td></tr>
+<tr class="memdesc:a7a13c3b6a67125d1dc886e4fff5dec09"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the optimizer of the problem is attached.  <br /></td></tr>
+</table>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="a042d113fd9961e15b0c640cf5bd129d1" name="a042d113fd9961e15b0c640cf5bd129d1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a042d113fd9961e15b0c640cf5bd129d1">&#9670;&#160;</a></span>bound_duals</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt;std::pair&lt;<a class="el" href="classidol_1_1Var.html">Var</a>, double&gt; &gt; idol::Robust::CCG::BendersCuts::MountainClimbing::bound_duals</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Duals of the second-stage bounds, with the bounds (block 1). </p>
+
+<p class="definition">Definition at line <a class="el" href="BendersCuts_8h_source.html#l00060">60</a> of file <a class="el" href="BendersCuts_8h_source.html">BendersCuts.h</a>.</p>
+
+</div>
+</div>
+<a id="ac30b768b42e807b92314e613499242e2" name="ac30b768b42e807b92314e613499242e2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac30b768b42e807b92314e613499242e2">&#9670;&#160;</a></span>decomposition</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt;<a class="el" href="classidol_1_1Annotation.html">Annotation</a>&lt;unsigned int&gt; &gt; idol::Robust::CCG::BendersCuts::MountainClimbing::decomposition</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Block of each variable. </p>
+
+<p class="definition">Definition at line <a class="el" href="BendersCuts_8h_source.html#l00056">56</a> of file <a class="el" href="BendersCuts_8h_source.html">BendersCuts.h</a>.</p>
+
+</div>
+</div>
+<a id="a7a13c3b6a67125d1dc886e4fff5dec09" name="a7a13c3b6a67125d1dc886e4fff5dec09"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7a13c3b6a67125d1dc886e4fff5dec09">&#9670;&#160;</a></span>has_optimizer</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Robust::CCG::BendersCuts::MountainClimbing::has_optimizer = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Whether the optimizer of the problem is attached. </p>
+
+<p class="definition">Definition at line <a class="el" href="BendersCuts_8h_source.html#l00072">72</a> of file <a class="el" href="BendersCuts_8h_source.html">BendersCuts.h</a>.</p>
+
+</div>
+</div>
+<a id="a5a89634737dccde99e227402ee6c3cb8" name="a5a89634737dccde99e227402ee6c3cb8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5a89634737dccde99e227402ee6c3cb8">&#9670;&#160;</a></span>initial_duals</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">PrimalPoint idol::Robust::CCG::BendersCuts::MountainClimbing::initial_duals</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The duals of its last cut. </p>
+
+<p class="definition">Definition at line <a class="el" href="BendersCuts_8h_source.html#l00062">62</a> of file <a class="el" href="BendersCuts_8h_source.html">BendersCuts.h</a>.</p>
+
+</div>
+</div>
+<a id="ad00307c3bbc723e8e9dfd96ceea3da72" name="ad00307c3bbc723e8e9dfd96ceea3da72"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad00307c3bbc723e8e9dfd96ceea3da72">&#9670;&#160;</a></span>initial_scenario</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">PrimalPoint idol::Robust::CCG::BendersCuts::MountainClimbing::initial_scenario</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The pooled scenario of departure. </p>
+
+<p class="definition">Definition at line <a class="el" href="BendersCuts_8h_source.html#l00061">61</a> of file <a class="el" href="BendersCuts_8h_source.html">BendersCuts.h</a>.</p>
+
+</div>
+</div>
+<a id="ac75d9d28cd56bf84c626202828f9a8bb" name="ac75d9d28cd56bf84c626202828f9a8bb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac75d9d28cd56bf84c626202828f9a8bb">&#9670;&#160;</a></span>model</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::unique_ptr&lt;<a class="el" href="classidol_1_1Model.html">Model</a>&gt; idol::Robust::CCG::BendersCuts::MountainClimbing::model</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The problem. </p>
+
+<p class="definition">Definition at line <a class="el" href="BendersCuts_8h_source.html#l00055">55</a> of file <a class="el" href="BendersCuts_8h_source.html">BendersCuts.h</a>.</p>
+
+</div>
+</div>
+<a id="a5e971f7dde0c90947fc98e975e2c09b5" name="a5e971f7dde0c90947fc98e975e2c09b5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5e971f7dde0c90947fc98e975e2c09b5">&#9670;&#160;</a></span>row_duals</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt;<a class="el" href="classidol_1_1Var.html">Var</a>&gt; idol::Robust::CCG::BendersCuts::MountainClimbing::row_duals</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Duals of these rows (block 1). </p>
+
+<p class="definition">Definition at line <a class="el" href="BendersCuts_8h_source.html#l00059">59</a> of file <a class="el" href="BendersCuts_8h_source.html">BendersCuts.h</a>.</p>
+
+</div>
+</div>
+<a id="a4bbeb97d715773a5005d857c088b4c10" name="a4bbeb97d715773a5005d857c088b4c10"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4bbeb97d715773a5005d857c088b4c10">&#9670;&#160;</a></span>run</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::shared_ptr&lt;<a class="el" href="structidol_1_1Robust_1_1CCG_1_1BendersCuts_1_1MountainClimbing_1_1Run.html">Run</a>&gt; idol::Robust::CCG::BendersCuts::MountainClimbing::run = std::make_shared&lt;<a class="el" href="structidol_1_1Robust_1_1CCG_1_1BendersCuts_1_1MountainClimbing_1_1Run.html">Run</a>&gt;()</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Shared with the iteration callback. </p>
+
+<p class="definition">Definition at line <a class="el" href="BendersCuts_8h_source.html#l00071">71</a> of file <a class="el" href="BendersCuts_8h_source.html">BendersCuts.h</a>.</p>
+
+</div>
+</div>
+<a id="a89c25070b57003049ca8f60899f234a5" name="a89c25070b57003049ca8f60899f234a5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a89c25070b57003049ca8f60899f234a5">&#9670;&#160;</a></span>sources</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt;<a class="el" href="classidol_1_1Ctr.html">Ctr</a>&gt; idol::Robust::CCG::BendersCuts::MountainClimbing::sources</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Second-stage rows of the original model. </p>
+
+<p class="definition">Definition at line <a class="el" href="BendersCuts_8h_source.html#l00058">58</a> of file <a class="el" href="BendersCuts_8h_source.html">BendersCuts.h</a>.</p>
+
+</div>
+</div>
+<a id="a90e06492c58b8c48437ce9253b8a6aa5" name="a90e06492c58b8c48437ce9253b8a6aa5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a90e06492c58b8c48437ce9253b8a6aa5">&#9670;&#160;</a></span>uncertainty</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt;<a class="el" href="classidol_1_1Var.html">Var</a>&gt; idol::Robust::CCG::BendersCuts::MountainClimbing::uncertainty</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Uncertainty variables (block 0). </p>
+
+<p class="definition">Definition at line <a class="el" href="BendersCuts_8h_source.html#l00057">57</a> of file <a class="el" href="BendersCuts_8h_source.html">BendersCuts.h</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

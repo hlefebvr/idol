@@ -1,0 +1,1593 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Optimizers::Cplex Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Optimizers</b></li><li class="navelem"><a href="classidol_1_1Optimizers_1_1Cplex.html">Cplex</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#nested-classes">Classes</a> &#124;
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="#pub-static-methods">Public Static Methods</a> &#124;
+<a href="#pro-methods">Protected Methods</a> &#124;
+<a href="#friends">Friends</a> &#124;
+<a href="classidol_1_1Optimizers_1_1Cplex-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Optimizers::Cplex Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00015">15</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:DynamicLib" id="r_DynamicLib"><td class="memItemLeft">class &#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Optimizers_1_1Cplex_1_1DynamicLib.html">DynamicLib</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:a44328f1032d782911e11ab6325189bd9" id="r_a44328f1032d782911e11ab6325189bd9"><td class="memItemLeft"><a id="a44328f1032d782911e11ab6325189bd9" name="a44328f1032d782911e11ab6325189bd9"></a>
+&#160;</td><td class="memItemRight"><b>Cplex</b> (const Model &amp;, bool)</td></tr>
+<tr class="memitem:a4fad4c44216d1fb1fccd04e9939da653" id="r_a4fad4c44216d1fb1fccd04e9939da653"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a4fad4c44216d1fb1fccd04e9939da653">name</a> () const override</td></tr>
+<tr class="memitem:a493b64325f2df3112b0a12eafe246e3a" id="r_a493b64325f2df3112b0a12eafe246e3a"><td class="memItemLeft"><a id="a493b64325f2df3112b0a12eafe246e3a" name="a493b64325f2df3112b0a12eafe246e3a"></a>
+<a class="el" href="structidol_1_1IIS.html">IIS</a>&#160;</td><td class="memItemRight"><b>get_iis</b> () const override</td></tr>
+<tr class="memitem:a14ae3b573a2684bf68329845d5f3cd87" id="r_a14ae3b573a2684bf68329845d5f3cd87"><td class="memItemLeft"><a id="a14ae3b573a2684bf68329845d5f3cd87" name="a14ae3b573a2684bf68329845d5f3cd87"></a>
+void&#160;</td><td class="memItemRight"><b>terminate</b> () override</td></tr>
+<tr class="memitem:a26bffa2bc69309993ac083588378d236" id="r_a26bffa2bc69309993ac083588378d236"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a26bffa2bc69309993ac083588378d236">lazy_cuts</a> () const</td></tr>
+<tr class="memitem:a753361f7e077f0102926c816b6b3d9c0" id="r_a753361f7e077f0102926c816b6b3d9c0"><td class="memItemLeft"><a id="a753361f7e077f0102926c816b6b3d9c0" name="a753361f7e077f0102926c816b6b3d9c0"></a>
+void&#160;</td><td class="memItemRight"><b>set_lazy_cuts</b> (bool)</td></tr>
+<tr class="memitem:af163ff26f7d4267747a96b12904a0e2d" id="r_af163ff26f7d4267747a96b12904a0e2d"><td class="memItemLeft"><a id="af163ff26f7d4267747a96b12904a0e2d" name="af163ff26f7d4267747a96b12904a0e2d"></a>
+void&#160;</td><td class="memItemRight"><b>add_callback</b> (<a class="el" href="classidol_1_1Callback.html">Callback</a> *)</td></tr>
+<tr class="memitem:a182e648a49375eb167dd81e544e2d3b5" id="r_a182e648a49375eb167dd81e544e2d3b5"><td class="memItemLeft"><a id="a182e648a49375eb167dd81e544e2d3b5" name="a182e648a49375eb167dd81e544e2d3b5"></a>
+void&#160;</td><td class="memItemRight"><b>set_max_n_solution_in_pool</b> (unsigned int)</td></tr>
+<tr class="memitem:ac46c1e44dd86e00a3ba933a25a63e723" id="r_ac46c1e44dd86e00a3ba933a25a63e723"><td class="memItemLeft"><a id="ac46c1e44dd86e00a3ba933a25a63e723" name="ac46c1e44dd86e00a3ba933a25a63e723"></a>
+void&#160;</td><td class="memItemRight"><b>set_param_time_limit</b> (double) override</td></tr>
+<tr class="memitem:a8b2083b2e325bfc3a75feafefb90a3d4" id="r_a8b2083b2e325bfc3a75feafefb90a3d4"><td class="memItemLeft"><a id="a8b2083b2e325bfc3a75feafefb90a3d4" name="a8b2083b2e325bfc3a75feafefb90a3d4"></a>
+void&#160;</td><td class="memItemRight"><b>set_param_threads</b> (unsigned int) override</td></tr>
+<tr class="memitem:abfe51d8bcb93189916a77cd0c78a4783" id="r_abfe51d8bcb93189916a77cd0c78a4783"><td class="memItemLeft"><a id="abfe51d8bcb93189916a77cd0c78a4783" name="abfe51d8bcb93189916a77cd0c78a4783"></a>
+void&#160;</td><td class="memItemRight"><b>set_param_best_obj_stop</b> (double) override</td></tr>
+<tr class="memitem:a0888241540b4081bb89f4f953df538b7" id="r_a0888241540b4081bb89f4f953df538b7"><td class="memItemLeft"><a id="a0888241540b4081bb89f4f953df538b7" name="a0888241540b4081bb89f4f953df538b7"></a>
+void&#160;</td><td class="memItemRight"><b>set_param_best_bound_stop</b> (double) override</td></tr>
+<tr class="memitem:a396e5feeeaa6e1bb5ed9953e45f5be60" id="r_a396e5feeeaa6e1bb5ed9953e45f5be60"><td class="memItemLeft"><a id="a396e5feeeaa6e1bb5ed9953e45f5be60" name="a396e5feeeaa6e1bb5ed9953e45f5be60"></a>
+void&#160;</td><td class="memItemRight"><b>set_param_presolve</b> (bool) override</td></tr>
+<tr class="memitem:a7513a422fabd64ab69469471418dcc2f" id="r_a7513a422fabd64ab69469471418dcc2f"><td class="memItemLeft"><a id="a7513a422fabd64ab69469471418dcc2f" name="a7513a422fabd64ab69469471418dcc2f"></a>
+void&#160;</td><td class="memItemRight"><b>set_param_infeasible_or_unbounded_info</b> (bool) override</td></tr>
+<tr class="memitem:a751ae435c9d07e408ee28991fc2fdab1" id="r_a751ae435c9d07e408ee28991fc2fdab1"><td class="memItemLeft"><a id="a751ae435c9d07e408ee28991fc2fdab1" name="a751ae435c9d07e408ee28991fc2fdab1"></a>
+void&#160;</td><td class="memItemRight"><b>set_param_logs</b> (bool) override</td></tr>
+<tr class="memitem:a927193ffa8a64a56ec87c3ccf43f7304" id="r_a927193ffa8a64a56ec87c3ccf43f7304"><td class="memItemLeft"><a id="a927193ffa8a64a56ec87c3ccf43f7304" name="a927193ffa8a64a56ec87c3ccf43f7304"></a>
+void&#160;</td><td class="memItemRight"><b>set_tol_mip_relative_gap</b> (double) override</td></tr>
+<tr class="memitem:ae506950d2e1eefa1a09be803002555bb" id="r_ae506950d2e1eefa1a09be803002555bb"><td class="memItemLeft"><a id="ae506950d2e1eefa1a09be803002555bb" name="ae506950d2e1eefa1a09be803002555bb"></a>
+void&#160;</td><td class="memItemRight"><b>set_tol_mip_absolute_gap</b> (double) override</td></tr>
+<tr class="memitem:adc6616242d0896a7c1f31d112b66e78f" id="r_adc6616242d0896a7c1f31d112b66e78f"><td class="memItemLeft"><a id="adc6616242d0896a7c1f31d112b66e78f" name="adc6616242d0896a7c1f31d112b66e78f"></a>
+void&#160;</td><td class="memItemRight"><b>set_tol_feasibility</b> (double) override</td></tr>
+<tr class="memitem:a766c8256360caad41d4fdbc65f947280" id="r_a766c8256360caad41d4fdbc65f947280"><td class="memItemLeft"><a id="a766c8256360caad41d4fdbc65f947280" name="a766c8256360caad41d4fdbc65f947280"></a>
+void&#160;</td><td class="memItemRight"><b>set_tol_optimality</b> (double) override</td></tr>
+<tr class="memitem:a0ce8729ed42fa4b603d688ce2c135b5c" id="r_a0ce8729ed42fa4b603d688ce2c135b5c"><td class="memItemLeft"><a id="a0ce8729ed42fa4b603d688ce2c135b5c" name="a0ce8729ed42fa4b603d688ce2c135b5c"></a>
+void&#160;</td><td class="memItemRight"><b>set_tol_integer</b> (double) override</td></tr>
+<tr class="memitem:acbc278a66437efd58f1b166bedd2a227" id="r_acbc278a66437efd58f1b166bedd2a227"><td class="memItemLeft"><a id="acbc278a66437efd58f1b166bedd2a227" name="acbc278a66437efd58f1b166bedd2a227"></a>
+CplexCallbackI &amp;&#160;</td><td class="memItemRight"><b>get_cplex_callback_interface</b> ()</td></tr>
+<tr class="memitem:a09afa960f316fad97c5e53034d7aa810" id="r_a09afa960f316fad97c5e53034d7aa810"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a09afa960f316fad97c5e53034d7aa810">validate_objective</a> (const <a class="el" href="classidol_1_1QuadExpr.html">QuadExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_objective) const override</td></tr>
+<tr class="memitem:a961397766d259ecb137065890a9f948a" id="r_a961397766d259ecb137065890a9f948a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a961397766d259ecb137065890a9f948a">validate_edit</a> (ModelEdit t_edit, const <a class="el" href="classidol_1_1Var.html">Var</a> *=nullptr, const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> *=nullptr) const override</td></tr>
+<tr class="memitem:ae4c28fa0db1eda560ba00e64ff05c0f6" id="r_ae4c28fa0db1eda560ba00e64ff05c0f6"><td class="memItemLeft">int &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#ae4c28fa0db1eda560ba00e64ff05c0f6">operator[]</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Public Static Methods</h2></td></tr>
+<tr class="memitem:a59a04d50fcfded724ecf04c44f5772d1" id="r_a59a04d50fcfded724ecf04c44f5772d1"><td class="memItemLeft"><a id="a59a04d50fcfded724ecf04c44f5772d1" name="a59a04d50fcfded724ecf04c44f5772d1"></a>
+static bool&#160;</td><td class="memItemRight"><b>is_available</b> ()</td></tr>
+<tr class="memitem:a0627731a5988bd2edac626cba483e395" id="r_a0627731a5988bd2edac626cba483e395"><td class="memItemLeft"><a id="a0627731a5988bd2edac626cba483e395" name="a0627731a5988bd2edac626cba483e395"></a>
+static std::string&#160;</td><td class="memItemRight"><b>get_version</b> ()</td></tr>
+<tr class="memitem:abe9cedc3f26c3813b9fd7200f16fd127" id="r_abe9cedc3f26c3813b9fd7200f16fd127"><td class="memItemLeft"><a id="abe9cedc3f26c3813b9fd7200f16fd127" name="abe9cedc3f26c3813b9fd7200f16fd127"></a>
+static <a class="el" href="classidol_1_1Optimizers_1_1Cplex_1_1DynamicLib.html">DynamicLib</a> &amp;&#160;</td><td class="memItemRight"><b>get_dynamic_lib</b> (bool=true)</td></tr>
+<tr class="memitem:aa217579421767e6a64013afcbd7f16c4" id="r_aa217579421767e6a64013afcbd7f16c4"><td class="memItemLeft"><a id="aa217579421767e6a64013afcbd7f16c4" name="aa217579421767e6a64013afcbd7f16c4"></a>
+static Model&#160;</td><td class="memItemRight"><b>read_from_file</b> (<a class="el" href="classidol_1_1Env.html">Env</a> &amp;, const std::string &amp;)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Methods</h2></td></tr>
+<tr class="memitem:a685acdb36f589ddc1693194db8a9cb14" id="r_a685acdb36f589ddc1693194db8a9cb14"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a685acdb36f589ddc1693194db8a9cb14">supports_quadratic_constraints</a> () const override</td></tr>
+<tr class="memitem:a28933cdc038a14434cb97dc30205e682" id="r_a28933cdc038a14434cb97dc30205e682"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a28933cdc038a14434cb97dc30205e682">supports_quadratic_objective</a> () const override</td></tr>
+<tr class="memitem:a0398f38abd3c91dc7e755d2106829c7e" id="r_a0398f38abd3c91dc7e755d2106829c7e"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a0398f38abd3c91dc7e755d2106829c7e">supports_sos_constraints</a> () const override</td></tr>
+<tr class="memitem:ad77a4288b4bbd3c5157d0fa5fd0fb644" id="r_ad77a4288b4bbd3c5157d0fa5fd0fb644"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ad77a4288b4bbd3c5157d0fa5fd0fb644">hook_build</a> () override</td></tr>
+<tr class="memitem:a65c87e65a740cfca541a72401774e2ff" id="r_a65c87e65a740cfca541a72401774e2ff"><td class="memItemLeft"><a id="a65c87e65a740cfca541a72401774e2ff" name="a65c87e65a740cfca541a72401774e2ff"></a>
+void&#160;</td><td class="memItemRight"><b>hook_optimize</b> () override</td></tr>
+<tr class="memitem:aa2d591b44453dbb338997be3a4e7fdec" id="r_aa2d591b44453dbb338997be3a4e7fdec"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aa2d591b44453dbb338997be3a4e7fdec">hook_write</a> (const std::string &amp;) override</td></tr>
+<tr class="memitem:a12478888187bccae1e19c000b95b63c1" id="r_a12478888187bccae1e19c000b95b63c1"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a12478888187bccae1e19c000b95b63c1">hook_add</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;, bool) override</td></tr>
+<tr class="memitem:a2e09eb5a62fc6af185ac02f4c88b6972" id="r_a2e09eb5a62fc6af185ac02f4c88b6972"><td class="memItemLeft"><a id="a2e09eb5a62fc6af185ac02f4c88b6972" name="a2e09eb5a62fc6af185ac02f4c88b6972"></a>
+int&#160;</td><td class="memItemRight"><b>hook_add</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;) override</td></tr>
+<tr class="memitem:a8a2a4e57afd76f6b1bed572936b2d116" id="r_a8a2a4e57afd76f6b1bed572936b2d116"><td class="memItemLeft"><a id="a8a2a4e57afd76f6b1bed572936b2d116" name="a8a2a4e57afd76f6b1bed572936b2d116"></a>
+int&#160;</td><td class="memItemRight"><b>hook_add</b> (const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;) override</td></tr>
+<tr class="memitem:ad5c4aae42c382e74e0338b45773c401b" id="r_ad5c4aae42c382e74e0338b45773c401b"><td class="memItemLeft"><a id="ad5c4aae42c382e74e0338b45773c401b" name="ad5c4aae42c382e74e0338b45773c401b"></a>
+int&#160;</td><td class="memItemRight"><b>hook_add</b> (const <a class="el" href="classidol_1_1SOSCtr.html">SOSCtr</a> &amp;) override</td></tr>
+<tr class="memitem:ae712a69629ad54068ed06c0488efafc7" id="r_ae712a69629ad54068ed06c0488efafc7"><td class="memItemLeft"><a id="ae712a69629ad54068ed06c0488efafc7" name="ae712a69629ad54068ed06c0488efafc7"></a>
+void&#160;</td><td class="memItemRight"><b>hook_update</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;) override</td></tr>
+<tr class="memitem:aba5b581c6071fd5c55bcce93ac8d908d" id="r_aba5b581c6071fd5c55bcce93ac8d908d"><td class="memItemLeft"><a id="aba5b581c6071fd5c55bcce93ac8d908d" name="aba5b581c6071fd5c55bcce93ac8d908d"></a>
+void&#160;</td><td class="memItemRight"><b>hook_update</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;) override</td></tr>
+<tr class="memitem:a09653d95a19ae80705e9f395b7ba27eb" id="r_a09653d95a19ae80705e9f395b7ba27eb"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a09653d95a19ae80705e9f395b7ba27eb">hook_update_matrix</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;, const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;, double) override</td></tr>
+<tr class="memitem:addb7b13f0e09eb5cf083a6ae8153e9d6" id="r_addb7b13f0e09eb5cf083a6ae8153e9d6"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#addb7b13f0e09eb5cf083a6ae8153e9d6">hook_update_objective</a> () override</td></tr>
+<tr class="memitem:a377354be7d400d6d60ee7354c3a96554" id="r_a377354be7d400d6d60ee7354c3a96554"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a377354be7d400d6d60ee7354c3a96554">hook_update_rhs</a> () override</td></tr>
+<tr class="memitem:a8c18702d5eddda8180f9fc7118482214" id="r_a8c18702d5eddda8180f9fc7118482214"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a8c18702d5eddda8180f9fc7118482214">hook_update</a> () override</td></tr>
+<tr class="memitem:aea7196e3d60145f640cbbdb3c5cddce7" id="r_aea7196e3d60145f640cbbdb3c5cddce7"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aea7196e3d60145f640cbbdb3c5cddce7">hook_remove</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;) override</td></tr>
+<tr class="memitem:aa61ee6339bd449ec3022673406af8d6c" id="r_aa61ee6339bd449ec3022673406af8d6c"><td class="memItemLeft"><a id="aa61ee6339bd449ec3022673406af8d6c" name="aa61ee6339bd449ec3022673406af8d6c"></a>
+void&#160;</td><td class="memItemRight"><b>hook_remove</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;) override</td></tr>
+<tr class="memitem:a12925506bd4830e68929e7df2e51556d" id="r_a12925506bd4830e68929e7df2e51556d"><td class="memItemLeft"><a id="a12925506bd4830e68929e7df2e51556d" name="a12925506bd4830e68929e7df2e51556d"></a>
+void&#160;</td><td class="memItemRight"><b>hook_remove</b> (const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;) override</td></tr>
+<tr class="memitem:a9e5adcab32038cafe106610b5b9471ff" id="r_a9e5adcab32038cafe106610b5b9471ff"><td class="memItemLeft"><a id="a9e5adcab32038cafe106610b5b9471ff" name="a9e5adcab32038cafe106610b5b9471ff"></a>
+void&#160;</td><td class="memItemRight"><b>hook_remove</b> (const <a class="el" href="classidol_1_1SOSCtr.html">SOSCtr</a> &amp;) override</td></tr>
+<tr class="memitem:ae7a4af5e467338770f8ec148ec7c9e41" id="r_ae7a4af5e467338770f8ec148ec7c9e41"><td class="memItemLeft"><a id="ae7a4af5e467338770f8ec148ec7c9e41" name="ae7a4af5e467338770f8ec148ec7c9e41"></a>
+SolutionStatus&#160;</td><td class="memItemRight"><b>get_status</b> () const override</td></tr>
+<tr class="memitem:ad207706f8504435ccb60d5fb5352feb9" id="r_ad207706f8504435ccb60d5fb5352feb9"><td class="memItemLeft"><a id="ad207706f8504435ccb60d5fb5352feb9" name="ad207706f8504435ccb60d5fb5352feb9"></a>
+SolutionReason&#160;</td><td class="memItemRight"><b>get_reason</b> () const override</td></tr>
+<tr class="memitem:a4b1c4cb2576f3d3882cb191c5e7662a0" id="r_a4b1c4cb2576f3d3882cb191c5e7662a0"><td class="memItemLeft"><a id="a4b1c4cb2576f3d3882cb191c5e7662a0" name="a4b1c4cb2576f3d3882cb191c5e7662a0"></a>
+double&#160;</td><td class="memItemRight"><b>get_best_obj</b> () const override</td></tr>
+<tr class="memitem:a66e3489253c2f1e8c8c5ae8428caf35b" id="r_a66e3489253c2f1e8c8c5ae8428caf35b"><td class="memItemLeft"><a id="a66e3489253c2f1e8c8c5ae8428caf35b" name="a66e3489253c2f1e8c8c5ae8428caf35b"></a>
+double&#160;</td><td class="memItemRight"><b>get_best_bound</b> () const override</td></tr>
+<tr class="memitem:a785c03f4c3fa059381bd88c53f41fec9" id="r_a785c03f4c3fa059381bd88c53f41fec9"><td class="memItemLeft"><a id="a785c03f4c3fa059381bd88c53f41fec9" name="a785c03f4c3fa059381bd88c53f41fec9"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_primal</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;) const override</td></tr>
+<tr class="memitem:a8d8c95e33ec1d52acfe16cbb21612a62" id="r_a8d8c95e33ec1d52acfe16cbb21612a62"><td class="memItemLeft"><a id="a8d8c95e33ec1d52acfe16cbb21612a62" name="a8d8c95e33ec1d52acfe16cbb21612a62"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_reduced_cost</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;) const override</td></tr>
+<tr class="memitem:a2336aac2261e546bb65c281507a9a5c3" id="r_a2336aac2261e546bb65c281507a9a5c3"><td class="memItemLeft"><a id="a2336aac2261e546bb65c281507a9a5c3" name="a2336aac2261e546bb65c281507a9a5c3"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_ray</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;) const override</td></tr>
+<tr class="memitem:af6afb488c2527e42385fba9b6c49e364" id="r_af6afb488c2527e42385fba9b6c49e364"><td class="memItemLeft"><a id="af6afb488c2527e42385fba9b6c49e364" name="af6afb488c2527e42385fba9b6c49e364"></a>
+double&#160;</td><td class="memItemRight"><b>get_ctr_dual</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;) const override</td></tr>
+<tr class="memitem:a4d518d5154222ad196c805993cc35d4b" id="r_a4d518d5154222ad196c805993cc35d4b"><td class="memItemLeft"><a id="a4d518d5154222ad196c805993cc35d4b" name="a4d518d5154222ad196c805993cc35d4b"></a>
+double&#160;</td><td class="memItemRight"><b>get_ctr_farkas</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;) const override</td></tr>
+<tr class="memitem:a40b3a318f88bedb8bfe43ba9775c410d" id="r_a40b3a318f88bedb8bfe43ba9775c410d"><td class="memItemLeft"><a id="a40b3a318f88bedb8bfe43ba9775c410d" name="a40b3a318f88bedb8bfe43ba9775c410d"></a>
+double&#160;</td><td class="memItemRight"><b>get_relative_gap</b> () const override</td></tr>
+<tr class="memitem:a851b847de6c514dc3a36e4a4b8e15a2d" id="r_a851b847de6c514dc3a36e4a4b8e15a2d"><td class="memItemLeft"><a id="a851b847de6c514dc3a36e4a4b8e15a2d" name="a851b847de6c514dc3a36e4a4b8e15a2d"></a>
+double&#160;</td><td class="memItemRight"><b>get_absolute_gap</b> () const override</td></tr>
+<tr class="memitem:ad11edfdec9887b69cd202512f580a886" id="r_ad11edfdec9887b69cd202512f580a886"><td class="memItemLeft"><a id="ad11edfdec9887b69cd202512f580a886" name="ad11edfdec9887b69cd202512f580a886"></a>
+unsigned int&#160;</td><td class="memItemRight"><b>get_n_solutions</b> () const override</td></tr>
+<tr class="memitem:a2d86c4ef6895c6328c2939a5803f447c" id="r_a2d86c4ef6895c6328c2939a5803f447c"><td class="memItemLeft"><a id="a2d86c4ef6895c6328c2939a5803f447c" name="a2d86c4ef6895c6328c2939a5803f447c"></a>
+unsigned int&#160;</td><td class="memItemRight"><b>get_solution_index</b> () const override</td></tr>
+<tr class="memitem:aa2847194a7f9ab92ebb9932c3b39f557" id="r_aa2847194a7f9ab92ebb9932c3b39f557"><td class="memItemLeft"><a id="aa2847194a7f9ab92ebb9932c3b39f557" name="aa2847194a7f9ab92ebb9932c3b39f557"></a>
+void&#160;</td><td class="memItemRight"><b>set_solution_index</b> (unsigned int) override</td></tr>
+<tr class="memitem:ac6d2ca51fccd54725b953b00648cd0cc" id="r_ac6d2ca51fccd54725b953b00648cd0cc"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#ac6d2ca51fccd54725b953b00648cd0cc">build</a> () final</td></tr>
+<tr class="memitem:a6e7e481c584e219797f6f192513aba5a" id="r_a6e7e481c584e219797f6f192513aba5a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a6e7e481c584e219797f6f192513aba5a">write</a> (const std::string &amp;t_name) final</td></tr>
+<tr class="memitem:a6b04405ac487c1efa2c6a3591381c1cc" id="r_a6b04405ac487c1efa2c6a3591381c1cc"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a6b04405ac487c1efa2c6a3591381c1cc">add</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) final</td></tr>
+<tr class="memitem:ad47d7ea59893bd1180d9355920489458" id="r_ad47d7ea59893bd1180d9355920489458"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#ad47d7ea59893bd1180d9355920489458">update</a> () final</td></tr>
+<tr class="memitem:a2a2f242f99524cbe48ad5fcfac27d450" id="r_a2a2f242f99524cbe48ad5fcfac27d450"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a2a2f242f99524cbe48ad5fcfac27d450">remove</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) final</td></tr>
+<tr class="memitem:ab4e10ddc08c02ed073b31a99205b4e71" id="r_ab4e10ddc08c02ed073b31a99205b4e71"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#ab4e10ddc08c02ed073b31a99205b4e71">has_lazy</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const</td></tr>
+<tr class="memitem:a53be7c5ac95ab81302f7c0bbe791f090" id="r_a53be7c5ac95ab81302f7c0bbe791f090"><td class="memItemLeft">auto &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a53be7c5ac95ab81302f7c0bbe791f090">lazy</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var)</td></tr>
+<tr class="memitem:ab3e0dea568e9620a4a122428eaf8752a" id="r_ab3e0dea568e9620a4a122428eaf8752a"><td class="memItemLeft">auto &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#ab3e0dea568e9620a4a122428eaf8752a">lazy_vars</a> ()</td></tr>
+<tr class="memitem:a0b44e7ca85a5ff60a63c288966a850dd" id="r_a0b44e7ca85a5ff60a63c288966a850dd"><td class="memItemLeft">auto &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a0b44e7ca85a5ff60a63c288966a850dd">lazy_ctrs</a> ()</td></tr>
+<tr class="memitem:aa9bdfc4a6433c1553134f069caa20a5a" id="r_aa9bdfc4a6433c1553134f069caa20a5a"><td class="memItemLeft">auto &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#aa9bdfc4a6433c1553134f069caa20a5a">lazy_qctrs</a> ()</td></tr>
+<tr class="memitem:a6c792f670cf83d83256cf3c7a07dd8dd" id="r_a6c792f670cf83d83256cf3c7a07dd8dd"><td class="memItemLeft">auto &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a6c792f670cf83d83256cf3c7a07dd8dd">lazy_sosctrs</a> ()</td></tr>
+<tr class="memitem:a32185d2aacf63a72c9efdc1e7471081f" id="r_a32185d2aacf63a72c9efdc1e7471081f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a32185d2aacf63a72c9efdc1e7471081f">set_objective_to_be_updated</a> ()</td></tr>
+<tr class="memitem:a5d97af670cd90cbf79bd54a0f2087232" id="r_a5d97af670cd90cbf79bd54a0f2087232"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a5d97af670cd90cbf79bd54a0f2087232">is_objective_to_be_updated</a> () const</td></tr>
+<tr class="memitem:a412037595f2455772188b4f53b3b599f" id="r_a412037595f2455772188b4f53b3b599f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a412037595f2455772188b4f53b3b599f">set_objective_as_updated</a> ()</td></tr>
+<tr class="memitem:aec626141fa369dbe95840f168e1d2fca" id="r_aec626141fa369dbe95840f168e1d2fca"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#aec626141fa369dbe95840f168e1d2fca">set_rhs_to_be_updated</a> ()</td></tr>
+<tr class="memitem:ab1e00bef62bdeda91857f07ffb5c51a7" id="r_ab1e00bef62bdeda91857f07ffb5c51a7"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#ab1e00bef62bdeda91857f07ffb5c51a7">is_rhs_to_be_updated</a> () const</td></tr>
+<tr class="memitem:a78446a40d25acd488ade53a8090e868d" id="r_a78446a40d25acd488ade53a8090e868d"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a78446a40d25acd488ade53a8090e868d">set_rhs_as_updated</a> ()</td></tr>
+<tr class="memitem:a379439d595fe61e4eafa50c04c6745a8" id="r_a379439d595fe61e4eafa50c04c6745a8"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a379439d595fe61e4eafa50c04c6745a8">update_obj</a> () override</td></tr>
+<tr class="memitem:a9946479443d34b183d31c8a92de0e80a" id="r_a9946479443d34b183d31c8a92de0e80a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a9946479443d34b183d31c8a92de0e80a">update_rhs</a> () override</td></tr>
+<tr class="memitem:aadada370164034f9cb7e303ae0bceec7" id="r_aadada370164034f9cb7e303ae0bceec7"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#aadada370164034f9cb7e303ae0bceec7">update_obj_constant</a> () override</td></tr>
+<tr class="memitem:ac784b860e68c0fdc00479fcc58e493ec" id="r_ac784b860e68c0fdc00479fcc58e493ec"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#ac784b860e68c0fdc00479fcc58e493ec">update_mat_coeff</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr, const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a04d104e84c5e3abd5f23334c146b8219" id="r_a04d104e84c5e3abd5f23334c146b8219"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a04d104e84c5e3abd5f23334c146b8219">update_ctr_type</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:adf46c5ada88ac610b74c9b0c42475a6d" id="r_adf46c5ada88ac610b74c9b0c42475a6d"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#adf46c5ada88ac610b74c9b0c42475a6d">update_ctr_rhs</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a577b41037b1b6a0e6d7388c8593af95d" id="r_a577b41037b1b6a0e6d7388c8593af95d"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a577b41037b1b6a0e6d7388c8593af95d">update_var_type</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a2a25e54be0be97c2de3072b7c89f1045" id="r_a2a25e54be0be97c2de3072b7c89f1045"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#a2a25e54be0be97c2de3072b7c89f1045">update_var_lb</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:af80a9f62a386edae5113ed565ef4507a" id="r_af80a9f62a386edae5113ed565ef4507a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#af80a9f62a386edae5113ed565ef4507a">update_var_ub</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:aae63066627a541a213f78ec46e539a42" id="r_aae63066627a541a213f78ec46e539a42"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html#aae63066627a541a213f78ec46e539a42">update_var_obj</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-friends" class="groupheader"><a id="friends" name="friends"></a>
+Friends</h2></td></tr>
+<tr class="memitem:a8de6145ac8d8e5898c0233d8116d23e0" id="r_a8de6145ac8d8e5898c0233d8116d23e0"><td class="memItemLeft">class&#160;</td><td class="memItemRight"><a class="el" href="#a8de6145ac8d8e5898c0233d8116d23e0">::idol::CplexCallbackI</a></td></tr>
+</table>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="a6b04405ac487c1efa2c6a3591381c1cc" name="a6b04405ac487c1efa2c6a3591381c1cc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6b04405ac487c1efa2c6a3591381c1cc">&#9670;&#160;</a></span>add()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::add </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel final">final</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00094">94</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="ac6d2ca51fccd54725b953b00648cd0cc" name="ac6d2ca51fccd54725b953b00648cd0cc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac6d2ca51fccd54725b953b00648cd0cc">&#9670;&#160;</a></span>build()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::build </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel final">final</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00088">88</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="ab4e10ddc08c02ed073b31a99205b4e71" name="ab4e10ddc08c02ed073b31a99205b4e71"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab4e10ddc08c02ed073b31a99205b4e71">&#9670;&#160;</a></span>has_lazy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::has_lazy </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00129">129</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a12478888187bccae1e19c000b95b63c1" name="a12478888187bccae1e19c000b95b63c1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a12478888187bccae1e19c000b95b63c1">&#9670;&#160;</a></span>hook_add()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int idol::Optimizers::Cplex::hook_add </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em></em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em></em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates&lt; int, int, int, int &gt;</a>.</p>
+
+</div>
+</div>
+<a id="ad77a4288b4bbd3c5157d0fa5fd0fb644" name="ad77a4288b4bbd3c5157d0fa5fd0fb644"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad77a4288b4bbd3c5157d0fa5fd0fb644">&#9670;&#160;</a></span>hook_build()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Cplex::hook_build </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates&lt; int, int, int, int &gt;</a>.</p>
+
+</div>
+</div>
+<a id="aea7196e3d60145f640cbbdb3c5cddce7" name="aea7196e3d60145f640cbbdb3c5cddce7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aea7196e3d60145f640cbbdb3c5cddce7">&#9670;&#160;</a></span>hook_remove()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Cplex::hook_remove </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates&lt; int, int, int, int &gt;</a>.</p>
+
+</div>
+</div>
+<a id="a8c18702d5eddda8180f9fc7118482214" name="a8c18702d5eddda8180f9fc7118482214"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8c18702d5eddda8180f9fc7118482214">&#9670;&#160;</a></span>hook_update()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Cplex::hook_update </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates&lt; int, int, int, int &gt;</a>.</p>
+
+</div>
+</div>
+<a id="a09653d95a19ae80705e9f395b7ba27eb" name="a09653d95a19ae80705e9f395b7ba27eb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a09653d95a19ae80705e9f395b7ba27eb">&#9670;&#160;</a></span>hook_update_matrix()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Cplex::hook_update_matrix </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em></em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em></em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em></em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates&lt; int, int, int, int &gt;</a>.</p>
+
+</div>
+</div>
+<a id="addb7b13f0e09eb5cf083a6ae8153e9d6" name="addb7b13f0e09eb5cf083a6ae8153e9d6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#addb7b13f0e09eb5cf083a6ae8153e9d6">&#9670;&#160;</a></span>hook_update_objective()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Cplex::hook_update_objective </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates&lt; int, int, int, int &gt;</a>.</p>
+
+</div>
+</div>
+<a id="a377354be7d400d6d60ee7354c3a96554" name="a377354be7d400d6d60ee7354c3a96554"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a377354be7d400d6d60ee7354c3a96554">&#9670;&#160;</a></span>hook_update_rhs()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Cplex::hook_update_rhs </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates&lt; int, int, int, int &gt;</a>.</p>
+
+</div>
+</div>
+<a id="aa2d591b44453dbb338997be3a4e7fdec" name="aa2d591b44453dbb338997be3a4e7fdec"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa2d591b44453dbb338997be3a4e7fdec">&#9670;&#160;</a></span>hook_write()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Cplex::hook_write </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates&lt; int, int, int, int &gt;</a>.</p>
+
+</div>
+</div>
+<a id="a5d97af670cd90cbf79bd54a0f2087232" name="a5d97af670cd90cbf79bd54a0f2087232"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5d97af670cd90cbf79bd54a0f2087232">&#9670;&#160;</a></span>is_objective_to_be_updated()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::is_objective_to_be_updated </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00169">169</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="ab1e00bef62bdeda91857f07ffb5c51a7" name="ab1e00bef62bdeda91857f07ffb5c51a7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab1e00bef62bdeda91857f07ffb5c51a7">&#9670;&#160;</a></span>is_rhs_to_be_updated()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::is_rhs_to_be_updated </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00173">173</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a53be7c5ac95ab81302f7c0bbe791f090" name="a53be7c5ac95ab81302f7c0bbe791f090"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a53be7c5ac95ab81302f7c0bbe791f090">&#9670;&#160;</a></span>lazy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">auto &amp; <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::lazy </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00144">144</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a0b44e7ca85a5ff60a63c288966a850dd" name="a0b44e7ca85a5ff60a63c288966a850dd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0b44e7ca85a5ff60a63c288966a850dd">&#9670;&#160;</a></span>lazy_ctrs()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">auto &amp; <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::lazy_ctrs </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00159">159</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a26bffa2bc69309993ac083588378d236" name="a26bffa2bc69309993ac083588378d236"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a26bffa2bc69309993ac083588378d236">&#9670;&#160;</a></span>lazy_cuts()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Optimizers::Cplex::lazy_cuts </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00085">85</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="aa9bdfc4a6433c1553134f069caa20a5a" name="aa9bdfc4a6433c1553134f069caa20a5a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa9bdfc4a6433c1553134f069caa20a5a">&#9670;&#160;</a></span>lazy_qctrs()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">auto &amp; <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::lazy_qctrs </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00162">162</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a6c792f670cf83d83256cf3c7a07dd8dd" name="a6c792f670cf83d83256cf3c7a07dd8dd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6c792f670cf83d83256cf3c7a07dd8dd">&#9670;&#160;</a></span>lazy_sosctrs()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">auto &amp; <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::lazy_sosctrs </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00165">165</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="ab3e0dea568e9620a4a122428eaf8752a" name="ab3e0dea568e9620a4a122428eaf8752a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab3e0dea568e9620a4a122428eaf8752a">&#9670;&#160;</a></span>lazy_vars()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">auto &amp; <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::lazy_vars </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00156">156</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a4fad4c44216d1fb1fccd04e9939da653" name="a4fad4c44216d1fb1fccd04e9939da653"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4fad4c44216d1fb1fccd04e9939da653">&#9670;&#160;</a></span>name()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string idol::Optimizers::Cplex::name </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00082">82</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ae4c28fa0db1eda560ba00e64ff05c0f6" name="ae4c28fa0db1eda560ba00e64ff05c0f6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae4c28fa0db1eda560ba00e64ff05c0f6">&#9670;&#160;</a></span>operator[]()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int &amp; <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::operator[] </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00204">204</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a2a2f242f99524cbe48ad5fcfac27d450" name="a2a2f242f99524cbe48ad5fcfac27d450"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2a2f242f99524cbe48ad5fcfac27d450">&#9670;&#160;</a></span>remove()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::remove </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel final">final</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00117">117</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a412037595f2455772188b4f53b3b599f" name="a412037595f2455772188b4f53b3b599f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a412037595f2455772188b4f53b3b599f">&#9670;&#160;</a></span>set_objective_as_updated()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::set_objective_as_updated </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00170">170</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a32185d2aacf63a72c9efdc1e7471081f" name="a32185d2aacf63a72c9efdc1e7471081f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a32185d2aacf63a72c9efdc1e7471081f">&#9670;&#160;</a></span>set_objective_to_be_updated()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::set_objective_to_be_updated </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00168">168</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a78446a40d25acd488ade53a8090e868d" name="a78446a40d25acd488ade53a8090e868d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a78446a40d25acd488ade53a8090e868d">&#9670;&#160;</a></span>set_rhs_as_updated()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::set_rhs_as_updated </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00174">174</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="aec626141fa369dbe95840f168e1d2fca" name="aec626141fa369dbe95840f168e1d2fca"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aec626141fa369dbe95840f168e1d2fca">&#9670;&#160;</a></span>set_rhs_to_be_updated()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::set_rhs_to_be_updated </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00172">172</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a685acdb36f589ddc1693194db8a9cb14" name="a685acdb36f589ddc1693194db8a9cb14"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a685acdb36f589ddc1693194db8a9cb14">&#9670;&#160;</a></span>supports_quadratic_constraints()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Optimizers::Cplex::supports_quadratic_constraints </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates&lt; int, int, int, int &gt;</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00045">45</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a28933cdc038a14434cb97dc30205e682" name="a28933cdc038a14434cb97dc30205e682"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a28933cdc038a14434cb97dc30205e682">&#9670;&#160;</a></span>supports_quadratic_objective()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Optimizers::Cplex::supports_quadratic_objective </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates&lt; int, int, int, int &gt;</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00046">46</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="a0398f38abd3c91dc7e755d2106829c7e" name="a0398f38abd3c91dc7e755d2106829c7e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0398f38abd3c91dc7e755d2106829c7e">&#9670;&#160;</a></span>supports_sos_constraints()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Optimizers::Cplex::supports_sos_constraints </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates&lt; int, int, int, int &gt;</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00047">47</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+<a id="ad47d7ea59893bd1180d9355920489458" name="ad47d7ea59893bd1180d9355920489458"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad47d7ea59893bd1180d9355920489458">&#9670;&#160;</a></span>update()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::update </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel final">final</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00108">108</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="adf46c5ada88ac610b74c9b0c42475a6d" name="adf46c5ada88ac610b74c9b0c42475a6d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adf46c5ada88ac610b74c9b0c42475a6d">&#9670;&#160;</a></span>update_ctr_rhs()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::update_ctr_rhs </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00181">181</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a04d104e84c5e3abd5f23334c146b8219" name="a04d104e84c5e3abd5f23334c146b8219"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a04d104e84c5e3abd5f23334c146b8219">&#9670;&#160;</a></span>update_ctr_type()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::update_ctr_type </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00180">180</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="ac784b860e68c0fdc00479fcc58e493ec" name="ac784b860e68c0fdc00479fcc58e493ec"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac784b860e68c0fdc00479fcc58e493ec">&#9670;&#160;</a></span>update_mat_coeff()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::update_mat_coeff </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00179">179</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a379439d595fe61e4eafa50c04c6745a8" name="a379439d595fe61e4eafa50c04c6745a8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a379439d595fe61e4eafa50c04c6745a8">&#9670;&#160;</a></span>update_obj()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::update_obj </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00176">176</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="aadada370164034f9cb7e303ae0bceec7" name="aadada370164034f9cb7e303ae0bceec7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aadada370164034f9cb7e303ae0bceec7">&#9670;&#160;</a></span>update_obj_constant()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::update_obj_constant </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00178">178</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a9946479443d34b183d31c8a92de0e80a" name="a9946479443d34b183d31c8a92de0e80a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9946479443d34b183d31c8a92de0e80a">&#9670;&#160;</a></span>update_rhs()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::update_rhs </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00177">177</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a2a25e54be0be97c2de3072b7c89f1045" name="a2a25e54be0be97c2de3072b7c89f1045"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2a25e54be0be97c2de3072b7c89f1045">&#9670;&#160;</a></span>update_var_lb()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::update_var_lb </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00183">183</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="aae63066627a541a213f78ec46e539a42" name="aae63066627a541a213f78ec46e539a42"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aae63066627a541a213f78ec46e539a42">&#9670;&#160;</a></span>update_var_obj()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::update_var_obj </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00185">185</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a577b41037b1b6a0e6d7388c8593af95d" name="a577b41037b1b6a0e6d7388c8593af95d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a577b41037b1b6a0e6d7388c8593af95d">&#9670;&#160;</a></span>update_var_type()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::update_var_type </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00182">182</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="af80a9f62a386edae5113ed565ef4507a" name="af80a9f62a386edae5113ed565ef4507a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af80a9f62a386edae5113ed565ef4507a">&#9670;&#160;</a></span>update_var_ub()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::update_var_ub </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00184">184</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a961397766d259ecb137065890a9f948a" name="a961397766d259ecb137065890a9f948a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a961397766d259ecb137065890a9f948a">&#9670;&#160;</a></span>validate_edit()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::validate_edit </td>
+          <td>(</td>
+          <td class="paramtype">ModelEdit</td>          <td class="paramname"><span class="paramname"><em>t_edit</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> *</td>          <td class="paramname"><span class="paramname"><em></em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> *</td>          <td class="paramname"><span class="paramname"><em></em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00193">193</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a09afa960f316fad97c5e53034d7aa810" name="a09afa960f316fad97c5e53034d7aa810"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a09afa960f316fad97c5e53034d7aa810">&#9670;&#160;</a></span>validate_objective()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::validate_objective </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1QuadExpr.html">QuadExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>t_objective</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00187">187</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a id="a6e7e481c584e219797f6f192513aba5a" name="a6e7e481c584e219797f6f192513aba5a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6e7e481c584e219797f6f192513aba5a">&#9670;&#160;</a></span>write()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="classidol_1_1OptimizerWithLazyUpdates.html">idol::OptimizerWithLazyUpdates</a>&lt; int, int, int, int &gt;::write </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>t_name</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel final">final</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="OptimizerWithLazyUpdates_8h_source.html#l00091">91</a> of file <a class="el" href="OptimizerWithLazyUpdates_8h_source.html">OptimizerWithLazyUpdates.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-related-members" id="doc-related-members"></a><h2 id="header-doc-related-members" class="groupheader">Friends And Related Symbol Documentation</h2>
+<a id="a8de6145ac8d8e5898c0233d8116d23e0" name="a8de6145ac8d8e5898c0233d8116d23e0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8de6145ac8d8e5898c0233d8116d23e0">&#9670;&#160;</a></span>::idol::CplexCallbackI</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">friend class <a class="el" href="classidol_1_1CplexCallbackI.html">::idol::CplexCallbackI</a></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel friend">friend</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Cplex_8h_source.html#l00016">16</a> of file <a class="el" href="Optimizers__Cplex_8h_source.html">Optimizers_Cplex.h</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

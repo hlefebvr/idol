@@ -1,0 +1,586 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Robust::CCG::RecourseCopies Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Robust</b></li><li class="navelem"><b>CCG</b></li><li class="navelem"><a href="classidol_1_1Robust_1_1CCG_1_1RecourseCopies.html">RecourseCopies</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="#pro-methods">Protected Methods</a> &#124;
+<a href="classidol_1_1Robust_1_1CCG_1_1RecourseCopies-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Robust::CCG::RecourseCopies Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="RecourseCopies_8h_source.html">idol/robust/optimizers/column-and-constraint-generation/scenario-strategies/RecourseCopies.h</a>&gt;</code></p>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock"><p>Every scenario is represented by a copy of the second-stage problem, i.e., new columns and constraints in the master problem (Zeng and Zhao, 2013). This is the default. </p>
+
+<p class="definition">Definition at line <a class="el" href="RecourseCopies_8h_source.html#l00018">18</a> of file <a class="el" href="RecourseCopies_8h_source.html">RecourseCopies.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:a867cb773e6a89ce0497b9d7c178c2549" id="r_a867cb773e6a89ce0497b9d7c178c2549"><td class="memItemLeft"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">ScenarioStrategy</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a867cb773e6a89ce0497b9d7c178c2549">clone</a> () const override</td></tr>
+<tr class="memitem:a3932fdee7853d2c3cee6a6db91ade758" id="r_a3932fdee7853d2c3cee6a6db91ade758"><td class="memTemplParams" colspan="2">template&lt;class T&gt; </td></tr>
+<tr class="memitem:a3932fdee7853d2c3cee6a6db91ade758 template"><td class="memItemLeft">const T &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a3932fdee7853d2c3cee6a6db91ade758">as</a> () const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Methods</h2></td></tr>
+<tr class="memitem:adfb2333dab506892798973e52704a2ad" id="r_adfb2333dab506892798973e52704a2ad"><td class="memItemLeft">const <a class="el" href="classidol_1_1Optimizers_1_1Robust_1_1ColumnAndConstraintGeneration.html">idol::Optimizers::Robust::ColumnAndConstraintGeneration</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#adfb2333dab506892798973e52704a2ad">get_parent</a> () const</td></tr>
+<tr class="memitem:ac63d9bd958ca2954e06f1195208eeb8d" id="r_ac63d9bd958ca2954e06f1195208eeb8d"><td class="memItemLeft"><a class="el" href="classidol_1_1CCG_1_1Formulation.html">idol::CCG::Formulation</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#ac63d9bd958ca2954e06f1195208eeb8d">get_formulation</a> () const</td></tr>
+<tr class="memitem:a5841bbf7e062847c716570c3fd06c9f9" id="r_a5841bbf7e062847c716570c3fd06c9f9"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a5841bbf7e062847c716570c3fd06c9f9">add_copy</a> (const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_scenario) const</td></tr>
+<tr class="memitem:a46a541888b43c928646b9112509938aa" id="r_a46a541888b43c928646b9112509938aa"><td class="memItemLeft">const <a class="el" href="classidol_1_1OptimizerFactory.html">OptimizerFactory</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a46a541888b43c928646b9112509938aa">get_master_optimizer</a> () const</td></tr>
+<tr class="memitem:a44632bfa6e230e03dfd0f89ecd598912" id="r_a44632bfa6e230e03dfd0f89ecd598912"><td class="memItemLeft">const PrimalPoint &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a44632bfa6e230e03dfd0f89ecd598912">get_master_solution</a> () const</td></tr>
+<tr class="memitem:aaa298d78b9399e761932a04f0e77e744" id="r_aaa298d78b9399e761932a04f0e77e744"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#aaa298d78b9399e761932a04f0e77e744">stop</a> (SolutionReason t_reason) const</td></tr>
+<tr class="memitem:a49aecec8133f07afd86e647d73665017" id="r_a49aecec8133f07afd86e647d73665017"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a49aecec8133f07afd86e647d73665017">initialize</a> ()</td></tr>
+<tr class="memitem:a07338a2a19606deb105f1146a5eac2fd" id="r_a07338a2a19606deb105f1146a5eac2fd"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a07338a2a19606deb105f1146a5eac2fd">add_initial_scenario</a> (const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_scenario)</td></tr>
+<tr class="memitem:a6df6405f8053cc0a64cdd737e86f5f4c" id="r_a6df6405f8053cc0a64cdd737e86f5f4c"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a6df6405f8053cc0a64cdd737e86f5f4c">after_initial_scenarios</a> ()</td></tr>
+<tr class="memitem:a6631664b2f375e14f47284f0df6e43e9" id="r_a6631664b2f375e14f47284f0df6e43e9"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a6631664b2f375e14f47284f0df6e43e9">add_scenario</a> (const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_scenario)</td></tr>
+</table>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="a5841bbf7e062847c716570c3fd06c9f9" name="a5841bbf7e062847c716570c3fd06c9f9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5841bbf7e062847c716570c3fd06c9f9">&#9670;&#160;</a></span>add_copy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Robust::CCG::ScenarioStrategy::add_copy </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>t_scenario</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Adds a scenario as a copy of the second-stage problem. </p>
+
+<p class="reference">Referenced by <a class="el" href="ScenarioStrategy_8h_source.html#l00060">add_initial_scenario()</a>, and <a class="el" href="ScenarioStrategy_8h_source.html#l00067">add_scenario()</a>.</p>
+
+</div>
+</div>
+<a id="a07338a2a19606deb105f1146a5eac2fd" name="a07338a2a19606deb105f1146a5eac2fd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a07338a2a19606deb105f1146a5eac2fd">&#9670;&#160;</a></span>add_initial_scenario()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Robust::CCG::ScenarioStrategy::add_initial_scenario </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>t_scenario</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Adds an initial scenario, before the first master problem is solved. </p>
+
+<p>Reimplemented in <a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a05716c1a1a0ce35c53edb8ce2a0e7999">idol::Robust::CCG::BendersCuts</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="ScenarioStrategy_8h_source.html#l00060">60</a> of file <a class="el" href="ScenarioStrategy_8h_source.html">ScenarioStrategy.h</a>.</p>
+
+<p class="reference">References <a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a5841bbf7e062847c716570c3fd06c9f9">add_copy()</a>.</p>
+
+</div>
+</div>
+<a id="a6631664b2f375e14f47284f0df6e43e9" name="a6631664b2f375e14f47284f0df6e43e9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6631664b2f375e14f47284f0df6e43e9">&#9670;&#160;</a></span>add_scenario()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool idol::Robust::CCG::ScenarioStrategy::add_scenario </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>t_scenario</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Adds a scenario found by a separation for the current master solution. Returns whether the master problem changed: if not, the scenario is already represented at the current master solution. </p>
+
+<p>Reimplemented in <a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a050e7a47db6454fa029d9fd851a40cf3">idol::Robust::CCG::BendersCuts</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="ScenarioStrategy_8h_source.html#l00067">67</a> of file <a class="el" href="ScenarioStrategy_8h_source.html">ScenarioStrategy.h</a>.</p>
+
+<p class="reference">References <a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a5841bbf7e062847c716570c3fd06c9f9">add_copy()</a>.</p>
+
+</div>
+</div>
+<a id="a6df6405f8053cc0a64cdd737e86f5f4c" name="a6df6405f8053cc0a64cdd737e86f5f4c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6df6405f8053cc0a64cdd737e86f5f4c">&#9670;&#160;</a></span>after_initial_scenarios()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Robust::CCG::ScenarioStrategy::after_initial_scenarios </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Called once all initial scenarios have been added. </p>
+
+<p>Reimplemented in <a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#aa071a9b30a492b8114945ff1cd30a71f">idol::Robust::CCG::BendersCuts</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="ScenarioStrategy_8h_source.html#l00063">63</a> of file <a class="el" href="ScenarioStrategy_8h_source.html">ScenarioStrategy.h</a>.</p>
+
+</div>
+</div>
+<a id="a3932fdee7853d2c3cee6a6db91ade758" name="a3932fdee7853d2c3cee6a6db91ade758"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3932fdee7853d2c3cee6a6db91ade758">&#9670;&#160;</a></span>as()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const T &amp; idol::Robust::CCG::ScenarioStrategy::as </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Casts the strategy to the desired type, or throws. </p>
+
+<p class="definition">Definition at line <a class="el" href="ScenarioStrategy_8h_source.html#l00075">75</a> of file <a class="el" href="ScenarioStrategy_8h_source.html">ScenarioStrategy.h</a>.</p>
+
+</div>
+</div>
+<a id="a867cb773e6a89ce0497b9d7c178c2549" name="a867cb773e6a89ce0497b9d7c178c2549"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a867cb773e6a89ce0497b9d7c178c2549">&#9670;&#160;</a></span>clone()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">ScenarioStrategy</a> * idol::Robust::CCG::RecourseCopies::clone </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Returns a copy of the strategy. </p>
+
+<p>Implements <a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html#a6902cbd144c780eddf6f31e0747cddfe">idol::Robust::CCG::ScenarioStrategy</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="RecourseCopies_8h_source.html#l00021">21</a> of file <a class="el" href="RecourseCopies_8h_source.html">RecourseCopies.h</a>.</p>
+
+</div>
+</div>
+<a id="ac63d9bd958ca2954e06f1195208eeb8d" name="ac63d9bd958ca2954e06f1195208eeb8d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac63d9bd958ca2954e06f1195208eeb8d">&#9670;&#160;</a></span>get_formulation()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1CCG_1_1Formulation.html">idol::CCG::Formulation</a> &amp; idol::Robust::CCG::ScenarioStrategy::get_formulation </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The formulation of the current run, with its master problem. </p>
+
+</div>
+</div>
+<a id="a46a541888b43c928646b9112509938aa" name="a46a541888b43c928646b9112509938aa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a46a541888b43c928646b9112509938aa">&#9670;&#160;</a></span>get_master_optimizer()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1OptimizerFactory.html">OptimizerFactory</a> &amp; idol::Robust::CCG::ScenarioStrategy::get_master_optimizer </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The optimizer factory of the master problem. </p>
+
+</div>
+</div>
+<a id="a44632bfa6e230e03dfd0f89ecd598912" name="a44632bfa6e230e03dfd0f89ecd598912"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a44632bfa6e230e03dfd0f89ecd598912">&#9670;&#160;</a></span>get_master_solution()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const PrimalPoint &amp; idol::Robust::CCG::ScenarioStrategy::get_master_solution </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The last master solution. </p>
+
+</div>
+</div>
+<a id="adfb2333dab506892798973e52704a2ad" name="adfb2333dab506892798973e52704a2ad"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adfb2333dab506892798973e52704a2ad">&#9670;&#160;</a></span>get_parent()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Optimizers_1_1Robust_1_1ColumnAndConstraintGeneration.html">idol::Optimizers::Robust::ColumnAndConstraintGeneration</a> &amp; idol::Robust::CCG::ScenarioStrategy::get_parent </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The column-and-constraint generation optimizer that runs the strategy. </p>
+
+<p class="definition">Definition at line <a class="el" href="ScenarioStrategy_8h_source.html#l00039">39</a> of file <a class="el" href="ScenarioStrategy_8h_source.html">ScenarioStrategy.h</a>.</p>
+
+</div>
+</div>
+<a id="a49aecec8133f07afd86e647d73665017" name="a49aecec8133f07afd86e647d73665017"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a49aecec8133f07afd86e647d73665017">&#9670;&#160;</a></span>initialize()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Robust::CCG::ScenarioStrategy::initialize </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Called at the start of every run, before the initial scenarios are added. </p>
+
+<p>Reimplemented in <a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersCuts.html#a1f409fef6b05f1b5b0cccc63db35a15f">idol::Robust::CCG::BendersCuts</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="ScenarioStrategy_8h_source.html#l00057">57</a> of file <a class="el" href="ScenarioStrategy_8h_source.html">ScenarioStrategy.h</a>.</p>
+
+</div>
+</div>
+<a id="aaa298d78b9399e761932a04f0e77e744" name="aaa298d78b9399e761932a04f0e77e744"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aaa298d78b9399e761932a04f0e77e744">&#9670;&#160;</a></span>stop()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Robust::CCG::ScenarioStrategy::stop </td>
+          <td>(</td>
+          <td class="paramtype">SolutionReason</td>          <td class="paramname"><span class="paramname"><em>t_reason</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Ends the run without proof, e.g., when a sub-problem could not be solved. </p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

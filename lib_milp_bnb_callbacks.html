@@ -1,0 +1,273 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Callbacks</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Callbacks </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#lib_milp_bnb_callbacks_specific">Writing a Branch-and-Bound-Specific Callback </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_callbacks_universal">Writing a Universal Callback </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Observe and modify the search at specific events.</p>
+<p>A callback observes the search and may modify it at specific points in the node lifecycle. Any number of callback factories can be registered with <span class="tt">BranchAndBound::add_callback</span>; the algorithm instantiates and owns the callback strategies when it is attached to a model.</p>
+<p>Three events are emitted after a node LP relaxation with solution \(x^\star\) and value \(z_v\) has been solved.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadLeft">Event  </th><th class="markdownTableHeadLeft">Condition  </th><th class="markdownTableHeadLeft">Allowed action  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">InvalidSolution</span>  </td><td class="markdownTableBodyLeft">some \(x_j^\star \notin \mathbb{Z}\)  </td><td class="markdownTableBodyLeft">Add a user cut, set a proven bound, or terminate.  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyLeft"><span class="tt">IncumbentSolution</span>  </td><td class="markdownTableBodyLeft">\(x^\star\) is integer-feasible and \(f(x^\star) &lt; z_{\mathrm{ub}}\)  </td><td class="markdownTableBodyLeft">Reject with a lazy cut, or accept as incumbent.  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyLeft"><span class="tt">PrunedSolution</span>  </td><td class="markdownTableBodyLeft">\(z_v \ge z_{\mathrm{ub}}\), or the node LP is infeasible, or an objective limit was reached  </td><td class="markdownTableBodyLeft">Read-only inspection; cuts are not accepted.  </td></tr>
+</table>
+<p>The value <span class="tt">NodeLoaded</span> belongs to the generic <span class="tt">CallbackEvent</span> enumeration but is not emitted by the current <span class="tt">BranchAndBound</span> implementation.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_callbacks_specific"></a>
+Writing a Branch-and-Bound-Specific Callback</h1>
+<p>A branch-and-bound-specific callback derives from <span class="tt">BranchAndBoundCallback&lt;NodeInfoT&gt;</span>. Its <span class="tt">operator()</span> receives the event and can inspect <span class="tt">node()</span>, <span class="tt">original_model()</span>, <span class="tt">time()</span>, <span class="tt">best_bound()</span>, <span class="tt">best_obj()</span>, and <span class="tt">node_count()</span>. During events associated with a solved tree node, <span class="tt">relaxation()</span> provides read-only access to the current node relaxation. The callback can submit user or lazy cuts, add a local variable-branching decision, submit a candidate node-information object, submit a proven bound, or call <span class="tt">terminate()</span>.</p>
+<p>The callback is paired with a <span class="tt">BranchAndBoundCallbackFactory&lt;NodeInfoT&gt;</span> implementing <span class="tt">operator()</span> and <span class="tt">clone()</span>. The following callback stops after a prescribed number of solved nodes.</p>
+<div class="fragment"><div class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> NodeInfoT&gt;</div>
+<div class="line"><span class="keyword">class </span>NodeLimitCallback : <span class="keyword">public</span> BranchAndBoundCallback&lt;NodeInfoT&gt; {</div>
+<div class="line">    <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> m_limit;</div>
+<div class="line"><span class="keyword">public</span>:</div>
+<div class="line">    <span class="keyword">explicit</span> NodeLimitCallback(<span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> limit) : m_limit(limit) {}</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">protected</span>:</div>
+<div class="line">    <span class="keywordtype">void</span> operator()(CallbackEvent)<span class="keyword"> override </span>{</div>
+<div class="line">        <span class="keywordflow">if</span> (this-&gt;node_count() &gt;= m_limit) {</div>
+<div class="line">            this-&gt;terminate();</div>
+<div class="line">        }</div>
+<div class="line">    }</div>
+<div class="line">};</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> NodeInfoT&gt;</div>
+<div class="line"><span class="keyword">class </span>NodeLimitCallbackFactory</div>
+<div class="line">    : <span class="keyword">public</span> BranchAndBoundCallbackFactory&lt;NodeInfoT&gt; {</div>
+<div class="line">    <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> m_limit;</div>
+<div class="line"><span class="keyword">public</span>:</div>
+<div class="line">    <span class="keyword">explicit</span> NodeLimitCallbackFactory(<span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> limit) : m_limit(limit) {}</div>
+<div class="line"> </div>
+<div class="line">    BranchAndBoundCallback&lt;NodeInfoT&gt;* operator()()<span class="keyword"> override </span>{</div>
+<div class="line">        <span class="keywordflow">return</span> <span class="keyword">new</span> NodeLimitCallback&lt;NodeInfoT&gt;(m_limit);</div>
+<div class="line">    }</div>
+<div class="line"> </div>
+<div class="line">    NodeLimitCallbackFactory* clone()<span class="keyword"> const override </span>{</div>
+<div class="line">        <span class="keywordflow">return</span> <span class="keyword">new</span> NodeLimitCallbackFactory(*<span class="keyword">this</span>);</div>
+<div class="line">    }</div>
+<div class="line">};</div>
+<div class="line"> </div>
+<div class="line"><span class="keywordtype">void</span> add_node_limit_callback(BranchAndBound&lt;DefaultNodeInfo&gt;&amp; branch_and_bound) {</div>
+<div class="line">    branch_and_bound.add_callback(NodeLimitCallbackFactory&lt;DefaultNodeInfo&gt;(1000));</div>
+<div class="line">}</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_callbacks_universal"></a>
+Writing a Universal Callback</h1>
+<p>A universal callback derives from <span class="tt">Callback</span> and is produced by a <span class="tt">CallbackFactory</span>. It uses the same <span class="tt">CallbackEvent</span> values but does not expose the B&amp;B-specific <span class="tt">Node&lt;NodeInfoT&gt;</span> or <span class="tt">relaxation()</span>. It provides <span class="tt">primal_solution()</span>, the original model, bounds, elapsed time, node count, cut and heuristic-solution submission, and termination. This makes a universal callback compatible with any optimizer that implements the generic callback interface.</p>
+<p>Passing a <span class="tt">CallbackFactory</span> to <span class="tt">BranchAndBound::add_callback</span> automatically wraps it in <span class="tt">CallbackAsBranchAndBoundCallback&lt;NodeInfoT&gt;</span>. Built-in factories such as <span class="tt">ReducedCostFixing</span>, <span class="tt">UserCutCallback</span>, <span class="tt">LazyCutCallback</span>, and <span class="tt">Heuristics::SimpleRounding</span> use this interface. </p>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

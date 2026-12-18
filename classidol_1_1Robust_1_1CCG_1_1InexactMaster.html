@@ -1,0 +1,871 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Robust::CCG::InexactMaster Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Robust</b></li><li class="navelem"><b>CCG</b></li><li class="navelem"><a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="#pro-methods">Protected Methods</a> &#124;
+<a href="classidol_1_1Robust_1_1CCG_1_1InexactMaster-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Robust::CCG::InexactMaster Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="InexactMaster_8h_source.html">idol/robust/optimizers/column-and-constraint-generation/master-strategies/InexactMaster.h</a>&gt;</code></p>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock"><p>Inexact column-and-constraint generation (Tsang, Shehadeh and Curtis, 2023).</p>
+<p>The master problem is solved to a relative gap, possibly within a time limit, and is given a floor L on its objective, with the second-stage epigraph unbounded above: its value is then max(m, L), where m is the value of the master problem without floor. Its bound is a valid lower bound on the robust problem if the floor is valid, i.e., at most the current lower bound, or if the bound exceeds the floor. After each master solve, the floor is set to the value of the master solution (aggressive floor) or to the current lower bound.</p>
+<p>When the master value is close to the upper bound, or when no violated scenario is found, the algorithm exploits: the floor is reset to the current lower bound, the relative gap is reduced and the time limit is increased. Optionally, it also exploits when no valid lower bound has been obtained for a given number of master solves.</p>
+<p>The relative and absolute gaps of the master problem are reduced down to targets derived from the tolerances of column-and-constraint generation (half of them), or to those of the master optimizer if they are tighter. A master problem solved with a valid floor at these targets, without violated scenario, closes the gap.</p>
+<p>Differences with the published algorithm: violated scenarios found when exploiting are added to the master problem; the gaps are computed with absolute values, so that objectives need not be positive; the absolute gap of the master problem is controlled as well; an exploitation that would change nothing is not performed; and the solution returned is the certified incumbent.</p>
+<p>M. Y. Tsang, K. S. Shehadeh and F. E. Curtis (2023). An inexact column-and-constraint generation method to solve two-stage robust optimization problems. Operations Research Letters 51(1), 92-98. </p>
+
+<p class="definition">Definition at line <a class="el" href="InexactMaster_8h_source.html#l00041">41</a> of file <a class="el" href="InexactMaster_8h_source.html">InexactMaster.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:a9d73c34fe17c2db3cfd909645f1f2540" id="r_a9d73c34fe17c2db3cfd909645f1f2540"><td class="memItemLeft"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a9d73c34fe17c2db3cfd909645f1f2540">with_initial_relative_gap</a> (double t_value)</td></tr>
+<tr class="memitem:ad0b7c61e7368d06869c92e0feb492c19" id="r_ad0b7c61e7368d06869c92e0feb492c19"><td class="memItemLeft"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#ad0b7c61e7368d06869c92e0feb492c19">with_gap_reduction</a> (double t_value)</td></tr>
+<tr class="memitem:a897dc4aa049b971496bad46e1c8f89aa" id="r_a897dc4aa049b971496bad46e1c8f89aa"><td class="memItemLeft"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a897dc4aa049b971496bad46e1c8f89aa">with_exploration_tolerance</a> (double t_value)</td></tr>
+<tr class="memitem:a1f125e0be88ca87099e733aca6278550" id="r_a1f125e0be88ca87099e733aca6278550"><td class="memItemLeft"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a1f125e0be88ca87099e733aca6278550">with_aggressive_floor</a> (bool t_value)</td></tr>
+<tr class="memitem:a4fb1555b08b72eed037409904848e5a0" id="r_a4fb1555b08b72eed037409904848e5a0"><td class="memItemLeft"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a4fb1555b08b72eed037409904848e5a0">with_time_limit</a> (double t_initial, double t_increase)</td></tr>
+<tr class="memitem:af9b2571a067cd2ffc7e6bec606108c81" id="r_af9b2571a067cd2ffc7e6bec606108c81"><td class="memItemLeft"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#af9b2571a067cd2ffc7e6bec606108c81">with_exploitation_frequency</a> (unsigned int t_value)</td></tr>
+<tr class="memitem:a4321852a0529d922fd3f107afde61767" id="r_a4321852a0529d922fd3f107afde61767"><td class="memItemLeft">unsigned int&#160;</td><td class="memItemRight"><a class="el" href="#a4321852a0529d922fd3f107afde61767">get_n_exploitations</a> () const</td></tr>
+<tr class="memitem:a211cbf87f1ed84e179bf4479c34876ba" id="r_a211cbf87f1ed84e179bf4479c34876ba"><td class="memItemLeft">unsigned int&#160;</td><td class="memItemRight"><a class="el" href="#a211cbf87f1ed84e179bf4479c34876ba">get_n_valid_bounds</a> () const</td></tr>
+<tr class="memitem:a5062309b403e235b2738d889badb9b8c" id="r_a5062309b403e235b2738d889badb9b8c"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a5062309b403e235b2738d889badb9b8c">get_relative_gap</a> () const</td></tr>
+<tr class="memitem:a1e08b4f939425627c3c46271f0e2cf88" id="r_a1e08b4f939425627c3c46271f0e2cf88"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a1e08b4f939425627c3c46271f0e2cf88">get_absolute_gap</a> () const</td></tr>
+<tr class="memitem:a208208e84e027944b490f3c68336db9b" id="r_a208208e84e027944b490f3c68336db9b"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a208208e84e027944b490f3c68336db9b">get_time_limit</a> () const</td></tr>
+<tr class="memitem:a1cfd702ec12954da39519ec2b6bbe8cd" id="r_a1cfd702ec12954da39519ec2b6bbe8cd"><td class="memItemLeft"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html">MasterStrategy</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a1cfd702ec12954da39519ec2b6bbe8cd">clone</a> () const override</td></tr>
+<tr class="memitem:a6af63088797b3493afd5cddabb140db6" id="r_a6af63088797b3493afd5cddabb140db6"><td class="memTemplParams" colspan="2">template&lt;class T&gt; </td></tr>
+<tr class="memitem:a6af63088797b3493afd5cddabb140db6 template"><td class="memItemLeft">const T &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html#a6af63088797b3493afd5cddabb140db6">as</a> () const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Methods</h2></td></tr>
+<tr class="memitem:a312e7e3d352438817fde151709792bc2" id="r_a312e7e3d352438817fde151709792bc2"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a312e7e3d352438817fde151709792bc2">initialize</a> () override</td></tr>
+<tr class="memitem:a78d3e9bfcac824c29a0117e8191a976f" id="r_a78d3e9bfcac824c29a0117e8191a976f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a78d3e9bfcac824c29a0117e8191a976f">solve_master_problem</a> () override</td></tr>
+<tr class="memitem:acf37f688b1942a698f5e8d72575ee655" id="r_acf37f688b1942a698f5e8d72575ee655"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#acf37f688b1942a698f5e8d72575ee655">accepts_stopped_master_problem</a> () const override</td></tr>
+<tr class="memitem:af30980381cc0a787837bd44b14377cbb" id="r_af30980381cc0a787837bd44b14377cbb"><td class="memItemLeft">std::optional&lt; double &gt;&#160;</td><td class="memItemRight"><a class="el" href="#af30980381cc0a787837bd44b14377cbb">process_master_problem</a> () override</td></tr>
+<tr class="memitem:a4f02a1143e417571a100d7b06d232c8a" id="r_a4f02a1143e417571a100d7b06d232c8a"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a4f02a1143e417571a100d7b06d232c8a">backtrack</a> (bool t_scenarios_added) override</td></tr>
+<tr class="memitem:ac127c7f2d3babeadec481dd8a2e17ff7" id="r_ac127c7f2d3babeadec481dd8a2e17ff7"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ac127c7f2d3babeadec481dd8a2e17ff7">exploit</a> ()</td></tr>
+<tr class="memitem:ae18f3eb25f114ed55b6f5ec210bd012a" id="r_ae18f3eb25f114ed55b6f5ec210bd012a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ae18f3eb25f114ed55b6f5ec210bd012a">update_floor</a> ()</td></tr>
+<tr class="memitem:aded60ad8f31cda60674b238d33f6a2b6" id="r_aded60ad8f31cda60674b238d33f6a2b6"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#aded60ad8f31cda60674b238d33f6a2b6">is_valid_floor</a> (double t_floor) const</td></tr>
+<tr class="memitem:a420ed6cbce80debcccd62754d591f5d4" id="r_a420ed6cbce80debcccd62754d591f5d4"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a420ed6cbce80debcccd62754d591f5d4">is_last_solve_at_full_accuracy</a> () const</td></tr>
+<tr class="memitem:a827fbbdd9c9a68d13c9299f74f92de47" id="r_a827fbbdd9c9a68d13c9299f74f92de47"><td class="memItemLeft">const <a class="el" href="classidol_1_1Optimizers_1_1Robust_1_1ColumnAndConstraintGeneration.html">idol::Optimizers::Robust::ColumnAndConstraintGeneration</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html#a827fbbdd9c9a68d13c9299f74f92de47">get_parent</a> () const</td></tr>
+<tr class="memitem:a35d3cd6e1f5eb7796681a7a5c732ef2a" id="r_a35d3cd6e1f5eb7796681a7a5c732ef2a"><td class="memItemLeft"><a class="el" href="classidol_1_1Model.html">Model</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html#a35d3cd6e1f5eb7796681a7a5c732ef2a">get_master</a> () const</td></tr>
+</table>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="acf37f688b1942a698f5e8d72575ee655" name="acf37f688b1942a698f5e8d72575ee655"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acf37f688b1942a698f5e8d72575ee655">&#9670;&#160;</a></span>accepts_stopped_master_problem()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Robust::CCG::InexactMaster::accepts_stopped_master_problem </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Whether a master solve that stopped with a feasible solution, before the time budget of the run is exhausted, provides a usable first-stage solution. </p>
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html#aac4d628cddd0c59e82463b9d9c2b8e3a">idol::Robust::CCG::MasterStrategy</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="InexactMaster_8h_source.html#l00073">73</a> of file <a class="el" href="InexactMaster_8h_source.html">InexactMaster.h</a>.</p>
+
+</div>
+</div>
+<a id="a6af63088797b3493afd5cddabb140db6" name="a6af63088797b3493afd5cddabb140db6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6af63088797b3493afd5cddabb140db6">&#9670;&#160;</a></span>as()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const T &amp; idol::Robust::CCG::MasterStrategy::as </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Casts the strategy to the desired type, or throws. </p>
+
+<p class="definition">Definition at line <a class="el" href="MasterStrategy_8h_source.html#l00063">63</a> of file <a class="el" href="MasterStrategy_8h_source.html">MasterStrategy.h</a>.</p>
+
+</div>
+</div>
+<a id="a4f02a1143e417571a100d7b06d232c8a" name="a4f02a1143e417571a100d7b06d232c8a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4f02a1143e417571a100d7b06d232c8a">&#9670;&#160;</a></span>backtrack()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Robust::CCG::InexactMaster::backtrack </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>t_scenarios_added</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Called after the separation of a master solution. Returns true if the master problem will be solved more accurately at the next iteration, false if solving it again would bring nothing new. </p>
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html#a59deabb2fb9c7717e4d3a336d6a257bc">idol::Robust::CCG::MasterStrategy</a>.</p>
+
+</div>
+</div>
+<a id="a1cfd702ec12954da39519ec2b6bbe8cd" name="a1cfd702ec12954da39519ec2b6bbe8cd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1cfd702ec12954da39519ec2b6bbe8cd">&#9670;&#160;</a></span>clone()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html">MasterStrategy</a> * idol::Robust::CCG::InexactMaster::clone </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Returns a copy of the configuration. </p>
+
+<p>Implements <a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html#a424f330da958f0ecfac1f045957cc8cf">idol::Robust::CCG::MasterStrategy</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="InexactMaster_8h_source.html#l00126">126</a> of file <a class="el" href="InexactMaster_8h_source.html">InexactMaster.h</a>.</p>
+
+</div>
+</div>
+<a id="ac127c7f2d3babeadec481dd8a2e17ff7" name="ac127c7f2d3babeadec481dd8a2e17ff7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac127c7f2d3babeadec481dd8a2e17ff7">&#9670;&#160;</a></span>exploit()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Robust::CCG::InexactMaster::exploit </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Resets the floor to the current lower bound, reduces the gaps and increases the time limit. Returns false, and does nothing, if none of them would change the next master problem. </p>
+
+</div>
+</div>
+<a id="a1e08b4f939425627c3c46271f0e2cf88" name="a1e08b4f939425627c3c46271f0e2cf88"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1e08b4f939425627c3c46271f0e2cf88">&#9670;&#160;</a></span>get_absolute_gap()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Robust::CCG::InexactMaster::get_absolute_gap </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The absolute gap of the master problem at the end of the last run. </p>
+
+<p class="definition">Definition at line <a class="el" href="InexactMaster_8h_source.html#l00120">120</a> of file <a class="el" href="InexactMaster_8h_source.html">InexactMaster.h</a>.</p>
+
+</div>
+</div>
+<a id="a35d3cd6e1f5eb7796681a7a5c732ef2a" name="a35d3cd6e1f5eb7796681a7a5c732ef2a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a35d3cd6e1f5eb7796681a7a5c732ef2a">&#9670;&#160;</a></span>get_master()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Model.html">Model</a> &amp; idol::Robust::CCG::MasterStrategy::get_master </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The master problem of the current run. </p>
+
+</div>
+</div>
+<a id="a4321852a0529d922fd3f107afde61767" name="a4321852a0529d922fd3f107afde61767"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4321852a0529d922fd3f107afde61767">&#9670;&#160;</a></span>get_n_exploitations()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">unsigned int idol::Robust::CCG::InexactMaster::get_n_exploitations </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The number of exploitations of the last run. </p>
+
+<p class="definition">Definition at line <a class="el" href="InexactMaster_8h_source.html#l00111">111</a> of file <a class="el" href="InexactMaster_8h_source.html">InexactMaster.h</a>.</p>
+
+</div>
+</div>
+<a id="a211cbf87f1ed84e179bf4479c34876ba" name="a211cbf87f1ed84e179bf4479c34876ba"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a211cbf87f1ed84e179bf4479c34876ba">&#9670;&#160;</a></span>get_n_valid_bounds()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">unsigned int idol::Robust::CCG::InexactMaster::get_n_valid_bounds </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The number of master solves of the last run that provided a valid lower bound. </p>
+
+<p class="definition">Definition at line <a class="el" href="InexactMaster_8h_source.html#l00114">114</a> of file <a class="el" href="InexactMaster_8h_source.html">InexactMaster.h</a>.</p>
+
+</div>
+</div>
+<a id="a827fbbdd9c9a68d13c9299f74f92de47" name="a827fbbdd9c9a68d13c9299f74f92de47"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a827fbbdd9c9a68d13c9299f74f92de47">&#9670;&#160;</a></span>get_parent()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Optimizers_1_1Robust_1_1ColumnAndConstraintGeneration.html">idol::Optimizers::Robust::ColumnAndConstraintGeneration</a> &amp; idol::Robust::CCG::MasterStrategy::get_parent </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The column-and-constraint generation optimizer that runs the strategy. </p>
+
+<p class="definition">Definition at line <a class="el" href="MasterStrategy_8h_source.html#l00033">33</a> of file <a class="el" href="MasterStrategy_8h_source.html">MasterStrategy.h</a>.</p>
+
+</div>
+</div>
+<a id="a5062309b403e235b2738d889badb9b8c" name="a5062309b403e235b2738d889badb9b8c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5062309b403e235b2738d889badb9b8c">&#9670;&#160;</a></span>get_relative_gap()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Robust::CCG::InexactMaster::get_relative_gap </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The relative gap of the master problem at the end of the last run. </p>
+
+<p class="definition">Definition at line <a class="el" href="InexactMaster_8h_source.html#l00117">117</a> of file <a class="el" href="InexactMaster_8h_source.html">InexactMaster.h</a>.</p>
+
+</div>
+</div>
+<a id="a208208e84e027944b490f3c68336db9b" name="a208208e84e027944b490f3c68336db9b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a208208e84e027944b490f3c68336db9b">&#9670;&#160;</a></span>get_time_limit()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Robust::CCG::InexactMaster::get_time_limit </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The time limit of the master problem at the end of the last run. </p>
+
+<p class="definition">Definition at line <a class="el" href="InexactMaster_8h_source.html#l00123">123</a> of file <a class="el" href="InexactMaster_8h_source.html">InexactMaster.h</a>.</p>
+
+</div>
+</div>
+<a id="a312e7e3d352438817fde151709792bc2" name="a312e7e3d352438817fde151709792bc2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a312e7e3d352438817fde151709792bc2">&#9670;&#160;</a></span>initialize()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Robust::CCG::InexactMaster::initialize </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Called at the start of every run, once the master problem has its optimizer. </p>
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html#a8bcae6ee321556d601e4f32fe16be411">idol::Robust::CCG::MasterStrategy</a>.</p>
+
+</div>
+</div>
+<a id="a420ed6cbce80debcccd62754d591f5d4" name="a420ed6cbce80debcccd62754d591f5d4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a420ed6cbce80debcccd62754d591f5d4">&#9670;&#160;</a></span>is_last_solve_at_full_accuracy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Robust::CCG::InexactMaster::is_last_solve_at_full_accuracy </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Whether the last master problem was solved with a valid floor, at the target gaps, without being stopped by the time limit of the strategy: solving it again cannot bring anything new. </p>
+
+</div>
+</div>
+<a id="aded60ad8f31cda60674b238d33f6a2b6" name="aded60ad8f31cda60674b238d33f6a2b6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aded60ad8f31cda60674b238d33f6a2b6">&#9670;&#160;</a></span>is_valid_floor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Robust::CCG::InexactMaster::is_valid_floor </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>t_floor</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Whether the floor is at most the current lower bound, hence at most the optimal value. </p>
+
+</div>
+</div>
+<a id="af30980381cc0a787837bd44b14377cbb" name="af30980381cc0a787837bd44b14377cbb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af30980381cc0a787837bd44b14377cbb">&#9670;&#160;</a></span>process_master_problem()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt; double &gt; idol::Robust::CCG::InexactMaster::process_master_problem </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Returns a lower bound on the robust problem that is valid from the last master solve, if any. </p>
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html#a50b29921b91f6b7a78614852d3f58de7">idol::Robust::CCG::MasterStrategy</a>.</p>
+
+</div>
+</div>
+<a id="a78d3e9bfcac824c29a0117e8191a976f" name="a78d3e9bfcac824c29a0117e8191a976f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a78d3e9bfcac824c29a0117e8191a976f">&#9670;&#160;</a></span>solve_master_problem()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Robust::CCG::InexactMaster::solve_master_problem </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Solves the master problem. </p>
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Robust_1_1CCG_1_1MasterStrategy.html#a76d37d52691cb462c6dcbb7765faec9a">idol::Robust::CCG::MasterStrategy</a>.</p>
+
+</div>
+</div>
+<a id="ae18f3eb25f114ed55b6f5ec210bd012a" name="ae18f3eb25f114ed55b6f5ec210bd012a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae18f3eb25f114ed55b6f5ec210bd012a">&#9670;&#160;</a></span>update_floor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Robust::CCG::InexactMaster::update_floor </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Imposes the current floor on the master objective, if the master problem has an epigraph. </p>
+
+</div>
+</div>
+<a id="a1f125e0be88ca87099e733aca6278550" name="a1f125e0be88ca87099e733aca6278550"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1f125e0be88ca87099e733aca6278550">&#9670;&#160;</a></span>with_aggressive_floor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp; idol::Robust::CCG::InexactMaster::with_aggressive_floor </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>t_value</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Sets the floor to the value of the master solution (true, by default) or to the current lower bound (false). </p>
+
+</div>
+</div>
+<a id="af9b2571a067cd2ffc7e6bec606108c81" name="af9b2571a067cd2ffc7e6bec606108c81"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af9b2571a067cd2ffc7e6bec606108c81">&#9670;&#160;</a></span>with_exploitation_frequency()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp; idol::Robust::CCG::InexactMaster::with_exploitation_frequency </td>
+          <td>(</td>
+          <td class="paramtype">unsigned int</td>          <td class="paramname"><span class="paramname"><em>t_value</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Exploits when no valid lower bound has been obtained for more than t_value master solves. </p>
+
+</div>
+</div>
+<a id="a897dc4aa049b971496bad46e1c8f89aa" name="a897dc4aa049b971496bad46e1c8f89aa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a897dc4aa049b971496bad46e1c8f89aa">&#9670;&#160;</a></span>with_exploration_tolerance()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp; idol::Robust::CCG::InexactMaster::with_exploration_tolerance </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>t_value</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Exploits if the master value is within this relative distance of the upper bound. By default, 0.75 eps / (1 + eps), where eps is the relative gap tolerance of column-and-constraint generation. </p>
+
+</div>
+</div>
+<a id="ad0b7c61e7368d06869c92e0feb492c19" name="ad0b7c61e7368d06869c92e0feb492c19"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad0b7c61e7368d06869c92e0feb492c19">&#9670;&#160;</a></span>with_gap_reduction()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp; idol::Robust::CCG::InexactMaster::with_gap_reduction </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>t_value</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>The factor by which the relative gap is reduced at each exploitation, 0.8 by default. </p>
+
+</div>
+</div>
+<a id="a9d73c34fe17c2db3cfd909645f1f2540" name="a9d73c34fe17c2db3cfd909645f1f2540"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9d73c34fe17c2db3cfd909645f1f2540">&#9670;&#160;</a></span>with_initial_relative_gap()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp; idol::Robust::CCG::InexactMaster::with_initial_relative_gap </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>t_value</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>The initial relative gap of the master problem, 0.02 by default. </p>
+
+</div>
+</div>
+<a id="a4fb1555b08b72eed037409904848e5a0" name="a4fb1555b08b72eed037409904848e5a0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4fb1555b08b72eed037409904848e5a0">&#9670;&#160;</a></span>with_time_limit()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1InexactMaster.html">InexactMaster</a> &amp; idol::Robust::CCG::InexactMaster::with_time_limit </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>t_initial</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>t_increase</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Solves the master problem within a time limit, increased by t_increase at each exploitation. </p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

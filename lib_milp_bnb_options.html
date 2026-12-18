@@ -1,0 +1,275 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Other Options</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
+<script>
+    $(document).ready(() => {
+        var typed = new Typed('#cli', {
+            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
+                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
+                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
+            ],
+            showCursor: false,
+            loop: true,
+            loopCount: Infinity,
+            smartBackspace: true,
+            typeSpeed: 25,
+            backSpeed: 25,
+            backDelay: 7 * 1000,
+        });
+    })
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
+                        Benchmarks
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">Other Options </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#lib_milp_bnb_options_node_evaluation">Node Evaluation </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_options_plunging">Plunging </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_options_root_checkpoint">Root Checkpoint </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_options_solution_pool">Solution Pool Size </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_options_sub_tree">Subtree Exploration </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_milp_bnb_options_logs">Logging </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Node evaluation, plunging, root checkpoint, solution pool, subtree exploration, and logging.</p>
+<p>In addition to the three required ingredients, the <span class="tt">BranchAndBound</span> factory exposes several algorithmic options that control when and how node relaxations are solved, how the search looks for a first incumbent, and how the root relaxation is instrumented.</p>
+<p>General optimizer parameters — time limits, optimality gaps, tolerances, the <span class="tt">with_logs</span> switch — come from <span class="tt">OptimizerFactoryWithDefaultParameters</span> and follow the usual <span class="tt">with_*</span> convention.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_options_node_evaluation"></a>
+Node Evaluation</h1>
+<p>The <em>node-evaluation mode</em> controls when a child node's LP relaxation is solved. Two modes are supported, selected via <span class="tt">with_node_evaluation</span>.</p>
+<ul>
+<li><span class="tt">NodeEvaluation::Eager</span> (default) solves every child relaxation immediately after the child is created. The node is inserted into the active set with its own LP bound.</li>
+<li><span class="tt">NodeEvaluation::OnSelection</span> defers the relaxation solve until the node is actually selected by the node-selection rule. In the meantime, the child inherits its parent's certified lower bound. An optional <em>probe</em> of up to <span class="tt">t_probe_iterations</span> iterations of the node optimizer is run at creation time; the probe can tighten the inherited bound and supply a selection score.</li>
+</ul>
+<div class="fragment"><div class="line">branch_and_bound.with_node_evaluation(NodeEvaluation::OnSelection, 10);</div>
+</div><!-- fragment --><p>Deferred evaluation reduces the number of LP solves on pruned subtrees when the node-selection rule processes the active set lazily, but it weakens the lower bound available at insertion and is therefore most useful with inexpensive or warm-started relaxations. Deferred evaluation does not currently compose with <span class="tt">with_subtree_depth</span>; the combination throws at <span class="tt">build</span> time.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_options_plunging"></a>
+Plunging</h1>
+<p>A <em>plunge</em> is a bounded depth-first exploration launched immediately after the root relaxation, used to secure a first incumbent when the registered callbacks did not submit one. Plunging is disabled by default.</p>
+<div class="fragment"><div class="line">branch_and_bound</div>
+<div class="line">    .with_plunging(<span class="keyword">true</span>)</div>
+<div class="line">    .with_plunging_node_limit(50)</div>
+<div class="line">    .with_plunging_branching_rule(MostInfeasible());</div>
+</div><!-- fragment --><p><span class="tt">with_plunging_node_limit</span> bounds the number of non-root nodes evaluated during the plunge. <span class="tt">with_plunging_branching_rule</span> selects a branching rule for the plunge only; when omitted, the plunge reuses the main branching rule.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_options_root_checkpoint"></a>
+Root Checkpoint</h1>
+<p>A <em>root checkpoint</em> runs the root relaxation with temporary resource limits, invokes the registered callbacks on the resulting point, and then re-solves the root relaxation with the original limits. The mechanism exposes an early root snapshot to callbacks — for instance, to let a cut generator strengthen the formulation before the root is fully solved.</p>
+<div class="fragment"><div class="line">branch_and_bound.with_root_checkpoint(<span class="comment">/* iteration limit */</span> 100,</div>
+<div class="line">                                      <span class="comment">/*  time limit, s  */</span> 1.0);</div>
+</div><!-- fragment --><p>A previously configured checkpoint is cleared with <span class="tt">without_root_checkpoint</span>.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_options_solution_pool"></a>
+Solution Pool Size</h1>
+<p>The runtime optimizer currently stores up to ten incumbents internally and exposes them through the standard <span class="tt">Model</span> solution-pool interface (<span class="tt">get_n_solutions</span>, <span class="tt">set_solution_index</span>). The value ten is an implementation default; the <span class="tt">BranchAndBound</span> factory does not expose a public setter for it.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_options_sub_tree"></a>
+Subtree Exploration</h1>
+<p><span class="tt">with_subtree_depth(depth)</span> controls how far each selected child's subtree is explored before the remaining active nodes are merged back into the main search. The default depth is zero: each child root is solved before control returns to the main node-selection rule. A depth of one explores one further branching level, and so on.</p>
+<div class="fragment"><div class="line">branch_and_bound.with_subtree_depth(1);</div>
+</div><!-- fragment --><p>The factory does not currently expose a thread-count option; the branch-and-bound execution uses its internal single-thread default.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_milp_bnb_options_logs"></a>
+Logging</h1>
+<p><span class="tt">with_logs(true)</span> enables logging. Unless another logger is attached, <span class="tt">BranchAndBound</span> uses <span class="tt">Logs::BranchAndBound::Info</span>, which prints the root relaxation and periodic progress; the default interval is five seconds, and node-optimizer logs are disabled after the root. The logger is configured explicitly with <span class="tt">with_logger</span>; <span class="tt">with_frequency_in_seconds</span> changes the progress interval, and <span class="tt">with_node_logs(true)</span> keeps the node optimizer's logs enabled past the root.</p>
+<div class="fragment"><div class="line">branch_and_bound</div>
+<div class="line">    .with_logs(<span class="keyword">true</span>)</div>
+<div class="line">    .with_logger(</div>
+<div class="line">        Logs::BranchAndBound::Info()</div>
+<div class="line">            .with_frequency_in_seconds(1)</div>
+<div class="line">            .with_node_logs(<span class="keyword">false</span>)</div>
+<div class="line">    );</div>
+</div><!-- fragment --><p>Each of <span class="tt">with_node_optimizer</span>, <span class="tt">with_branching_rule</span>, <span class="tt">with_node_selection_rule</span>, <span class="tt">with_logger</span>, and <span class="tt">with_root_node_info</span> may be configured only once. In contrast, <span class="tt">add_callback</span> and <span class="tt">add_presolver</span> may be called repeatedly to compose several callbacks or presolve operations. </p>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>
