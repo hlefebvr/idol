@@ -81,6 +81,10 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::analy
         return;
     }
 
+    // Separation may add a cut after this solve and invalidate the master's live results.
+    // Keep the last solved point available to callers of this optimizer on early termination.
+    m_last_master_primal = save_primal(master);
+
     const double objective_value = master.get_best_obj();
 
     if (m_formulation->master_provides_a_valid_bound()) {
@@ -279,6 +283,7 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::write
 void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::hook_before_optimize() {
     Algorithm::hook_before_optimize();
 
+    m_last_master_primal.reset();
     m_n_iterations = 0;
     m_is_diving = false;
     set_best_obj(Inf);
@@ -294,8 +299,14 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::set_s
 }
 
 double idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::get_var_primal(const Var& t_var) const {
+    if (!m_formulation) {
+        throw Exception("No formulation is available.");
+    }
     if (parent().has(t_var)) {
-        return m_formulation->master().get_var_primal(t_var);
+        if (!m_last_master_primal) {
+            throw Exception("No master solution is available.");
+        }
+        return m_last_master_primal->get(t_var);
     }
     return m_formulation->get_scenario_var_primal(t_var);
 }
@@ -317,7 +328,7 @@ double idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::get
 }
 
 unsigned idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::get_n_solutions() const {
-    if (const auto status = get_solution_index() ; status == Feasible || status == Optimal) {
+    if (const auto status = get_status() ; status == Feasible || status == Optimal) {
         return 1;
     }
     return 0;

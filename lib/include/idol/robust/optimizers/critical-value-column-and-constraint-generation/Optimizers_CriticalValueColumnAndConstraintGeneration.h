@@ -22,6 +22,7 @@ class idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration : pub
     const bool m_use_indicator;
 
     std::unique_ptr<CVCCG::Formulation> m_formulation;
+    std::optional<PrimalPoint> m_last_master_primal;
     std::list<Var> m_branching_candidates;
     unsigned int m_n_iterations = 0;
     bool m_is_diving = false;
