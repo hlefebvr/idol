@@ -40,6 +40,18 @@ add_test(NAME robust.bbbb.critical-value.stale-master
 set_tests_properties(robust.bbbb.critical-value.stale-master PROPERTIES
         LABELS "robust;BBBB;GLPK;free-solver" TIMEOUT 15 PASS_REGULAR_EXPRESSION "Status: Optimal")
 
+foreach(branching meb mdb)
+    add_test(NAME robust.bbbb.${branching}.binary-first-stage
+            COMMAND $<TARGET_FILE:idol_cl> robust solve "${bbbb_cv_data}/model.mps"
+                    --aux "${bbbb_cv_data}/stages.aux"
+                    --par "${bbbb_cv_data}/uncertainty.par"
+                    --unc "${bbbb_cv_data}/budgeted-2.mps"
+                    --method BBBB --oracle critical-value --default-method GLPK
+                    --bbbb-branching ${branching} --time-limit 5)
+    set_tests_properties(robust.bbbb.${branching}.binary-first-stage PROPERTIES
+            LABELS "robust;BBBB;GLPK;free-solver" TIMEOUT 15 PASS_REGULAR_EXPRESSION "Status: Optimal")
+endforeach()
+
 # Tests that need a MILP solver with SOS1 constraints: the solver is chosen at run time (tests/test-solver.h), and the
 # tests run with Gurobi and with SCIP.
 add_executable(test_robust_ccg_separation ccg-separation.cpp)

@@ -354,6 +354,27 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             "solver with IIS support, such as Gurobi; otherwise branching falls back to the all-cut centroid.")
             ->configurable();
 
+        t_target->add_option(
+            "--bbbb-branch-diagnostics",
+            result.max_min_branch_diagnostics,
+            "Write BBBB branching decisions and evaluated child bounds to a CSV file.")
+            ->configurable();
+
+        t_target->add_option(
+            "--bbbb-node-selection",
+            result.max_min_node_selection,
+            "BBBB node selection: best-bound (default) or depth-first.")
+            ->check(CLI::IsMember({ "best-bound", "depth-first" }))
+            ->configurable();
+
+        t_target->add_option(
+            "--bbbb-branching",
+            result.max_min_branching,
+            "BBBB branching: centroid (default), meb (up to three fixings), or mdb (two variables)."
+            " MEB and MDB require binary first-stage decisions.")
+            ->check(CLI::IsMember({ "centroid", "meb", "mdb" }))
+            ->configurable();
+
         t_target->add_flag(
             "--inexact",
             result.inexact,

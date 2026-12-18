@@ -142,6 +142,9 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
 | `--oracle` | string | auto | Node oracle of `BBBB`: `cut-generation` (objective uncertainty, continuous uncertainty set; branching on the convex combination of the cuts), `dantzig-wolfe` (binary uncertainty) or `critical-value`. By default, chosen in this order from the problem. |
 | `--iis` | flag | off | With `BBBB --oracle dantzig-wolfe`, use adaptive IIS-selected centroid branching. Requires an IIS-capable master solver (for example `--default-method Gurobi`); otherwise falls back to the all-cut centroid. |
+| `--bbbb-branching` | string | `centroid` | `BBBB` branching: `centroid`, `meb` (greedy exclusion using up to three binary fixings), or `mdb` (two-variable discrimination). The latter two require binary first-stage decisions and cannot be combined with `--iis`. |
+| `--bbbb-node-selection` | string | `best-bound` | `BBBB` node selection: `best-bound` or `depth-first`. |
+| `--bbbb-branch-diagnostics` | file | — | Write a CSV trace of centroid or multiway branches and evaluated child bounds. Requires the `dantzig-wolfe` or `critical-value` oracle. |
 | `--inexact` | flag | off | Use `InexactMaster` with its library defaults for any `CCG_ALD*` method. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary. |

@@ -363,6 +363,19 @@ the centroid of all active cuts. IIS affects branching only, not bounds or
 cuts; if the selected master solver has no IIS support, it falls back to
 the all-cut centroid. Use `--default-method Gurobi` to compute IISs.
 
+For binary first-stage decisions, `BBBB` also offers experimental multiway
+branching. `meb` greedily chooses up to three fixings to exclude distinct
+first-stage patterns from the active cuts; `mdb` chooses two variables that
+separate those patterns. Both partition the whole binary domain, so patterns
+missing from the cut pool remain covered. A CSV trace can be written for
+comparing child bounds and solve times.
+
+```shell
+idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
+    --method BBBB --oracle critical-value --bbbb-branching meb \
+    --bbbb-branch-diagnostics branches.csv
+```
+
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
     --method CCG_MibS --complete-recourse

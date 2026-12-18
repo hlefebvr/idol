@@ -38,6 +38,8 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::hook_
 
         analyze_master_problem();
 
+        if (is_terminated()) { break; }
+
         solve_sub_problems();
 
         m_n_iterations++;

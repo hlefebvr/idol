@@ -79,6 +79,12 @@ void RobustMethodManager::set_optimizer(idol::Model& t_model) const {
         std::cerr << "The --iis option is only available with --method BBBB." << std::endl;
         exit(1);
     }
+    if ((!m_arguments.max_min_branch_diagnostics.empty() || !m_arguments.max_min_node_selection.empty()
+         || !m_arguments.max_min_branching.empty())
+        && method.name() != "BBBB") {
+        std::cerr << "The --bbbb-* options are only available with --method BBBB." << std::endl;
+        exit(1);
+    }
     if (m_arguments.inexact && method.name().rfind("CCG_ALD", 0) != 0) {
         std::cerr << "The --inexact option is only available with CCG_ALD methods." << std::endl;
         exit(1);

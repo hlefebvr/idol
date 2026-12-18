@@ -7,10 +7,16 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <deque>
+#include <fstream>
 #include <map>
 #include <cmath>
 #include <optional>
+#include <set>
+#include <sstream>
+#include <string>
+#include <array>
 #include <vector>
 #include "idol/mixed-integer/optimizers/branch-and-bound/nodes/DefaultNodeInfo.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/branching-rules/impls/BranchingRule.h"
@@ -19,10 +25,13 @@
 #include "Optimizers_MaxMinRelaxation.h"
 
 namespace idol::Robust::MaxMin {
+    enum class BranchMode { Centroid, MinimumExclusion, MaximumDiscrimination };
     class NodeInfo;
     class CutBranching;
     class ConvexCombination;
     class Centroid;
+    class MinimumExclusion;
+    class MaximumDiscrimination;
 }
 
 /**
@@ -112,6 +121,8 @@ class idol::Robust::MaxMin::CutBranching : public BranchingRule<NodeInfo> {
     // probed every fifth eligible node while off.
     struct IISAttempt { double relative_time; bool is_usable; };
     bool m_iis_is_on = true;
+    BranchMode m_mode = BranchMode::Centroid;
+    std::string m_diagnostics_path;
     std::deque<IISAttempt> m_iis_window;
     unsigned int m_n_eligible_nodes = 0;
     std::map<unsigned int, std::vector<unsigned int>> m_iis_by_node;
@@ -181,12 +192,153 @@ class idol::Robust::MaxMin::CutBranching : public BranchingRule<NodeInfo> {
         for (auto& [weight, point] : result) { weight /= sum; }
         return result;
     }
+
+    [[nodiscard]] std::optional<std::list<NodeInfo*>> multiway_children(const Node<NodeInfo>& t_node) const {
+        if (m_mode == BranchMode::Centroid) { return std::nullopt; }
+
+        const auto& variables = t_node.info().first_stage_variables();
+        for (const auto& var : variables) {
+            if (model().get_var_type(var) != Binary) {
+                throw Exception("Multiway BBBB branching requires binary first-stage variables.");
+            }
+        }
+
+        std::set<std::vector<int>> distinct;
+        for (const auto& cut : t_node.info().cuts()) {
+            std::vector<int> pattern;
+            for (const auto& var : variables) {
+                const double value = cut.scenario.get(var);
+                const int rounded = (int) std::round(value);
+                if (rounded < 0 || rounded > 1 || std::abs(value - rounded) > this->parent().get_tol_integer()) {
+                    throw Exception("A BBBB active cut has a nonbinary first-stage value.");
+                }
+                pattern.push_back(rounded);
+            }
+            distinct.insert(std::move(pattern));
+        }
+        if (distinct.size() < 2) { return std::nullopt; }
+        const std::vector<std::vector<int>> patterns(distinct.begin(), distinct.end());
+
+        std::vector<unsigned int> candidates;
+        for (unsigned int j = 0; j < variables.size(); ++j) {
+            const int first = patterns.front()[j];
+            if (std::any_of(patterns.begin(), patterns.end(), [&](const auto& p) { return p[j] != first; })) {
+                candidates.push_back(j);
+            }
+        }
+
+        std::list<NodeInfo*> result;
+        if (m_mode == BranchMode::MinimumExclusion) {
+            std::vector<std::pair<unsigned int, int>> fixings;
+            std::vector<unsigned int> remaining(patterns.size());
+            for (unsigned int h = 0; h < remaining.size(); ++h) { remaining[h] = h; }
+            while (!remaining.empty() && fixings.size() < 3) {
+                unsigned int best_excluded = 0;
+                std::optional<std::pair<unsigned int, int>> best;
+                for (const auto j : candidates) {
+                    if (std::any_of(fixings.begin(), fixings.end(), [&](const auto& f) { return f.first == j; })) { continue; }
+                    for (int value = 0; value <= 1; ++value) {
+                        const auto excluded = (unsigned int) std::count_if(remaining.begin(), remaining.end(),
+                            [&](unsigned int h) { return patterns[h][j] != value; });
+                        if (excluded > best_excluded) { best_excluded = excluded; best = { j, value }; }
+                    }
+                }
+                if (!best) { break; }
+                fixings.push_back(*best);
+                std::erase_if(remaining, [&](unsigned int h) { return patterns[h][best->first] != best->second; });
+            }
+            if (fixings.empty()) { return std::nullopt; }
+            for (unsigned int i = 0; i < fixings.size(); ++i) {
+                auto* child = t_node.info().create_child();
+                for (unsigned int j = 0; j < i; ++j) {
+                    const auto [index, value] = fixings[j];
+                    child->add_branching_variable(variables[index], value == 0 ? LessOrEqual : GreaterOrEqual, value);
+                }
+                const auto [index, value] = fixings[i];
+                const int opposite = 1 - value;
+                child->add_branching_variable(variables[index], opposite == 0 ? LessOrEqual : GreaterOrEqual, opposite);
+                result.push_back(child);
+            }
+            auto* final_child = t_node.info().create_child();
+            for (const auto [index, value] : fixings) {
+                final_child->add_branching_variable(variables[index], value == 0 ? LessOrEqual : GreaterOrEqual, value);
+            }
+            result.push_back(final_child);
+        } else {
+            if (candidates.size() < 2) { return std::nullopt; }
+            std::size_t best_score = 0, best_max_group = patterns.size() + 1;
+            std::optional<std::pair<unsigned int, unsigned int>> best_pair;
+            std::array<std::size_t, 4> best_counts{};
+            for (unsigned int a = 0; a < candidates.size(); ++a) {
+                for (unsigned int b = a + 1; b < candidates.size(); ++b) {
+                    std::array<std::size_t, 4> counts{};
+                    for (const auto& pattern : patterns) {
+                        ++counts[2 * pattern[candidates[a]] + pattern[candidates[b]]];
+                    }
+                    std::size_t score = 0;
+                    for (const auto count : counts) { score += count * (patterns.size() - count); }
+                    const auto max_group = *std::max_element(counts.begin(), counts.end());
+                    if (!best_pair || score > best_score || (score == best_score && max_group < best_max_group)) {
+                        best_score = score;
+                        best_max_group = max_group;
+                        best_pair = { candidates[a], candidates[b] };
+                        best_counts = counts;
+                    }
+                }
+            }
+            std::array<unsigned int, 4> order{ 0, 1, 2, 3 };
+            std::stable_sort(order.begin(), order.end(), [&](unsigned int a, unsigned int b) {
+                return best_counts[a] > best_counts[b];
+            });
+            for (const auto assignment : order) {
+                auto* child = t_node.info().create_child();
+                const int first = (int) assignment / 2, second = (int) assignment % 2;
+                child->add_branching_variable(variables[best_pair->first], first == 0 ? LessOrEqual : GreaterOrEqual, first);
+                child->add_branching_variable(variables[best_pair->second], second == 0 ? LessOrEqual : GreaterOrEqual, second);
+                result.push_back(child);
+            }
+        }
+        return result;
+    }
 public:
-    CutBranching(const Optimizers::BranchAndBound<NodeInfo>& t_parent, bool t_weighted_by_duals, bool t_use_iis = false)
-        : BranchingRule<NodeInfo>(t_parent), m_weighted_by_duals(t_weighted_by_duals), m_use_iis(t_use_iis) {}
+    CutBranching(const Optimizers::BranchAndBound<NodeInfo>& t_parent, bool t_weighted_by_duals, bool t_use_iis = false,
+                 std::string t_diagnostics_path = {}, BranchMode t_mode = BranchMode::Centroid)
+        : BranchingRule<NodeInfo>(t_parent), m_weighted_by_duals(t_weighted_by_duals), m_use_iis(t_use_iis),
+          m_mode(t_mode), m_diagnostics_path(std::move(t_diagnostics_path)) {}
+
+    void initialize() override {
+        m_iis_is_on = true;
+        m_iis_window.clear();
+        m_n_eligible_nodes = 0;
+        m_iis_by_node.clear();
+        if (!m_diagnostics_path.empty()) {
+            std::ofstream out(m_diagnostics_path);
+            if (!out) { throw Exception("Could not open BBBB branching diagnostics file."); }
+            out << "event,node,parent,depth,variable,direction,parent_bound,node_bound,node_time,cut_balance,cut_count,fixings,rule,status\n";
+        }
+    }
 
     /** Computes an IIS of the cuts while the relaxation holds the solved node (the branching comes later). */
     void on_node_solved(const Node<NodeInfo>& t_node) override {
+
+        if (!m_diagnostics_path.empty() && t_node.level() > 0) {
+            const auto decisions = t_node.info().variable_branching_decisions();
+            auto it = decisions.begin();
+            if (it != decisions.end()) {
+                std::ofstream out(m_diagnostics_path, std::ios::app);
+                if (!out) { throw Exception("Could not write BBBB branching diagnostics file."); }
+                std::ostringstream fixings;
+                for (const auto& decision : decisions) {
+                    fixings << decision.variable.id() << (decision.type == LessOrEqual ? "<=" : ">=")
+                            << decision.bound << ';';
+                }
+                out << "child," << t_node.id() << ',' << t_node.parent().id() << ',' << t_node.level() << ','
+                    << it->variable.id() << ',' << (it->type == LessOrEqual ? "lower" : "upper") << ','
+                    << t_node.parent().info().best_bound() << ',' << t_node.info().best_bound() << ','
+                    << this->parent().relaxation().optimizer().time().count() << ",,," << fixings.str() << ','
+                    << ',' << t_node.info().status() << '\n';
+            }
+        }
 
         if (!m_use_iis || t_node.info().status() != Optimal || is_valid(t_node)) {
             return;
@@ -257,6 +409,22 @@ public:
             throw Exception("A node of the max-min relaxation has no cut to branch on.");
         }
 
+        if (auto children = multiway_children(t_node)) {
+            if (!m_diagnostics_path.empty()) {
+                std::ofstream out(m_diagnostics_path, std::ios::app);
+                if (!out) { throw Exception("Could not write BBBB branching diagnostics file."); }
+                std::ostringstream fixings;
+                for (const auto& decision : children->back()->variable_branching_decisions()) {
+                    fixings << decision.variable.id() << (decision.type == LessOrEqual ? "<=" : ">=")
+                            << decision.bound << ';';
+                }
+                out << "branch," << t_node.id() << ',' << t_node.id() << ',' << t_node.level() << ",,,"
+                    << t_node.info().best_bound() << ",,,," << t_node.info().cuts().size() << ','
+                    << fixings.str() << ',' << (m_mode == BranchMode::MinimumExclusion ? "meb" : "mdb") << ",\n";
+            }
+            return std::move(*children);
+        }
+
         const double tol_integer = this->parent().get_tol_integer();
 
         std::optional<Var> selected;
@@ -300,6 +468,14 @@ public:
             throw Exception("A node of the max-min relaxation has no first-stage decision to branch on.");
         }
 
+        if (!m_diagnostics_path.empty()) {
+            std::ofstream out(m_diagnostics_path, std::ios::app);
+            if (!out) { throw Exception("Could not write BBBB branching diagnostics file."); }
+            out << "branch," << t_node.id() << ',' << t_node.id() << ',' << t_node.level() << ',' << selected->id()
+                << ",," << t_node.info().best_bound() << ",,," << best_score << ',' << cuts.size()
+                << ",,centroid,\n";
+        }
+
         auto* lower = t_node.info().create_child();
         lower->add_branching_variable(*selected, LessOrEqual, threshold);
 
@@ -333,6 +509,7 @@ public:
  */
 class idol::Robust::MaxMin::Centroid : public BranchingRuleFactory<NodeInfo> {
     std::optional<bool> m_use_iis;
+    std::string m_diagnostics_path;
 public:
     Centroid& with_iis(bool t_value) {
         if (m_use_iis) {
@@ -342,11 +519,48 @@ public:
         return *this;
     }
 
+    Centroid& with_diagnostics(std::string t_path) {
+        m_diagnostics_path = std::move(t_path);
+        return *this;
+    }
+
     BranchingRule<NodeInfo>* operator()(const Optimizers::BranchAndBound<NodeInfo>& t_parent) const override {
-        return new CutBranching(t_parent, false, m_use_iis.value_or(false));
+        return new CutBranching(t_parent, false, m_use_iis.value_or(false), m_diagnostics_path);
     }
 
     [[nodiscard]] Centroid* clone() const override { return new Centroid(*this); }
+};
+
+/** Greedy multiway branching that excludes known first-stage patterns with up to three binary fixings. */
+class idol::Robust::MaxMin::MinimumExclusion : public BranchingRuleFactory<NodeInfo> {
+    std::string m_diagnostics_path;
+public:
+    MinimumExclusion& with_diagnostics(std::string t_path) {
+        m_diagnostics_path = std::move(t_path);
+        return *this;
+    }
+
+    BranchingRule<NodeInfo>* operator()(const Optimizers::BranchAndBound<NodeInfo>& t_parent) const override {
+        return new CutBranching(t_parent, false, false, m_diagnostics_path, BranchMode::MinimumExclusion);
+    }
+
+    [[nodiscard]] MinimumExclusion* clone() const override { return new MinimumExclusion(*this); }
+};
+
+/** Two-variable multiway branching that maximizes pairwise discrimination of known first-stage patterns. */
+class idol::Robust::MaxMin::MaximumDiscrimination : public BranchingRuleFactory<NodeInfo> {
+    std::string m_diagnostics_path;
+public:
+    MaximumDiscrimination& with_diagnostics(std::string t_path) {
+        m_diagnostics_path = std::move(t_path);
+        return *this;
+    }
+
+    BranchingRule<NodeInfo>* operator()(const Optimizers::BranchAndBound<NodeInfo>& t_parent) const override {
+        return new CutBranching(t_parent, false, false, m_diagnostics_path, BranchMode::MaximumDiscrimination);
+    }
+
+    [[nodiscard]] MaximumDiscrimination* clone() const override { return new MaximumDiscrimination(*this); }
 };
 
 #endif //IDOL_ROBUST_MAXMIN_BRANCHING_H

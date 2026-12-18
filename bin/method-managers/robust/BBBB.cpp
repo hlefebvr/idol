@@ -13,6 +13,7 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/BranchAndBound.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/branching-rules/factories/PseudoCost.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/node-selection-rules/factories/BestBound.h"
+#include "idol/mixed-integer/optimizers/branch-and-bound/node-selection-rules/factories/DepthFirst.h"
 #include "idol/mixed-integer/optimizers/callbacks/heuristics/IntegerMaster.h"
 #include "idol/mixed-integer/optimizers/callbacks/heuristics/RENS.h"
 #include "idol/mixed-integer/optimizers/callbacks/heuristics/SimpleRounding.h"
@@ -91,7 +92,31 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
         std::cerr << "The --iis option requires the dantzig-wolfe BBBB node oracle." << std::endl;
         exit(1);
     }
+    if (!args.max_min_branch_diagnostics.empty() && oracle == "cut-generation") {
+        std::cerr << "BBBB branch diagnostics currently require the centroid branching rule." << std::endl;
+        exit(1);
+    }
+    if (!args.max_min_branching.empty() && oracle == "cut-generation") {
+        std::cerr << "The --bbbb-branching option requires the critical-value or dantzig-wolfe oracle." << std::endl;
+        exit(1);
+    }
+    if (args.max_min_use_iis && !args.max_min_branching.empty() && args.max_min_branching != "centroid") {
+        std::cerr << "The --iis option is only available with centroid BBBB branching." << std::endl;
+        exit(1);
+    }
+    if (args.max_min_branching == "meb" || args.max_min_branching == "mdb") {
+        for (const auto& var : t_model.vars()) {
+            if (bilevel_description.is_upper(var) && t_model.get_var_type(var) != idol::Binary) {
+                std::cerr << "Multiway BBBB branching requires binary first-stage decisions." << std::endl;
+                exit(1);
+            }
+        }
+    }
     std::cout << "-- BBBB node oracle: " << oracle << "." << std::endl;
+    std::cout << "-- BBBB branching: " << (oracle == "cut-generation" ? "convex-combination"
+                        : (args.max_min_branching.empty() ? "centroid" : args.max_min_branching))
+              << "; node selection: " << (args.max_min_node_selection.empty() ? "best-bound" : args.max_min_node_selection)
+              << "." << std::endl;
 
     auto max_min_relaxation = idol::Robust::MaxMinRelaxation(robust_description, bilevel_description);
     auto branch_and_bound = idol::BranchAndBound<idol::Robust::MaxMin::NodeInfo>();
@@ -114,11 +139,25 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
         branch_and_bound.with_branching_rule(idol::Robust::MaxMin::ConvexCombination());
         branch_and_bound.add_callback(idol::Robust::MaxMin::FixedFirstStageHeuristic());
     } else {
-        branch_and_bound.with_branching_rule(idol::Robust::MaxMin::Centroid().with_iis(args.max_min_use_iis));
+        if (args.max_min_branching == "meb") {
+            branch_and_bound.with_branching_rule(idol::Robust::MaxMin::MinimumExclusion()
+                .with_diagnostics(args.max_min_branch_diagnostics));
+        } else if (args.max_min_branching == "mdb") {
+            branch_and_bound.with_branching_rule(idol::Robust::MaxMin::MaximumDiscrimination()
+                .with_diagnostics(args.max_min_branch_diagnostics));
+        } else {
+            branch_and_bound.with_branching_rule(idol::Robust::MaxMin::Centroid()
+                .with_iis(args.max_min_use_iis)
+                .with_diagnostics(args.max_min_branch_diagnostics));
+        }
         branch_and_bound.add_callback(idol::Robust::MaxMin::ConsensusHeuristic().with_optimizer(*sub_milp_optimizer));
     }
 
-    branch_and_bound.with_node_selection_rule(idol::BestBound());
+    if (args.max_min_node_selection == "depth-first") {
+        branch_and_bound.with_node_selection_rule(idol::DepthFirst());
+    } else {
+        branch_and_bound.with_node_selection_rule(idol::BestBound());
+    }
     branch_and_bound.with_logs(true);
     branch_and_bound.with_logger(idol::Logs::BranchAndBound::Info<idol::Robust::MaxMin::NodeInfo>().with_frequency_in_seconds(0).with_node_logs(false));
 
