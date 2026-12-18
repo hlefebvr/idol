@@ -1,0 +1,6 @@
+diff --git a/include/cmr/config.h.in b/include/cmr/config.h.in
+--- a/include/cmr/config.h.in
++++ b/include/cmr/config.h.in
+@@ -6 +6 @@
+-#cmakedefine01 CMR_WITH_GMP
++#cmakedefine CMR_WITH_GMP

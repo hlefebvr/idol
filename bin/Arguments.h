@@ -48,6 +48,7 @@ public:
     std::string uncertainty_set_file;
     std::string uncertainty_param_file;
     bool complete_recourse = false;
+    bool zero_one_polytope = false;
     unsigned int n_policies = -1;
     std::string max_min_oracle;
     bool max_min_use_iis = false;

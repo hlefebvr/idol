@@ -139,6 +139,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
 | `--complete-recourse` | flag | off | Signal that the second stage always has a feasible solution (required by `CCG_MibS`; skips feasibility separation for CCG/SICG KKT and `SICG_Dual`, `CCG_MibS` and `CCG_ALD`). |
+| `--zero-one-polytope` | flag | off | Assert that the continuous uncertainty set has only binary vertices. Applies only with continuous recourse and uncertainty in right-hand sides or coefficients of first-stage variables. |
 | `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
 | `--oracle` | string | auto | Node oracle of `BBBB`: `cut-generation` (objective uncertainty, continuous uncertainty set; branching on the convex combination of the cuts), `dantzig-wolfe` (binary uncertainty) or `critical-value`. By default, chosen in this order from the problem. |
 | `--iis` | flag | off | With `BBBB --oracle dantzig-wolfe`, use adaptive IIS-selected centroid branching. Requires an IIS-capable master solver (for example `--default-method Gurobi`); otherwise falls back to the all-cut centroid. |
@@ -169,6 +170,8 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `CCG_ALD_Deferred` | Two-stage | Binary | Any | Solver with SOS1; defer penalty certification |
 | `Convexification` | Two-stage | Continuous, objective only | Continuous | — |
 | `BBBB` | Two-stage | Binary or general integer; continuous with objective uncertainty only | Any | Integer first-stage variables; see `--oracle` |
+
+If idol_cl was built with [CMR](https://github.com/discopt/cmr), it tests a continuous uncertainty set for total unimodularity before method selection. Integral constraint right-hand sides and explicit 0–1 variable bounds are also required. When the test succeeds and recourse is continuous with uncertainty only in right-hand sides or coefficients of first-stage variables, idol_cl uses binary uncertainty variables, enabling methods that require them. Without CMR, `--zero-one-polytope` provides the manual assertion for this same problem class. A failed or timed-out CMR test leaves the uncertainty set continuous. Objective uncertainty, uncertainty in coefficients of second-stage variables, and integer recourse do not qualify for this conversion.
 
 \subsection cli_ref_robust_list robust list \<file\>
 

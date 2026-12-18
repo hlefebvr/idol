@@ -338,6 +338,13 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             "complete recourse.")
             ->configurable();
 
+        t_target->add_flag(
+            "--zero-one-polytope",
+            result.zero_one_polytope,
+            "Assert that the continuous uncertainty set is the convex hull of its binary points."
+            " Used only with continuous recourse and uncertainty in right-hand sides or first-stage technology coefficients.")
+            ->configurable();
+
         t_target->add_option(
             "--oracle",
             result.max_min_oracle,
