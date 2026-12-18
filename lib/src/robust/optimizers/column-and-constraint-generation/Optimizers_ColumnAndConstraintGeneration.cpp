@@ -20,7 +20,8 @@ idol::Optimizers::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGene
                                                                                        OptimizerFactory* t_initial_scenario_by_maximization,
                                                                                        const std::list<std::unique_ptr<idol::Robust::CCG::Separation>>& t_separations,
                                                                                        bool t_check_for_repeated_scenarios,
-                                                                                       const idol::Robust::CCG::MasterStrategy& t_master_strategy)
+                                                                                       const idol::Robust::CCG::MasterStrategy& t_master_strategy,
+                                                                                       const idol::Robust::CCG::ScenarioStrategy& t_scenario_strategy)
                                                                                        : Algorithm(t_parent),
                                                                                          m_robust_description(t_robust_description),
                                                                                          m_bilevel_description(t_bilevel_description),
@@ -29,7 +30,8 @@ idol::Optimizers::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGene
                                                                                          m_initial_scenario_by_maximization(t_initial_scenario_by_maximization),
                                                                                          m_initial_scenarios(std::move(t_initial_scenarios)),
                                                                                          m_check_for_repeated_scenarios(t_check_for_repeated_scenarios),
-                                                                                         m_master_strategy(t_master_strategy.clone()) {
+                                                                                         m_master_strategy(t_master_strategy.clone()),
+                                                                                         m_scenario_strategy(t_scenario_strategy.clone()) {
 
     m_separations.reserve(t_separations.size());
     for (const auto& optimizer : t_separations) {
@@ -124,6 +126,8 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimi
     m_last_master_solution.reset();
     m_incumbent_solution.reset();
     m_n_iterations = 0;
+    m_n_master_solves = 0;
+    m_last_iteration_was_inner = false;
     m_estimated_upper_bound = Inf;
     m_estimated_incumbent.reset();
     m_estimate_separation = nullptr;
@@ -155,6 +159,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimi
 
     m_formulation->master().use(*m_master_optimizer);
     m_master_strategy->m_parent = this;
+    m_scenario_strategy->m_parent = this;
 
     m_separation_index = 0;
 
@@ -166,6 +171,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_optimize() {
         separation->initialize();
     }
     m_master_strategy->initialize();
+    m_scenario_strategy->initialize();
 
     add_initial_scenarios();
 
@@ -184,14 +190,19 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_optimize() {
 
         solve_adversarial_problem();
 
-        if (!is_terminated() && m_n_iterations >= get_param_iteration_limit()) {
-            set_reason(IterLimit);
-            terminate();
+        // The iteration limit applies to outer iterations; inner iterations only refine known scenarios.
+        if (!m_last_iteration_was_inner) {
+            if (!is_terminated() && m_n_iterations >= get_param_iteration_limit()) {
+                set_reason(IterLimit);
+                terminate();
+            }
         }
 
         if (is_terminated()) { break; }
 
-        ++m_n_iterations;
+        if (!m_last_iteration_was_inner) {
+            ++m_n_iterations;
+        }
     }
 
     if (get_param_logs()) {
@@ -251,7 +262,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::update_var_obj(con
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::add_initial_scenarios() {
 
     for (const auto& scenario : m_initial_scenarios) {
-        m_formulation->add_scenario_to_master(scenario, true, m_check_for_repeated_scenarios);
+        m_scenario_strategy->add_initial_scenario(scenario);
     }
 
     if (m_initial_scenario_by_minimization) {
@@ -261,6 +272,8 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::add_initial_scenar
     if (m_initial_scenario_by_maximization) {
         add_initial_scenario_by_min_or_max(*m_initial_scenario_by_maximization, -1.);
     }
+
+    m_scenario_strategy->after_initial_scenarios();
 
 }
 
@@ -277,7 +290,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::add_initial_scenar
         throw Exception("Initial scenario by minimization failed.");
     }
 
-    m_formulation->add_scenario_to_master(save_primal(model), true, m_check_for_repeated_scenarios);
+    m_scenario_strategy->add_initial_scenario(save_primal(model));
 
 }
 
@@ -288,6 +301,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_probl
     m_master_timer.start();
     m_master_strategy->solve_master_problem();
     m_master_timer.stop();
+    ++m_n_master_solves;
 
     const auto status = master.get_status();
     const auto reason = master.get_reason();
@@ -547,6 +561,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
     }
     */
 
+    m_last_iteration_was_inner = false;
     const unsigned int n_separations = m_separations.size();
     const bool checks_feasibility = std::any_of(m_separations.begin(), m_separations.end(),
         [](const auto& t_separation) { return t_separation->checks_feasibility(); });
@@ -567,6 +582,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
         separation.m_scenarios.clear();
         separation.m_submitted_upper_bound.reset();
         separation.m_submitted_estimate.reset();
+        separation.m_master_updated = false;
         separation.m_parent = this;
         separation.m_status = Loaded;
         separation.m_reason = NotSpecified;
@@ -606,7 +622,8 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
             terminate();
             return;
         }
-        if (is_last_separation && separation.m_status != Optimal && scenarios_to_add.size() == 0 && !separation.m_submitted_estimate) {
+        if (is_last_separation && separation.m_status != Optimal && scenarios_to_add.size() == 0
+            && !separation.m_submitted_estimate && !separation.m_master_updated) {
             set_status(m_incumbent_solution ? Feasible : Unknown);
             set_reason(separation.m_reason);
             terminate();
@@ -617,13 +634,21 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
             return;
         }
 
+        // A scenario that does not change the master problem is already represented at the master solution (e.g., a
+        // pooled scenario whose Benders cut is not violated): it is treated as no scenario, so that the same master
+        // problem is never solved again.
+        bool master_changed = separation.m_master_updated;
         for (const auto& scenario : scenarios_to_add) {
-            m_formulation->add_scenario_to_master(scenario, m_with_annotation_for_infeasible_scenario, m_check_for_repeated_scenarios);
+            master_changed |= m_scenario_strategy->add_scenario(scenario);
+            if (is_terminated()) {
+                return;
+            }
         }
 
         log_iteration();
 
-        if (scenarios_to_add.size() > 0) {
+        if (master_changed) {
+            m_last_iteration_was_inner = separation.is_inner();
             m_master_strategy->backtrack(true);
             certify_if_estimated_gap_closed();
             return;

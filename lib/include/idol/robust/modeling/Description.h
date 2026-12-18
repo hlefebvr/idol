@@ -27,6 +27,10 @@ public:
 
     [[nodiscard]] const Model& uncertainty_set() const { return m_uncertainty_set; }
 
+    void set_uncertainty_var_type(const Var& t_var, VarType t_type) {
+        m_uncertainty_set.set_var_type(t_var, t_type);
+    }
+
     [[nodiscard]] auto uncertain_mat_coeffs() const { return ConstIteratorForward(m_uncertain_mat_coeff); }
 
     [[nodiscard]] auto uncertain_rhs() const { return m_uncertain_rhs; }

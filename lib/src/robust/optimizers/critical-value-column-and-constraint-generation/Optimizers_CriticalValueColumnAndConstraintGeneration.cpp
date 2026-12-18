@@ -38,6 +38,8 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::hook_
 
         analyze_master_problem();
 
+        if (is_terminated()) { break; }
+
         solve_sub_problems();
 
         m_n_iterations++;
@@ -80,6 +82,10 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::analy
         terminate();
         return;
     }
+
+    // Separation may add a cut after this solve and invalidate the master's live results.
+    // Keep the last solved point available to callers of this optimizer on early termination.
+    m_last_master_primal = save_primal(master);
 
     const double objective_value = master.get_best_obj();
 
@@ -155,6 +161,17 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::solve
         with_nested_resource_limits(*this, optimizer, [&] { sub_problem.optimize(); });
 
         const auto status = sub_problem.get_status();
+
+        if (status == Infeasible) {
+            // The uncertainty set at the master solution is empty: every robust constraint holds and the worst case of
+            // the objective is -infinity at this feasible decision, so the problem is unbounded.
+            set_status(Unbounded);
+            set_reason(Proved);
+            set_best_bound(-Inf);
+            set_best_obj(-Inf);
+            terminate();
+            return;
+        }
 
         if (status != Optimal) {
             set_status(status);
@@ -268,6 +285,7 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::write
 void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::hook_before_optimize() {
     Algorithm::hook_before_optimize();
 
+    m_last_master_primal.reset();
     m_n_iterations = 0;
     m_is_diving = false;
     set_best_obj(Inf);
@@ -283,8 +301,14 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::set_s
 }
 
 double idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::get_var_primal(const Var& t_var) const {
+    if (!m_formulation) {
+        throw Exception("No formulation is available.");
+    }
     if (parent().has(t_var)) {
-        return m_formulation->master().get_var_primal(t_var);
+        if (!m_last_master_primal) {
+            throw Exception("No master solution is available.");
+        }
+        return m_last_master_primal->get(t_var);
     }
     return m_formulation->get_scenario_var_primal(t_var);
 }
@@ -306,7 +330,7 @@ double idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::get
 }
 
 unsigned idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::get_n_solutions() const {
-    if (const auto status = get_solution_index() ; status == Feasible || status == Optimal) {
+    if (const auto status = get_status() ; status == Feasible || status == Optimal) {
         return 1;
     }
     return 0;
@@ -322,4 +346,45 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::set_u
 
 void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::set_unc_var_ub(const Var& t_var, double t_ub) {
     m_formulation->set_unc_var_ub(t_var, t_ub);
+}
+
+void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::set_uncertainty_var_bounds(const Var& t_var, double t_lb, double t_ub) {
+    if (!m_formulation) {
+        throw Exception("The bounds of the uncertainty set can only be changed after a first optimization.");
+    }
+    // The cuts are removed; the next optimization reloads the generated scenarios that satisfy the bounds.
+    m_formulation->set_unc_var_lb(t_var, t_lb);
+    m_formulation->set_unc_var_ub(t_var, t_ub);
+}
+
+std::vector<idol::Optimizers::Robust::CutGenerationInterface::ActiveCut>
+idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::active_cuts() const {
+
+    if (!m_formulation) {
+        throw Exception("Not available.");
+    }
+
+    const auto& master = m_formulation->master();
+
+    // Duals exist only for a continuous master problem solved to optimality.
+    bool has_duals = master.get_status() == Optimal;
+    for (const auto& var : master.vars()) {
+        if (master.get_var_type(var) != Continuous) {
+            has_duals = false;
+            break;
+        }
+    }
+
+    std::vector<ActiveCut> result;
+    for (const auto& uncertainty : m_formulation->uncertainties()) {
+        for (const auto& cut : uncertainty.currently_present_cuts()) {
+            std::optional<double> dual;
+            if (has_duals) {
+                dual = master.get_ctr_dual(cut.cut);
+            }
+            result.push_back({ cut.scenario->scenario, dual });
+        }
+    }
+
+    return result;
 }

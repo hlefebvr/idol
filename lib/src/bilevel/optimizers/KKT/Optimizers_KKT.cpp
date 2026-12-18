@@ -125,8 +125,9 @@ void idol::Optimizers::Bilevel::KKT::update_rhs() {
 }
 
 void idol::Optimizers::Bilevel::KKT::update_obj_constant() {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_obj_const(parent().get_obj_expr().affine().constant());
+    if (m_deterministic_model) {
+        m_deterministic_model->set_obj_const(parent().get_obj_expr().affine().constant());
+    }
 }
 
 void idol::Optimizers::Bilevel::KKT::update_mat_coeff(const idol::Ctr &t_ctr, const idol::Var &t_var) {
@@ -137,29 +138,59 @@ void idol::Optimizers::Bilevel::KKT::update_ctr_type(const idol::Ctr &t_ctr) {
     m_deterministic_model.reset();
 }
 
+// The right-hand side of a follower constraint also appears in the complementarity constraints and in the dual
+// objective of the reformulation, and the bounds of a follower variable in its complementarity constraints: such edits
+// rebuild the reformulation. Edits that only concern the leader are forwarded. Without a reformulation, edits are
+// taken into account when it is built.
+
 void idol::Optimizers::Bilevel::KKT::update_ctr_rhs(const idol::Ctr &t_ctr) {
-    throw_if_no_deterministic_model();
+    if (!m_deterministic_model) {
+        return;
+    }
+    if (m_description.is_lower(t_ctr)) {
+        m_deterministic_model.reset();
+        return;
+    }
     m_deterministic_model->set_ctr_rhs(t_ctr, parent().get_ctr_rhs(t_ctr));
 }
 
 void idol::Optimizers::Bilevel::KKT::update_var_type(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
+    if (!m_deterministic_model) {
+        return;
+    }
+    if (m_description.is_lower(t_var)) {
+        m_deterministic_model.reset();
+        return;
+    }
     m_deterministic_model->set_var_type(t_var, parent().get_var_type(t_var));
 }
 
 void idol::Optimizers::Bilevel::KKT::update_var_lb(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
+    if (!m_deterministic_model) {
+        return;
+    }
+    if (m_description.is_lower(t_var)) {
+        m_deterministic_model.reset();
+        return;
+    }
     m_deterministic_model->set_var_lb(t_var, parent().get_var_lb(t_var));
 }
 
 void idol::Optimizers::Bilevel::KKT::update_var_ub(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
+    if (!m_deterministic_model) {
+        return;
+    }
+    if (m_description.is_lower(t_var)) {
+        m_deterministic_model.reset();
+        return;
+    }
     m_deterministic_model->set_var_ub(t_var, parent().get_var_ub(t_var));
 }
 
 void idol::Optimizers::Bilevel::KKT::update_var_obj(const idol::Var &t_var) {
-    throw_if_no_deterministic_model();
-    m_deterministic_model->set_var_obj(t_var, parent().get_var_obj(t_var));
+    if (m_deterministic_model) {
+        m_deterministic_model->set_var_obj(t_var, parent().get_var_obj(t_var));
+    }
 }
 
 void idol::Optimizers::Bilevel::KKT::throw_if_no_deterministic_model() const {

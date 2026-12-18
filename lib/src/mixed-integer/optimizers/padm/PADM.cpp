@@ -56,7 +56,8 @@ idol::Optimizer *idol::PADM::create(const idol::Model &t_model) const {
                 penalty_update,
                 m_style,
                 m_feasible_solution_status ? *m_feasible_solution_status : Feasible,
-                m_plot_manager ? *m_plot_manager : nullptr
+                m_plot_manager ? *m_plot_manager : nullptr,
+                m_iteration_callback
             );
 
     return result;
@@ -121,7 +122,8 @@ idol::PADM::PADM(const idol::PADM &t_src)
       m_penalty_update(t_src.m_penalty_update ? t_src.m_penalty_update->clone() : nullptr),
       m_style(t_src.m_style),
       m_feasible_solution_status(t_src.m_feasible_solution_status),
-      m_plot_manager(t_src.m_plot_manager) {
+      m_plot_manager(t_src.m_plot_manager),
+      m_iteration_callback(t_src.m_iteration_callback) {
 
 }
 
@@ -165,4 +167,15 @@ idol::PADM &idol::PADM::with_iteration_plot(Plots::Manager &t_manager) {
 
     return *this;
 
+}
+
+idol::PADM &idol::PADM::with_iteration_callback(std::function<bool(const std::vector<PrimalPoint>&)> t_callback) {
+
+    if (m_iteration_callback) {
+        throw Exception("Iteration callback has already been configured.");
+    }
+
+    m_iteration_callback = std::move(t_callback);
+
+    return *this;
 }

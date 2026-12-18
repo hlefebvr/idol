@@ -141,6 +141,7 @@ namespace {
         problem.model.optimize();
 
         REQUIRE(problem.model.get_status() == Optimal);
+        CHECK(problem.model.get_n_solutions() == 1);
         CHECK(problem.model.get_best_obj() == Approx(enumerate(t_instance)));
         CHECK(problem.model.get_best_bound() <= problem.model.get_best_obj() + 1e-6);
 

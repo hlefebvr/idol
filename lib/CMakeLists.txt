@@ -298,6 +298,13 @@ add_library(idol STATIC
         include/idol/robust/optimizers/column-and-constraint-generation/master-strategies/Standard.h
         include/idol/robust/optimizers/column-and-constraint-generation/master-strategies/InexactMaster.h
         src/robust/optimizers/column-and-constraint-generation/master-strategies/InexactMaster.cpp
+        include/idol/robust/optimizers/column-and-constraint-generation/scenario-strategies/ScenarioStrategy.h
+        src/robust/optimizers/column-and-constraint-generation/scenario-strategies/ScenarioStrategy.cpp
+        include/idol/robust/optimizers/column-and-constraint-generation/scenario-strategies/RecourseCopies.h
+        include/idol/robust/optimizers/column-and-constraint-generation/scenario-strategies/BendersCuts.h
+        src/robust/optimizers/column-and-constraint-generation/scenario-strategies/BendersCuts.cpp
+        include/idol/robust/optimizers/column-and-constraint-generation/separation/BendersSeparation.h
+        src/robust/optimizers/column-and-constraint-generation/separation/BendersSeparation.cpp
         include/idol/mixed-integer/optimizers/callbacks/cutting-planes/CglCutCallback.h
         include/idol/mixed-integer/optimizers/callbacks/cutting-planes/OsiIdolCglSolverInterface.h
         include/idol/mixed-integer/optimizers/callbacks/cutting-planes/CutFamily.h
@@ -343,6 +350,11 @@ add_library(idol STATIC
         src/robust/optimizers/bilevel-based-branch-and-bound/MaxMinRelaxation.cpp
         include/idol/robust/optimizers/bilevel-based-branch-and-bound/Optimizers_MaxMinRelaxation.h
         src/robust/optimizers/bilevel-based-branch-and-bound/Optimizers_MaxMinRelaxation.cpp
+        include/idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinBranching.h
+        include/idol/robust/optimizers/bilevel-based-branch-and-bound/DantzigWolfe.h
+        include/idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinHeuristics.h
+        src/robust/optimizers/bilevel-based-branch-and-bound/DantzigWolfe.cpp
+        include/idol/robust/optimizers/RobustOptimizerInterface.h
         include/idol/mixed-integer/optimizers/presolve/StandardScaling.h
         src/mixed-integer/optimizers/presolve/StandardScaling.cpp
 )

@@ -9,18 +9,20 @@
 #include "idol/general/optimizers/Algorithm.h"
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/robust/modeling/Description.h"
+#include "idol/robust/optimizers/RobustOptimizerInterface.h"
 
 namespace idol::Optimizers::Robust {
     class CriticalValueColumnAndConstraintGeneration;
 }
 
-class idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration : public Algorithm {
+class idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration : public Algorithm, public CutGenerationInterface {
     const idol::Robust::Description& m_description;
     std::unique_ptr<OptimizerFactory> m_master_optimizer_factory;
     std::unique_ptr<OptimizerFactory> m_deterministic_optimizer_factory;
     const bool m_use_indicator;
 
     std::unique_ptr<CVCCG::Formulation> m_formulation;
+    std::optional<PrimalPoint> m_last_master_primal;
     std::list<Var> m_branching_candidates;
     unsigned int m_n_iterations = 0;
     bool m_is_diving = false;
@@ -57,6 +59,10 @@ public:
 
     void declare_branching_on_unc_vars(std::list<Var> t_branching_candidates) { m_branching_candidates = std::move(t_branching_candidates); }
     [[nodiscard]] auto branching_candidates() const { return ConstIteratorForward(m_branching_candidates); }
+
+    [[nodiscard]] std::vector<ActiveCut> active_cuts() const override;
+
+    void set_uncertainty_var_bounds(const Var& t_var, double t_lb, double t_ub) override;
     void set_unc_var_lb(const Var& t_var, double t_lb);
     void set_unc_var_ub(const Var& t_var, double t_ub);
 protected:

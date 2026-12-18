@@ -20,6 +20,46 @@ target_link_libraries(test_robust_critical_value_ccg PRIVATE idol Catch2::Catch2
 add_test(NAME robust.critical_value_ccg COMMAND test_robust_critical_value_ccg)
 set_tests_properties(robust.critical_value_ccg PROPERTIES LABELS "robust;CCG;GLPK;free-solver" TIMEOUT 120)
 
+# The max-min relaxation in a branch-and-bound over the first-stage decisions (GLPK).
+add_executable(test_robust_max_min_relaxation max-min-relaxation.cpp)
+target_link_libraries(test_robust_max_min_relaxation PRIVATE idol Catch2::Catch2WithMain)
+add_test(NAME robust.max_min_relaxation COMMAND test_robust_max_min_relaxation "~[iis-gurobi]")
+set_tests_properties(robust.max_min_relaxation PROPERTIES LABELS "robust;GLPK;free-solver" TIMEOUT 120)
+add_test(NAME robust.max_min_relaxation.Gurobi COMMAND test_robust_max_min_relaxation "[iis-gurobi]")
+set_tests_properties(robust.max_min_relaxation.Gurobi PROPERTIES LABELS "robust;Gurobi;commercial-solver" TIMEOUT 120)
+
+# The CLI may use integral vertices for continuous recourse with RHS or technology uncertainty.
+add_test(NAME robust.cli.zero-one-vertices
+        COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:idol_cl>
+                -DDATA=${CMAKE_SOURCE_DIR}/tests/data/robust/zero-one-vertices
+                -DHAS_CMR=${IDOL_CMR_FOUND}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/zero-one-vertices.cmake)
+set_tests_properties(robust.cli.zero-one-vertices PROPERTIES LABELS "robust;CLI;GLPK;free-solver" TIMEOUT 20)
+
+# The critical-value node optimizer may add a cut after its last master solve. The consensus callback must still be
+# able to read its last solved uncertainty point. This small MKP fixture reproduces the stale-master crash.
+set(bbbb_cv_data "${CMAKE_SOURCE_DIR}/tests/data/robust/bbbb-critical-value")
+add_test(NAME robust.bbbb.critical-value.stale-master
+        COMMAND $<TARGET_FILE:idol_cl> robust solve "${bbbb_cv_data}/model.mps"
+                --aux "${bbbb_cv_data}/stages.aux"
+                --par "${bbbb_cv_data}/uncertainty.par"
+                --unc "${bbbb_cv_data}/budgeted-2.mps"
+                --method BBBB --oracle critical-value --default-method GLPK --time-limit 5)
+set_tests_properties(robust.bbbb.critical-value.stale-master PROPERTIES
+        LABELS "robust;BBBB;GLPK;free-solver" TIMEOUT 15 PASS_REGULAR_EXPRESSION "Status: Optimal")
+
+foreach(branching meb mdb)
+    add_test(NAME robust.bbbb.${branching}.binary-first-stage
+            COMMAND $<TARGET_FILE:idol_cl> robust solve "${bbbb_cv_data}/model.mps"
+                    --aux "${bbbb_cv_data}/stages.aux"
+                    --par "${bbbb_cv_data}/uncertainty.par"
+                    --unc "${bbbb_cv_data}/budgeted-2.mps"
+                    --method BBBB --oracle critical-value --default-method GLPK
+                    --bbbb-branching ${branching} --time-limit 5)
+    set_tests_properties(robust.bbbb.${branching}.binary-first-stage PROPERTIES
+            LABELS "robust;BBBB;GLPK;free-solver" TIMEOUT 15 PASS_REGULAR_EXPRESSION "Status: Optimal")
+endforeach()
+
 # Tests that need a MILP solver with SOS1 constraints: the solver is chosen at run time (tests/test-solver.h), and the
 # tests run with Gurobi and with SCIP.
 add_executable(test_robust_ccg_separation ccg-separation.cpp)
@@ -52,3 +92,10 @@ if ("MibS" IN_LIST AVAILABLE_BILEVEL_SOLVERS)
     add_test(NAME robust.ccg.MibS COMMAND test_robust_ccg_mibs)
     set_tests_properties(robust.ccg.MibS PROPERTIES LABELS "robust;CCG;bilevel;MibS;GLPK;SCIP;free-solver" TIMEOUT 120)
 endif ()
+
+if (DEFINED ENV{GUROBI_HOME} AND NOT "$ENV{GUROBI_HOME}" STREQUAL "")
+    add_executable(test_robust_ccg_benders ccg-benders.cpp)
+    target_link_libraries(test_robust_ccg_benders PRIVATE idol Catch2::Catch2WithMain)
+    add_test(NAME robust.ccg.benders COMMAND test_robust_ccg_benders)
+    set_tests_properties(robust.ccg.benders PROPERTIES LABELS "robust;CCG;Gurobi;commercial-solver" TIMEOUT 300)
+endif()

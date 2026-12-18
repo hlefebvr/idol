@@ -549,3 +549,10 @@ idol::ADM::Formulation::add_l1_vars(const idol::QCtr &t_ctr, idol::CtrType t_typ
 idol::ADM::Formulation::SubProblem::SubProblem(idol::Env &t_env) : model(t_env) {
 
 }
+
+void idol::ADM::Formulation::redispatch_obj(const Model &t_src_model) {
+    for (auto& sub_problem : m_sub_problems) {
+        sub_problem.obj_fixation = QuadExpr<Var, QuadExpr<Var>>();
+    }
+    dispatch_obj(t_src_model);
+}

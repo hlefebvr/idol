@@ -10,10 +10,13 @@
 #include "idol/bilevel/modeling/read_from_file.h"
 #include "idol/robust/modeling/read_from_file.h"
 #include "method-managers/robust/RobustMethodManager.h"
+#include "ZeroOnePolytope.h"
 
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/Optimizers_DantzigWolfeDecomposition.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/Optimizers_BranchAndBound.h"
 #include "idol/robust/optimizers/convexification/Optimizers_Convexification.h"
+
+#include <algorithm>
 
 inline void robust(const Arguments& t_args) {
 
@@ -42,6 +45,40 @@ inline void robust(const Arguments& t_args) {
     if (!t_args.aux_file.empty()) {
         std::cout << "-- Read stage description from " << t_args.aux_file << std::endl;
         bilevel_description = Bilevel::read_bilevel_description(*model, t_args.aux_file);
+    }
+
+    if (robust_description) {
+        const auto& uncertainty_set = robust_description->uncertainty_set();
+        bool has_continuous = false;
+        for (const auto& var : uncertainty_set.vars()) {
+            has_continuous |= uncertainty_set.get_var_type(var) == Continuous;
+        }
+        if (has_continuous) {
+            const bool safe_structure = model && ZeroOnePolytope::has_safe_robust_structure(
+                *model, *robust_description, bilevel_description ? &*bilevel_description : nullptr);
+            const bool binary_box = ZeroOnePolytope::has_binary_box(uncertainty_set);
+            if (t_args.zero_one_polytope && (!safe_structure || !binary_box)) {
+                std::cerr << "--zero-one-polytope requires continuous recourse, only right-hand-side or first-stage"
+                             " technology uncertainty, an independent linear uncertainty set, and explicit 0-1 bounds."
+                          << std::endl;
+                exit(1);
+            }
+            if (safe_structure && binary_box) {
+                const auto detection = t_args.zero_one_polytope
+                    ? ZeroOnePolytope::DetectionResult{ true, "asserted by --zero-one-polytope" }
+                    : ZeroOnePolytope::detect(uncertainty_set, std::min(5., t_args.time_limit));
+                if (detection.certified) {
+                    for (const auto& var : uncertainty_set.vars()) {
+                        if (uncertainty_set.get_var_type(var) == Continuous) {
+                            robust_description->set_uncertainty_var_type(var, Binary);
+                        }
+                    }
+                    std::cout << "-- Using binary uncertainty: " << detection.reason << '.' << std::endl;
+                } else {
+                    std::cout << "-- Binary-vertex detection: " << detection.reason << '.' << std::endl;
+                }
+            }
+        }
     }
 
     RobustMethodManager robust_method_manager(t_args);

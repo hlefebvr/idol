@@ -53,6 +53,16 @@ public:
 
     virtual void save(const Model& t_original_formulation, const Model& t_model);
 
+    /**
+     * Whether the solution of the node gives a value to every variable of the original model. When it does not (e.g.,
+     * a robust problem whose recourse depends on the uncertainty), the branch-and-bound only checks the variables that
+     * have a value, keeps the objective value of submitted solutions, and does not report the other variables.
+     */
+    [[nodiscard]] virtual bool has_complete_solution() const { return true; }
+
+    /** Whether the solution of the node gives a value to this variable. */
+    [[nodiscard]] virtual bool has_value(const Var& t_var) const { return true; }
+
     [[nodiscard]] virtual DefaultNodeInfo* create_child() const;
 
     void add_branching_variable(const Var& t_var, CtrType t_type, double t_bound);

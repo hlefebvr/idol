@@ -108,12 +108,25 @@ jobs:
           cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DEXAMPLE=main -DSOLVER=none -DBUILD_PYTHON=OFF ..
           make
 
+      - name: Build CMR
+        run: |
+          git clone --depth 1 --branch v1.4 https://github.com/discopt/cmr.git cmr
+          git -C cmr apply ../cmake/patches/cmr-v1.4-no-gmp.patch
+          cmake -S cmr -B cmr-build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=${{github.workspace}}/cmr-install \
+            -DSHARED=OFF -DGMP=OFF -DTESTS=OFF
+          cmake --build cmr-build -j$(sysctl -n hw.ncpu)
+          cmake --install cmr-build
+
       - name: Configure & Build
         run: |
           mkdir -p build && cd build
           cmake .. \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=$PWD/install \
+            -DCMAKE_PREFIX_PATH=${{github.workspace}}/cmr-install \
+            -DIDOL_BUNDLE_CMR_ROOT=${{github.workspace}}/cmr-install \
+            -DIDOL_BUNDLE_CMR_SOURCE=${{github.workspace}}/cmr \
             -DCOIN_OR_DIR=${{github.workspace}}/coin-or/dist \
             -DUSE_MIBS=YES \
             -DCMAKE_C_COMPILER=/Library/Developer/CommandLineTools/usr/bin/cc \
@@ -128,7 +141,7 @@ jobs:
       - name: Package prebuilt tarball
         run: |
           cd build/install
-          tar czf ../../idol-${IDOL_VERSION}-macos-arm64.tar.gz bin lib include
+          tar czf ../../idol-${IDOL_VERSION}-macos-arm64.tar.gz bin lib include share
           cd ../..
           ls -l idol-${IDOL_VERSION}-macos-arm64.tar.gz
 
@@ -212,12 +225,25 @@ jobs:
             ninja-build \
             dpkg-dev
 
+      - name: Build CMR
+        run: |
+          git clone --depth 1 --branch v1.4 https://github.com/discopt/cmr.git cmr
+          git -C cmr apply ../cmake/patches/cmr-v1.4-no-gmp.patch
+          cmake -S cmr -B cmr-build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=${{github.workspace}}/cmr-install \
+            -DSHARED=OFF -DGMP=OFF -DTESTS=OFF
+          cmake --build cmr-build -j$(nproc)
+          cmake --install cmr-build
+
       - name: Compile idol
         run: |
           mkdir -p build && cd build
           cmake .. \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=$PWD/install \
+            -DCMAKE_PREFIX_PATH=${{github.workspace}}/cmr-install \
+            -DIDOL_BUNDLE_CMR_ROOT=${{github.workspace}}/cmr-install \
+            -DIDOL_BUNDLE_CMR_SOURCE=${{github.workspace}}/cmr \
             -DCOIN_OR_DIR=${{github.workspace}}/coin-or/dist \
             -DUSE_MIBS=YES \
             -DUSE_ROCPP=ON \

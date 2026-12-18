@@ -7,6 +7,8 @@ add_executable(idol_cl
         method-managers/MethodManager.cpp
         method-managers/MethodManager.h
         VariableAnalysis.h
+        ZeroOnePolytope.h
+        ZeroOnePolytope.cpp
         Arguments.h
         Arguments.cpp
         method-managers/robust/RobustMethodManager.cpp
@@ -18,6 +20,17 @@ add_executable(idol_cl
         method-managers/robust/CCG_Farkas.h
         method-managers/robust/CCG_KKT_SOS1.cpp
         method-managers/robust/CCG_KKT_SOS1.h
+        method-managers/robust/CCG_KKT_BigM.cpp
+        method-managers/robust/CCG_KKT_BigM.h
+        method-managers/robust/SICG_Configuration.h
+        method-managers/robust/SICG_Dual.cpp
+        method-managers/robust/SICG_Dual.h
+        method-managers/robust/SICG_Farkas.cpp
+        method-managers/robust/SICG_Farkas.h
+        method-managers/robust/SICG_KKT_SOS1.cpp
+        method-managers/robust/SICG_KKT_SOS1.h
+        method-managers/robust/SICG_KKT_BigM.cpp
+        method-managers/robust/SICG_KKT_BigM.h
         method-managers/robust/CCG_MibS.cpp
         method-managers/robust/CCG_MibS.h
         method-managers/robust/CCG_CV.cpp
@@ -60,6 +73,42 @@ add_executable(idol_cl
         method-managers/robust/BBBB.h
 )
 target_link_libraries(idol_cl PRIVATE idol)
+
+find_package(CMR QUIET CONFIG)
+set(IDOL_CMR_FOUND ${CMR_FOUND} PARENT_SCOPE)
+if(CMR_FOUND)
+    target_link_libraries(idol_cl PRIVATE CMR::cmr)
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(idol_cl PRIVATE m)
+    endif()
+    target_compile_definitions(idol_cl PRIVATE IDOL_USE_CMR)
+    message(STATUS "CMR found: automatic zero-one polytope detection enabled")
+else()
+    message(STATUS "CMR not found: use --zero-one-polytope to assert a zero-one uncertainty set")
+endif()
+
+set(IDOL_BUNDLE_CMR_ROOT "" CACHE PATH "Installed static CMR prefix to include in idol packages")
+set(IDOL_BUNDLE_CMR_SOURCE "" CACHE PATH "CMR source tree for the bundled license")
+if(IDOL_BUNDLE_CMR_ROOT)
+    if(NOT CMR_FOUND OR NOT IDOL_BUNDLE_CMR_SOURCE)
+        message(FATAL_ERROR "Bundling CMR requires a found CMR package and IDOL_BUNDLE_CMR_SOURCE")
+    endif()
+    foreach(path lib/libcmr.a include/cmr lib/cmake/cmr)
+        if(NOT EXISTS "${IDOL_BUNDLE_CMR_ROOT}/${path}")
+            message(FATAL_ERROR "CMR bundle is missing ${path}")
+        endif()
+    endforeach()
+    if(NOT EXISTS "${IDOL_BUNDLE_CMR_SOURCE}/LICENSE")
+        message(FATAL_ERROR "CMR bundle is missing its LICENSE")
+    endif()
+    install(FILES "${IDOL_BUNDLE_CMR_ROOT}/lib/libcmr.a" DESTINATION ${CMAKE_INSTALL_LIBDIR})
+    install(DIRECTORY "${IDOL_BUNDLE_CMR_ROOT}/include/cmr" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    install(DIRECTORY "${IDOL_BUNDLE_CMR_ROOT}/lib/cmake/cmr" DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake)
+    install(FILES "${IDOL_BUNDLE_CMR_SOURCE}/LICENSE" DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/idol
+            RENAME CMR-LICENSE)
+    # The Homebrew formula installs bin/, lib/ and include/ from the release tarball.
+    install(FILES "${IDOL_BUNDLE_CMR_SOURCE}/LICENSE" DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmr)
+endif()
 
 include(FetchContent)
 

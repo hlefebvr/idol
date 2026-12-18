@@ -182,6 +182,28 @@ TEST_CASE("MinMax::Dualize solves an LP interdiction game as a linearized MILP",
     CHECK(fractional_knapsack(small_instance, removed) == Approx(expected));
 }
 
+TEST_CASE("MinMax::Dualize translates objective constants", "[minmax-dualize]") {
+    Game game(small_instance);
+    game.model.set_obj_expr(game.model.get_obj_expr() + 7.);
+    game.description.set_lower_level_obj(game.description.lower_level_obj() + 11.);
+
+    const double expected = enumerate(small_instance) + 7.;
+
+    SECTION("linearized") {
+        game.model.use(Bilevel::MinMax::Dualize(game.description)
+                               .with_single_level_optimizer(GLPK())
+                               .with_bound_provider(game.dual_bounds(small_instance)));
+    }
+    SECTION("bilinear") {
+        game.model.use(Bilevel::MinMax::Dualize(game.description)
+                               .with_single_level_optimizer(SCIP()));
+    }
+
+    game.model.optimize();
+    REQUIRE(game.model.get_status() == Optimal);
+    CHECK(game.model.get_best_obj() == Approx(expected));
+}
+
 TEST_CASE("MinMax::Dualize agrees with enumeration on random LP interdiction games", "[minmax-dualize]") {
     const unsigned int seed = GENERATE(range(0u, 10u));
     const auto instance = random_instance(seed);

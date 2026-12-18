@@ -174,9 +174,27 @@ jobs:
         with:
           solvers: "GLPK SCIP"
 
+      - name: Build CMR
+        run: |
+          git clone --depth 1 --branch v1.4 https://github.com/discopt/cmr.git cmr
+          git -C cmr apply ../cmake/patches/cmr-v1.4-no-gmp.patch
+          cmake -S cmr -B cmr-build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=${{github.workspace}}/cmr-install \
+            -DSHARED=OFF -DGMP=OFF -DTESTS=OFF
+          cmake --build cmr-build -j$(nproc)
+          cmake --install cmr-build
+
       - uses: ./.github/actions/build-idol
         with:
-          cmake-flags: "-DUSE_MIBS=YES -DCOIN_OR_DIR=${{github.workspace}}/coin-or/dist"
+          cmake-flags: "-DUSE_MIBS=YES -DCOIN_OR_DIR=${{github.workspace}}/coin-or/dist -DCMAKE_PREFIX_PATH=${{github.workspace}}/cmr-install -DIDOL_BUNDLE_CMR_ROOT=${{github.workspace}}/cmr-install -DIDOL_BUNDLE_CMR_SOURCE=${{github.workspace}}/cmr"
+
+      - name: Check CMR package contents
+        run: |
+          cd build
+          cpack -G DEB
+          dpkg-deb --contents idol-*.deb | grep '/lib/libcmr.a'
+          dpkg-deb --contents idol-*.deb | grep '/include/cmr/tu.h'
+          dpkg-deb --contents idol-*.deb | grep '/lib/cmr/LICENSE'
 
       - name: Run two-stage robust tests
         run: ./scripts/ci_tests.sh robust ${{github.workspace}}/build

@@ -786,6 +786,9 @@ void idol::Reformulators::KKT::BoundProviderMap::set(Map<std::string, double>& t
 }
 
 double idol::Reformulators::KKT::BoundProviderMap::get_ctr_dual_lb(const Ctr& t_ctr) {
+    if (auto it = m_ctr_dual_lb.find(t_ctr.name()); it != m_ctr_dual_lb.end()) {
+        return it->second;
+    }
     auto it = m_ctr_dual.find(t_ctr.name());
     if (it == m_ctr_dual.end()) {
         throw Exception("No bound for dual variable associated to " + t_ctr.name() + " was found.");
@@ -794,6 +797,9 @@ double idol::Reformulators::KKT::BoundProviderMap::get_ctr_dual_lb(const Ctr& t_
 }
 
 double idol::Reformulators::KKT::BoundProviderMap::get_ctr_dual_ub(const Ctr& t_ctr) {
+    if (auto it = m_ctr_dual_ub.find(t_ctr.name()); it != m_ctr_dual_ub.end()) {
+        return it->second;
+    }
     auto it = m_ctr_dual.find(t_ctr.name());
     if (it == m_ctr_dual.end()) {
         throw Exception("No bound for dual variable associated to " + t_ctr.name() + " was found.");
@@ -863,7 +869,7 @@ idol::Reformulators::KKT::BoundProviderMap idol::Reformulators::KKT::BoundProvid
         throw Exception("Could not open file " + t_filename + ".");
     }
 
-    enum Section { Unknown, CtrDual, CtrPrimal, LbDual, LbPrimal, UbDual, UbPrimal };
+    enum Section { Unknown, CtrDual, CtrDualLb, CtrDualUb, CtrPrimal, LbDual, LbPrimal, UbDual, UbPrimal };
 
     std::string line;
     Section current = Unknown;
@@ -875,6 +881,8 @@ idol::Reformulators::KKT::BoundProviderMap idol::Reformulators::KKT::BoundProvid
 
         if (line[0] == '@') {
             if (line == "@CTR_DUAL") current = CtrDual;
+            else if (line == "@CTR_DUAL_LB") current = CtrDualLb;
+            else if (line == "@CTR_DUAL_UB") current = CtrDualUb;
             else if (line == "@CTR_PRIMAL") current = CtrPrimal;
             else if (line == "@LB_DUAL") current = LbDual;
             else if (line == "@LB_PRIMAL") current = LbPrimal;
@@ -893,6 +901,8 @@ idol::Reformulators::KKT::BoundProviderMap idol::Reformulators::KKT::BoundProvid
 
         switch (current) {
             case CtrDual:   result.m_ctr_dual[name] = value; break;
+            case CtrDualLb: result.m_ctr_dual_lb[name] = value; break;
+            case CtrDualUb: result.m_ctr_dual_ub[name] = value; break;
             case CtrPrimal: result.m_ctr_slack[name] = value; break;
             case LbDual:    result.m_var_lb_dual[name]    = value; break;
             case LbPrimal:  result.m_var_lb[name]  = value; break;

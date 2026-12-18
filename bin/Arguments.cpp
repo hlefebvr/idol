@@ -338,6 +338,56 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             "complete recourse.")
             ->configurable();
 
+        t_target->add_flag(
+            "--zero-one-polytope",
+            result.zero_one_polytope,
+            "Assert that the continuous uncertainty set is the convex hull of its binary points."
+            " Used only with continuous recourse and uncertainty in right-hand sides or first-stage technology coefficients.")
+            ->configurable();
+
+        t_target->add_option(
+            "--oracle",
+            result.max_min_oracle,
+            "The node oracle of the bilevel-based branch-and-bound (BBBB): cut-generation (objective uncertainty, "
+            "continuous uncertainty set), dantzig-wolfe (binary uncertainty) or critical-value; chosen from the problem "
+            "by default.")
+            ->check(CLI::IsMember({ "cut-generation", "dantzig-wolfe", "critical-value" }))
+            ->configurable();
+
+        t_target->add_flag(
+            "--iis",
+            result.max_min_use_iis,
+            "Use adaptive IIS-selected centroid branching with the BBBB dantzig-wolfe oracle. Requires a master "
+            "solver with IIS support, such as Gurobi; otherwise branching falls back to the all-cut centroid.")
+            ->configurable();
+
+        t_target->add_option(
+            "--bbbb-branch-diagnostics",
+            result.max_min_branch_diagnostics,
+            "Write BBBB branching decisions and evaluated child bounds to a CSV file.")
+            ->configurable();
+
+        t_target->add_option(
+            "--bbbb-node-selection",
+            result.max_min_node_selection,
+            "BBBB node selection: best-bound (default) or depth-first.")
+            ->check(CLI::IsMember({ "best-bound", "depth-first" }))
+            ->configurable();
+
+        t_target->add_option(
+            "--bbbb-branching",
+            result.max_min_branching,
+            "BBBB branching: centroid (default), meb (up to three fixings), or mdb (two variables)."
+            " MEB and MDB require binary first-stage decisions.")
+            ->check(CLI::IsMember({ "centroid", "meb", "mdb" }))
+            ->configurable();
+
+        t_target->add_flag(
+            "--inexact",
+            result.inexact,
+            "Use the inexact CCG master strategy with a CCG_ALD method (library default settings).")
+            ->configurable();
+
         t_target->add_option(
             "--n-policies",
             result.n_policies,

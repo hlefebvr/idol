@@ -168,6 +168,21 @@ TEST_CASE("KKT with big-M complementarity, bounds read from a file, solves Bard'
     CHECK(bard.model.get_var_primal(bard.y) == Approx(4.));
 }
 
+TEST_CASE("Bound provider file accepts separate bounds for an equality-row dual", "[kkt-big-m]") {
+    EveryType instance;
+    const auto path = std::filesystem::temp_directory_path() / ("idol_kkt_equality_bounds_" + std::to_string(::getpid()) + ".txt");
+    {
+        std::ofstream file(path);
+        file << "@CTR_DUAL_LB\n" << instance.f_eq.name() << " -12\n";
+        file << "@CTR_DUAL_UB\n" << instance.f_eq.name() << " 17\n";
+    }
+    auto bounds = Reformulators::KKT::BoundProviderMap::from_file(path.string());
+    std::filesystem::remove(path);
+
+    CHECK(bounds.get_ctr_dual_lb(instance.f_eq) == Approx(-12.));
+    CHECK(bounds.get_ctr_dual_ub(instance.f_eq) == Approx(17.));
+}
+
 TEST_CASE("KKT with big-M complementarity agrees with SOS1 on every constraint type", "[kkt-big-m]") {
     EveryType instance;
 

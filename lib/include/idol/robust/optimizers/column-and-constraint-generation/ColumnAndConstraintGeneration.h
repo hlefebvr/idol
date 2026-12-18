@@ -10,6 +10,7 @@
 #include "idol/bilevel/modeling/Description.h"
 #include "separation/Separation.h"
 #include "master-strategies/MasterStrategy.h"
+#include "scenario-strategies/ScenarioStrategy.h"
 
 namespace idol::Robust {
     class ColumnAndConstraintGeneration;
@@ -31,6 +32,7 @@ class idol::Robust::ColumnAndConstraintGeneration : public OptimizerFactoryWithD
 
     // Master problem
     std::unique_ptr<CCG::MasterStrategy> m_master_strategy;
+    std::unique_ptr<CCG::ScenarioStrategy> m_scenario_strategy;
 protected:
     [[nodiscard]] Optimizer *create(const Model &t_model) const override;
 public:
@@ -55,6 +57,9 @@ public:
 
     // How the master problem is solved; Robust::CCG::Standard by default.
     ColumnAndConstraintGeneration& with_master_strategy(const Robust::CCG::MasterStrategy& t_strategy);
+
+    // How scenarios are represented in the master problem; Robust::CCG::RecourseCopies by default.
+    ColumnAndConstraintGeneration& with_scenario_strategy(const Robust::CCG::ScenarioStrategy& t_strategy);
 
     // OptimalitySeparation alone assumes complete recourse; add feasibility
     // separation first when that property is not guaranteed by the model.

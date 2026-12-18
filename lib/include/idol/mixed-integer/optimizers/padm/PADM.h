@@ -5,6 +5,8 @@
 #ifndef IDOL_PADM_H
 #define IDOL_PADM_H
 
+#include <functional>
+
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/mixed-integer/modeling/annotations/Annotation.h"
 #include "idol/general/utils/Map.h"
@@ -51,6 +53,11 @@ public:
 
     PADM& with_iteration_plot(Plots::Manager& t_manager);
 
+    /** Called after every sweep over the sub-problems, with the current solution of each sub-problem (indexed by
+     *  sub-problem id), e.g., to collect intermediate points. Returning false stops the run, with reason Interrupted
+     *  and status Feasible if the current point is feasible, Unknown otherwise. */
+    PADM& with_iteration_callback(std::function<bool(const std::vector<PrimalPoint>&)> t_callback);
+
     [[nodiscard]] OptimizerFactory *clone() const override;
 private:
     Annotation<unsigned int> m_decomposition;
@@ -62,6 +69,7 @@ private:
     ADM::Style m_style = ADM::GaussSeidel;
     std::optional<SolutionStatus> m_feasible_solution_status;
     std::optional<Plots::Manager*> m_plot_manager;
+    std::function<bool(const std::vector<PrimalPoint>&)> m_iteration_callback;
 
     [[nodiscard]] std::vector<ADM::SubProblem> create_sub_problem_specs(const Model& t_model, const ADM::Formulation& t_formulation) const;
 };
