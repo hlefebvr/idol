@@ -739,6 +739,18 @@ blockquote::before, blockquote::after {
     letter-spacing: 0.01em;
 }
 
+#welcome .solver-compat a.solver-badge {
+    color: #4338ca;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+#welcome .solver-compat a.solver-badge:hover {
+    border-color: #9daeff;
+    background: #e2e8ff;
+    transform: translateY(-2px);
+}
+
 /* ── Section label ("Browse per problem type") ───────────────── */
 .section-label {
     font-size: 0.72em;
@@ -839,11 +851,17 @@ blockquote::before, blockquote::after {
 
 .home-install-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
 
+.home-install-card:first-child {
+    grid-column: 1 / -1;
+}
+
 .home-install-card {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     padding: 1.2em 1.15em;
     overflow: hidden;
@@ -872,10 +890,14 @@ blockquote::before, blockquote::after {
 
 .home-install-card pre {
     margin: 1.1em 0 0;
+    flex: 1;
+    padding: 1em 1.2em;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    color: #364469;
-    font: 0.72em/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    border-radius: 10px;
+    background: #121b37;
+    color: #e5edff;
+    font: 0.76em/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .home-install-card code,

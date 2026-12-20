@@ -23,13 +23,15 @@
             </a>
         </span>
         <span class="solver-compat">
-            <span class="solver-badge">Gurobi</span>
-            <span class="solver-badge">CPLEX</span>
-            <span class="solver-badge">HiGHS</span>
-            <span class="solver-badge">GLPK</span>
-            <span class="solver-badge">CBC</span>
-            <span class="solver-badge">MibS</span>
-            <span class="solver-badge">JuMP</span>
+            <a class="solver-badge" href="https://www.gurobi.com/">Gurobi</a>
+            <a class="solver-badge" href="https://www.ibm.com/products/ilog-cplex-optimization-studio">CPLEX</a>
+            <a class="solver-badge" href="https://highs.dev/">HiGHS</a>
+            <a class="solver-badge" href="https://www.gnu.org/software/glpk/glpk.html">GLPK</a>
+            <a class="solver-badge" href="https://github.com/coin-or/Cbc">CBC</a>
+            <a class="solver-badge" href="https://www.scipopt.org/">SCIP</a>
+            <a class="solver-badge" href="https://github.com/coin-or/MibS">MibS</a>
+            <a class="solver-badge" href="https://beers-solver.com/">BEERS</a>
+            <a class="solver-badge" href="https://jump.dev/">JuMP</a>
         </span>
     </span>
     <div class="hero-terminal">
@@ -111,6 +113,6 @@ cmake --build idol/build</code></pre></div>
     branch_and_bound + column_generation;
 model.use(branch_and_price);
 model.optimize();</code></pre><a href="lib_tutorials.html">Explore C++ tutorials <span aria-hidden="true">↗</span></a></div>
-  <div class="home-more-card home-research-card" id="independent_benchmarks"><span class="home-eyebrow">Independent benchmarks</span><h2>See how it performs.</h2><p>Browse reports, protocols and per-instance data from an independently maintained campaign on Striplib and other public instance libraries.</p><a href="https://henrilefebvre.com/idol-benchmark">Explore benchmark results <span aria-hidden="true">↗</span></a><div class="home-research-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div class="home-more-card home-research-card" id="independent_benchmarks"><span class="home-eyebrow">Benchmarks</span><h2>See how it performs.</h2><p>Browse reports, protocols and per-instance data from an independently maintained campaign on Striplib and other public instance libraries.</p><a href="https://henrilefebvre.com/idol-benchmark">Explore benchmark results <span aria-hidden="true">↗</span></a><div class="home-research-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 </div>
 \endhtmlonly
