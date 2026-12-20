@@ -3,6 +3,7 @@
 //
 
 #include "CCG_ALD.h"
+#include "../../BoundProvider.h"
 #include "../milp/MILPMethodManager.h"
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
@@ -64,8 +65,8 @@ void RobustMethods::CCG_ALD::set_optimizer(idol::Model& t_model, const RobustMet
     ald.with_sub_problem_optimizer(*sub_milp_optimizer);
     ald.with_verification_optimizer(*sub_milp_optimizer);
     ald.with_follower_feasibility_check(false);
-    if (args.rho >= 0.) {
-        ald.with_exact_penalty(args.rho);
+    if (!args.bound_provider.empty()) {
+        ald.with_exact_penalty(read_certified_exact_penalty(args.bound_provider));
     }
     if (m_certification == Certification::Deferred) {
         ald.with_penalty_verification(false);

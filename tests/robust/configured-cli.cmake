@@ -1,6 +1,9 @@
 set(base robust solve "${DATA}/model.mps"
     --aux "${DATA}/stages.aux" --par "${DATA}/uncertainty.par"
     --unc "${DATA}/uncertainty.mps" --solver GLPK --time-limit 10)
+if(NOT HAS_CMR)
+    list(APPEND base --zero-one-polytope)
+endif()
 
 foreach(configuration
     "CCG|D-MILP|--bound-provider;100"
@@ -10,8 +13,8 @@ foreach(configuration
     "CCG|SD-MILP|--bound-provider;100"
     "CCG|D-MILP|--bound-provider;100"
     "CCG|D-KKT-BigM|--bound-provider;100;--complete-recourse"
-    "CCG|ALD-BigM|--rho;100"
-    "CCG|ALD-D|--rho;100"
+    "CCG|ALD-BigM|--bound-provider;100"
+    "CCG|ALD-D|--bound-provider;100"
     "CCG|CVCCG|--complete-recourse"
     "BBBB|CVCCG|")
     string(REPLACE "|" ";" fields "${configuration}")
@@ -111,7 +114,7 @@ endif()
 
 execute_process(COMMAND "${CLI}" ${base} --algorithm CCG --separation ALD-BigM
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
-if(status EQUAL 0 OR NOT error MATCHES "requires a positive, certified exact --rho")
+if(status EQUAL 0 OR NOT error MATCHES "requires a numerical --bound-provider")
     message(FATAL_ERROR "Missing exact penalty was accepted: ${status}\n${output}\n${error}")
 endif()
 
@@ -121,12 +124,12 @@ if(status EQUAL 0 OR NOT error MATCHES "requires --complete-recourse")
     message(FATAL_ERROR "CVCCG without complete recourse was accepted: ${status}\n${output}\n${error}")
 endif()
 
-foreach(heuristic on adm,first-violated)
+foreach(heuristic ADM ADM,first-violated)
     execute_process(COMMAND "${CLI}" robust solve "${ADM_DATA}/model.mps"
         --aux "${ADM_DATA}/stages.aux" --par "${ADM_DATA}/uncertainty.par"
         --unc "${ADM_DATA}/uncertainty.mps" --algorithm CCG
         --separation D-MILP --bound-provider 100 --complete-recourse
-        --heuristic "${heuristic}" --solver GLPK --time-limit 10
+        --heuristic "${heuristic}" --zero-one-polytope --solver GLPK --time-limit 10
         RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
     if(NOT status EQUAL 0 OR NOT output MATCHES "-- ADM heuristic: Feasible" OR
        NOT output MATCHES "Status: Optimal" OR NOT output MATCHES "Best Obj.: 1.6" OR

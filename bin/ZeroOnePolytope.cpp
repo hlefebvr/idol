@@ -84,10 +84,13 @@ ZeroOnePolytope::DetectionResult ZeroOnePolytope::detect(const idol::Model& t_un
         return { false, "the constraint matrix exceeds CMR's size limits" };
     }
 
+    if (rows.empty() || n_entries == 0) {
+        return { true, "the constraint matrix is empty" };
+    }
+
 #ifndef IDOL_USE_CMR
     return { false, "CMR is not linked" };
 #else
-    if (rows.empty() || n_entries == 0) { return { true, "the constraint matrix is empty" }; }
     struct Resources {
         CMR* env = nullptr;
         CMR_CHRMAT* matrix = nullptr;

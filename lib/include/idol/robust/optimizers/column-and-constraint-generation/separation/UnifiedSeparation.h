@@ -23,7 +23,9 @@ namespace idol {
 
 class idol::Robust::CCG::UnifiedSeparation : public idol::Robust::CCG::Separation {
     std::unique_ptr<OptimizerFactory> m_single_level_optimizer;
+    std::unique_ptr<OptimizerFactory> m_bilevel_optimizer;
     std::optional<bool> m_with_zero_one_uncertainty_set;
+    bool m_use_intrinsic_bounds = false;
     double m_M = 1;
     double m_kappa = 0;
     std::vector<Var> m_slack_for_constraints;
@@ -40,6 +42,12 @@ public:
     [[nodiscard]] Separation* clone() const override { return new UnifiedSeparation(*this); }
 
     UnifiedSeparation& with_single_level_optimizer(const OptimizerFactory& t_optimizer);
+
+    /** Solves the unified max-min separation with any compatible bilevel optimizer. */
+    UnifiedSeparation& with_bilevel_optimizer(const OptimizerFactory& t_optimizer);
+
+    /** Supplies bounds implied by the unified slack formulation to a Big-M reformulation. */
+    UnifiedSeparation& with_intrinsic_bounds(bool t_value = true);
 
     UnifiedSeparation& with_binary_uncertainty_set(bool t_value);
 

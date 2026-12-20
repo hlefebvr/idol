@@ -78,7 +78,7 @@ idol::Robust::CCG::Separation::build_separation_problem() {
 
         const double lb = uncertainty_set.get_var_lb(var);
         const double ub = uncertainty_set.get_var_ub(var);
-        const auto type = uncertainty_set.get_var_type(var);
+        const auto type = uncertainty_var_type(uncertainty_set.get_var_type(var));
 
         result_model.add(var, TempVar(lb, ub, type, 0, LinExpr<Ctr>()));
         result_description.make_upper_level(var);

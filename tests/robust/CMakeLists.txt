@@ -45,6 +45,14 @@ add_test(NAME robust.cli.configured-algorithms
 set_tests_properties(robust.cli.configured-algorithms PROPERTIES
         LABELS "robust;CLI;GLPK;free-solver" TIMEOUT 30)
 
+add_test(NAME robust.cli.followup
+        COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:idol_cl>
+                -DDATA=${CMAKE_SOURCE_DIR}/tests/data/robust/zero-one-vertices
+                -DADM_DATA=${CMAKE_SOURCE_DIR}/tests/data/robust/heuristic-adm
+                -DHAS_CMR=${IDOL_CMR_FOUND}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/followup-cli.cmake)
+set_tests_properties(robust.cli.followup PROPERTIES LABELS "robust;CLI;GLPK;free-solver" TIMEOUT 30)
+
 # The critical-value node optimizer may add a cut after its last master solve. The consensus callback must still be
 # able to read its last solved uncertainty point. This small MKP fixture reproduces the stale-master crash.
 set(bbbb_cv_data "${CMAKE_SOURCE_DIR}/tests/data/robust/bbbb-critical-value")

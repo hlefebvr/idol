@@ -689,7 +689,8 @@ AL::AugmentedLagrangian(const Model& t_parent,
                         std::optional<double> t_initial_penalty,
                         std::optional<double> t_exact_penalty,
                         bool t_follower_feasibility_check,
-                        bool t_penalty_verification)
+                        bool t_penalty_verification,
+                        bool t_direct_continuous_recourse)
     : Algorithm(t_parent),
       m_description(t_description),
       m_master_optimizer(t_master_optimizer.clone()),
@@ -698,7 +699,8 @@ AL::AugmentedLagrangian(const Model& t_parent,
       m_initial_penalty(t_initial_penalty),
       m_exact_penalty(t_exact_penalty),
       m_follower_feasibility_check(t_follower_feasibility_check),
-      m_penalty_verification(t_penalty_verification) {
+      m_penalty_verification(t_penalty_verification),
+      m_direct_continuous_recourse(t_direct_continuous_recourse) {
 
 }
 
@@ -1192,6 +1194,10 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
     }
     m_uses_exact_penalty = exact_penalty.has_value();
 
+    if (m_direct_continuous_recourse && !exact_penalty) {
+        throw Exception("Direct ALD dualization requires a certified exact penalty, supplied or deduced from slack variables.");
+    }
+
     if (!exact_penalty && !m_verification_optimizer) {
         throw Exception("No verification optimizer has been set; call with_verification_optimizer() "
                         "or declare an exact penalty with with_exact_penalty().");
@@ -1208,6 +1214,59 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
         penalty = *m_initial_penalty;
     } else {
         penalty = compute_initial_penalty(t_problem);
+    }
+
+    if (m_direct_continuous_recourse) {
+        if (!t_problem.discrete_followers.empty()) {
+            throw Exception("Direct ALD dualization requires continuous follower decisions.");
+        }
+        m_last_penalty = penalty;
+        // A continuous follower has a single empty discrete configuration. Its dual block is
+        // the complete fixed-penalty reformulation, so the inner CCG is unnecessary.
+        auto reformulation = build_reformulation(t_problem, false, penalty, m_no_good_cuts);
+        auto direct = build_master_problem(*reformulation, { PrimalPoint() }, *m_master_optimizer,
+                                           get_tol_feasibility(), get_tol_integer());
+        direct.use(*m_master_optimizer);
+        with_nested_resource_limits(*this, direct.optimizer(), [&] { direct.optimize(); });
+        InnerResult result;
+        result.status = direct.get_status();
+        result.reason = direct.get_reason();
+        result.master_status = result.status;
+        result.best_obj = direct.get_best_obj();
+        result.best_bound = direct.get_best_bound();
+        if (direct.get_n_solutions() > 0) {
+            PrimalPoint leader;
+            for (const auto& var : t_problem.leaders) {
+                leader.set(var, direct.get_var_primal(var));
+            }
+            result.leader = round_leader(t_problem, leader);
+        }
+        if (result.reason == ObjLimit && result.leader) {
+            const auto reason = set_exact_solution(t_problem, *result.leader);
+            if (reason == Proved && get_best_obj() <= cutoff) {
+                set_status(Feasible);
+                set_reason(ObjLimit);
+                terminate();
+            } else {
+                stop(reason);
+            }
+            return;
+        }
+        if (result.status != Optimal || !result.leader) {
+            stop_with_inner_result(t_problem, result, false);
+            return;
+        }
+        if (const auto reason = set_exact_solution(t_problem, *result.leader); reason != Proved) {
+            stop(reason);
+            return;
+        }
+        if (!update_bound(result.best_bound)) { return; }
+        const bool closed = Algorithm::get_absolute_gap() <= get_tol_mip_absolute_gap() ||
+                            Algorithm::get_relative_gap() <= get_tol_mip_relative_gap();
+        set_status(closed ? Optimal : Feasible);
+        set_reason(closed ? Proved : NotSpecified);
+        terminate();
+        return;
     }
 
     // The configurations of previous solves and of the follower check are valid for every leader decision.

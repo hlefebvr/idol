@@ -62,7 +62,12 @@ public:
     std::string heuristic = "off";
     std::string verification = "lazy";
     std::string inexact = "off";
-    double rho = -1.;
+    std::string pooled_separation;
+    std::string cut_selection;
+    std::string pool_expansion;
+    std::string mountain_climbing;
+    std::string intermediate_scenarios;
+    std::string intermediate_cuts;
 
     static Arguments parse(int t_argc, const char** t_argv);
 };

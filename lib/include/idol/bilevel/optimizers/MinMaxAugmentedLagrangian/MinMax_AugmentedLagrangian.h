@@ -64,6 +64,7 @@ class idol::Bilevel::MinMax::AugmentedLagrangian
     std::optional<double> m_exact_penalty;
     std::optional<bool> m_follower_feasibility_check;
     std::optional<bool> m_penalty_verification;
+    bool m_direct_continuous_recourse = false;
 protected:
     [[nodiscard]] Optimizer* create(const Model& t_model) const override;
 public:
@@ -104,6 +105,9 @@ public:
      * generation uses it.
      */
     AugmentedLagrangian& with_penalty_verification(bool t_value);
+
+    /** For a continuous follower and exact penalty, solves the single dual block directly. */
+    AugmentedLagrangian& with_direct_continuous_recourse(bool t_value = true);
 };
 
 #endif //IDOL_BILEVEL_MINMAX_AUGMENTEDLAGRANGIAN_H

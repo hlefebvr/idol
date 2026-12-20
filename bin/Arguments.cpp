@@ -322,7 +322,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         t_target->add_option(
             "--bound-provider",
             result.bound_provider,
-            "A certified uniform positive bound or a file with individual KKT bounds.")
+            "A certified numerical ALD penalty or uniform KKT bound, or a file with individual KKT bounds.")
             ->configurable();
 
         t_target->add_option("--algorithm", result.algorithm,
@@ -337,15 +337,30 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             ->check(CLI::IsMember({"unified", "sequential", "feasibility", "optimality"}))
             ->configurable();
         t_target->add_option("--heuristic", result.heuristic,
-                             "off, on, or adm,first-violated.")
+                             "off, ADM, first-violated, or ADM,first-violated.")
             ->configurable();
         t_target->add_option("--verification", result.verification,
                              "systematic, lazy, or deferred certification.")
             ->check(CLI::IsMember({"systematic", "lazy", "deferred"}))
             ->configurable();
-        t_target->add_option("--rho", result.rho,
-                             "A certified exact ALD penalty (required by ALD-BigM).")
-            ->configurable();
+        t_target->add_option("--pooled-separation", result.pooled_separation,
+                             "on or off: check Benders cuts for generated scenarios.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
+        t_target->add_option("--cut-selection", result.cut_selection,
+                             "on or off: search for a deeper cut from the current dual solution.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
+        t_target->add_option("--pool-expansion", result.pool_expansion,
+                             "on or off: retain scenarios found by cut selection.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
+        t_target->add_option("--mountain-climbing", result.mountain_climbing,
+                             "on or off: alternate scenario and dual optimization in pooled separation.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
+        t_target->add_option("--intermediate-scenarios", result.intermediate_scenarios,
+                             "on or off: retain intermediate mountain-climbing scenarios.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
+        t_target->add_option("--intermediate-cuts", result.intermediate_cuts,
+                             "on or off: retain intermediate mountain-climbing cuts.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
 
         add_solver_args(t_target, result);
 

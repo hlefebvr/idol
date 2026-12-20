@@ -3,10 +3,12 @@
 #include "idol/bilevel/optimizers/MinMaxDualize/MinMax_Dualize.h"
 #include "idol/mixed-integer/optimizers/padm/PADM.h"
 #include "idol/general/optimizers/NestedOptimizer.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.h"
 
 idol::Robust::CCG::ADMSeparation::ADMSeparation(const ADMSeparation& t_src)
     : Separation(t_src),
-      m_sub_optimizer(t_src.m_sub_optimizer ? t_src.m_sub_optimizer->clone() : nullptr) {}
+      m_sub_optimizer(t_src.m_sub_optimizer ? t_src.m_sub_optimizer->clone() : nullptr),
+      m_feasibility_mode(t_src.m_feasibility_mode) {}
 
 idol::Robust::CCG::ADMSeparation&
 idol::Robust::CCG::ADMSeparation::with_sub_problem_optimizer(const OptimizerFactory& t_optimizer) {
@@ -18,6 +20,9 @@ idol::Robust::CCG::ADMSeparation::with_sub_problem_optimizer(const OptimizerFact
 void idol::Robust::CCG::ADMSeparation::operator()() {
     if (!m_sub_optimizer) { throw Exception("ADM separation requires a subproblem optimizer."); }
     auto [bilevel, description] = build_separation_problem();
+    if (m_feasibility_mode) {
+        FeasibilitySeparation::add_feasibility_slacks(bilevel, description);
+    }
     auto dualized = idol::Bilevel::MinMax::Dualize::make_model(bilevel, description);
 
     Annotation<unsigned int> decomposition(dualized.env(), "__adm_blocks", 1);
@@ -41,8 +46,10 @@ void idol::Robust::CCG::ADMSeparation::operator()() {
 
     // At a feasible (u,lambda), weak duality gives Q_dual(u,lambda) <= Q(u).
     // Hence -dualized objective is a valid lower bound on the robust cost at u.
+    const double threshold = m_feasibility_mode ? get_parent().get_tol_feasibility()
+                                                : get_master_solution().objective_value() + get_parent().get_tol_optimality();
     if ((dualized.get_status() == Feasible || dualized.get_status() == Optimal) &&
-        -dualized.get_best_obj() > get_master_solution().objective_value() + get_parent().get_tol_optimality()) {
+        -dualized.get_best_obj() > threshold) {
         add_scenario(save_primal(get_robust_description().uncertainty_set(), dualized));
     }
     // The following exact separator performs all certification, even if ADM stopped early.

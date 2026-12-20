@@ -149,17 +149,19 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--unc`, `--uncertainty-set` | file | — | `.mps`/`.lp` file for the uncertainty set. Required together with `--par`. |
 | `--algorithm` | `Benders`, `CCG`, `SICG`, `BBBB`, `CG-Indicator`, `Convexification` | — | Robust algorithm. Two-stage CCG/SICG/Benders also require `--separation`. |
 | `--separation` | string | — | Adversarial formulation; `feasibility,optimality` selects a pair. `BBBB` accepts `DW` or `CVCCG`. |
-| `--separation-type` | `unified`, `sequential`, `feasibility`, `optimality` | `sequential` | `D-MILP` and `CVCCG` support unified separation. `optimality` requires `--complete-recourse`. `feasibility` requires zero second-stage and uncertain objective coefficients. |
-| `--verification` | `systematic`, `lazy`, `deferred` | `lazy` | ALD penalty certification mode. |
-| `--heuristic` | `on`, `off`, `adm,first-violated` | `off` | `on` enables ADM candidate separation in CCG or mountain climbing in SICG. `adm,first-violated` also stops exact optimality separation at the first violated scenario. CCG ADM currently requires complete recourse, continuous recourse and uncertainty-independent recourse objective coefficients. |
+| `--separation-type` | `unified`, `sequential`, `feasibility`, `optimality` | `sequential` | `unified` solves one continuous-recourse max-min violation problem with the selected compatible bilevel optimizer. `optimality` requires `--complete-recourse`. `feasibility` requires zero second-stage objective coefficients and no objective uncertainty. |
+| `--verification` | `systematic`, `lazy`, `deferred` | `lazy` | Penalty certification timing for `ALD`; `ALD/L` and `ALD/D` select lazy and deferred timing directly. |
+| `--heuristic` | `off`, `ADM`, `first-violated`, `ADM,first-violated` | `off` | ADM candidate separation can precede the exact oracle in CCG, Benders, or SICG. Without complete recourse it proposes feasibility scenarios using unit-cost slacks, then optimality scenarios after the exact feasibility oracle certifies. `first-violated` stops the exact optimality oracle after finding a violation. ADM requires continuous recourse. |
 | `--inexact` | `on`, `off` | `off` | Use the inexact CCG master strategy. |
-| `--rho` | positive number | — | Certified exact penalty for `ALD-BigM` or `ALD-D`. |
+| `--pooled-separation` | `on`, `off` | `on` for SICG; `off` for Benders | Check Benders cuts for generated scenarios before the outer oracle. |
+| `--cut-selection`, `--pool-expansion`, `--mountain-climbing` | `on`, `off` | Selection and expansion on for SICG; all off for Benders | Pooled cut strategies; each later option requires the earlier one. |
+| `--intermediate-scenarios`, `--intermediate-cuts` | `on`, `off` | `off` | Retain intermediate mountain-climbing results. |
 | `--solver` | string | auto | General fallback for idol's generated LP, MILP and nonlinear models. |
 | `--lp-solver`, `--milp-solver`, `--nlp-solver` | string | — | Override the fallback by the generated model type. Native BEERS and MibS engines remain separate. |
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
 | `--complete-recourse` | flag | off | Assert that every first-stage decision and uncertainty realization has feasible recourse. Required by some separations, including `MibS`; allows CCG and SICG to omit feasibility separation where supported. |
-| `--zero-one-polytope` | flag | off | Assert that the continuous uncertainty set has only binary vertices. Applies only with continuous recourse and uncertainty in right-hand sides or coefficients of first-stage variables. |
+| `--zero-one-polytope` | flag | off | Assert that the continuous relaxation is the convex hull of binary uncertainty points. Applies only with continuous recourse, fixed objective and recourse coefficients, and uncertainty in right-hand sides or coefficients of first-stage variables. |
 | `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
 | `--iis` | flag | off | With `BBBB --separation DW`, use adaptive IIS-selected centroid branching. Requires an IIS-capable master solver (for example `--milp-solver Gurobi`); otherwise falls back to the all-cut centroid. |
 | `--bbbb-branching` | string | `centroid` | `BBBB` branching: `centroid`, `meb` (greedy exclusion using up to three binary fixings), or `mdb` (two-variable discrimination). The latter two require binary first-stage decisions and cannot be combined with `--iis`. |
@@ -167,13 +169,13 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--bbbb-branch-diagnostics` | file | — | Write a CSV trace of centroid or multiway branches and evaluated child bounds for `BBBB --separation DW` or `CVCCG`. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary. |
-| `--bound-provider` | positive number or file | — | Certified uniform absolute KKT bound, or a file with individual bounds. Bounds must cover every generated separation model. |
+| `--bound-provider` | positive number or file | — | A numerical value supplies a user-certified exact penalty to `ALD-BigM` or `ALD-D`, or a uniform KKT/dual bound to other methods. A file supplies individual bounds. Each value must satisfy the selected algorithm's bound conditions. Feasibility and unified D-MILP derive their dual bounds internally. |
 
 **Two-stage command examples:**
 
 ```shell
 idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
-    --algorithm SICG --separation D-KKT-SOS1 --complete-recourse --heuristic on
+    --algorithm SICG --separation D-KKT-SOS1 --complete-recourse --heuristic ADM
 
 idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
     --algorithm CCG --separation KKT-BigM,D-MILP --bound-provider 100 --inexact on
@@ -183,36 +185,38 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
     --bound-provider bounds.txt
 
 idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
-    --algorithm CCG --separation ALD --verification deferred
+    --algorithm CCG --separation ALD/D --complete-recourse
 
 idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
-    --algorithm CCG --separation ALD-BigM --rho 100
+    --algorithm CCG --separation ALD-BigM --bound-provider 100
 
 idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
-    --algorithm CCG --separation ALD-D --rho 100 --complete-recourse
+    --algorithm CCG --separation ALD-D --bound-provider 100 --complete-recourse
 
 idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
     --algorithm BBBB --separation CVCCG
 ```
 
-Numerical `--bound-provider` and `--rho` values must be certified for the instance; insufficient bounds can invalidate a result.
+Numerical `--bound-provider` values must be certified for the selected reformulation. In particular, a positive number alone is not proof that an ALD penalty is exact.
 
 | `--separation` | Uncertainty | Recourse | Additional requirement |
 |:---------------|:------------|:---------|:-----------------------|
 | `KKT-NLP`, `KKT-SOS1`, `KKT-BigM` | Continuous or integer | Continuous | NLP solver, SOS1 solver, or valid KKT bounds, respectively |
 | `SD-NLP`, `SD-MILP` | Continuous or binary | Continuous | NLP solver or binary uncertainty with valid product bounds |
-| `D-NLP`, `D-MILP` | Continuous or binary | Continuous | Affine objective uncertainty is supported; D-MILP needs binary uncertainty or a certified binary-vertex polytope, and valid dual bounds |
+| `D-NLP`, `D-MILP` | Continuous or binary | Continuous | D-MILP needs binary uncertainty or a certified binary-vertex polytope, and valid dual bounds |
 | `D-KKT-NLP`, `D-KKT-SOS1`, `D-KKT-BigM`, `D-SD-NLP`, `D-BEERS` | Continuous | Continuous | Uncertainty-independent recourse objective coefficients; NLP, SOS1, big-M, or BEERS backend as named |
 | `BEERS` | Continuous | Continuous | BEERS installed |
 | `MibS` | Integer | Continuous or integer | MibS installed |
-| `D-MILP` with `--separation-type unified` | Binary | Continuous | Dualize the unified feasibility/optimality separation LP and linearize binary uncertainty products; bounds are derived internally |
-| `ALD-D` | Binary | Continuous | Dualized augmented Lagrangian with uncertainty-independent recourse objective and certified exact `--rho` |
-| `ALD`, `ALD-BigM` | Binary | Continuous or integer | ALD uses SOS1 for penalty verification; ALD-BigM needs certified exact `--rho` |
+| `unified` separation | Matching method assumptions | Continuous | Reuses the selected bilevel reformulation; intrinsic dual bounds are used by D-MILP and SD-MILP, and intrinsic KKT bounds when recourse variables are bounded |
+| `ALD-D` | Binary | Continuous | Direct dualized augmented Lagrangian, fixed recourse objective and a certified exact penalty supplied or deduced internally |
+| `ALD`, `ALD/L`, `ALD/D`, `ALD-BigM` | Binary | Continuous or integer | ALD timing is selected by `--verification`; `/L` is lazy, `/D` deferred; BigM uses a certified exact penalty |
 | `CVCCG` | Binary or integer | Continuous or integer | CCG needs complete recourse, integer first-stage decisions and no matrix uncertainty; BBBB uses it as node oracle |
 
 For a static robust model, `--algorithm CG-Indicator` is the default. `--algorithm Convexification` selects the convexification approach where its assumptions hold. BBBB accepts `--separation CG`, `DW`, or `CVCCG`.
 
-If idol_cl was built with [CMR](https://github.com/discopt/cmr), it tests a continuous uncertainty set for total unimodularity before method selection. Integral constraint right-hand sides and explicit 0–1 variable bounds are also required. When the test succeeds and recourse is continuous with uncertainty only in right-hand sides or coefficients of first-stage variables, idol_cl uses binary uncertainty variables, enabling methods that require them. Without CMR, `--zero-one-polytope` provides the manual assertion for this same problem class. A failed or timed-out CMR test leaves the uncertainty set continuous. Objective uncertainty, uncertainty in coefficients of second-stage variables, and integer recourse do not qualify for this conversion.
+If idol_cl was built with [CMR](https://github.com/discopt/cmr), it tests the continuous relaxation of a binary or continuous uncertainty set for total unimodularity. Integral right-hand sides and explicit 0–1 bounds are also required. With continuous recourse, fixed objective and recourse coefficients, and uncertainty only in right-hand sides or first-stage technology coefficients, a successful certificate lets each separation oracle use the binary set or its continuous hull as required. Without CMR, `--zero-one-polytope` asserts this property. A failed or timed-out test is inconclusive. The conversion does not apply to mixed-integer recourse.
+
+CCG, SICG and Benders reject objective uncertainty. Other robust algorithms retain their documented objective-uncertainty support.
 
 \subsection cli_ref_robust_list robust list \<file\>
 

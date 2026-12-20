@@ -16,6 +16,7 @@ class idol::Robust::CCG::FeasibilitySeparation : public idol::Robust::CCG::Separ
     std::optional<bool> m_with_integer_slack_variables;
     std::optional<bool> m_with_slack_variable_bounding;
     std::optional<bool> m_lazy_certification;
+    bool m_intrinsic_dual_bounds = false;
 
     FeasibilitySeparation(const FeasibilitySeparation& t_src);
 public:
@@ -27,6 +28,12 @@ public:
 
     FeasibilitySeparation& with_bilevel_optimizer(const OptimizerFactory& t_optimizer);
 
+    /** Each unit-cost feasibility slack bounds the dual of its constraint by one. */
+    FeasibilitySeparation& with_intrinsic_dual_bounds(bool t_value = true) {
+        m_intrinsic_dual_bounds = t_value;
+        return *this;
+    }
+
     /**
      * Lets the bilevel optimizer stop at the first scenario with a positive minimal slack, through its best-objective
      * stop; the separation is then solved to proved optimality only when no such scenario exists. Robust feasibility
@@ -37,6 +44,10 @@ public:
     FeasibilitySeparation& with_integer_slack_variables(bool t_value);
 
     FeasibilitySeparation& with_bounds_on_slack_variables(bool t_value);
+
+    /** Converts a continuous-recourse separation problem into its unit-cost feasibility-slack problem. */
+    static void add_feasibility_slacks(Model& t_model, Bilevel::Description& t_description,
+                                       bool t_integer_slacks = false, bool t_bound_slacks = false);
 
     std::pair<idol::Model, idol::Bilevel::Description> build_separation_problem() override;
 };

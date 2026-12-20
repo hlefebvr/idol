@@ -38,6 +38,7 @@ private:
     const std::optional<double> m_exact_penalty;
     const bool m_follower_feasibility_check;
     const bool m_penalty_verification;
+    const bool m_direct_continuous_recourse;
 
     // Whether the configurations of the last solve cover every leader decision (saved with a certification context).
     bool m_coverage_guaranteed = false;
@@ -81,7 +82,8 @@ public:
                         std::optional<double> t_initial_penalty,
                         std::optional<double> t_exact_penalty,
                         bool t_follower_feasibility_check,
-                        bool t_penalty_verification = true);
+                        bool t_penalty_verification = true,
+                        bool t_direct_continuous_recourse = false);
 
     ~AugmentedLagrangian() override;
 

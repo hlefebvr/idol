@@ -9,6 +9,9 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 #include "idol/mixed-integer/modeling/variables/TempVar.h"
+#include "idol/general/optimizers/NestedOptimizer.h"
+#include "idol/bilevel/optimizers/BilevelOptimizerInterface.h"
+#include <algorithm>
 
 double idol::overestimate(const AffExpr<Var>& t_expr,
                           const std::function<double(const Var&)>& t_get_var_lb,
@@ -55,7 +58,9 @@ double idol::underestimate(const AffExpr<Var>& t_expr,
 idol::Robust::CCG::UnifiedSeparation::UnifiedSeparation(const UnifiedSeparation& t_src)
     : Separation(t_src),
       m_single_level_optimizer(t_src.m_single_level_optimizer ? t_src.m_single_level_optimizer->clone() : nullptr),
-      m_with_zero_one_uncertainty_set(t_src.m_with_zero_one_uncertainty_set) {
+      m_bilevel_optimizer(t_src.m_bilevel_optimizer ? t_src.m_bilevel_optimizer->clone() : nullptr),
+      m_with_zero_one_uncertainty_set(t_src.m_with_zero_one_uncertainty_set),
+      m_use_intrinsic_bounds(t_src.m_use_intrinsic_bounds) {
 
 }
 
@@ -68,20 +73,38 @@ void idol::Robust::CCG::UnifiedSeparation::operator()() {
 
     BoundProvider bound_provider(*this);
 
-    if (!m_with_zero_one_uncertainty_set.value_or(false)) {
+    if (m_bilevel_optimizer) {
+        std::unique_ptr<OptimizerFactory> factory(m_bilevel_optimizer->clone());
+        auto* bilevel = dynamic_cast<Bilevel::OptimizerInterface*>(factory.get());
+        if (!bilevel) { throw Exception("Unified separation requires a bilevel optimizer factory."); }
+        bilevel->set_bilevel_description(description);
+        if (m_use_intrinsic_bounds) {
+            if (auto* kkt = dynamic_cast<Bilevel::KKT*>(factory.get())) {
+                kkt->with_bound_provider(bound_provider);
+            } else if (auto* dual = dynamic_cast<Bilevel::MinMax::Dualize*>(factory.get())) {
+                dual->with_bound_provider(bound_provider);
+            } else if (auto* sd = dynamic_cast<Bilevel::StrongDuality*>(factory.get())) {
+                sd->with_binary_product_linearization(bound_provider);
+            } else {
+                throw Exception("The selected unified reformulation cannot use intrinsic Big-M bounds.");
+            }
+        }
+        model.use(*factory);
+    } else if (!m_with_zero_one_uncertainty_set.value_or(false)) {
+        if (!m_single_level_optimizer) { throw Exception("Unified separation requires an optimizer."); }
         auto kkt = idol::Bilevel::KKT(description);
         kkt.with_bound_provider(bound_provider);
         kkt.with_single_level_optimizer(*m_single_level_optimizer);
         kkt.with_kleinart_cuts(true);
-        kkt.with_time_limit(ccg.get_remaining_time());
         model.use(kkt);
     } else {
+        if (!m_single_level_optimizer) { throw Exception("Unified separation requires an optimizer."); }
         auto dualize = idol::Bilevel::MinMax::Dualize(description);
         dualize.with_bound_provider(bound_provider);
         dualize.with_single_level_optimizer(*m_single_level_optimizer);
         model.use(dualize);
     }
-    model.optimize();
+    with_nested_resource_limits(ccg, model.optimizer(), [&] { model.optimize(); });
 
     const auto status = model.get_status();
     const auto reason = model.get_reason();
@@ -92,22 +115,13 @@ void idol::Robust::CCG::UnifiedSeparation::operator()() {
         return;
     }
 
-    if (status == Optimal && m_slack_for_objective) { // Check if we can update the UB
-
-        bool is_feasible = true;
-        for (const auto& slack : m_slack_for_constraints) {
-            if (const double value = model.get_var_primal(slack) ; !is_zero(value, tol_feasibility)) {
-                is_feasible = false;
-                break;
-            }
-        }
-
-        if (is_feasible) {
-            const auto& master_solution = get_master_solution();
-            const double LB = master_solution.objective_value();
-            const double UB = LB - model.get_best_obj();
-            submit_upper_bound(UB);
-        }
+    // The penalized value is a violation measure, not the true worst-case recourse cost.
+    // Zero slacks at one maximizing scenario do not make its value a valid robust upper bound.
+    // When the global violation is zero, every scenario admits recourse satisfying the
+    // epigraph, and the master solution itself is a certified incumbent.
+    if (status == Optimal && m_slack_for_objective &&
+        model.get_best_bound() >= -tol_feasibility) {
+        submit_upper_bound(get_master_solution().objective_value());
     }
 
     if (formulation.should_have_epigraph_and_epigraph_is_not_in_master() || model.get_best_obj() < -tol_feasibility) {
@@ -120,9 +134,27 @@ void idol::Robust::CCG::UnifiedSeparation::operator()() {
 
 }
 
+idol::Robust::CCG::UnifiedSeparation&
+idol::Robust::CCG::UnifiedSeparation::with_bilevel_optimizer(const OptimizerFactory& t_optimizer) {
+    if (m_bilevel_optimizer || m_single_level_optimizer) {
+        throw Exception("A unified separation optimizer has already been set.");
+    }
+    if (!dynamic_cast<const Bilevel::OptimizerInterface*>(&t_optimizer)) {
+        throw Exception("Unified separation requires a bilevel optimizer factory.");
+    }
+    m_bilevel_optimizer.reset(t_optimizer.clone());
+    return *this;
+}
+
+idol::Robust::CCG::UnifiedSeparation&
+idol::Robust::CCG::UnifiedSeparation::with_intrinsic_bounds(bool t_value) {
+    m_use_intrinsic_bounds = t_value;
+    return *this;
+}
+
 idol::Robust::CCG::UnifiedSeparation& idol::Robust::CCG::UnifiedSeparation::with_single_level_optimizer(const OptimizerFactory& t_optimizer) {
 
-    if (m_single_level_optimizer) {
+    if (m_single_level_optimizer || m_bilevel_optimizer) {
         throw Exception("A bilevel optimizer has already been set.");
     }
 
@@ -158,6 +190,8 @@ idol::Robust::CCG::UnifiedSeparation::build_separation_problem() {
 
     m_slack_for_objective.reset();
     m_slack_for_constraints.clear();
+    m_M = 1.;
+    m_kappa = 0.;
 
     auto& original_model = get_parent().parent();
     const auto& formulation = get_formulation();
@@ -168,10 +202,15 @@ idol::Robust::CCG::UnifiedSeparation::build_separation_problem() {
 
     Bilevel::Description result_description(uncertainty_set.env());
     Model result_model = uncertainty_set.copy();
+    for (const auto& var : uncertainty_set.vars()) {
+        result_model.set_var_type(var, uncertainty_var_type(uncertainty_set.get_var_type(var)));
+    }
     result_model.set_obj_expr(QuadExpr<>());
 
     if (formulation.has_second_stage_epigraph()) {
         const double x_0 = master_solution.get(formulation.second_stage_epigraph());
+        // This scales the violation objective only. Certification below uses a zero global
+        // violation and does not assume this coefficient makes the penalty exact.
         m_M = std::max(1., std::abs(x_0));
     }
 
@@ -267,7 +306,9 @@ idol::Robust::CCG::UnifiedSeparation::build_separation_problem() {
 
     result_description.set_lower_level_obj(-result_model.get_obj_expr());
 
-    compute_kappa(result_model, result_description);
+    if (m_use_intrinsic_bounds || !m_bilevel_optimizer) {
+        compute_kappa(result_model, result_description);
+    }
 
     return {
         std::move(result_model),
@@ -347,10 +388,11 @@ double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_ub(const Var
     if (original_model.has(t_var)) {
         return original_model.get_var_ub(t_var) + m_parent.m_kappa / m_parent.m_M;
     }
-    if (t_var.name() == "__slack___objective") {
+    if (m_parent.m_slack_for_objective && t_var.id() == m_parent.m_slack_for_objective->id()) {
         return m_parent.m_kappa;
     }
-    if (t_var.name().rfind("__slack_", 0) == 0) {
+    if (std::any_of(m_parent.m_slack_for_constraints.begin(), m_parent.m_slack_for_constraints.end(),
+                    [&](const Var& t_slack) { return t_slack.id() == t_var.id(); })) {
         return m_parent.m_kappa / m_parent.m_M;
     }
     return Reformulators::KKT::BoundProvider::get_var_ub(t_var);
@@ -385,9 +427,12 @@ double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_ub_dual_lb(c
 }
 
 double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_lb_dual_ub(const Var& t_var) {
-    assert(t_var.name().rfind("__slack_") == 0);
-    if (t_var.name() == "__slack___objective") {
+    if (m_parent.m_slack_for_objective && t_var.id() == m_parent.m_slack_for_objective->id()) {
         return 1;
     }
-    return m_parent.m_M;
+    if (std::any_of(m_parent.m_slack_for_constraints.begin(), m_parent.m_slack_for_constraints.end(),
+                    [&](const Var& t_slack) { return t_slack.id() == t_var.id(); })) {
+        return m_parent.m_M;
+    }
+    throw Exception("No intrinsic dual bound is known for variable " + t_var.name());
 }

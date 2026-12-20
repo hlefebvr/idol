@@ -5,6 +5,8 @@
 #include "idol/general/optimizers/NestedOptimizer.h"
 #include "idol/bilevel/optimizers/BilevelOptimizerInterface.h"
 #include "idol/bilevel/optimizers/PessimisticAsOptimistic/PessimisticAsOptimistic.h"
+#include "idol/bilevel/optimizers/MinMaxDualize/MinMax_Dualize.h"
+#include "idol/mixed-integer/modeling/models/KKT.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 
@@ -13,7 +15,8 @@ idol::Robust::CCG::FeasibilitySeparation::FeasibilitySeparation(const Feasibilit
       m_bilevel_optimizer(t_src.m_bilevel_optimizer ? t_src.m_bilevel_optimizer->clone() : nullptr),
       m_with_integer_slack_variables(t_src.m_with_integer_slack_variables),
       m_with_slack_variable_bounding(t_src.m_with_slack_variable_bounding),
-      m_lazy_certification(t_src.m_lazy_certification) {
+      m_lazy_certification(t_src.m_lazy_certification),
+      m_intrinsic_dual_bounds(t_src.m_intrinsic_dual_bounds) {
 
 }
 
@@ -62,8 +65,14 @@ void idol::Robust::CCG::FeasibilitySeparation::operator()() {
     auto [model, description] = build_separation_problem();
 
     // Set optimizer
-    m_bilevel_optimizer->as<Bilevel::OptimizerInterface>().set_bilevel_description(description);
-    model.use(*m_bilevel_optimizer);
+    std::unique_ptr<OptimizerFactory> backend(m_bilevel_optimizer->clone());
+    backend->as<Bilevel::OptimizerInterface>().set_bilevel_description(description);
+    if (m_intrinsic_dual_bounds) {
+        auto* dual = dynamic_cast<Bilevel::MinMax::Dualize*>(backend.get());
+        if (!dual) { throw Exception("Intrinsic feasibility dual bounds require MinMax::Dualize."); }
+        dual->with_bound_provider(Reformulators::KKT::BoundProviderConstant(1.));
+    }
+    model.use(*backend);
 
     // Set optimizer parameters
     const auto& parent = get_parent();
@@ -119,6 +128,17 @@ std::pair<idol::Model, idol::Bilevel::Description> idol::Robust::CCG::Feasibilit
 
     auto [result_model, result_description] = Separation::build_separation_problem();
 
+    add_feasibility_slacks(result_model, result_description,
+                           m_with_integer_slack_variables.value_or(false),
+                           m_with_slack_variable_bounding.value_or(true));
+
+    return { std::move(result_model), std::move(result_description) };
+}
+
+void idol::Robust::CCG::FeasibilitySeparation::add_feasibility_slacks(
+        Model& result_model, Bilevel::Description& result_description,
+        bool t_integer_slacks, bool t_bound_slacks) {
+
     result_model.set_obj_expr(0);
 
     const auto add_slack = [&](const Ctr& t_ctr, double t_coeff) {
@@ -128,7 +148,7 @@ std::pair<idol::Model, idol::Bilevel::Description> idol::Robust::CCG::Feasibilit
         double slack_ub = Inf;
         double L = 0.;
         double U = 0.;
-        if (m_with_slack_variable_bounding.value_or(true)) {
+        if (t_bound_slacks) {
             for (const auto& [var, coeff] : row) {
                 const double lb = result_model.get_var_lb(var);
                 const double ub = result_model.get_var_ub(var);
@@ -148,7 +168,7 @@ std::pair<idol::Model, idol::Bilevel::Description> idol::Robust::CCG::Feasibilit
 
         LinExpr<Ctr> column = t_coeff * t_ctr;
         auto name = "__slack_" + t_ctr.name() + (t_coeff < 0 ? "_le" : "_ge");
-        const auto type = m_with_integer_slack_variables.value_or(false) ? Integer : Continuous;
+        const auto type = t_integer_slacks ? Integer : Continuous;
         const auto slack = result_model.add_var(0, slack_ub, type, -1, std::move(column), std::move(name));
         result_description.make_lower_level(slack);
     };
@@ -171,8 +191,4 @@ std::pair<idol::Model, idol::Bilevel::Description> idol::Robust::CCG::Feasibilit
 
     result_description.set_lower_level_obj(-result_model.get_obj_expr());
 
-    return {
-        std::move(result_model),
-        std::move(result_description)
-    };
 }
