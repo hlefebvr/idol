@@ -1,4 +1,5 @@
 #include "SICG_Dual.h"
+#include "../../BoundProvider.h"
 #include "SICG_Configuration.h"
 
 #include "idol/bilevel/optimizers/MinMaxDualize/MinMax_Dualize.h"
@@ -31,8 +32,8 @@ void RobustMethods::SICG_Dual::set_optimizer(idol::Model& t_model, const RobustM
 
     auto dualize = idol::Bilevel::MinMax::Dualize();
     dualize.with_single_level_optimizer(*sub_milp_optimizer);
-    auto bound_provider = idol::Reformulators::KKT::BoundProviderMap::from_file(args.bound_provider);
-    dualize.with_bound_provider(bound_provider);
+    auto bound_provider = read_bound_provider(args.bound_provider);
+    dualize.with_bound_provider(*bound_provider);
     dualize.with_linearization(true);
 
     if (!args.complete_recourse) {

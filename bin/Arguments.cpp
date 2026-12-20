@@ -290,6 +290,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
 
     auto* solve_robust  = robust->add_subcommand("solve", solve_description);
     auto* list_robust   = robust->add_subcommand("list", list_description);
+    auto* show_robust   = robust->add_subcommand("show", "Shows detected assumptions and available algorithms.");
 
     const auto add_args_for_robust = [&](auto* t_target) {
 
@@ -320,8 +321,29 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         t_target->add_option(
             "--bound-provider",
             result.bound_provider,
-            "For two-stage robust problems, provides a file storing big-M values "
-            "for KKT-based reformulations.")
+            "A certified uniform positive bound or a file with individual KKT bounds.")
+            ->configurable();
+
+        t_target->add_option("--algorithm", result.algorithm,
+                             "Robust algorithm: Benders, CCG, SICG, or BBBB.")
+            ->check(CLI::IsMember({"Benders", "CCG", "SICG", "BBBB"}))
+            ->configurable();
+        t_target->add_option("--separation", result.separation,
+                             "Separation formulation; a sequential pair is feasibility,optimality.")
+            ->configurable();
+        t_target->add_option("--separation-type", result.separation_type,
+                             "unified, sequential, feasibility, or optimality.")
+            ->check(CLI::IsMember({"unified", "sequential", "feasibility", "optimality"}))
+            ->configurable();
+        t_target->add_option("--heuristic", result.heuristic,
+                             "off, on, or adm,first-violated.")
+            ->configurable();
+        t_target->add_option("--verification", result.verification,
+                             "systematic, lazy, or deferred certification.")
+            ->check(CLI::IsMember({"systematic", "lazy", "deferred"}))
+            ->configurable();
+        t_target->add_option("--rho", result.rho,
+                             "A certified exact ALD penalty (required by ALD-BigM).")
             ->configurable();
 
         t_target->add_option(
@@ -382,10 +404,11 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             ->check(CLI::IsMember({ "centroid", "meb", "mdb" }))
             ->configurable();
 
-        t_target->add_flag(
+        t_target->add_option(
             "--inexact",
             result.inexact,
-            "Use the inexact CCG master strategy with a CCG_ALD method (library default settings).")
+            "Use the inexact master strategy: on or off.")
+            ->check(CLI::IsMember({"on", "off"}))
             ->configurable();
 
         t_target->add_option(
@@ -405,6 +428,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
     add_args_for_robust(solve_robust);
     solve_robust->add_option("--save-primal", result.save_primal_file, "Write the incumbent to a Gurobi SOL file")->configurable();
     add_args_for_robust(list_robust);
+    add_args_for_robust(show_robust);
 
     /* PARSE ARGUMENTS */
     try {
@@ -424,7 +448,9 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         exit(1);
     }
 
-    if (*list_bilevel || *list_robust || *list_milp) {
+    if (*show_robust) {
+        result.sub_command = Show;
+    } else if (*list_bilevel || *list_robust || *list_milp) {
         result.sub_command = List;
     } else if (*solve_bilevel || *solve_robust || *solve_milp) {
         result.sub_command = Solve;

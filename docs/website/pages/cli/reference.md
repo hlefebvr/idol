@@ -5,7 +5,7 @@
 
 `idol_cl` is the command-line interface for idol. It is organised as a
 two-level hierarchy: a **problem class** (`milp`, `bilevel`, `robust`) followed
-by a **subcommand** (`solve` or `list`).
+by a **subcommand** (`solve`, `list`, or `robust show`).
 
 ```text
 idol_cl [GLOBAL OPTIONS] <problem> <subcommand> [file] [OPTIONS]
@@ -88,7 +88,7 @@ idol_cl bilevel solve model.mps --aux follower.aux [OPTIONS]
 | `--csv-report` | flag | off | Print a one-line CSV summary. |
 | `--pessimistic` | flag | off | Solve the pessimistic variant (requires no coupling constraints). |
 | `--no-kleinert-vi` | flag | off | Disable the Kleinert et al. (2020) valid inequality for KKT methods. |
-| `--bound-provider` | file | — | Big-M bounds file for `KKT_BigM`. |
+| `--bound-provider` | positive number or file | — | Certified uniform absolute KKT bound, or a file with individual bounds for `KKT_BigM`. |
 
 **Available methods:**
 
@@ -134,7 +134,14 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--aux` | file | — | `.aux` file marking second-stage variables and constraints. |
 | `--par`, `--uncertainty-param` | file | — | `.par` file describing where uncertainty enters the model. Required together with `--unc`. |
 | `--unc`, `--uncertainty-set` | file | — | `.mps`/`.lp` file for the uncertainty set. Required together with `--par`. |
-| `--method` | string | auto | Separation method (see table below). |
+| `--algorithm` | `Benders`, `CCG`, `SICG`, `BBBB` | — | Main two-stage robust algorithm. Use with `--separation`. |
+| `--separation` | string | — | Adversarial formulation; `feasibility,optimality` selects a pair. `BBBB` accepts `DW` or `CVCCG`. |
+| `--separation-type` | `unified`, `sequential`, `feasibility`, `optimality` | `sequential` | `D-MILP` and `CVCCG` support unified separation. `optimality` requires `--complete-recourse`. `feasibility` requires zero second-stage and uncertain objective coefficients. |
+| `--verification` | `systematic`, `lazy`, `deferred` | `lazy` | ALD penalty certification mode. |
+| `--heuristic` | `on`, `off`, `adm,first-violated` | `off` | `on` enables ADM candidate separation in CCG or mountain climbing in SICG. `adm,first-violated` also stops exact optimality separation at the first violated scenario. CCG ADM currently requires complete recourse, continuous recourse and uncertainty-independent recourse objective coefficients. |
+| `--inexact` | `on`, `off` | `off` | Use the inexact CCG master strategy. |
+| `--rho` | positive number | — | Certified exact penalty for `ALD-BigM` or `ALD-D`. |
+| `--method` | string | auto | Legacy combined method name; cannot be combined with `--algorithm`. |
 | `--default-method` | string | — | MILP solver for internal sub-problems. |
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
@@ -146,12 +153,52 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--bbbb-branching` | string | `centroid` | `BBBB` branching: `centroid`, `meb` (greedy exclusion using up to three binary fixings), or `mdb` (two-variable discrimination). The latter two require binary first-stage decisions and cannot be combined with `--iis`. |
 | `--bbbb-node-selection` | string | `best-bound` | `BBBB` node selection: `best-bound` or `depth-first`. |
 | `--bbbb-branch-diagnostics` | file | — | Write a CSV trace of centroid or multiway branches and evaluated child bounds. Requires the `dantzig-wolfe` or `critical-value` oracle. |
-| `--inexact` | flag | off | Use `InexactMaster` with its library defaults for any `CCG_ALD*` method. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary. |
-| `--bound-provider` | file | — | Bounds for `CCG_KKT_BigM`, `SICG_KKT_BigM` and `SICG_Dual` separation models. Bounds must cover the generated feasibility and optimality models. |
+| `--bound-provider` | positive number or file | — | Certified uniform absolute KKT bound, or a file with individual bounds. Bounds must cover every generated separation model. |
 
-**Available methods:**
+**Two-stage command examples:**
+
+```shell
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm SICG --separation D-KKT-SOS1 --complete-recourse --heuristic on
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm CCG --separation KKT-BigM,D-MILP --bound-provider 100 --inexact on
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm CCG --separation D-KKT-SOS1,D-MILP --separation-type sequential \
+    --bound-provider bounds.txt
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm CCG --separation ALD --verification deferred
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm CCG --separation ALD-BigM --rho 100
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm CCG --separation ALD-D --rho 100 --complete-recourse
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm BBBB --separation CVCCG
+```
+
+Numerical `--bound-provider` and `--rho` values must be certified for the instance; insufficient bounds can invalidate a result.
+
+| `--separation` | Uncertainty | Recourse | Additional requirement |
+|:---------------|:------------|:---------|:-----------------------|
+| `KKT-NLP`, `KKT-SOS1`, `KKT-BigM` | Continuous or integer | Continuous | NLP solver, SOS1 solver, or valid KKT bounds, respectively |
+| `SD-NLP`, `SD-MILP` | Continuous or binary | Continuous | NLP solver or binary uncertainty with valid product bounds |
+| `D-NLP`, `D-MILP` | Continuous or binary | Continuous | Affine objective uncertainty is supported; D-MILP needs binary uncertainty or a certified binary-vertex polytope, and valid dual bounds |
+| `D-KKT-NLP`, `D-KKT-SOS1`, `D-KKT-BigM`, `D-SD-NLP`, `D-BEERS` | Continuous | Continuous | Uncertainty-independent recourse objective coefficients; NLP, SOS1, big-M, or BEERS backend as named |
+| `BEERS` | Continuous | Continuous | BEERS installed |
+| `MibS` | Integer | Continuous or integer | MibS installed |
+| `D-MILP` with `--separation-type unified` | Binary | Continuous | Dualize the unified feasibility/optimality separation LP and linearize binary uncertainty products; bounds are derived internally |
+| `ALD-D` | Binary | Continuous | Dualized augmented Lagrangian with uncertainty-independent recourse objective and certified exact `--rho` |
+| `ALD`, `ALD-BigM` | Binary | Continuous or integer | ALD uses SOS1 for penalty verification; ALD-BigM needs certified exact `--rho` |
+| `CVCCG` | Binary or integer | Continuous or integer | CCG needs complete recourse, integer first-stage decisions and no matrix uncertainty; BBBB uses it as node oracle |
+
+**Legacy `--method` names:**
 
 | `--method` | Problem | Uncertainty | 2nd stage | Requirements |
 |:-----------|:--------|:------------|:----------|:-------------|
@@ -178,7 +225,10 @@ If idol_cl was built with [CMR](https://github.com/discopt/cmr), it tests a cont
 ```shell
 idol_cl robust list model.mps --par params.par --unc uncertainty.mps
 idol_cl robust list model.mps --aux stages.aux --par params.par --unc uncertainty.mps
+idol_cl robust show model.mps --aux stages.aux --par params.par --unc uncertainty.mps
 ```
+
+`robust show` reports detected stages, recourse and uncertainty types, and the available algorithm families before listing legacy method applicability.
 
 ---
 

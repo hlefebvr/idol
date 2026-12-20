@@ -6,6 +6,7 @@
 #define IDOL_BILEVEL_MINMAX_DUALIZE_H
 
 #include <optional>
+#include <utility>
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/bilevel/optimizers/BilevelOptimizerInterface.h"
@@ -16,10 +17,16 @@ namespace idol::Bilevel::MinMax {
 }
 
 class idol::Bilevel::MinMax::Dualize : public OptimizerFactoryWithDefaultParameters<Dualize>, public Bilevel::OptimizerInterface {
+public:
+    enum class UncertaintyReformulation { None, KKT_NLP, KKT_SOS1, KKT_BigM, StrongDuality_NLP, Bilevel_BEERS };
+private:
     const Bilevel::Description* m_description = nullptr;
     std::unique_ptr<OptimizerFactory> m_single_level_optimizer;
+    std::unique_ptr<OptimizerFactory> m_uncertainty_optimizer;
     std::unique_ptr<Reformulators::KKT::BoundProvider> m_bound_provider;
     std::optional<bool> m_linearize;
+    std::vector<Var> m_binary_leader_conversion;
+    UncertaintyReformulation m_uncertainty_reformulation = UncertaintyReformulation::None;
 protected:
     [[nodiscard]] Optimizer *create(const Model &t_model) const override;
 public:
@@ -49,11 +56,30 @@ public:
      */
     Dualize& with_linearization(bool t_value);
 
+    /** Use certified binary vertices for continuous leader variables in the local dualized formulation. */
+    Dualize& with_binary_leader_conversion(const std::vector<Var>& t_variables);
+
+    /** After dualizing continuous recourse, enforce optimality of the continuous uncertainty maximization. */
+    Dualize& with_uncertainty_reformulation(UncertaintyReformulation t_value);
+
+    /** Bilevel solver for the dualized continuous-uncertainty problem (Bilevel_BEERS mode). */
+    Dualize& with_uncertainty_optimizer(const OptimizerFactory& t_optimizer);
+
     Dualize& operator+=(const OptimizerFactory& t_optimizer) { return with_single_level_optimizer(t_optimizer); }
 
     static Model make_model(const Model& t_model, const Bilevel::Description& t_description);
 
     static Model make_model(const Model& t_model, const Bilevel::Description& t_description, ::idol::Reformulators::KKT::BoundProvider& t_bound_provider, bool t_linearize = true);
+
+    static Model make_model(const Model& t_model, const Bilevel::Description& t_description,
+                            UncertaintyReformulation t_reformulation,
+                            ::idol::Reformulators::KKT::BoundProvider* t_bound_provider = nullptr);
+
+    static std::pair<Model, Bilevel::Description> make_uncertainty_bilevel_model(
+        const Model& t_model, const Bilevel::Description& t_description);
+
+    static std::pair<Model, Bilevel::Description> make_uncertainty_bilevel_model(
+        const Model& t_model, const Bilevel::Description& t_description, const Model& t_recourse_dual);
 };
 
 namespace idol {

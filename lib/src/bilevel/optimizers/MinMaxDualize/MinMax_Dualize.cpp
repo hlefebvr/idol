@@ -7,6 +7,26 @@
 #include "idol/mixed-integer/modeling/models/KKT.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 
+namespace {
+
+idol::QuadExpr<idol::Var> leader_only_offset(const idol::Model& t_model,
+                                              const idol::Bilevel::Description& t_description) {
+    auto offset = t_model.get_obj_expr() + t_description.lower_level_obj();
+    for (const auto& [var, coefficient] : offset.affine().linear()) {
+        if (coefficient != 0. && t_description.is_lower(var)) {
+            throw idol::Exception("MinMax::Dualize requires opposing follower objectives up to leader-only terms.");
+        }
+    }
+    for (const auto& [pair, coefficient] : offset) {
+        if (coefficient != 0. && (t_description.is_lower(pair.first) || t_description.is_lower(pair.second))) {
+            throw idol::Exception("MinMax::Dualize requires opposing follower objectives up to leader-only terms.");
+        }
+    }
+    return offset;
+}
+
+}
+
 idol::Bilevel::MinMax::Dualize::Dualize() = default;
 
 idol::Bilevel::MinMax::Dualize::Dualize(const Bilevel::Description &t_description) : m_description(&t_description) {
@@ -23,18 +43,25 @@ idol::Optimizer *idol::Bilevel::MinMax::Dualize::create(const idol::Model &t_mod
         throw Exception("No deterministic optimizer has been set.");
     }
 
-    const bool linearize = m_linearize.value_or(m_bound_provider != nullptr);
+    const bool linearize = m_linearize.value_or(m_bound_provider != nullptr &&
+                                                m_uncertainty_reformulation == UncertaintyReformulation::None);
 
     if (linearize && !m_bound_provider) {
         throw Exception("Linearizing the products of the leader's variables and the duals requires bounds on the duals "
                         "(with_bound_provider).");
+    }
+    if (m_uncertainty_reformulation == UncertaintyReformulation::Bilevel_BEERS && !m_uncertainty_optimizer) {
+        throw Exception("D-BEERS requires an uncertainty bilevel optimizer.");
     }
 
     auto* result = new Optimizers::Bilevel::MinMax::Dualize(t_model,
                                                             *m_description,
                                                             *m_single_level_optimizer,
                                                             m_bound_provider,
-                                                            linearize);
+                                                            linearize,
+                                                            m_binary_leader_conversion,
+                                                            m_uncertainty_reformulation,
+                                                            m_uncertainty_optimizer.get());
 
     return result;
 }
@@ -56,15 +83,21 @@ idol::Bilevel::MinMax::Dualize::Dualize(const idol::Bilevel::MinMax::Dualize &t_
         : OptimizerFactoryWithDefaultParameters<Dualize>(t_src),
           m_description(t_src.m_description),
           m_single_level_optimizer(t_src.m_single_level_optimizer ? t_src.m_single_level_optimizer->clone() : nullptr),
+          m_uncertainty_optimizer(t_src.m_uncertainty_optimizer ? t_src.m_uncertainty_optimizer->clone() : nullptr),
           m_bound_provider(t_src.m_bound_provider ? t_src.m_bound_provider->clone() : nullptr),
-          m_linearize(t_src.m_linearize) {
+          m_linearize(t_src.m_linearize),
+          m_binary_leader_conversion(t_src.m_binary_leader_conversion),
+          m_uncertainty_reformulation(t_src.m_uncertainty_reformulation) {
 
+}
+
+idol::Bilevel::MinMax::Dualize& idol::Bilevel::MinMax::Dualize::with_binary_leader_conversion(const std::vector<Var>& t_variables) {
+    m_binary_leader_conversion = t_variables;
+    return *this;
 }
 
 idol::Model
 idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const idol::Bilevel::Description &t_description) {
-
-    assert((t_model.get_obj_expr().affine().linear() + t_description.lower_level_obj().affine().linear()).is_zero(1e-3));
 
     auto& env = t_model.env();
 
@@ -74,15 +107,112 @@ idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const ido
     reformulator.add_coupling_variables(result);
     reformulator.add_coupling_constraints(result);
     reformulator.add_dual(result, false);
-    result.set_obj_expr(-reformulator.get_dual_obj_expr()
-                        + t_model.get_obj_expr().affine().constant()
-                        + t_description.lower_level_obj().affine().constant());
+    result.set_obj_expr(leader_only_offset(t_model, t_description) - reformulator.get_dual_obj_expr());
 
     return std::move(result);
 }
 
 void idol::Bilevel::MinMax::Dualize::set_bilevel_description(const idol::Bilevel::Description &t_bilevel_description) {
     m_description = &t_bilevel_description;
+}
+
+idol::Bilevel::MinMax::Dualize& idol::Bilevel::MinMax::Dualize::with_uncertainty_reformulation(
+        UncertaintyReformulation t_value) {
+    m_uncertainty_reformulation = t_value;
+    return *this;
+}
+
+idol::Bilevel::MinMax::Dualize& idol::Bilevel::MinMax::Dualize::with_uncertainty_optimizer(
+        const OptimizerFactory& t_optimizer) {
+    if (m_uncertainty_optimizer) { throw Exception("An uncertainty optimizer was already set."); }
+    m_uncertainty_optimizer.reset(t_optimizer.clone());
+    return *this;
+}
+
+std::pair<idol::Model, idol::Bilevel::Description>
+idol::Bilevel::MinMax::Dualize::make_uncertainty_bilevel_model(
+        const Model& t_model, const Bilevel::Description& t_description) {
+    auto recourse_dual = make_model(t_model, t_description);
+    return make_uncertainty_bilevel_model(t_model, t_description, recourse_dual);
+}
+
+std::pair<idol::Model, idol::Bilevel::Description>
+idol::Bilevel::MinMax::Dualize::make_uncertainty_bilevel_model(
+        const Model& t_model, const Bilevel::Description& t_description, const Model& recourse_dual) {
+    const auto uncertainty_var = [&](const Var& t_var) {
+        return t_model.has(t_var) && t_description.is_upper(t_var);
+    };
+    const auto uncertainty_ctr = [&](const Ctr& t_ctr) {
+        return t_model.has(t_ctr) && t_description.is_upper(t_ctr);
+    };
+    Reformulators::KKT uncertainty_dual(recourse_dual, recourse_dual.get_obj_expr(),
+                                         uncertainty_var, uncertainty_ctr,
+                                         [](const QCtr&) { return false; });
+    Model result(t_model.env());
+    uncertainty_dual.add_coupling_variables(result);
+    uncertainty_dual.add_coupling_constraints(result);
+    uncertainty_dual.add_dual_variables(result);
+    uncertainty_dual.add_dual_constraints(result);
+    result.set_obj_expr(uncertainty_dual.get_dual_obj_expr());
+
+    Bilevel::Description description(t_model.env());
+    for (const auto& var : result.vars()) {
+        if (!recourse_dual.has(var)) { description.make_lower_level(var); }
+    }
+    for (const auto& ctr : result.ctrs()) {
+        if (!recourse_dual.has(ctr)) { description.make_lower_level(ctr); }
+    }
+    description.set_lower_level_obj(-uncertainty_dual.get_dual_obj_expr());
+    return { std::move(result), std::move(description) };
+}
+
+idol::Model idol::Bilevel::MinMax::Dualize::make_model(
+        const Model& t_model, const Bilevel::Description& t_description,
+        UncertaintyReformulation t_reformulation,
+        Reformulators::KKT::BoundProvider* t_bound_provider) {
+    if (t_reformulation == UncertaintyReformulation::None) {
+        return make_model(t_model, t_description);
+    }
+    if (t_reformulation == UncertaintyReformulation::Bilevel_BEERS) {
+        throw Exception("Use make_uncertainty_bilevel_model for D-BEERS.");
+    }
+    if (t_reformulation == UncertaintyReformulation::KKT_BigM && !t_bound_provider) {
+        throw Exception("D-KKT-BigM requires bounds on uncertainty duals and slacks.");
+    }
+    for (const auto& var : t_model.vars()) {
+        if (t_description.is_upper(var) && t_model.get_var_type(var) != Continuous) {
+            throw Exception("The uncertainty-optimality reformulation requires continuous uncertainty.");
+        }
+    }
+    if (t_model.qctrs().size() > 0) {
+        throw Exception("The uncertainty-optimality reformulation requires linear constraints.");
+    }
+    // The recourse LP dual is min_{u,lambda} -Q_dual(u,lambda). For each lambda,
+    // minimize its objective over the uncertainty polytope. KKT or strong duality
+    // certifies that inner LP; its dual objective removes every u*lambda product.
+    auto recourse_dual = make_model(t_model, t_description);
+    const auto uncertainty_var = [&](const Var& t_var) {
+        return t_model.has(t_var) && t_description.is_upper(t_var);
+    };
+    const auto uncertainty_ctr = [&](const Ctr& t_ctr) {
+        return t_model.has(t_ctr) && t_description.is_upper(t_ctr);
+    };
+    Reformulators::KKT uncertainty_kkt(recourse_dual, recourse_dual.get_obj_expr(),
+                                        uncertainty_var, uncertainty_ctr,
+                                        [](const QCtr&) { return false; });
+    Model result(t_model.env());
+    uncertainty_kkt.add_coupling_variables(result);
+    uncertainty_kkt.add_coupling_constraints(result);
+    if (t_reformulation == UncertaintyReformulation::StrongDuality_NLP) {
+        uncertainty_kkt.add_strong_duality_reformulation(result);
+    } else if (t_reformulation == UncertaintyReformulation::KKT_BigM) {
+        uncertainty_kkt.add_kkt_reformulation(result, *t_bound_provider);
+    } else {
+        uncertainty_kkt.add_kkt_reformulation(result,
+            t_reformulation == UncertaintyReformulation::KKT_SOS1);
+    }
+    result.set_obj_expr(uncertainty_kkt.get_dual_obj_expr());
+    return result;
 }
 
 idol::Model
@@ -98,9 +228,7 @@ idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const ido
     reformulator.add_coupling_variables(result);
     reformulator.add_coupling_constraints(result);
     reformulator.add_dual(result, false);
-    result.set_obj_expr(-reformulator.get_dual_obj_expr()
-                        + t_model.get_obj_expr().affine().constant()
-                        + t_description.lower_level_obj().affine().constant());
+    result.set_obj_expr(leader_only_offset(t_model, t_description) - reformulator.get_dual_obj_expr());
     reformulator.add_bounds_on_dual_variables(result, t_bound_provider);
 
     if (!t_linearize) {
@@ -113,7 +241,7 @@ idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const ido
     for (const auto& [pair, coefficient] : obj) {
 
         if (t_model.has(pair.first) && t_model.has(pair.second)) {
-            continue;
+            throw Exception("MinMax::Dualize MILP requires a leader objective affine in uncertainty.");
         }
 
         std::optional<Var> original_var, dual_var;

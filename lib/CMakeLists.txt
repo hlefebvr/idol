@@ -288,6 +288,8 @@ add_library(idol STATIC
         include/idol/robust/optimizers/column-and-constraint-generation/separation/Separation.h
         include/idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h
         src/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.cpp
+        src/robust/optimizers/column-and-constraint-generation/separation/CVCCGSeparation.cpp
+        src/robust/optimizers/column-and-constraint-generation/separation/ADMSeparation.cpp
         src/robust/optimizers/column-and-constraint-generation/separation/Separation.cpp
         include/idol/robust/optimizers/column-and-constraint-generation/separation/UnifiedSeparation.h
         src/robust/optimizers/column-and-constraint-generation/separation/UnifiedSeparation.cpp

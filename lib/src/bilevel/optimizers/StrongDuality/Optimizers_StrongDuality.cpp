@@ -9,11 +9,13 @@
 idol::Optimizers::Bilevel::StrongDuality::StrongDuality(const Model& t_parent,
                                                        const idol::Bilevel::Description &t_description,
                                                        const OptimizerFactory &t_deterministic_optimizer,
-                                                       bool t_single_leader_multi_follower)
+                                                       bool t_single_leader_multi_follower,
+                                                       const Reformulators::KKT::BoundProvider* t_linearization_bounds)
         : Algorithm(t_parent),
           m_description(t_description),
           m_single_leader_multi_follower(t_single_leader_multi_follower),
-          m_deterministic_optimizer(t_deterministic_optimizer.clone()) {
+          m_deterministic_optimizer(t_deterministic_optimizer.clone()),
+          m_linearization_bounds(t_linearization_bounds ? t_linearization_bounds->clone() : nullptr) {
 
 }
 
@@ -92,10 +94,13 @@ void idol::Optimizers::Bilevel::StrongDuality::write(const std::string &t_name) 
 void idol::Optimizers::Bilevel::StrongDuality::hook_optimize() {
 
     if (!m_deterministic_model) {
+        if (m_linearization_bounds && m_single_leader_multi_follower) {
+            throw Exception("Strong-duality MILP does not support multiple followers.");
+        }
         m_deterministic_model = std::make_unique<Model>(
-                idol::Bilevel::StrongDuality::make_model(parent(),
-                                                         m_description,
-                                                         m_single_leader_multi_follower));
+                m_linearization_bounds
+                ? idol::Bilevel::StrongDuality::make_model(parent(), m_description, *m_linearization_bounds)
+                : idol::Bilevel::StrongDuality::make_model(parent(), m_description, m_single_leader_multi_follower));
         m_deterministic_model->use(*m_deterministic_optimizer);
     }
 

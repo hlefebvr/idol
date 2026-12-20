@@ -7,6 +7,7 @@
 #include <fstream>
 
 #include "BBBB.h"
+#include "ConfiguredAlgorithm.h"
 #include "Convexification.h"
 #include "CCG_CV.h"
 #include "CCG_ALD.h"
@@ -44,7 +45,7 @@ RobustMethodManager::RobustMethodManager(const Arguments& t_args) : AbstractMeth
 
 }
 
-void RobustMethodManager::set_problem(const idol::Model& t_model, const idol::Robust::Description& t_robust_description, const std::optional<idol::Bilevel::Description>& t_bilevel_description) {
+void RobustMethodManager::set_problem(const idol::Model& t_model, const idol::Robust::Description& t_robust_description, const std::optional<idol::Bilevel::Description>& t_bilevel_description, bool t_certified_zero_one_polytope) {
 
     m_model = &t_model;
     m_robust_description = &t_robust_description;
@@ -56,12 +57,17 @@ void RobustMethodManager::set_problem(const idol::Model& t_model, const idol::Ro
 
     do_stage_analysis();
     do_uncertainty_set_analysis();
+    m_uncertainty_set_analysis.is_zero_one_polytope = t_certified_zero_one_polytope;
 
     do_method_analysis(other_methods(), false);
 
 }
 
 void RobustMethodManager::set_optimizer(idol::Model& t_model) const {
+    if (!m_arguments.algorithm.empty() && m_arguments.algorithm != "BBBB") {
+        RobustMethods::configure_algorithm(t_model, *this);
+        return;
+    }
     std::cout << "-- Applicable methods are [";
     bool is_first = true;
     for (const auto& method : applicable_methods()) {
@@ -73,7 +79,10 @@ void RobustMethodManager::set_optimizer(idol::Model& t_model) const {
         std::cout << method->name();
     }
     std::cout << "]\n";
-    const auto& method = get_method(m_arguments.method);
+    if (m_arguments.algorithm == "BBBB" && !m_arguments.method.empty()) {
+        throw idol::Exception("Use either --algorithm or --method, not both.");
+    }
+    const auto& method = get_method(m_arguments.algorithm == "BBBB" ? "BBBB" : m_arguments.method);
     std::cout << "-- Using method " << method.name() << '.' << std::endl;
     if (m_arguments.max_min_use_iis && method.name() != "BBBB") {
         std::cerr << "The --iis option is only available with --method BBBB." << std::endl;
@@ -85,7 +94,7 @@ void RobustMethodManager::set_optimizer(idol::Model& t_model) const {
         std::cerr << "The --bbbb-* options are only available with --method BBBB." << std::endl;
         exit(1);
     }
-    if (m_arguments.inexact && method.name().rfind("CCG_ALD", 0) != 0) {
+    if (m_arguments.inexact == "on" && method.name().rfind("CCG_ALD", 0) != 0) {
         std::cerr << "The --inexact option is only available with CCG_ALD methods." << std::endl;
         exit(1);
     }

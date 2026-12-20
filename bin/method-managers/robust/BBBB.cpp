@@ -70,6 +70,14 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
 
     // The node oracle: given (--oracle), or chosen from the problem.
     std::string oracle = args.max_min_oracle;
+    if (!args.separation.empty()) {
+        if (!oracle.empty()) {
+            throw idol::Exception("Use either --separation or --oracle for BBBB, not both.");
+        }
+        if (args.separation == "CVCCG") { oracle = "critical-value"; }
+        else if (args.separation == "DW") { oracle = "dantzig-wolfe"; }
+        else { throw idol::Exception("BBBB supports --separation CVCCG or DW."); }
+    }
     if (oracle.empty()) {
         if (objective_uncertainty_only && continuous_uncertainty) {
             oracle = "cut-generation";

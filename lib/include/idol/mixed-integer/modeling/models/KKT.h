@@ -49,6 +49,7 @@ class idol::Reformulators::KKT {
 public:
     class BoundProvider;
     class BoundProviderMap;
+    class BoundProviderConstant;
 
     KKT(const Model& t_parent,
               const QuadExpr<Var, double>& t_primal_objective,
@@ -174,6 +175,20 @@ public:
     [[nodiscard]] BoundProvider* clone() const override;
 
     static BoundProviderMap from_file(const std::string& t_filename);
+};
+
+/** A user-certified common absolute bound for KKT duals and complementarity slacks. */
+class idol::Reformulators::KKT::BoundProviderConstant : public BoundProvider {
+    double m_bound;
+public:
+    explicit BoundProviderConstant(double t_bound);
+    double get_ctr_dual_lb(const Ctr&) override { return -m_bound; }
+    double get_ctr_dual_ub(const Ctr&) override { return m_bound; }
+    double get_ctr_slack_lb(const Ctr&) override { return -m_bound; }
+    double get_ctr_slack_ub(const Ctr&) override { return m_bound; }
+    double get_var_lb_dual_ub(const Var&) override { return m_bound; }
+    double get_var_ub_dual_lb(const Var&) override { return -m_bound; }
+    [[nodiscard]] BoundProvider* clone() const override { return new BoundProviderConstant(*this); }
 };
 
 #endif //IDOL_KKT_H

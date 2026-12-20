@@ -8,6 +8,7 @@
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/general/optimizers/Algorithm.h"
 #include "idol/mixed-integer/modeling/models/KKT.h"
+#include "idol/bilevel/optimizers/MinMaxDualize/MinMax_Dualize.h"
 
 namespace idol::Optimizers::Bilevel::MinMax {
     class Dualize;
@@ -16,10 +17,16 @@ namespace idol::Optimizers::Bilevel::MinMax {
 class idol::Optimizers::Bilevel::MinMax::Dualize : public Algorithm {
     const idol::Bilevel::Description& m_description;
     std::unique_ptr<OptimizerFactory> m_deterministic_optimizer;
+    std::unique_ptr<OptimizerFactory> m_uncertainty_optimizer;
     std::unique_ptr<Model> m_deterministic_model;
+    std::unique_ptr<Model> m_recourse_dual_model;
+    std::unique_ptr<idol::Bilevel::Description> m_uncertainty_description;
+    std::unique_ptr<Model> m_recovery_model;
     std::unique_ptr<Model> m_lower_level_model;
     std::unique_ptr<Reformulators::KKT::BoundProvider> m_bound_provider;
     const bool m_linearize;
+    const std::vector<Var> m_binary_leader_conversion;
+    const idol::Bilevel::MinMax::Dualize::UncertaintyReformulation m_uncertainty_reformulation;
 
     const bool m_skip_solving_lower_level = false;
 
@@ -27,12 +34,16 @@ class idol::Optimizers::Bilevel::MinMax::Dualize : public Algorithm {
     void solve_lower_level();
 
     void create_deterministic_model_if_not_exists();
+    void invalidate();
 public:
     Dualize(const Model& t_parent,
             const idol::Bilevel::Description& t_description,
             const OptimizerFactory& t_deterministic_optimizer,
             const std::unique_ptr<Reformulators::KKT::BoundProvider>& t_bound_provider,
-            bool t_linearize);
+            bool t_linearize,
+            const std::vector<Var>& t_binary_leader_conversion,
+            idol::Bilevel::MinMax::Dualize::UncertaintyReformulation t_uncertainty_reformulation,
+            const OptimizerFactory* t_uncertainty_optimizer);
 
     [[nodiscard]] std::string name() const override;
 

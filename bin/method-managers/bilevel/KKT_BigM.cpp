@@ -3,6 +3,7 @@
 //
 
 #include "KKT_BigM.h"
+#include "../../BoundProvider.h"
 #include "../milp/MILPMethodManager.h"
 #include "idol/bilevel/optimizers/KKT/KKT.h"
 
@@ -36,8 +37,8 @@ std::unique_ptr<idol::OptimizerFactory> BilevelMethods::KKT_BigM::get_optimizer_
     auto kkt = idol::Bilevel::KKT(t_parent.bilevel_description());
     kkt.with_single_level_optimizer(*sub_milp_optimizer);
 
-    auto bound_provider = idol::Reformulators::KKT::BoundProviderMap::from_file(args.bound_provider);
-    kkt.with_bound_provider(bound_provider);
+    auto bound_provider = read_bound_provider(args.bound_provider);
+    kkt.with_bound_provider(*bound_provider);
 
     result.reset(kkt.clone());
 

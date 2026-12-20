@@ -7,6 +7,7 @@
 
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/general/optimizers/Algorithm.h"
+#include "idol/mixed-integer/modeling/models/KKT.h"
 
 namespace idol::Optimizers::Bilevel {
     class StrongDuality;
@@ -16,6 +17,7 @@ class idol::Optimizers::Bilevel::StrongDuality : public Algorithm {
     const idol::Bilevel::Description& m_description;
     bool m_single_leader_multi_follower = false;
     std::unique_ptr<OptimizerFactory> m_deterministic_optimizer;
+    std::unique_ptr<Reformulators::KKT::BoundProvider> m_linearization_bounds;
     std::unique_ptr<Model> m_deterministic_model;
 
     void throw_if_no_deterministic_model() const;
@@ -23,7 +25,8 @@ public:
     StrongDuality(const Model& t_parent,
                   const idol::Bilevel::Description& t_description,
                   const OptimizerFactory& t_deterministic_optimizer,
-                  bool t_single_leader_multi_follower = false);
+                  bool t_single_leader_multi_follower = false,
+                  const Reformulators::KKT::BoundProvider* t_linearization_bounds = nullptr);
 
     [[nodiscard]] std::string name() const override;
 

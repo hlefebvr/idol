@@ -119,6 +119,22 @@ idol_cl --version
 </ul>
 </div>
 
+\section robust_cli_example Robust optimization from the CLI
+
+Keep the deterministic model, stage description, uncertainty parameterization and uncertainty set in separate files. Choose the algorithm and adversarial formulation at the command line:
+
+```shell
+idol_cl robust show model.mps --aux stages.aux --par params.par --unc uncertainty.mps
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm SICG --separation D-KKT-SOS1 --complete-recourse --heuristic on
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm CCG --separation ALD --verification deferred --inexact on
+```
+
+See \ref cli_reference for the available formulations and their assumptions.
+
 \section highlights Highlights
 
 <div id="feature-highlights">

@@ -36,6 +36,15 @@ add_test(NAME robust.cli.zero-one-vertices
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/zero-one-vertices.cmake)
 set_tests_properties(robust.cli.zero-one-vertices PROPERTIES LABELS "robust;CLI;GLPK;free-solver" TIMEOUT 20)
 
+add_test(NAME robust.cli.configured-algorithms
+        COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:idol_cl>
+                -DDATA=${CMAKE_SOURCE_DIR}/tests/data/robust/zero-one-vertices
+                -DADM_DATA=${CMAKE_SOURCE_DIR}/tests/data/robust/heuristic-adm
+                -DHAS_MIBS=${USE_MIBS}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/configured-cli.cmake)
+set_tests_properties(robust.cli.configured-algorithms PROPERTIES
+        LABELS "robust;CLI;GLPK;free-solver" TIMEOUT 30)
+
 # The critical-value node optimizer may add a cut after its last master solve. The consensus callback must still be
 # able to read its last solved uncertainty point. This small MKP fixture reproduces the stale-master crash.
 set(bbbb_cv_data "${CMAKE_SOURCE_DIR}/tests/data/robust/bbbb-critical-value")

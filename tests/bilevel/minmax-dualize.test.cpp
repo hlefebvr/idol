@@ -19,6 +19,8 @@
 #include "idol/modeling.h"
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/bilevel/optimizers/MinMaxDualize/MinMax_Dualize.h"
+#include "idol/bilevel/optimizers/KKT/KKT.h"
+#include "idol/bilevel/optimizers/wrappers/Beers/Beers.h"
 #include "idol/mixed-integer/modeling/models/KKT.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/mixed-integer/optimizers/wrappers/SCIP/SCIP.h"
@@ -145,6 +147,111 @@ TEST_CASE("MinMax::Dualize solves an LP interdiction game as an NLP", "[minmax-d
     std::vector<bool> removed;
     for (const auto& x_j : game.x) { removed.push_back(game.model.get_var_primal(x_j) > .5); }
     CHECK(fractional_knapsack(small_instance, removed) == Approx(expected));
+}
+
+TEST_CASE("MinMax::Dualize KKT of continuous uncertainty recovers a worst-case point", "[minmax-dualize]") {
+    Env env;
+    Model model(env);
+    Bilevel::Description description(env);
+    const auto u1 = model.add_var(0., 1., Continuous, 0., "u1");
+    const auto u2 = model.add_var(0., 1., Continuous, 0., "u2");
+    const auto y = model.add_var(0., 2., Continuous, 0., "y");
+    model.add_ctr(u1 + u2 <= 1., "budget");
+    const auto recourse = model.add_ctr(y - 2. * u1 - u2 >= 0., "recourse");
+    description.make_lower_level(y);
+    description.make_lower_level(recourse);
+    model.set_obj_expr(.3 * u1 - y);
+    description.set_lower_level_obj(y);
+
+    auto dualize = Bilevel::MinMax::Dualize(description);
+    dualize.with_single_level_optimizer(GLPK());
+    dualize.with_bound_provider(Reformulators::KKT::BoundProviderConstant(10.));
+    dualize.with_linearization(false);
+    dualize.with_uncertainty_reformulation(Bilevel::MinMax::Dualize::UncertaintyReformulation::KKT_BigM);
+    model.use(dualize);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Approx(-1.7));
+    CHECK(model.get_best_bound() == Approx(-1.7));
+    CHECK(model.get_var_primal(u1) == Approx(1.));
+    CHECK(model.get_var_primal(u2) == Approx(0.));
+    model.optimize();
+    CHECK(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Approx(-1.7));
+}
+
+TEST_CASE("MinMax::Dualize builds the D-BEERS uncertainty bilevel model", "[minmax-dualize]") {
+    Env env;
+    Model model(env);
+    Bilevel::Description description(env);
+    const auto u = model.add_var(0., 1., Continuous, 0., "u");
+    const auto y = model.add_var(0., 2., Continuous, 0., "y");
+    const auto recourse = model.add_ctr(y - u >= 0., "recourse");
+    description.make_lower_level(y);
+    description.make_lower_level(recourse);
+    model.set_obj_expr(-y);
+    description.set_lower_level_obj(y);
+
+    auto [dual_bilevel, dual_description] =
+        Bilevel::MinMax::Dualize::make_uncertainty_bilevel_model(model, description);
+    dual_bilevel.use(Bilevel::KKT(dual_description)
+        .with_sos1_constraints(true)
+        .with_single_level_optimizer(SCIP()));
+    dual_bilevel.optimize();
+    REQUIRE(dual_bilevel.get_status() == Optimal);
+    CHECK(dual_bilevel.get_best_obj() == Approx(-1.));
+    CHECK(dual_bilevel.get_best_bound() == Approx(-1.));
+}
+
+TEST_CASE("MinMax::Dualize solves D-BEERS and recovers the original uncertainty", "[minmax-dualize]") {
+    if (!Bilevel::Beers::is_available()) { SKIP("Beers C API is unavailable"); }
+    Env env;
+    Model model(env);
+    Bilevel::Description description(env);
+    const auto u = model.add_var(0., 1., Continuous, 0., "u");
+    const auto y = model.add_var(0., 2., Continuous, 0., "y");
+    const auto recourse = model.add_ctr(y - u >= 0., "recourse");
+    description.make_lower_level(y);
+    description.make_lower_level(recourse);
+    model.set_obj_expr(-y);
+    description.set_lower_level_obj(y);
+
+    auto dualize = Bilevel::MinMax::Dualize(description);
+    dualize.with_single_level_optimizer(SCIP());
+    dualize.with_uncertainty_optimizer(Bilevel::Beers());
+    dualize.with_uncertainty_reformulation(Bilevel::MinMax::Dualize::UncertaintyReformulation::Bilevel_BEERS);
+    model.use(dualize);
+    for (unsigned int solve = 0; solve < 2; ++solve) {
+        model.optimize();
+        REQUIRE(model.get_status() == Optimal);
+        CHECK(model.get_best_obj() == Approx(-1.));
+        CHECK(model.get_best_bound() == Approx(-1.));
+        CHECK(model.get_var_primal(u) == Approx(1.));
+        CHECK(model.get_var_primal(y) == Approx(1.));
+    }
+}
+
+TEST_CASE("MinMax::Dualize preserves affine leader-only objective uncertainty", "[minmax-dualize]") {
+    Env env;
+    Model model(env);
+    Bilevel::Description description(env);
+    const auto u = model.add_var(0., 1., Binary, 0., "u");
+    const auto y = model.add_var(0., 2., Continuous, 0., "y");
+    const auto recourse = model.add_ctr(y - u >= 0., "recourse");
+    description.make_lower_level(y);
+    description.make_lower_level(recourse);
+    model.set_obj_expr(.3 * u - y);
+    description.set_lower_level_obj(y);
+
+    auto dualize = Bilevel::MinMax::Dualize(description);
+    dualize.with_single_level_optimizer(GLPK());
+    dualize.with_bound_provider(Reformulators::KKT::BoundProviderConstant(10.));
+    model.use(dualize);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == Approx(-.7));
+    CHECK(model.get_best_bound() == Approx(-.7));
+    CHECK(model.get_var_primal(u) == Approx(1.));
 }
 
 TEST_CASE("MinMax::Dualize solves an LP interdiction game as an NLP with bounds on the duals", "[minmax-dualize]") {

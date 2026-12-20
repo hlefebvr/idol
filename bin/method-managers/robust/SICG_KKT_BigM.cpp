@@ -1,4 +1,5 @@
 #include "SICG_KKT_BigM.h"
+#include "../../BoundProvider.h"
 #include "SICG_Configuration.h"
 
 #include "idol/bilevel/optimizers/KKT/KKT.h"
@@ -29,8 +30,8 @@ void RobustMethods::SICG_KKT_BigM::set_optimizer(idol::Model& t_model, const Rob
 
     auto kkt = idol::Bilevel::KKT();
     kkt.with_single_level_optimizer(*sub_milp_optimizer);
-    auto bound_provider = idol::Reformulators::KKT::BoundProviderMap::from_file(args.bound_provider);
-    kkt.with_bound_provider(bound_provider);
+    auto bound_provider = read_bound_provider(args.bound_provider);
+    kkt.with_bound_provider(*bound_provider);
 
     if (!args.complete_recourse) {
         auto feasibility = idol::Robust::CCG::FeasibilitySeparation();

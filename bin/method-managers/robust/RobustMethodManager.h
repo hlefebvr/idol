@@ -87,7 +87,9 @@ protected:
 public:
     RobustMethodManager(const Arguments& t_args);
 
-    void set_problem(const idol::Model& t_model, const idol::Robust::Description& t_robust_description, const std::optional<idol::Bilevel::Description>& t_bilevel_description);
+    void set_problem(const idol::Model& t_model, const idol::Robust::Description& t_robust_description,
+                     const std::optional<idol::Bilevel::Description>& t_bilevel_description,
+                     bool t_certified_zero_one_polytope = false);
     [[nodiscard]] const idol::Robust::Description& robust_description() const { return *m_robust_description; }
     [[nodiscard]] const idol::Bilevel::Description& bilevel_description() const { return *m_bilevel_description; }
     [[nodiscard]] const Arguments& args() const { return m_arguments; }

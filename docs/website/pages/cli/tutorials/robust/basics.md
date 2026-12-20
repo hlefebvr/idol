@@ -274,16 +274,16 @@ idol_cl robust solve model.mps \
     --aux instance.aux --par params.par --unc instance-unc.mps
 ```
 
-A specific CCG method is selected with `--method`:
+A CCG formulation is selected with `--algorithm` and `--separation`:
 
 ```shell
 idol_cl robust solve model.mps \
     --aux instance.aux --par params.par --unc instance-unc.mps \
-    --method CCG_KKT_SOS1
+    --algorithm CCG --separation KKT-SOS1
 ```
 
-`idol_cl robust list model.mps --aux instance.aux --par params.par --unc instance-unc.mps`
-reports every applicable method.
+`idol_cl robust show model.mps --aux instance.aux --par params.par --unc instance-unc.mps`
+reports detected assumptions and method choices. The older `--method CCG_KKT_SOS1` form remains available.
 
 \section cli_robust_ccg_methods CCG Separation Methods
 
@@ -294,16 +294,16 @@ their assumptions on the uncertainty set and the second stage.
 
 | Method | Uncertainty set | Second stage | Extra requirement |
 |:-------|:----------------|:-------------|:------------------|
-| `CCG_KKT_SOS1` | Any (continuous or integer) | Continuous LP | Solver with SOS1 (Gurobi, CPLEX) |
-| `CCG_KKT_BigM` | Any (continuous or integer) | Continuous LP | Valid `--bound-provider` file |
-| `CCG_Farkas`   | Binary or \f$\{0,1\}\f$ polytope | Continuous LP | — |
-| `SICG_Farkas`  | Binary | Continuous LP | No objective uncertainty |
-| `SICG_Dual` | Binary | Continuous LP | No objective uncertainty; valid dual bounds in `--bound-provider` file |
-| `SICG_KKT_SOS1` | Any (continuous or integer) | Continuous LP | Solver with SOS1 |
-| `SICG_KKT_BigM` | Any (continuous or integer) | Continuous LP | Valid `--bound-provider` file |
-| `CCG_MibS`     | General integer | LP or MIP | MibS; `--complete-recourse` when the recourse is always feasible |
-| `CCG_ALD`      | Binary | LP or MIP | Solver with SOS1 (Gurobi, CPLEX) |
-| `CCG_ALD_Systematic`, `CCG_ALD_Lazy`, `CCG_ALD_Deferred` | Binary | LP or MIP | Solver with SOS1 (Gurobi, CPLEX) |
+| `KKT-NLP`, `KKT-SOS1`, `KKT-BigM` | Any (continuous or integer) | Continuous LP | NLP, SOS1, or valid KKT bounds |
+| `SD-NLP`, `SD-MILP` | Continuous or binary | Continuous LP | NLP or binary uncertainty with valid bounds |
+| `D-MILP` with `--separation-type unified` | Binary or certified \f$\{0,1\}\f$ polytope | Continuous LP | Unified feasibility and optimality separation |
+| `D-NLP`, `D-MILP` | Continuous or binary | Continuous LP | Affine objective uncertainty; D-MILP needs binary uncertainty or certified binary vertices and valid dual bounds |
+| `D-KKT-NLP`, `D-KKT-SOS1`, `D-KKT-BigM`, `D-SD-NLP`, `D-BEERS` | Continuous | Continuous LP | Uncertainty-independent recourse objective; matching solver and bounds |
+| `BEERS` | Continuous | Continuous LP | BEERS installed |
+| `MibS` | General integer | LP or MIP | MibS installed |
+| `ALD`, `ALD-BigM` | Binary | LP or MIP | SOS1 verification or certified exact `--rho` |
+| `ALD-D` | Binary | Continuous LP | Dualized augmented Lagrangian, constant recourse objective and certified exact `--rho` |
+| `CVCCG` | Binary or integer | LP or MIP | CCG requires complete recourse, integer first-stage decisions and no matrix uncertainty |
 
 **`CCG_KKT_SOS1`** solves the adversarial problem via its KKT
 single-level reformulation with SOS1 complementarities. Requires a
@@ -311,33 +311,34 @@ solver with SOS1 support and a continuous recourse.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --method CCG_KKT_SOS1
+    --algorithm CCG --separation KKT-SOS1
 ```
 
-**`CCG_KKT_BigM`** uses big-M bounds supplied for the KKT models built by
-the feasibility and optimality separators. The file must contain valid bounds
-for those generated models, including any added feasibility slacks.
+**`KKT-BigM`** uses big-M bounds supplied for the KKT models built by
+the feasibility and optimality separators. `--bound-provider` accepts either a
+certified uniform positive bound or a file with individual bounds. The bound
+must cover both generated models, including any added feasibility slacks.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --method CCG_KKT_BigM --bound-provider bounds.txt
+    --algorithm CCG --separation KKT-BigM --bound-provider bounds.txt
 ```
 
-**`CCG_Farkas`** uses `UnifiedSeparation`, a Farkas-based separation valid when
-\f$U\f$ is binary or a \f$\{0,1\}\f$ polytope. No commercial solver
-required.
+For binary uncertainty, `--separation D-MILP --separation-type unified`
+dualizes the unified feasibility and optimality separation LP. No commercial
+solver is required.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --method CCG_Farkas
+    --algorithm CCG --separation D-MILP --separation-type unified
 ```
 
 **`SICG_Farkas`**, **`SICG_Dual`**, **`SICG_KKT_SOS1`** and **`SICG_KKT_BigM`** use
-Benders cuts and an inner separation over pooled scenarios. All three enable
+Benders cuts and an inner separation over pooled scenarios. All four enable
 cut selection and pool expansion (the SICG-PECS configuration). The Farkas
 and KKT outer separators match their corresponding `CCG_*` methods.
 
-`SICG_Dual` dualizes the recourse LP in the outer separator and exactly
+`D-MILP` dualizes the recourse LP in the outer separator and exactly
 linearizes products of binary uncertainty variables and bounded dual variables.
 Its bounds file must contain valid bounds for both generated separation models
 unless `--complete-recourse` skips feasibility separation. Equality-row duals
@@ -345,12 +346,12 @@ need separate `@CTR_DUAL_LB` and `@CTR_DUAL_UB` entries.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --method SICG_Dual --bound-provider bounds.txt
+    --algorithm SICG --separation D-MILP --bound-provider bounds.txt
 ```
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --method SICG_Farkas
+    --algorithm SICG --separation D-MILP --separation-type unified
 ```
 
 **`CCG_MibS`** hands the adversarial problem to MibS when \f$U\f$ has
@@ -372,13 +373,13 @@ comparing child bounds and solve times.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --method BBBB --oracle critical-value --bbbb-branching meb \
+    --algorithm BBBB --separation CVCCG --bbbb-branching meb \
     --bbbb-branch-diagnostics branches.csv
 ```
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --method CCG_MibS --complete-recourse
+    --algorithm CCG --separation MibS --complete-recourse
 ```
 
 **`CCG_ALD`** solves the adversarial problem by the augmented Lagrangian dual method of Subramanyam (2022), with
@@ -386,17 +387,45 @@ the correction of Lefebvre and Subramanyam (2025), when \f$U\f$ is binary. The s
 variables. `CCG_ALD` is an alias for `CCG_ALD_Lazy`: the penalty is verified when separation finds no violated
 scenario. `CCG_ALD_Systematic` verifies at each adversary solve, while `CCG_ALD_Deferred` postpones verification
 until the CCG algorithm needs a certified upper bound. These three configurations preserve certified results.
-The optional `--inexact` flag uses the library's inexact master strategy with its default settings. Requires a
+The optional `--inexact on` setting uses the library's inexact master strategy with its default settings. Requires a
 solver with SOS1 support; see \ref lib_bilevel_augmented_lagrangian.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --method CCG_ALD
+    --algorithm CCG --separation ALD --verification lazy
 ```
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --method CCG_ALD_Deferred --inexact
+    --algorithm CCG --separation ALD --verification deferred --inexact on
+```
+
+With a certified exact penalty, `ALD-BigM` bypasses penalty verification:
+
+```shell
+idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
+    --algorithm CCG --separation ALD-BigM --rho 100
+```
+
+For continuous recourse with an uncertainty-independent recourse objective, the draft's `ALD-D` uses the dualized inner LP:
+
+```shell
+idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
+    --algorithm CCG --separation ALD-D --rho 100 --complete-recourse
+```
+
+Continuous uncertainty can be kept continuous and separated after dualizing recourse:
+
+```shell
+idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
+    --algorithm SICG --separation D-KKT-SOS1 --complete-recourse --heuristic on
+```
+
+The same critical-value oracle can be used inside CCG for complete recourse, integer first-stage decisions and no uncertain matrix coefficients:
+
+```shell
+idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
+    --algorithm CCG --separation CVCCG --complete-recourse
 ```
 
 \note No separation method certifies robustness from a heuristic

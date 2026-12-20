@@ -11,7 +11,7 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/logs/Info.h"
 
 enum ProblemType { MILP, RobustProblem, AdjustableRobustProblem, BilevelProblem };
-enum SubCommand { Solve, List, Convert, None };
+enum SubCommand { Solve, List, Show, Convert, None };
 
 std::ostream& operator<<(std::ostream& t_os, ProblemType t_problem_type);
 
@@ -55,7 +55,13 @@ public:
     std::string max_min_branch_diagnostics;
     std::string max_min_node_selection;
     std::string max_min_branching;
-    bool inexact = false;
+    std::string algorithm;
+    std::string separation;
+    std::string separation_type = "sequential";
+    std::string heuristic = "off";
+    std::string verification = "lazy";
+    std::string inexact = "off";
+    double rho = -1.;
 
     static Arguments parse(int t_argc, const char** t_argv);
 };

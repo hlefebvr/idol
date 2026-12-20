@@ -54,7 +54,7 @@ void RobustMethods::CCG_ALD::set_optimizer(idol::Model& t_model, const RobustMet
     auto ccg = idol::Robust::ColumnAndConstraintGeneration(robust_description, bilevel_description);
     ccg.with_initial_scenario_by_maximization(*sub_milp_optimizer);
     ccg.with_master_optimizer(*sub_milp_optimizer);
-    if (args.inexact) {
+    if (args.inexact == "on") {
         ccg.with_master_strategy(idol::Robust::CCG::InexactMaster());
     }
 
@@ -64,6 +64,9 @@ void RobustMethods::CCG_ALD::set_optimizer(idol::Model& t_model, const RobustMet
     ald.with_sub_problem_optimizer(*sub_milp_optimizer);
     ald.with_verification_optimizer(*sub_milp_optimizer);
     ald.with_follower_feasibility_check(false);
+    if (args.rho >= 0.) {
+        ald.with_exact_penalty(args.rho);
+    }
     if (m_certification == Certification::Deferred) {
         ald.with_penalty_verification(false);
     }
