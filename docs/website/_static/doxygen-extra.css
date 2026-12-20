@@ -851,12 +851,8 @@ blockquote::before, blockquote::after {
 
 .home-install-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
-}
-
-.home-install-card:first-child {
-    grid-column: 1 / -1;
 }
 
 .home-install-card {
@@ -892,8 +888,9 @@ blockquote::before, blockquote::after {
     margin: 1.1em 0 0;
     flex: 1;
     padding: 1em 1.2em;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: pre;
     border-radius: 10px;
     background: #121b37;
     color: #e5edff;
