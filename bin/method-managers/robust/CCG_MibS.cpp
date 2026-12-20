@@ -50,13 +50,15 @@ void RobustMethods::CCG_MibS::set_optimizer(idol::Model& t_model, const RobustMe
     const auto& args = t_manager.args();
 
     const auto sub_milp_optimizer = MILPMethodManager::get_sub_milp_optimizer(args);
+    const auto feasibility_checker = MILPMethodManager::get_sub_milp_optimizer(
+        args, false, MILPAnalysisResult(), SolverClass::MILP);
 
     auto ccg = idol::Robust::ColumnAndConstraintGeneration(robust_description, bilevel_description);
     ccg.with_initial_scenario_by_maximization(*sub_milp_optimizer);
     ccg.with_master_optimizer(*sub_milp_optimizer);
 
     auto mibs = idol::Bilevel::MibS();
-    mibs.with_feasibility_checker(*sub_milp_optimizer);
+    mibs.with_feasibility_checker(*feasibility_checker);
 
     if (!args.complete_recourse) {
         std::cout << "-- The problem is not known to have complete recourse, adding feasibility separation (use the --complete-recourse flag otherwise)." << std::endl;

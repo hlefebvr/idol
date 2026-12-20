@@ -22,7 +22,7 @@ inline void report_standard_output(const idol::Model& t_model, const Arguments& 
 
     if (t_args.csv_report) {
         std::cout << "csv,"
-        << t_args.method << ','
+        << t_args.algorithm << ','
         << t_args.time_limit << ','
         << t_args.file << ','
         << t_args.aux_file << ','

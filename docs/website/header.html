@@ -16,28 +16,123 @@
     DoxygenAwesomeFragmentCopyButton.init()
 </script>
 
-<script src="https://unpkg.com/typed.js@3.0.0/dist/typed.umd.js"></script>
 <script>
-    $(document).ready(() => {
-        var typed = new Typed('#cli', {
-            strings: ["<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_SOS1 \\ \n   --time-limit 300</pre>",
-                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method MibS \\ \n   --time-limit 300</pre>",
-                      "<pre>idol_cl bilevel solve model.mps \\ \n   --aux follower.aux \\ \n   --method KKT_BigM \\ \n   --bound-provider bounds.txt</pre>",
-                      "<pre>idol_cl milp solve model.mps \\ \n   --method Gurobi \\ \n   --time-limit 3600</pre>",
-                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_Farkas \\ \n   --time-limit 3600</pre>",
-                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_KKT_SOS1 \\ \n   --time-limit 3600</pre>",
-                      "<pre>idol_cl robust solve model.mps \\ \n   --aux stages.aux \\ \n   --uncertainty-param uncertainty.par \\ \n   --uncertainty-set gamma-3.mps \\ \n   --method CCG_MibS \\ \n   --time-limit 3600</pre>",
-                      "<pre>idol_cl milp solve model.mps \\ \n   --method HiGHS \\ \n   --time-limit 3600</pre>",
-            ],
-            showCursor: false,
-            loop: true,
-            loopCount: Infinity,
-            smartBackspace: true,
-            typeSpeed: 25,
-            backSpeed: 25,
-            backDelay: 7 * 1000,
-        });
-    })
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.querySelector('#cli .terminal-code');
+        if (!terminal || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+
+        const commands = [
+            [
+                '$ idol_cl milp solve model.mps \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60 \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-SOS1 \\',
+                '  --milp-solver SCIP \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm CCG \\',
+                '  --separation D-MILP \\',
+                '  --separation-type unified \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm MibS \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-BigM \\',
+                '  --bound-provider bounds.txt \\',
+                '  --solver HiGHS'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm SICG \\',
+                '  --separation D-KKT-SOS1 \\',
+                '  --complete-recourse \\',
+                '  --time-limit 120'
+            ].join('\n')
+        ];
+
+        const tokenPattern = /(\$|idol_cl|--[a-z-]+|HiGHS|SCIP|MibS|KKT-SOS1|KKT-BigM|CCG|SICG|D-MILP|D-KKT-SOS1|unified|\b(?:60|120|4)\b)/g;
+        const values = new Set(['HiGHS', 'SCIP', 'MibS', 'KKT-SOS1', 'KKT-BigM', 'CCG', 'SICG', 'D-MILP', 'D-KKT-SOS1', 'unified', '60', '120', '4']);
+        const parts = commands.map(command => command.split(tokenPattern).filter(Boolean).map(text => ({
+            text,
+            className: text === '$' ? 'term-prompt'
+                : text === 'idol_cl' ? 'term-command'
+                : text.startsWith('--') ? 'term-option'
+                : values.has(text) ? 'term-value' : ''
+        })));
+
+        let current = 0;
+        let visible = 0;
+        let deleting = false;
+
+        function render() {
+            terminal.replaceChildren();
+            let remaining = visible;
+            for (const part of parts[current]) {
+                if (remaining <= 0) break;
+                const slice = part.text.slice(0, remaining);
+                const node = part.className ? document.createElement('span') : document.createTextNode(slice);
+                if (part.className) {
+                    node.className = part.className;
+                    node.textContent = slice;
+                }
+                terminal.appendChild(node);
+                remaining -= slice.length;
+            }
+        }
+
+        function tick() {
+            const length = commands[current].length;
+            if (deleting) {
+                visible = Math.max(0, visible - 4);
+                render();
+                if (visible === 0) {
+                    current = (current + 1) % commands.length;
+                    deleting = false;
+                    window.setTimeout(tick, 120);
+                } else {
+                    window.setTimeout(tick, 12);
+                }
+                return;
+            }
+
+            visible = Math.min(length, visible + 1);
+            render();
+            if (visible === length) {
+                window.setTimeout(() => {
+                    deleting = true;
+                    tick();
+                }, 4500);
+            } else {
+                window.setTimeout(tick, 30);
+            }
+        }
+
+        render();
+        window.setTimeout(tick, 80);
+    });
 </script>
 
 $treeview
@@ -143,10 +238,6 @@ window.MathJax = {
                     </div>
 
                     <a href="about.html">About</a>
-                    <a href="https://henrilefebvre.com/idol-benchmark" target="_blank">
-                        Benchmarks
-                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
-                    </a>
                     <a href="https://github.com/hlefebvr/idol" target="_blank">
                         GitHub
                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>

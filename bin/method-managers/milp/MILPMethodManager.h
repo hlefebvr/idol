@@ -11,6 +11,8 @@
 class Arguments;
 class MILPMethodManager;
 
+enum class SolverClass { Auto, LP, MILP, NLP };
+
 struct MILPAnalysisResult : VariableAnalysisResult {
     bool has_quadratic_constraints = false;
     bool has_sos_constraints = false;
@@ -49,7 +51,10 @@ public:
     [[nodiscard]] const Arguments& args() const { return m_arguments; }
 
     void set_optimizer(idol::Model& t_model) const;
-    static std::unique_ptr<idol::OptimizerFactory> get_sub_milp_optimizer(const Arguments& t_args, bool t_relax_integrality = false, const MILPAnalysisResult& t_analysis = MILPAnalysisResult());
+    static std::unique_ptr<idol::OptimizerFactory> get_sub_milp_optimizer(
+        const Arguments& t_args, bool t_relax_integrality = false,
+        const MILPAnalysisResult& t_analysis = MILPAnalysisResult(),
+        SolverClass t_class = SolverClass::Auto);
 protected:
     void print_methods(const std::vector<MILPMethod*>& methods) const override;
     void do_problem_analysis();

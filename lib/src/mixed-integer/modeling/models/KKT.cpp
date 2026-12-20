@@ -9,6 +9,7 @@
 #include "idol/mixed-integer/modeling/variables/TempVar.h"
 #include "idol/bilevel/modeling/Description.h"
 #include <cassert>
+#include <cmath>
 #include <fstream>
 
 idol::Reformulators::KKT::KKT(const idol::Model &t_parent,
@@ -857,6 +858,12 @@ double idol::Reformulators::KKT::BoundProviderMap::get_var_ub(const Var& t_var) 
 
 idol::Reformulators::KKT::BoundProvider* idol::Reformulators::KKT::BoundProviderMap::clone() const {
     return new BoundProviderMap(*this);
+}
+
+idol::Reformulators::KKT::BoundProviderConstant::BoundProviderConstant(double t_bound) : m_bound(t_bound) {
+    if (!std::isfinite(t_bound) || t_bound <= 0.) {
+        throw Exception("A uniform KKT bound must be finite and strictly positive.");
+    }
 }
 
 idol::Reformulators::KKT::BoundProviderMap idol::Reformulators::KKT::BoundProviderMap::from_file(const std::string& t_filename) {

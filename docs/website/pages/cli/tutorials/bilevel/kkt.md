@@ -7,14 +7,18 @@ The purpose of this page is to solve a bilevel program with a
 continuous lower level by passing its KKT single-level reformulation to
 a MILP or NLP solver.
 idol provides three variants: a direct nonlinear formulation
-(`KKT_NLP`), an SOS1 linearization (`KKT_SOS1`), and a big-M
-linearization (`KKT_BigM`).
+(`KKT-NLP`), an SOS1 linearization (`KKT-SOS1`), and a big-M
+linearization (`KKT-BigM`).
 
 The running example is the Moore-Bard instance of
-\ref cli_bilevel_basics, with the integrality on the follower
-variable \f$z\f$ relaxed so that the KKT conditions of the lower level
-are necessary and sufficient. Files `moore-and-bard.mps` and
-`moore-and-bard.aux` are assumed to be in the current directory.
+\ref cli_bilevel_basics with the integrality of its follower variable
+\f$y\f$ relaxed. In the `.mps` file from that page, move the
+`MARKER 'INTEND'` line to immediately before the first `y` entry in
+`COLUMNS` and change `LI BND y 0` to `LO BND y 0` in `BOUNDS`.
+Then save the result as `moore-and-bard-continuous.mps`.
+This leaves \f$x\f$ integer and makes \f$y\f$ continuous. Use the same
+`moore-and-bard.aux` file. KKT and strong-duality reformulations
+require a continuous follower.
 
 \section cli_bilevel_kkt_formulation The KKT Reformulation
 
@@ -58,12 +62,12 @@ methods below differ in how they handle it.
 
 \section cli_bilevel_kkt_nlp The NLP Variant
 
-`--method KKT_NLP` passes the reformulation to a nonlinear solver as
+`--algorithm KKT-NLP` passes the reformulation to a nonlinear solver as
 is. The attached solver must support nonlinear constraints.
 
 ```shell
-idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --method KKT_NLP
+idol_cl bilevel solve moore-and-bard-continuous.mps --aux moore-and-bard.aux \
+    --algorithm KKT-NLP --nlp-solver SCIP
 ```
 
 \section cli_bilevel_kkt_sos1 The SOS1 Variant
@@ -84,24 +88,24 @@ Introducing the slack \f$s = C x + D y - b \ge 0\f$, the complementarity
 \end{aligned}
 \f]
 
-`--method KKT_SOS1` uses this formulation; the attached solver must
-support SOS1 constraints (Gurobi, CPLEX).
+`--algorithm KKT-SOS1` uses this formulation; the attached solver must
+support SOS1 constraints, for example SCIP or Gurobi.
 
 ```shell
-idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --method KKT_SOS1
+idol_cl bilevel solve moore-and-bard-continuous.mps --aux moore-and-bard.aux \
+    --algorithm KKT-SOS1 --milp-solver SCIP
 ```
 
 \section cli_bilevel_kkt_bigm The Big-M Variant
 
-`--method KKT_BigM` linearises each complementarity row with a binary
+`--algorithm KKT-BigM` linearises each complementarity row with a binary
 switch controlled by two big-M constants — one for the dual bound,
-one for the slack bound. Both constants must be supplied per row via a
-bounds file passed with `--bound-provider`:
+one for the slack bound. `--bound-provider` accepts a certified positive
+uniform bound or a file with individual certified bounds. For example:
 
 ```shell
-idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --method KKT_BigM --bound-provider bounds.txt
+idol_cl bilevel solve moore-and-bard-continuous.mps --aux moore-and-bard.aux \
+    --algorithm KKT-BigM --bound-provider bounds.txt
 ```
 
 \subsection cli_bilevel_kkt_bigm_file The bounds file
@@ -219,12 +223,12 @@ greater-or-equal rows they are non-negative.
 
 \section cli_bilevel_kkt_milp Changing the Underlying MILP Solver
 
-`--default-method` selects the MILP solver used on the single-level
-reformulation:
+`--milp-solver` selects the solver for a MILP reformulation. `--solver`
+is the fallback when no class-specific solver is given:
 
 ```shell
-idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --method KKT_BigM --bound-provider bounds.txt --default-method GLPK
+idol_cl bilevel solve moore-and-bard-continuous.mps --aux moore-and-bard.aux \
+    --algorithm KKT-BigM --bound-provider bounds.txt --milp-solver GLPK
 ```
 
 \section cli_bilevel_kkt_kleinert Disabling the Kleinert et al. Valid Inequality
@@ -242,8 +246,8 @@ for all \f$i\f$. The cut is on by default and is disabled with
 `--no-kleinert-vi`:
 
 ```shell
-idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --method KKT_SOS1 --no-kleinert-vi
+idol_cl bilevel solve moore-and-bard-continuous.mps --aux moore-and-bard.aux \
+    --algorithm KKT-SOS1 --no-kleinert-vi
 ```
 
 \section cli_bilevel_kkt_next Next Steps

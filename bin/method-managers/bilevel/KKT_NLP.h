@@ -14,7 +14,7 @@ namespace BilevelMethods {
 class BilevelMethods::KKT_NLP : public BilevelMethod {
 public:
     [[nodiscard]] unsigned score() const override { return 100; }
-    [[nodiscard]] std::string name() const override { return "KKT_NLP"; }
+    [[nodiscard]] std::string name() const override { return "KKT-NLP"; }
     [[nodiscard]] std::string description() const override;
     std::vector<Conditions> conditions() override;
     [[nodiscard]] std::unique_ptr<idol::OptimizerFactory> get_optimizer_factory(const BilevelMethodManager& t_parent) const override;

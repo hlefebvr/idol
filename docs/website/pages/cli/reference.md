@@ -5,7 +5,7 @@
 
 `idol_cl` is the command-line interface for idol. It is organised as a
 two-level hierarchy: a **problem class** (`milp`, `bilevel`, `robust`) followed
-by a **subcommand** (`solve` or `list`).
+by a **subcommand** (`solve`, `list`, or `show` for bilevel and robust problems).
 
 ```text
 idol_cl [GLOBAL OPTIONS] <problem> <subcommand> [file] [OPTIONS]
@@ -24,7 +24,7 @@ These options are accepted before the problem class and apply to every invocatio
 | `-v`, `--version` | Print the version and detected solver versions. |
 | `-c FILE`, `--config FILE` | Load options from an `.ini` configuration file. |
 
-Any option that appears in a subcommand (e.g. `--method`, `--time-limit`) may also
+Any option that appears in a subcommand (e.g. `--solver`, `--time-limit`) may also
 be stored in the `.ini` file and loaded with `--config`. Command-line flags
 override file values.
 
@@ -32,7 +32,7 @@ override file values.
 
 \section cli_ref_milp milp
 
-Solves or lists methods for a mixed-integer linear program stored in an `.lp` or
+Solves or lists solvers for a mixed-integer linear program stored in an `.lp` or
 `.mps` file.
 
 \subsection cli_ref_milp_solve milp solve \<file\>
@@ -44,15 +44,15 @@ idol_cl milp solve model.mps [OPTIONS]
 
 | Option | Type | Default | Description |
 |:-------|:-----|:--------|:------------|
-| `--method` | string | auto | Solver: `Gurobi`, `HiGHS`, `GLPK`, `Cplex`, `JuMP`. |
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
 | `--tol-feasibility` | float | solver default | Feasibility tolerance. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary after solving. |
-| `--default-method` | string | — | MILP solver used for internal sub-problems (e.g. inside decompositions). |
+| `--solver` | string | auto | General solver fallback, e.g. `Gurobi`, `SCIP`, `HiGHS`, `GLPK`, or `JuMP`. |
+| `--lp-solver`, `--milp-solver`, `--nlp-solver` | string | — | Override `--solver` for LP, integer/SOS, or nonlinear models, respectively. |
 | `--julia-using` | string | — | Comma-separated Julia modules to load (JuMP only). |
-| `--jump-optimizer` | string | — | JuMP optimizer name (required with `--method JuMP`). |
+| `--jump-optimizer` | string | — | JuMP optimizer name (required when a solver option selects JuMP). |
 
 \subsection cli_ref_milp_list milp list \<file\>
 
@@ -60,7 +60,7 @@ idol_cl milp solve model.mps [OPTIONS]
 idol_cl milp list model.lp
 ```
 
-Lists all methods that are applicable to the detected problem type, together with
+Lists all solvers that are applicable to the detected problem type, together with
 their requirements and whether each requirement is currently satisfied.
 Accepts the same file and common options as `solve` (except `--save-primal`).
 
@@ -80,26 +80,31 @@ idol_cl bilevel solve model.mps --aux follower.aux [OPTIONS]
 | Option | Type | Default | Description |
 |:-------|:-----|:--------|:------------|
 | `--aux` | file | — | `.aux` file describing the lower-level structure. Mutually exclusive with `--ce`. |
-| `--method` | string | auto | Bilevel method (see table below). |
-| `--default-method` | string | — | MILP solver for internal sub-problems. |
+| `--algorithm` | string | auto | Direct bilevel algorithm (see table below). |
+| `--solver` | string | auto | General solver fallback for idol subproblems. |
+| `--lp-solver`, `--milp-solver`, `--nlp-solver` | string | — | Override the fallback by generated model type. MibS's feasibility checker uses `--milp-solver`. |
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary. |
 | `--pessimistic` | flag | off | Solve the pessimistic variant (requires no coupling constraints). |
 | `--no-kleinert-vi` | flag | off | Disable the Kleinert et al. (2020) valid inequality for KKT methods. |
-| `--bound-provider` | file | — | Big-M bounds file for `KKT_BigM`. |
+| `--bound-provider` | positive number or file | — | Certified uniform absolute bound, or a file with individual bounds for `KKT-BigM` or `SD-MILP`. |
 
-**Available methods:**
+**Available algorithms:**
 
-| `--method` | Lower level | Requirements |
+| `--algorithm` | Lower level | Requirements |
 |:-----------|:------------|:-------------|
-| `Beers` | Continuous LP | Beers installed; continuous leader variables |
-| `MibS` | Integer | MibS installed |
-| `KKT_SOS1` | Continuous LP | Solver with SOS1 (Gurobi, CPLEX) |
-| `KKT_BigM` | Continuous LP | `--bound-provider` file |
-| `KKT_NLP` | Continuous LP | Nonlinear-capable solver |
-| `StrongDuality` | Continuous LP | — |
+| `BEERS` | Continuous LP | Beers C API available at run time; continuous leader variables; native solver |
+| `MibS` | Continuous or integer | MibS linked, integer linking variables; MILP feasibility checker |
+| `KKT-SOS1` | Continuous LP | SOS1-capable MILP solver |
+| `KKT-BigM` | Continuous LP | Certified `--bound-provider`; MILP solver |
+| `KKT-NLP` | Continuous LP | Nonlinear-capable solver |
+| `SD-NLP` | Continuous LP | Nonlinear-capable solver |
+| `SD-MILP` | Continuous LP | Binary factors in every product and certified `--bound-provider` |
+| `PADM` | Continuous or integer | Heuristic; may return only a feasible result |
+
+`--solver` and the class-specific options select idol solvers for generated models. A class-specific choice takes precedence over `--solver`. BEERS uses its native engine; a direct `BEERS` solve rejects these options. MibS uses its native engine and uses the selected MILP solver for its feasibility checker.
 
 \subsection cli_ref_bilevel_list bilevel list \<file\>
 
@@ -107,7 +112,15 @@ idol_cl bilevel solve model.mps --aux follower.aux [OPTIONS]
 idol_cl bilevel list model.mps --aux follower.aux
 ```
 
-Lists all applicable methods for the problem, with requirement checks.
+Lists the available bilevel algorithm names.
+
+\subsection cli_ref_bilevel_show bilevel show \<file\>
+
+```shell
+idol_cl bilevel show model.mps --aux follower.aux
+```
+
+Reports the detected leader, follower and linking structure, candidate algorithms and the selected default or explicit algorithm.
 
 ---
 
@@ -134,42 +147,70 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--aux` | file | — | `.aux` file marking second-stage variables and constraints. |
 | `--par`, `--uncertainty-param` | file | — | `.par` file describing where uncertainty enters the model. Required together with `--unc`. |
 | `--unc`, `--uncertainty-set` | file | — | `.mps`/`.lp` file for the uncertainty set. Required together with `--par`. |
-| `--method` | string | auto | Separation method (see table below). |
-| `--default-method` | string | — | MILP solver for internal sub-problems. |
+| `--algorithm` | `Benders`, `CCG`, `SICG`, `BBBB`, `CG-Indicator`, `Convexification` | — | Robust algorithm. Two-stage CCG/SICG/Benders also require `--separation`. |
+| `--separation` | string | — | Adversarial formulation; `feasibility,optimality` selects a pair. `BBBB` accepts `DW` or `CVCCG`. |
+| `--separation-type` | `unified`, `sequential`, `feasibility`, `optimality` | `sequential` | `D-MILP` and `CVCCG` support unified separation. `optimality` requires `--complete-recourse`. `feasibility` requires zero second-stage and uncertain objective coefficients. |
+| `--verification` | `systematic`, `lazy`, `deferred` | `lazy` | ALD penalty certification mode. |
+| `--heuristic` | `on`, `off`, `adm,first-violated` | `off` | `on` enables ADM candidate separation in CCG or mountain climbing in SICG. `adm,first-violated` also stops exact optimality separation at the first violated scenario. CCG ADM currently requires complete recourse, continuous recourse and uncertainty-independent recourse objective coefficients. |
+| `--inexact` | `on`, `off` | `off` | Use the inexact CCG master strategy. |
+| `--rho` | positive number | — | Certified exact penalty for `ALD-BigM` or `ALD-D`. |
+| `--solver` | string | auto | General fallback for idol's generated LP, MILP and nonlinear models. |
+| `--lp-solver`, `--milp-solver`, `--nlp-solver` | string | — | Override the fallback by the generated model type. Native BEERS and MibS engines remain separate. |
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
-| `--complete-recourse` | flag | off | Signal that the second stage always has a feasible solution (required by `CCG_MibS`; skips feasibility separation for CCG/SICG KKT and `SICG_Dual`, `CCG_MibS` and `CCG_ALD`). |
+| `--complete-recourse` | flag | off | Assert that every first-stage decision and uncertainty realization has feasible recourse. Required by some separations, including `MibS`; allows CCG and SICG to omit feasibility separation where supported. |
 | `--zero-one-polytope` | flag | off | Assert that the continuous uncertainty set has only binary vertices. Applies only with continuous recourse and uncertainty in right-hand sides or coefficients of first-stage variables. |
 | `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
-| `--oracle` | string | auto | Node oracle of `BBBB`: `cut-generation` (objective uncertainty, continuous uncertainty set; branching on the convex combination of the cuts), `dantzig-wolfe` (binary uncertainty) or `critical-value`. By default, chosen in this order from the problem. |
-| `--iis` | flag | off | With `BBBB --oracle dantzig-wolfe`, use adaptive IIS-selected centroid branching. Requires an IIS-capable master solver (for example `--default-method Gurobi`); otherwise falls back to the all-cut centroid. |
+| `--iis` | flag | off | With `BBBB --separation DW`, use adaptive IIS-selected centroid branching. Requires an IIS-capable master solver (for example `--milp-solver Gurobi`); otherwise falls back to the all-cut centroid. |
 | `--bbbb-branching` | string | `centroid` | `BBBB` branching: `centroid`, `meb` (greedy exclusion using up to three binary fixings), or `mdb` (two-variable discrimination). The latter two require binary first-stage decisions and cannot be combined with `--iis`. |
 | `--bbbb-node-selection` | string | `best-bound` | `BBBB` node selection: `best-bound` or `depth-first`. |
-| `--bbbb-branch-diagnostics` | file | — | Write a CSV trace of centroid or multiway branches and evaluated child bounds. Requires the `dantzig-wolfe` or `critical-value` oracle. |
-| `--inexact` | flag | off | Use `InexactMaster` with its library defaults for any `CCG_ALD*` method. |
+| `--bbbb-branch-diagnostics` | file | — | Write a CSV trace of centroid or multiway branches and evaluated child bounds for `BBBB --separation DW` or `CVCCG`. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary. |
-| `--bound-provider` | file | — | Bounds for `CCG_KKT_BigM`, `SICG_KKT_BigM` and `SICG_Dual` separation models. Bounds must cover the generated feasibility and optimality models. |
+| `--bound-provider` | positive number or file | — | Certified uniform absolute KKT bound, or a file with individual bounds. Bounds must cover every generated separation model. |
 
-**Available methods:**
+**Two-stage command examples:**
 
-| `--method` | Problem | Uncertainty | 2nd stage | Requirements |
-|:-----------|:--------|:------------|:----------|:-------------|
-| `CG_Indicator` | Static | Any | — | — |
-| `CCG_KKT_SOS1` | Two-stage | Any integer/continuous | Continuous | Solver with SOS1 |
-| `CCG_KKT_BigM` | Two-stage | Any integer/continuous | Continuous | Valid `--bound-provider` file |
-| `CCG_Farkas` | Two-stage | Binary / {0,1} polytope | Continuous | — |
-| `SICG_Farkas` | Two-stage | Binary | Continuous | No objective uncertainty |
-| `SICG_Dual` | Two-stage | Binary | Continuous | No objective uncertainty; valid dual bounds in `--bound-provider` file |
-| `SICG_KKT_SOS1` | Two-stage | Any integer/continuous | Continuous | Solver with SOS1 |
-| `SICG_KKT_BigM` | Two-stage | Any integer/continuous | Continuous | Valid `--bound-provider` file |
-| `CCG_MibS` | Two-stage | General integer | Any | MibS, `--complete-recourse` |
-| `CCG_ALD` | Two-stage | Binary | Any | Solver with SOS1 |
-| `CCG_ALD_Systematic` | Two-stage | Binary | Any | Solver with SOS1; verify every outer adversary solve |
-| `CCG_ALD_Lazy` | Two-stage | Binary | Any | Solver with SOS1; same configuration as `CCG_ALD` |
-| `CCG_ALD_Deferred` | Two-stage | Binary | Any | Solver with SOS1; defer penalty certification |
-| `Convexification` | Two-stage | Continuous, objective only | Continuous | — |
-| `BBBB` | Two-stage | Binary or general integer; continuous with objective uncertainty only | Any | Integer first-stage variables; see `--oracle` |
+```shell
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm SICG --separation D-KKT-SOS1 --complete-recourse --heuristic on
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm CCG --separation KKT-BigM,D-MILP --bound-provider 100 --inexact on
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm CCG --separation D-KKT-SOS1,D-MILP --separation-type sequential \
+    --bound-provider bounds.txt
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm CCG --separation ALD --verification deferred
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm CCG --separation ALD-BigM --rho 100
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm CCG --separation ALD-D --rho 100 --complete-recourse
+
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
+    --algorithm BBBB --separation CVCCG
+```
+
+Numerical `--bound-provider` and `--rho` values must be certified for the instance; insufficient bounds can invalidate a result.
+
+| `--separation` | Uncertainty | Recourse | Additional requirement |
+|:---------------|:------------|:---------|:-----------------------|
+| `KKT-NLP`, `KKT-SOS1`, `KKT-BigM` | Continuous or integer | Continuous | NLP solver, SOS1 solver, or valid KKT bounds, respectively |
+| `SD-NLP`, `SD-MILP` | Continuous or binary | Continuous | NLP solver or binary uncertainty with valid product bounds |
+| `D-NLP`, `D-MILP` | Continuous or binary | Continuous | Affine objective uncertainty is supported; D-MILP needs binary uncertainty or a certified binary-vertex polytope, and valid dual bounds |
+| `D-KKT-NLP`, `D-KKT-SOS1`, `D-KKT-BigM`, `D-SD-NLP`, `D-BEERS` | Continuous | Continuous | Uncertainty-independent recourse objective coefficients; NLP, SOS1, big-M, or BEERS backend as named |
+| `BEERS` | Continuous | Continuous | BEERS installed |
+| `MibS` | Integer | Continuous or integer | MibS installed |
+| `D-MILP` with `--separation-type unified` | Binary | Continuous | Dualize the unified feasibility/optimality separation LP and linearize binary uncertainty products; bounds are derived internally |
+| `ALD-D` | Binary | Continuous | Dualized augmented Lagrangian with uncertainty-independent recourse objective and certified exact `--rho` |
+| `ALD`, `ALD-BigM` | Binary | Continuous or integer | ALD uses SOS1 for penalty verification; ALD-BigM needs certified exact `--rho` |
+| `CVCCG` | Binary or integer | Continuous or integer | CCG needs complete recourse, integer first-stage decisions and no matrix uncertainty; BBBB uses it as node oracle |
+
+For a static robust model, `--algorithm CG-Indicator` is the default. `--algorithm Convexification` selects the convexification approach where its assumptions hold. BBBB accepts `--separation CG`, `DW`, or `CVCCG`.
 
 If idol_cl was built with [CMR](https://github.com/discopt/cmr), it tests a continuous uncertainty set for total unimodularity before method selection. Integral constraint right-hand sides and explicit 0–1 variable bounds are also required. When the test succeeds and recourse is continuous with uncertainty only in right-hand sides or coefficients of first-stage variables, idol_cl uses binary uncertainty variables, enabling methods that require them. Without CMR, `--zero-one-polytope` provides the manual assertion for this same problem class. A failed or timed-out CMR test leaves the uncertainty set continuous. Objective uncertainty, uncertainty in coefficients of second-stage variables, and integer recourse do not qualify for this conversion.
 
@@ -178,7 +219,10 @@ If idol_cl was built with [CMR](https://github.com/discopt/cmr), it tests a cont
 ```shell
 idol_cl robust list model.mps --par params.par --unc uncertainty.mps
 idol_cl robust list model.mps --aux stages.aux --par params.par --unc uncertainty.mps
+idol_cl robust show model.mps --aux stages.aux --par params.par --unc uncertainty.mps
 ```
+
+`robust show` reports detected stages, recourse and uncertainty types, and the available algorithm families.
 
 ---
 

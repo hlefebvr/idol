@@ -97,7 +97,7 @@ idol_cl <problem> <sub-command> [file] [options]
 ```
 
 **Problem types:** `milp` | `bilevel` | `robust`  
-**Sub-commands:** `solve` | `list`
+**Sub-commands:** `solve` | `list` | `show` (bilevel and robust)
 
 Use `list` to print all available solution methods for a given problem type.
 
@@ -105,7 +105,8 @@ Use `list` to print all available solution methods for a given problem type.
 
 | Flag | Description |
 |---|---|
-| `--method <name>` | Solution method |
+| `--solver <name>` | General solver fallback |
+| `--lp-solver`, `--milp-solver`, `--nlp-solver <name>` | Solver for that generated model type; overrides `--solver` |
 | `--time-limit <s>` | Wall-clock time limit in seconds |
 | `--thread-limit <n>` | Maximum number of threads |
 | `--csv-report` | Also print a machine-readable CSV summary |
@@ -115,12 +116,12 @@ Use `list` to print all available solution methods for a given problem type.
 ### Solving a MILP
 
 ```shell
-idol_cl milp list                                              # list available methods
-idol_cl milp solve problem.lp --method HiGHS
-idol_cl milp solve problem.mps --method Gurobi --time-limit 300 --thread-limit 4
+idol_cl milp list                                              # list available solvers
+idol_cl milp solve problem.lp --solver HiGHS
+idol_cl milp solve problem.mps --milp-solver Gurobi --time-limit 300 --thread-limit 4
 ```
 
-Available methods: `Gurobi`, `HiGHS`, `Cplex`, `GLPK`, `JuMP`.
+Available solvers include `Gurobi`, `HiGHS`, `Cplex`, `GLPK`, `SCIP`, and `JuMP`, subject to their capabilities and availability.
 
 ### Solving a Bilevel Problem
 
@@ -128,13 +129,13 @@ Bilevel problems are described by a `.lp`/`.mps` file (high-point relaxation) an
 
 ```shell
 idol_cl bilevel list
-idol_cl bilevel list problem.lp --aux problem.aux      # list methods that are applicable to your problem
-idol_cl bilevel solve problem.lp --aux problem.aux --method KKT_SOS1
-idol_cl bilevel solve problem.lp --aux problem.aux --method MibS --time-limit 600
-idol_cl bilevel solve problem.lp --aux problem.aux --method KKT_SOS1 --pessimistic
+idol_cl bilevel show problem.lp --aux problem.aux      # inspect the problem structure and applicable algorithms
+idol_cl bilevel solve problem.lp --aux problem.aux --algorithm KKT-SOS1 --milp-solver SCIP
+idol_cl bilevel solve problem.lp --aux problem.aux --algorithm MibS --milp-solver HiGHS --time-limit 600
+idol_cl bilevel solve problem.lp --aux problem.aux --algorithm KKT-SOS1 --pessimistic
 ```
 
-Available methods: `KKT_SOS1`, `KKT_BigM`, `KKT_NLP`, `MibS`, `StrongDuality`, and many others.
+Available algorithms: `KKT-NLP`, `KKT-SOS1`, `KKT-BigM`, `SD-NLP`, `SD-MILP`, `BEERS`, `MibS`, and `PADM`.
 
 See the [documentation](https://hlefebvr.github.io/idol/) for details on the `.aux` file format and method-specific options (`--pessimistic`, `--no-kleinert-vi`, `--bound-provider`, …).
 
@@ -144,12 +145,12 @@ Robust problems require a `.lp`/`.mps` deterministic model, a `.par` file identi
 
 ```shell
 idol_cl robust list
-idol_cl robust list problem.lp --par uncertainty.par --unc uncertainty_set.lp # lists methods that are applicable to your problem 
+idol_cl robust show problem.lp --par uncertainty.par --unc uncertainty_set.lp # inspect the problem structure
 idol_cl robust solve problem.lp --par uncertainty.par --unc uncertainty_set.lp \
-    --aux stages.aux --method CCG_Farkas         # two-stage (adjustable)
+    --aux stages.aux --algorithm CCG --separation D-MILP --separation-type unified
 ```
 
-Available methods: `CCG_Farkas`, `CCG_KKT_SOS1`, `CCG_MibS`, `CCG_CV`, `CG_Indicator`, `Convexification`, and many others.
+Available robust algorithms include `Benders`, `CCG`, `SICG`, `BBBB`, `CG-Indicator`, and `Convexification`.
 
 ---
 

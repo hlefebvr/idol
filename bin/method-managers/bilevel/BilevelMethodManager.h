@@ -52,6 +52,7 @@ public:
     void set_problem(const idol::Model& t_model, const idol::Bilevel::Description& t_bilevel_description);
     void set_problem_spec(const BilevelAnalysisResult& t_result);
     [[nodiscard]] const Arguments& args() const { return m_arguments; }
+    [[nodiscard]] const BilevelAnalysisResult& analysis() const { return m_analysis; }
 
     [[nodiscard]] std::unique_ptr<idol::OptimizerFactory> get_optimizer() const;
 protected:

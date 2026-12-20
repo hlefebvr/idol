@@ -47,12 +47,24 @@ inline void robust(const Arguments& t_args) {
         bilevel_description = Bilevel::read_bilevel_description(*model, t_args.aux_file);
     }
 
+    bool certified_zero_one_polytope = false;
     if (robust_description) {
         const auto& uncertainty_set = robust_description->uncertainty_set();
         bool has_continuous = false;
         for (const auto& var : uncertainty_set.vars()) {
             has_continuous |= uncertainty_set.get_var_type(var) == Continuous;
         }
+        const bool preserve_continuous_uncertainty =
+            t_args.separation.find("D-KKT") != std::string::npos ||
+            t_args.separation.find("D-SD") != std::string::npos ||
+            t_args.separation.find("D-BEERS") != std::string::npos;
+        const bool needs_binary_uncertainty = t_args.algorithm.empty() ||
+            t_args.algorithm == "BBBB" ||
+            t_args.separation.find("D-MILP") != std::string::npos ||
+            t_args.separation.find("SD-MILP") != std::string::npos ||
+            t_args.separation == "MibS" || t_args.separation == "CVCCG" ||
+            t_args.separation == "ALD" || t_args.separation == "ALD-BigM" ||
+            t_args.separation == "ALD-D";
         if (has_continuous) {
             const bool safe_structure = model && ZeroOnePolytope::has_safe_robust_structure(
                 *model, *robust_description, bilevel_description ? &*bilevel_description : nullptr);
@@ -68,12 +80,17 @@ inline void robust(const Arguments& t_args) {
                     ? ZeroOnePolytope::DetectionResult{ true, "asserted by --zero-one-polytope" }
                     : ZeroOnePolytope::detect(uncertainty_set, std::min(5., t_args.time_limit));
                 if (detection.certified) {
-                    for (const auto& var : uncertainty_set.vars()) {
-                        if (uncertainty_set.get_var_type(var) == Continuous) {
-                            robust_description->set_uncertainty_var_type(var, Binary);
+                    certified_zero_one_polytope = true;
+                    if (needs_binary_uncertainty && !preserve_continuous_uncertainty) {
+                        for (const auto& var : uncertainty_set.vars()) {
+                            if (uncertainty_set.get_var_type(var) == Continuous) {
+                                robust_description->set_uncertainty_var_type(var, Binary);
+                            }
                         }
                     }
-                    std::cout << "-- Using binary uncertainty: " << detection.reason << '.' << std::endl;
+                    std::cout << (!needs_binary_uncertainty || preserve_continuous_uncertainty
+                                      ? "-- Certified binary vertices: " : "-- Using binary uncertainty: ")
+                              << detection.reason << '.' << std::endl;
                 } else {
                     std::cout << "-- Binary-vertex detection: " << detection.reason << '.' << std::endl;
                 }
@@ -84,11 +101,63 @@ inline void robust(const Arguments& t_args) {
     RobustMethodManager robust_method_manager(t_args);
 
     if (model && robust_description) {
-        robust_method_manager.set_problem(*model, *robust_description, bilevel_description);
+        robust_method_manager.set_problem(*model, *robust_description, bilevel_description,
+                                          certified_zero_one_polytope);
+    }
+
+    if (t_args.sub_command == Show) {
+        if (model && robust_description) {
+            const auto& stage = robust_method_manager.stage_analysis();
+            const auto& uncertainty = robust_method_manager.uncertainty_analysis();
+            std::cout << "-- Stages: " << (stage.has_second_stage ? "two" : "one")
+                      << "; recourse: " << (stage.second_stage.has_binary || stage.second_stage.has_general_integer ? "integer" : "continuous")
+                      << "; uncertainty: " << (uncertainty.has_continuous ? "continuous " : "")
+                      << (uncertainty.has_binary ? "binary " : "")
+                      << (uncertainty.has_general_integer ? "general-integer" : "") << ".\n";
+            std::cout << "-- Structure: " << (uncertainty.has_decision_dependence ? "decision-dependent" : "decision-independent")
+                      << ", " << (uncertainty.has_rhs_uncertainty ? "RHS " : "")
+                      << (uncertainty.has_matrix_uncertainty ? "matrix " : "") << "uncertainty.\n";
+            const bool recourse_continuous = !stage.second_stage.has_binary && !stage.second_stage.has_general_integer;
+            const bool uncertainty_binary = uncertainty.has_binary && !uncertainty.has_continuous && !uncertainty.has_general_integer;
+            const bool uncertainty_continuous = !uncertainty.has_binary && !uncertainty.has_general_integer;
+            const bool independent = !uncertainty.has_decision_dependence;
+            const auto candidate = [&](const std::string& t_name, bool t_structure) {
+                std::cout << "-- " << t_name << ": "
+                          << (t_structure ? "structure matches; check solver and bound requirements"
+                                          : "structure does not match") << ".\n";
+            };
+            candidate("KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP", stage.has_second_stage && recourse_continuous && independent);
+            candidate("D-NLP", stage.has_second_stage && recourse_continuous && independent);
+            candidate("SD-MILP", stage.has_second_stage && recourse_continuous && uncertainty_binary && independent);
+            candidate("D-MILP", stage.has_second_stage && recourse_continuous &&
+                      (uncertainty_binary || uncertainty.is_zero_one_polytope) && independent);
+            candidate("D-KKT-NLP, D-KKT-SOS1, D-KKT-BigM, D-SD-NLP, D-BEERS",
+                      stage.has_second_stage && recourse_continuous && uncertainty_continuous && independent);
+            candidate("BEERS", stage.has_second_stage && recourse_continuous && uncertainty_continuous && independent);
+            candidate("MibS", stage.has_second_stage && (uncertainty.has_binary || uncertainty.has_general_integer) && independent);
+            candidate("ALD, ALD-BigM, ALD-D", stage.has_second_stage && uncertainty_binary && independent);
+            candidate("CVCCG", stage.has_second_stage && independent && !uncertainty.has_matrix_uncertainty &&
+                                 !stage.first_stage.has_continuous);
+            if (!t_args.algorithm.empty()) {
+                std::cout << "-- Selected: " << t_args.algorithm;
+                if (!t_args.separation.empty()) { std::cout << " / " << t_args.separation; }
+                std::cout << ".\n";
+            } else if (!stage.has_second_stage) {
+                std::cout << "-- Default algorithm: CG-Indicator.\n";
+            }
+        }
+        std::cout << "-- Algorithms: Benders, CCG, SICG, BBBB, CG-Indicator, Convexification.\n"
+                  << "-- Separation: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP,"
+                     " D-NLP, D-MILP, D-KKT-NLP, D-KKT-SOS1, D-KKT-BigM, D-SD-NLP, D-BEERS,"
+                     " BEERS, MibS, ALD, ALD-BigM, ALD-D, CVCCG; BBBB: CG, DW, or CVCCG.\n";
+        exit(0);
     }
 
     if (t_args.sub_command == List) {
-        robust_method_manager.print_details();
+        std::cout << "-- Algorithms: Benders, CCG, SICG, BBBB, CG-Indicator, Convexification.\n"
+                  << "-- Separation: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP,"
+                     " D-NLP, D-MILP, D-KKT-NLP, D-KKT-SOS1, D-KKT-BigM, D-SD-NLP, D-BEERS,"
+                     " BEERS, MibS, ALD, ALD-BigM, ALD-D, CVCCG; BBBB: CG, DW, or CVCCG.\n";
         exit(0);
     }
 

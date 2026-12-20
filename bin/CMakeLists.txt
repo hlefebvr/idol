@@ -11,8 +11,11 @@ add_executable(idol_cl
         ZeroOnePolytope.cpp
         Arguments.h
         Arguments.cpp
+        BoundProvider.h
         method-managers/robust/RobustMethodManager.cpp
         method-managers/robust/RobustMethodManager.h
+        method-managers/robust/ConfiguredAlgorithm.cpp
+        method-managers/robust/ConfiguredAlgorithm.h
         method-managers/AbstractMethodManager.h
         method-managers/robust/CCG_ALD.cpp
         method-managers/robust/CCG_ALD.h

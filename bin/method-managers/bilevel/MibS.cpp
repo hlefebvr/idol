@@ -4,6 +4,7 @@
 
 #include "MibS.h"
 #include "idol/bilevel/optimizers/wrappers/MibS/MibS.h"
+#include "../milp/MILPMethodManager.h"
 
 std::string BilevelMethods::MibS::description() const {
     return "MibS [https://github.com/coin-or/MibS].";
@@ -29,6 +30,9 @@ std::unique_ptr<idol::OptimizerFactory> BilevelMethods::MibS::get_optimizer_fact
     std::unique_ptr<idol::OptimizerFactory> result;
 
     auto mibs = idol::Bilevel::MibS(t_parent.bilevel_description());
+    auto feasibility_checker = MILPMethodManager::get_sub_milp_optimizer(
+        t_parent.args(), false, MILPAnalysisResult(), SolverClass::MILP);
+    mibs.with_feasibility_checker(*feasibility_checker);
     result.reset(mibs.clone());
 
     return result;

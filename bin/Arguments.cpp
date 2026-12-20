@@ -138,11 +138,17 @@ std::ostream& operator<<(std::ostream& t_os, ProblemType t_problem_type) {
 }
 
 void add_default_args(CLI::App* t_app, Arguments& t_result) {
-    t_app->add_option("--method", t_result.method, "Solution method")->configurable();
     t_app->add_option("--time-limit", t_result.time_limit, "Time limit in seconds")->configurable();
     t_app->add_option("--thread-limit", t_result.n_threads, "Maximum number of threads")->configurable();
     t_app->add_option("--tol-feasibility", t_result.tol_feasibility, "Tolerance used to check feasibility")->configurable();
     t_app->add_flag("--csv-report", t_result.csv_report, "If set to true, additionally prints a report in csv format")->configurable();
+}
+
+void add_solver_args(CLI::App* t_app, Arguments& t_result) {
+    t_app->add_option("--solver", t_result.solver, "Fallback solver for LP, MILP, and nonlinear models")->configurable();
+    t_app->add_option("--lp-solver", t_result.lp_solver, "Solver for linear programs")->configurable();
+    t_app->add_option("--milp-solver", t_result.milp_solver, "Solver for integer or SOS models")->configurable();
+    t_app->add_option("--nlp-solver", t_result.nlp_solver, "Solver for nonlinear models, including mixed-integer nonlinear models")->configurable();
 }
 
 Arguments Arguments::parse(int t_argc, const char** t_argv) {
@@ -190,21 +196,16 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         t_target->add_option(
             "--julia-using",
             result.julia_using,
-            "A comma-separated list of Julia modules to load at the beginning of the Julia session (relevant only if --method JuMP is used).")
+            "A comma-separated list of Julia modules to load at the beginning of the Julia session (relevant only if a solver option selects JuMP).")
             ->configurable();
 
         t_target->add_option(
             "--jump-optimizer",
             result.jump_optimizer,
-            "JuMP optimizer to be used (required if --method JuMP is used).")
+            "JuMP optimizer to be used (required if a solver option selects JuMP).")
             ->configurable();
 
-        t_target->add_option(
-            "--default-method",
-            result.default_milp_method,
-            "Specifies a MILP method that is used to solved underlying MILPs in, "
-            "e.g., decomposition algorithms, reformulation approaches, etc.")
-            ->configurable();
+        add_solver_args(t_target, result);
 
         add_default_args(t_target, result);
 
@@ -221,6 +222,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
 
     auto* solve_bilevel = bilevel->add_subcommand("solve", solve_description);
     auto* list_bilevel  = bilevel->add_subcommand("list", list_description);
+    auto* show_bilevel  = bilevel->add_subcommand("show", "Shows detected structure and applicable algorithms.");
 
     const auto add_args_for_bilevel = [&](auto* t_target) {
 
@@ -264,13 +266,11 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             result.bound_provider,
             "Provides a file storing big-M values for KKT-based reformulations.")
             ->configurable();
-
-        t_target->add_option(
-            "--default-method",
-            result.default_milp_method,
-            "Specifies a MILP method that is used to solved underlying MILPs in, "
-            "e.g., decomposition algorithms, reformulation approaches, etc.")
+        t_target->add_option("--algorithm", result.algorithm,
+                             "Bilevel algorithm: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP, BEERS, MibS, or PADM.")
+            ->check(CLI::IsMember({"KKT-NLP", "KKT-SOS1", "KKT-BigM", "SD-NLP", "SD-MILP", "BEERS", "MibS", "PADM"}))
             ->configurable();
+        add_solver_args(t_target, result);
 
         add_default_args(t_target, result);
 
@@ -283,6 +283,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
     add_args_for_bilevel(solve_bilevel);
     solve_bilevel->add_option("--save-primal", result.save_primal_file, "Write the incumbent to a Gurobi SOL file")->configurable();
     add_args_for_bilevel(list_bilevel);
+    add_args_for_bilevel(show_bilevel);
 
     /// ============================================================================
     /// Robust
@@ -290,6 +291,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
 
     auto* solve_robust  = robust->add_subcommand("solve", solve_description);
     auto* list_robust   = robust->add_subcommand("list", list_description);
+    auto* show_robust   = robust->add_subcommand("show", "Shows detected assumptions and available algorithms.");
 
     const auto add_args_for_robust = [&](auto* t_target) {
 
@@ -320,16 +322,32 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         t_target->add_option(
             "--bound-provider",
             result.bound_provider,
-            "For two-stage robust problems, provides a file storing big-M values "
-            "for KKT-based reformulations.")
+            "A certified uniform positive bound or a file with individual KKT bounds.")
             ->configurable();
 
-        t_target->add_option(
-            "--default-method",
-            result.default_milp_method,
-            "Specifies a MILP method that is used to solved underlying MILPs in, "
-            "e.g., decomposition algorithms, reformulation approaches, etc.")
+        t_target->add_option("--algorithm", result.algorithm,
+                             "Robust algorithm: Benders, CCG, SICG, BBBB, CG-Indicator, or Convexification.")
+            ->check(CLI::IsMember({"Benders", "CCG", "SICG", "BBBB", "CG-Indicator", "Convexification"}))
             ->configurable();
+        t_target->add_option("--separation", result.separation,
+                             "Separation formulation; a sequential pair is feasibility,optimality.")
+            ->configurable();
+        t_target->add_option("--separation-type", result.separation_type,
+                             "unified, sequential, feasibility, or optimality.")
+            ->check(CLI::IsMember({"unified", "sequential", "feasibility", "optimality"}))
+            ->configurable();
+        t_target->add_option("--heuristic", result.heuristic,
+                             "off, on, or adm,first-violated.")
+            ->configurable();
+        t_target->add_option("--verification", result.verification,
+                             "systematic, lazy, or deferred certification.")
+            ->check(CLI::IsMember({"systematic", "lazy", "deferred"}))
+            ->configurable();
+        t_target->add_option("--rho", result.rho,
+                             "A certified exact ALD penalty (required by ALD-BigM).")
+            ->configurable();
+
+        add_solver_args(t_target, result);
 
         t_target->add_flag(
             "--complete-recourse",
@@ -345,14 +363,6 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             " Used only with continuous recourse and uncertainty in right-hand sides or first-stage technology coefficients.")
             ->configurable();
 
-        t_target->add_option(
-            "--oracle",
-            result.max_min_oracle,
-            "The node oracle of the bilevel-based branch-and-bound (BBBB): cut-generation (objective uncertainty, "
-            "continuous uncertainty set), dantzig-wolfe (binary uncertainty) or critical-value; chosen from the problem "
-            "by default.")
-            ->check(CLI::IsMember({ "cut-generation", "dantzig-wolfe", "critical-value" }))
-            ->configurable();
 
         t_target->add_flag(
             "--iis",
@@ -382,10 +392,11 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             ->check(CLI::IsMember({ "centroid", "meb", "mdb" }))
             ->configurable();
 
-        t_target->add_flag(
+        t_target->add_option(
             "--inexact",
             result.inexact,
-            "Use the inexact CCG master strategy with a CCG_ALD method (library default settings).")
+            "Use the inexact master strategy: on or off.")
+            ->check(CLI::IsMember({"on", "off"}))
             ->configurable();
 
         t_target->add_option(
@@ -405,6 +416,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
     add_args_for_robust(solve_robust);
     solve_robust->add_option("--save-primal", result.save_primal_file, "Write the incumbent to a Gurobi SOL file")->configurable();
     add_args_for_robust(list_robust);
+    add_args_for_robust(show_robust);
 
     /* PARSE ARGUMENTS */
     try {
@@ -424,7 +436,9 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         exit(1);
     }
 
-    if (*list_bilevel || *list_robust || *list_milp) {
+    if (*show_robust || *show_bilevel) {
+        result.sub_command = Show;
+    } else if (*list_bilevel || *list_robust || *list_milp) {
         result.sub_command = List;
     } else if (*solve_bilevel || *solve_robust || *solve_milp) {
         result.sub_command = Solve;

@@ -1,4 +1,5 @@
 #include "CCG_KKT_BigM.h"
+#include "../../BoundProvider.h"
 
 #include "idol/bilevel/optimizers/KKT/KKT.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h"
@@ -30,8 +31,8 @@ void RobustMethods::CCG_KKT_BigM::set_optimizer(idol::Model& t_model, const Robu
 
     auto kkt = idol::Bilevel::KKT();
     kkt.with_single_level_optimizer(*sub_milp_optimizer);
-    auto bound_provider = idol::Reformulators::KKT::BoundProviderMap::from_file(args.bound_provider);
-    kkt.with_bound_provider(bound_provider);
+    auto bound_provider = read_bound_provider(args.bound_provider);
+    kkt.with_bound_provider(*bound_provider);
 
     if (!args.complete_recourse) {
         auto feasibility_separation = idol::Robust::CCG::FeasibilitySeparation();

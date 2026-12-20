@@ -5,7 +5,7 @@
 
 The purpose of this page is to solve a bilevel program whose follower
 has integer variables by passing it to the MibS branch-and-cut backend
-through `--method MibS`.
+through `--algorithm MibS`.
 
 For a continuous lower level, the KKT reformulations are usually
 cheaper; see \ref cli_bilevel_kkt.
@@ -30,17 +30,16 @@ at \f$(x^\star, y^\star) = (2, 2)\f$.
 </div>
 
 ```shell
-idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux --method MibS
+idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux --algorithm MibS
 ```
 
-Expected output:
+The result summary includes:
 
 ```text
 Status: Optimal
 Reason: Proved
-Objective value: -22
-x = 2
-y = 2
+Best Obj.: -22
+Best Bound: -22
 ```
 
 \section cli_bilevel_mibs_vs_kkt When to Use MibS
@@ -51,10 +50,12 @@ y = 2
 | Underlying solver     | MibS (shipped)  | Any MILP solver           |
 | Global optimality     | Yes             | Yes (given valid big-M)   |
 
-`idol_cl bilevel list` reports every applicable method on an instance:
+`idol_cl bilevel list` prints the algorithm names; `show` reports which
+algorithms apply to an instance:
 
 ```shell
 idol_cl bilevel list moore-and-bard.mps --aux moore-and-bard.aux
+idol_cl bilevel show moore-and-bard.mps --aux moore-and-bard.aux
 ```
 
 \section cli_bilevel_mibs_next Next Steps

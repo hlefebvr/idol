@@ -18,6 +18,54 @@
 #include "idol/mixed-integer/optimizers/wrappers/JuMP/Optimizers_JuMP.h"
 #include "idol/mixed-integer/optimizers/wrappers/SCIP/Optimizers_SCIP.h"
 
+namespace {
+
+class SelectedSolver final : public idol::OptimizerFactory {
+    Arguments m_args;
+    bool m_relax_integrality;
+    SolverClass m_class;
+protected:
+    idol::Optimizer* create(const idol::Model& t_model) const override {
+        const bool nonlinear = t_model.qctrs().size() > 0 || t_model.get_obj_expr().has_quadratic();
+        SolverClass category = m_class;
+        if (category == SolverClass::Auto) {
+            if (nonlinear) { category = SolverClass::NLP; }
+            else if (m_relax_integrality) { category = SolverClass::LP; }
+            else {
+                category = t_model.sosctrs().size() == 0 ? SolverClass::LP : SolverClass::MILP;
+                for (const auto& var : t_model.vars()) {
+                    if (t_model.get_var_type(var) != idol::Continuous) {
+                        category = SolverClass::MILP;
+                        break;
+                    }
+                }
+            }
+        }
+        if (category == SolverClass::LP && (nonlinear || t_model.sosctrs().size() > 0)) {
+            throw idol::Exception("An LP solver was requested for a nonlinear or SOS model.");
+        }
+        if (category == SolverClass::MILP && nonlinear) {
+            throw idol::Exception("A MILP solver was requested for a nonlinear model.");
+        }
+        const std::string& specialized = category == SolverClass::LP ? m_args.lp_solver
+                                         : category == SolverClass::MILP ? m_args.milp_solver : m_args.nlp_solver;
+        const std::string& name = specialized.empty() ? m_args.solver : specialized;
+        MILPMethodManager manager(m_args);
+        manager.set_problem(t_model);
+        const auto& method = manager.get_method(name);
+        std::cout << "-- Using " << (category == SolverClass::LP ? "LP" : category == SolverClass::MILP ? "MILP" : "NLP")
+                  << " solver " << method.name() << ".\n";
+        auto factory = method.get_optimizer_factory(manager, m_relax_integrality);
+        return (*factory)(t_model);
+    }
+public:
+    SelectedSolver(const Arguments& t_args, bool t_relax_integrality, SolverClass t_class)
+        : m_args(t_args), m_relax_integrality(t_relax_integrality), m_class(t_class) {}
+    idol::OptimizerFactory* clone() const override { return new SelectedSolver(*this); }
+};
+
+}
+
 MILPMethodManager::MILPMethodManager(const Arguments& t_args)
     : AbstractMethodManager<MILPMethod>(t_args) {
 
@@ -62,19 +110,14 @@ void MILPMethodManager::set_optimizer(idol::Model& t_model) const {
         std::cout << method->name();
     }
     std::cout << "]\n";
-    const auto& method = get_method(m_arguments.method);
-    std::cout << "-- Using method " << method.name() << '.' << std::endl;
-    t_model.use(*method.get_optimizer_factory(*this, false));
+    t_model.use(*get_sub_milp_optimizer(m_arguments));
 }
 
 std::unique_ptr<idol::OptimizerFactory>
-MILPMethodManager::get_sub_milp_optimizer(const Arguments& t_args, bool t_relax_integrality, const MILPAnalysisResult& t_analysis) {
-
-    MILPMethodManager manager(t_args);
-    manager.set_problem_spec(t_analysis);
-    const auto& method = manager.get_method(t_args.default_milp_method);
-
-    return method.get_optimizer_factory(manager, t_relax_integrality);
+MILPMethodManager::get_sub_milp_optimizer(const Arguments& t_args, bool t_relax_integrality,
+                                           const MILPAnalysisResult& t_analysis, SolverClass t_class) {
+    (void)t_analysis;
+    return std::make_unique<SelectedSolver>(t_args, t_relax_integrality, t_class);
 }
 
 void MILPMethodManager::print_methods(const std::vector<MILPMethod*>& methods) const {

@@ -102,7 +102,7 @@ export IDOL_GLPK_PATH=/opt/homebrew/lib/libglpk.dylib
 
 \subsection solver_config_beers Beers
 
-Beers is an exact solver for LP-LP bilevel problems, free and open-source (MIT license). See <a href="https://github.com/thkleinert/Beers" target="_blank">github.com/thkleinert/Beers</a>. idol uses it through `Bilevel::Beers` and the `Beers` method of `idol_cl bilevel`.
+Beers is an exact solver for LP-LP bilevel problems, free and open-source (MIT license). See <a href="https://github.com/thkleinert/Beers" target="_blank">github.com/thkleinert/Beers</a>. idol uses it through `Bilevel::Beers` and `idol_cl bilevel solve --algorithm BEERS`.
 
 \note idol loads Beers through its C interface (`beers/c_api/beers_c_api.h`), which is not yet part of an upstream release. Until it is, build `libbeers` from the fork <a href="https://github.com/hlefebvr/Beers/tree/feat/c-api" target="_blank">hlefebvr/Beers</a> (branch `feat/c-api`).
 

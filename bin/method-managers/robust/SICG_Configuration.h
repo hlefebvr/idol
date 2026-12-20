@@ -8,13 +8,15 @@
 namespace RobustMethods {
 
 inline void configure_sicg_pecs(idol::Robust::ColumnAndConstraintGeneration& t_ccg,
-                                const idol::OptimizerFactory& t_sub_optimizer) {
+                                const idol::OptimizerFactory& t_sub_optimizer,
+                                bool t_mountain_climbing = false) {
     t_ccg.with_master_optimizer(t_sub_optimizer);
     t_ccg.with_initial_scenario_by_maximization(t_sub_optimizer);
     t_ccg.with_scenario_strategy(idol::Robust::CCG::BendersCuts().with_optimizer(t_sub_optimizer));
-    t_ccg.add_separation(idol::Robust::CCG::BendersSeparation()
-                                 .with_cut_selection(true)
-                                 .with_pool_expansion(true));
+    auto benders = idol::Robust::CCG::BendersSeparation();
+    benders.with_cut_selection(true).with_pool_expansion(true);
+    if (t_mountain_climbing) { benders.with_mountain_climbing(true); }
+    t_ccg.add_separation(benders);
 }
 
 }

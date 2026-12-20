@@ -11,7 +11,7 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/logs/Info.h"
 
 enum ProblemType { MILP, RobustProblem, AdjustableRobustProblem, BilevelProblem };
-enum SubCommand { Solve, List, Convert, None };
+enum SubCommand { Solve, List, Show, Convert, None };
 
 std::ostream& operator<<(std::ostream& t_os, ProblemType t_problem_type);
 
@@ -26,7 +26,6 @@ public:
     bool mute = false;
     bool csv_report = false;
     std::string save_primal_file;
-    std::string method;
     double time_limit = idol::Inf;
     unsigned int n_threads = 1;
 
@@ -35,7 +34,10 @@ public:
     double tol_feasibility = -1.;
     std::string julia_using;
     std::string jump_optimizer;
-    std::string default_milp_method;
+    std::string solver;
+    std::string lp_solver;
+    std::string milp_solver;
+    std::string nlp_solver;
 
     // Bilevel
     std::string aux_file;
@@ -50,12 +52,17 @@ public:
     bool complete_recourse = false;
     bool zero_one_polytope = false;
     unsigned int n_policies = -1;
-    std::string max_min_oracle;
     bool max_min_use_iis = false;
     std::string max_min_branch_diagnostics;
     std::string max_min_node_selection;
     std::string max_min_branching;
-    bool inexact = false;
+    std::string algorithm;
+    std::string separation;
+    std::string separation_type = "sequential";
+    std::string heuristic = "off";
+    std::string verification = "lazy";
+    std::string inexact = "off";
+    double rho = -1.;
 
     static Arguments parse(int t_argc, const char** t_argv);
 };
