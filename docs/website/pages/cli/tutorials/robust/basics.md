@@ -11,7 +11,7 @@ two-stage robust optimization (a first-stage decision followed by a
 worst-case recourse decision).
 
 Each class needs a different file set. The sections below describe
-the formulation, the files, and the available methods.
+the formulation, the files, and the available algorithms.
 
 \section cli_robust_basics_static Static Robust Optimization
 
@@ -82,7 +82,6 @@ ROWS
  N  OBJ
  L  budget
 COLUMNS
-    __constant OBJ        1
     MARKER    'MARKER'                 'INTORG'
     u_1        OBJ        0
     u_1        budget     1
@@ -90,9 +89,8 @@ COLUMNS
     u_2        budget     1
     MARKER    'MARKER'                 'INTEND'
 RHS
-    RHS       budget     2
+    RHS       budget     1
 BOUNDS
- FX BND       __constant 0
  LI BND       u_1        0
  UI BND       u_1        1
  LI BND       u_2        0
@@ -143,17 +141,19 @@ the default solve is
 idol_cl robust solve model.mps --par params.par --unc uncertainty.mps
 ```
 
+For this instance, the optimal robust objective is \f$-2\f$.
+
 The short aliases `--par` and `--unc` are equivalent to
 `--uncertainty-param` and `--uncertainty-set`. To attach a time limit
-and a specific method:
+and a specific algorithm:
 
 ```shell
 idol_cl robust solve model.mps --par params.par --unc uncertainty.mps \
     --time-limit 300 --algorithm CG-Indicator
 ```
 
-`idol_cl robust list model.mps --par params.par --unc uncertainty.mps`
-reports every applicable method on the instance.
+`idol_cl robust show model.mps --par params.par --unc uncertainty.mps`
+reports the detected structure and available algorithm families.
 
 \section cli_robust_basics_aro Two-Stage Robust Optimization
 
@@ -211,11 +211,9 @@ NAME instance-unc
 ROWS
  N  OBJ
 COLUMNS
-    __constant OBJ        1
     u          OBJ        0
 RHS
 BOUNDS
- FX BND       __constant 0
  LO BND       u          0
  UP BND       u          3
 ENDATA
@@ -247,7 +245,7 @@ demand
 @NAME
 instance
 @MPS
-instance.mps
+model.mps
 ```
 
 The `.aux` file format is documented in \ref cli_bilevel_basics (same
@@ -271,19 +269,16 @@ With the four files `model.mps`, `instance-unc.mps`, `params.par`,
 
 ```shell
 idol_cl robust solve model.mps \
-    --aux instance.aux --par params.par --unc instance-unc.mps
-```
-
-A CCG formulation is selected with `--algorithm` and `--separation`:
-
-```shell
-idol_cl robust solve model.mps \
     --aux instance.aux --par params.par --unc instance-unc.mps \
-    --algorithm CCG --separation KKT-SOS1
+    --algorithm CCG --separation KKT-SOS1 --milp-solver SCIP
 ```
+
+For this instance, the optimal objective is \f$45\f$: the leader chooses
+\f$x=5\f$, and the worst-case uncertainty is \f$u=3\f$.
 
 `idol_cl robust show model.mps --aux instance.aux --par params.par --unc instance-unc.mps`
-reports detected assumptions and method choices.
+reports detected stages, recourse and uncertainty types, and the
+available algorithm families.
 
 \section cli_robust_ccg_methods CCG Separation Methods
 
@@ -354,7 +349,7 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
     --algorithm SICG --separation D-MILP --separation-type unified
 ```
 
-**`CCG_MibS`** hands the adversarial problem to MibS when \f$U\f$ has
+**`CCG` with `--separation MibS`** hands the adversarial problem to MibS when \f$U\f$ has
 general integer variables. Pass `--complete-recourse` when the
 recourse is always feasible.
 
@@ -382,11 +377,11 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
     --algorithm CCG --separation MibS --complete-recourse
 ```
 
-**`CCG_ALD`** solves the adversarial problem by the augmented Lagrangian dual method of Subramanyam (2022), with
+**`CCG` with `--separation ALD`** solves the adversarial problem by the augmented Lagrangian dual method of Subramanyam (2022), with
 the correction of Lefebvre and Subramanyam (2025), when \f$U\f$ is binary. The second stage may contain integer
-variables. `CCG_ALD` is an alias for `CCG_ALD_Lazy`: the penalty is verified when separation finds no violated
-scenario. `CCG_ALD_Systematic` verifies at each adversary solve, while `CCG_ALD_Deferred` postpones verification
-until the CCG algorithm needs a certified upper bound. These three configurations preserve certified results.
+variables. `--verification lazy` verifies the penalty when separation finds no violated
+scenario. `--verification systematic` verifies at each adversary solve, while `--verification deferred` postpones verification
+until CCG needs a certified upper bound. These three configurations preserve certified results.
 The optional `--inexact on` setting uses the library's inexact master strategy with its default settings. Requires a
 solver with SOS1 support; see \ref lib_bilevel_augmented_lagrangian.
 
@@ -421,7 +416,7 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
     --algorithm SICG --separation D-KKT-SOS1 --complete-recourse --heuristic on
 ```
 
-The same critical-value oracle can be used inside CCG for complete recourse, integer first-stage decisions and no uncertain matrix coefficients:
+The same `CVCCG` separation can be used inside CCG for complete recourse, integer first-stage decisions and no uncertain matrix coefficients:
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \

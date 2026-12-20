@@ -7,7 +7,7 @@ The purpose of this page is to solve a mixed-integer bilevel program
 from the command line with `idol_cl`.
 It describes the two input files (a `.mps` or `.lp` for the
 single-level relaxation and a `.aux` for the lower-level structure),
-the `idol_cl bilevel solve` and `idol_cl bilevel list` commands, and
+the `idol_cl bilevel solve`, `list`, and `show` commands, and
 the optimistic and pessimistic solve modes.
 
 The KKT and MibS backends are documented separately on
@@ -130,35 +130,35 @@ mixed-integer bilevel instance library that uses this format.
 
 \section cli_bilevel_basics_solve Solving the Problem
 
-With the two files `moore-and-bard.mps` and `moore-and-bard.aux`, the
-default solve is
+With the two files `moore-and-bard.mps` and `moore-and-bard.aux`, use
+MibS because the follower variable is integer:
 
 ```shell
-idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux
+idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
+    --algorithm MibS
 ```
 
-The expected output:
+The result summary includes:
 
 ```text
--- Problem type is bilevel problem.
-...
 Status: Optimal
 Reason: Proved
-Objective value: -22
-x = 2
-y = 2
+Best Obj.: -22
+Best Bound: -22
 ```
 
-\subsection cli_bilevel_basics_list Listing applicable methods
+\subsection cli_bilevel_basics_list Listing algorithms and inspecting the problem
 
-`idol_cl bilevel list` reports every method applicable to the
-instance, together with the assumptions each method relies on:
+`idol_cl bilevel list` prints the algorithm names. To inspect the
+leader and follower variable types, linking structure, applicable
+algorithms, and default choice, use `show`:
 
 ```shell
 idol_cl bilevel list moore-and-bard.mps --aux moore-and-bard.aux
+idol_cl bilevel show moore-and-bard.mps --aux moore-and-bard.aux
 ```
 
-\subsection cli_bilevel_basics_method Choosing a method
+\subsection cli_bilevel_basics_method Choosing an algorithm and solver
 
 Pass `--algorithm` to select a bilevel algorithm. `--solver` supplies a
 fallback for idol's child models; `--lp-solver`, `--milp-solver` and
@@ -167,12 +167,11 @@ its feasibility checker:
 
 ```shell
 idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --algorithm KKT-SOS1 --milp-solver SCIP
+    --algorithm MibS --milp-solver HiGHS
 ```
 
-```shell
-idol_cl bilevel show moore-and-bard.mps --aux moore-and-bard.aux
-```
+Here MibS uses HiGHS for its MILP feasibility checker. The MibS engine
+itself is selected by `--algorithm MibS`.
 
 \subsection cli_bilevel_basics_pessimistic Pessimistic solve
 
@@ -184,7 +183,7 @@ is applied:
 
 ```shell
 idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --algorithm KKT-SOS1 --pessimistic
+    --algorithm MibS --pessimistic
 ```
 
 \section cli_bilevel_basics_next Next Steps

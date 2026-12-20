@@ -32,7 +32,7 @@ override file values.
 
 \section cli_ref_milp milp
 
-Solves or lists methods for a mixed-integer linear program stored in an `.lp` or
+Solves or lists solvers for a mixed-integer linear program stored in an `.lp` or
 `.mps` file.
 
 \subsection cli_ref_milp_solve milp solve \<file\>
@@ -60,7 +60,7 @@ idol_cl milp solve model.mps [OPTIONS]
 idol_cl milp list model.lp
 ```
 
-Lists all methods that are applicable to the detected problem type, together with
+Lists all solvers that are applicable to the detected problem type, together with
 their requirements and whether each requirement is currently satisfied.
 Accepts the same file and common options as `solve` (except `--save-primal`).
 
@@ -158,13 +158,13 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--lp-solver`, `--milp-solver`, `--nlp-solver` | string | — | Override the fallback by the generated model type. Native BEERS and MibS engines remain separate. |
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
-| `--complete-recourse` | flag | off | Signal that the second stage always has a feasible solution (required by `CCG_MibS`; skips feasibility separation for CCG/SICG KKT and `SICG_Dual`, `CCG_MibS` and `CCG_ALD`). |
+| `--complete-recourse` | flag | off | Assert that every first-stage decision and uncertainty realization has feasible recourse. Required by some separations, including `MibS`; allows CCG and SICG to omit feasibility separation where supported. |
 | `--zero-one-polytope` | flag | off | Assert that the continuous uncertainty set has only binary vertices. Applies only with continuous recourse and uncertainty in right-hand sides or coefficients of first-stage variables. |
 | `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
 | `--iis` | flag | off | With `BBBB --separation DW`, use adaptive IIS-selected centroid branching. Requires an IIS-capable master solver (for example `--milp-solver Gurobi`); otherwise falls back to the all-cut centroid. |
 | `--bbbb-branching` | string | `centroid` | `BBBB` branching: `centroid`, `meb` (greedy exclusion using up to three binary fixings), or `mdb` (two-variable discrimination). The latter two require binary first-stage decisions and cannot be combined with `--iis`. |
 | `--bbbb-node-selection` | string | `best-bound` | `BBBB` node selection: `best-bound` or `depth-first`. |
-| `--bbbb-branch-diagnostics` | file | — | Write a CSV trace of centroid or multiway branches and evaluated child bounds. Requires the `dantzig-wolfe` or `critical-value` oracle. |
+| `--bbbb-branch-diagnostics` | file | — | Write a CSV trace of centroid or multiway branches and evaluated child bounds for `BBBB --separation DW` or `CVCCG`. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--csv-report` | flag | off | Print a one-line CSV summary. |
 | `--bound-provider` | positive number or file | — | Certified uniform absolute KKT bound, or a file with individual bounds. Bounds must cover every generated separation model. |
@@ -222,7 +222,7 @@ idol_cl robust list model.mps --aux stages.aux --par params.par --unc uncertaint
 idol_cl robust show model.mps --aux stages.aux --par params.par --unc uncertainty.mps
 ```
 
-`robust show` reports detected stages, recourse and uncertainty types, and the available algorithm families before listing legacy method applicability.
+`robust show` reports detected stages, recourse and uncertainty types, and the available algorithm families.
 
 ---
 

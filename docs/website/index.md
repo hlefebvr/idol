@@ -32,18 +32,15 @@
             <span class="solver-badge">JuMP</span>
         </span>
     </span>
-    <span>
-        <span style="display: block; padding-right: 20px;margin-top:15%;" class="fragment" id="cli">
-<!--
-```shell 
-idol_cl bilevel solve model.mps \ 
-    --aux follower.aux \
-    --algorithm KKT-SOS1 \
-    --time-limit 300
-```
--->
-        </span>
-    </span>
+    <div class="hero-terminal">
+        <div id="cli" aria-label="Command-line examples" aria-live="off">
+            <div class="terminal-title"><span class="terminal-dot"></span>idol_cl</div>
+<pre class="terminal-code"><span class="term-prompt">$</span> <span class="term-command">idol_cl</span> milp solve model.mps \
+  <span class="term-option">--milp-solver</span> <span class="term-value">HiGHS</span> \
+  <span class="term-option">--time-limit</span> <span class="term-value">60</span> \
+  <span class="term-option">--thread-limit</span> <span class="term-value">4</span></pre>
+        </div>
+    </div>
 </div>
 
 <div class="section-label">Browse per problem type</div>
@@ -87,55 +84,21 @@ idol_cl bilevel solve model.mps \
     </div>
 </div>
 
-\section quick_start Quick Start
+\htmlonly
+<div class="home-section-heading" id="quick_start"><span class="home-eyebrow">01 / Start here</span><h2>Install idol</h2><p>Choose your platform and get the CLI and C++ library together.</p></div>
 
-<div class="tabbed">
-<ul>
-  <li>
-    <b class="tab-title">Linux</b>
-```shell
-echo "deb [arch=amd64 trusted=yes] https://henrilefebvre.com/apt stable main" | sudo tee /etc/apt/sources.list.d/idol.list
+<div class="home-install-grid">
+  <div class="home-install-card"><span class="home-install-platform">Linux <span>APT</span></span><pre><code>echo "deb [arch=amd64 trusted=yes] https://henrilefebvre.com/apt stable main" | sudo tee /etc/apt/sources.list.d/idol.list
 sudo apt-get update
-sudo apt-get install idol
-idol_cl --version
-```
-  </li>
-  <li><b class="tab-title">Mac</b>
-```shell
-brew tap hlefebvr/idol
+sudo apt-get install idol</code></pre></div>
+  <div class="home-install-card"><span class="home-install-platform">macOS <span>Homebrew</span></span><pre><code>brew tap hlefebvr/idol
 brew install idol
-idol_cl --version
-```
-  </li>
-  <li><b class="tab-title">From Source</b>
-```shell
-git clone https://github.com/hlefebvr/idol.git
-mkdir -p idol/build && cd idol/build
-cmake .. && cmake --build .
-sudo cmake --install .
-idol_cl --version
-```
-</li>
-</ul>
+idol_cl --version</code></pre></div>
+  <div class="home-install-card"><span class="home-install-platform">Any platform <span>Source</span></span><pre><code>git clone https://github.com/hlefebvr/idol.git
+cmake -S idol -B idol/build
+cmake --build idol/build</code></pre></div>
 </div>
-
-\section robust_cli_example Robust optimization from the CLI
-
-Keep the deterministic model, stage description, uncertainty parameterization and uncertainty set in separate files. Choose the algorithm and adversarial formulation at the command line:
-
-```shell
-idol_cl robust show model.mps --aux stages.aux --par params.par --unc uncertainty.mps
-
-idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
-    --algorithm SICG --separation D-KKT-SOS1 --complete-recourse --heuristic on
-
-idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
-    --algorithm CCG --separation ALD --verification deferred --inexact on
-```
-
-See \ref cli_reference for the available formulations and their assumptions.
-
-\section highlights Highlights
+<div class="home-section-heading" id="highlights"><span class="home-eyebrow">02 / What you can build</span><h2>One toolkit, many methods</h2><p>Use a ready-made algorithm or compose the pieces you need.</p></div>
 
 <div id="feature-highlights">
 <div class="feature"><b>Unified CLI</b><span class="feature-desc">Solve MILP, bilevel and robust problems in one interface, without writing a line of code.</span></div>
@@ -143,81 +106,11 @@ See \ref cli_reference for the available formulations and their assumptions.
 <div class="feature"><b>Solver interoperability</b><span class="feature-desc">Plug in Gurobi, CPLEX, HiGHS, GLPK and others; swap them out without rewriting your algorithm.</span></div>
 <div class="feature"><b>Flexible modeling</b><span class="feature-desc">Express bilevel and robust structure via annotations; let idol wire up the decomposition automatically.</span></div>
 </div>
-
-\section independent_benchmarks Independent Benchmarks
-
-An independently maintained benchmark campaign reports results of running
-idol on the [Striplib](https://striplib.or.rwth-aachen.de/start/) collection
-and other public instance libraries. The campaign is operated separately
-from idol development; see
-[henrilefebvre.com/idol-benchmark](https://henrilefebvre.com/idol-benchmark)
-for the current reports, protocol, and raw per-instance data.
-
-\section is_this_a_mip_solver Is this a MIP Solver?
-
-`idol` and `idol_cl` are not a MIP solvers in themselves. In fact, they typically need to call external
-solvers as a subroutines in more complex algorithms like, e.g., branch-and-cut-and-price algorithms, column-and-constraint generation or various reformulations.
-
-The idea is to work hand in hand with existing and well-engineered optimization
-software to enhance their possibilities. Not to replace them!
-
-Another advantage of using idol is that you can easily switch between different solvers.
-Write your model once and try different solvers.
-
-The following MIP solvers are currently supported through `idol` and `idol_cl`:
-
-* [Cplex](https://www.ibm.com/products/ilog-cplex-optimization-studio),
-* [GLPK](https://www.gnu.org/software/glpk/),
-* [Gurobi](https://www.gurobi.com/),
-* [HiGHS](https://highs.dev/),
-* [JuMP](https://jump.dev/) (Julia framework),
-* [coin-or/Osi](https://github.com/coin-or/Osi) (gives you acccess to any Osi-compatible solver).
-* [coin-or/MibS](https://github.com/coin-or/MibS) (the mixed-integer bilevel solver).
-
-\section getting_started_with_idol The `idol` C++ Library
-
-`idol` is the library underlying the command-line interface `idol_cl`.
-
-It is a C++ framework for mathematical optimization designed to help you build new algorithms
-for solving complex problems. The main philosophy behind idol is interoperability and ease of use.
-Any algorithm can be seamlessly combined with any other algorithm to create a new one.
-
-For instance, you can combine a branch-and-bound algorithm with a column-generation algorithm to create 
-a branch-and-price algorithm. The following code is an actual compiling code using `idol`.
-
-```cpp 
-const auto branch_and_price = branch_and_bound + column_generation;
+<div class="home-more-grid">
+  <div class="home-more-card home-code-card" id="getting_started_with_idol"><span class="home-eyebrow">The C++ library</span><h2>Compose an algorithm.</h2><p>Combine optimizers through the same model interface, then solve.</p><pre><code><span>const auto</span> branch_and_price =
+    branch_and_bound + column_generation;
 model.use(branch_and_price);
-model.optimize();
-```
-
-Next is an example to show you how natural it is to use `idol`.
-
-> Example
->
-> Idol has a user-friendly interface which looks natural to people working in optimization. For instance,
-> here is how you solve a knapsack problem instance with [Gurobi](https://www.gurobi.com/).
->
-> ```cpp
-> using namespace idol;
->
-> const unsigned int n_items = 5;
-> const std::vector<double> profit { 40., 50., 100., 95., 30., };
-> const std::vector<double> weight { 2., 3.14, 1.98, 5., 3., };
-> const double capacity = 10.;
->
-> Env env;
->
-> Model model(env);
-> const auto x = model.add_vars(Dim<1>(n_items), 0., 1., Binary, 0., "x");
-> model.add_ctr(idol_Sum(j, Range(n_items), weight[j] * x[j]) <= capacity);
-> model.set_obj_expr(idol_Sum(j, Range(n_items), -profit[j] * x[j]));
->
-> model.use(Gurobi());
-> model.optimize();
->
-> std::cout << "Status: " << model.get_status() << std::endl;
-> std::cout << "Reason: " << model.get_reason() << std::endl;
-> std::cout << "Time: " << model.optimizer().time().count() << std::endl;
-> std::cout << "Objective value: " << model.get_best_obj() << std::endl;
-> ```
+model.optimize();</code></pre><a href="lib_tutorials.html">Explore C++ tutorials <span aria-hidden="true">↗</span></a></div>
+  <div class="home-more-card home-research-card" id="independent_benchmarks"><span class="home-eyebrow">Independent benchmarks</span><h2>See how it performs.</h2><p>Browse reports, protocols and per-instance data from an independently maintained campaign on Striplib and other public instance libraries.</p><a href="https://henrilefebvre.com/idol-benchmark">Explore benchmark results <span aria-hidden="true">↗</span></a><div class="home-research-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
+\endhtmlonly

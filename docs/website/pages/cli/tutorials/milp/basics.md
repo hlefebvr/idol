@@ -104,60 +104,22 @@ explicitly and attach a time limit, use the `--solver` and
 idol_cl milp solve model.lp --solver GLPK --time-limit 3600
 ```
 
-The expected output:
+The result summary includes:
 
 ```text
-╔════════════════════════════════════════╗
-║               idol 0.10.3              ║
-║    A C++ Framework for Optimization    ║
-║         by Henri Lefebvre, 2026        ║
-║     https://henrilefebvre.com/idol     ║
-╚════════════════════════════════════════╝
--- No configuration file loaded.
--- No time limit was configured (use --time-limit to configure).
--- Using up to 1 threads (use --thread-limit to configure).
--- Problem type is MILP.
-...
 Status: Optimal
 Reason: Proved
-Objective value: 14
-x = 2
-y = 2
+Best Obj.: 14
+Best Bound: 14
 ```
 
-\subsection cli_milp_basics_list Listing applicable methods
+\subsection cli_milp_basics_list Listing applicable solvers
 
-`idol_cl milp list` reports every method applicable to the input
-model, together with the assumptions each method relies on:
+`idol_cl milp list` reports the solvers applicable to the input
+model, together with their requirements:
 
 ```shell
 idol_cl milp list model.lp
-```
-
-Sampled output:
-
-```text
-Applicable Methods
-Gurobi
-Description: Gurobi Optimizer [https://www.gurobi.com/]
-Required Assumptions:
- ✓ Requires Gurobi to be installed.
-
-GLPK
-Description: GLPK (GNU Linear Programming Kit) [https://www.gnu.org/software/glpk/]
-Required Assumptions:
- ✓ Requires GLPK to be installed.
- ✓ Requires no SOS-type constraints.
- ✓ Requires no quadratic constraints.
- ✓ Requires a linear objective function.
-
-HiGHS
-Description: High Performance Software for Linear Optimization [https://highs.dev/]
-Required Assumptions:
- ✓ Requires HiGHS to be installed.
- ✓ Requires no SOS-type constraints.
- ✓ Requires no quadratic constraints.
- ✓ Requires a linear objective function.
 ```
 
 \subsection cli_milp_basics_save Saving the solution
@@ -190,7 +152,7 @@ Options can also be stored in an `.ini` file and loaded with
 `--config`:
 
 ```ini
-method = HiGHS
+solver = HiGHS
 time-limit = 600
 thread-limit = 2
 ```
