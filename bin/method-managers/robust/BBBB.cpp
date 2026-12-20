@@ -68,15 +68,13 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
     const bool continuous_uncertainty = !uncertainty.has_binary && !uncertainty.has_general_integer;
     const bool binary_uncertainty = !uncertainty.has_continuous && !uncertainty.has_general_integer;
 
-    // The node oracle: given (--oracle), or chosen from the problem.
-    std::string oracle = args.max_min_oracle;
+    // The node oracle is selected by --separation or inferred from the problem.
+    std::string oracle;
     if (!args.separation.empty()) {
-        if (!oracle.empty()) {
-            throw idol::Exception("Use either --separation or --oracle for BBBB, not both.");
-        }
         if (args.separation == "CVCCG") { oracle = "critical-value"; }
         else if (args.separation == "DW") { oracle = "dantzig-wolfe"; }
-        else { throw idol::Exception("BBBB supports --separation CVCCG or DW."); }
+        else if (args.separation == "CG") { oracle = "cut-generation"; }
+        else { throw idol::Exception("BBBB supports --separation CVCCG, DW, or CG."); }
     }
     if (oracle.empty()) {
         if (objective_uncertainty_only && continuous_uncertainty) {

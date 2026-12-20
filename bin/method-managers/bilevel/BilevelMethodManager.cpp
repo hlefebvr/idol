@@ -14,6 +14,9 @@
 #include "idol/bilevel/optimizers/wrappers/Beers/Optimizers_Beers.h"
 #include "idol/bilevel/optimizers/wrappers/MibS/Optimizers_MibS.h"
 #include "idol/general/utils/SilentMode.h"
+#include "../../BoundProvider.h"
+#include "../milp/MILPMethodManager.h"
+#include "idol/bilevel/optimizers/StrongDuality/StrongDuality.h"
 
 BilevelMethodManager::BilevelMethodManager(const Arguments& t_args) : AbstractMethodManager(t_args) {
 
@@ -60,9 +63,28 @@ std::unique_ptr<idol::OptimizerFactory> BilevelMethodManager::get_optimizer() co
         std::cout << method->name();
     }
     std::cout << "]\n";
-    const auto& method = get_method(m_arguments.method);
-    std::cout << "-- Using method " << method.name() << '.' << std::endl;
-
+    if (m_arguments.algorithm == "SD-MILP") {
+        if (m_analysis.follower.has_binary || m_analysis.follower.has_general_integer) {
+            throw idol::Exception("SD-MILP requires a continuous follower.");
+        }
+        if (m_arguments.bound_provider.empty()) {
+            throw idol::Exception("SD-MILP requires certified bounds in --bound-provider.");
+        }
+        auto bounds = read_bound_provider(m_arguments.bound_provider);
+        auto solver = MILPMethodManager::get_sub_milp_optimizer(m_arguments, false, MILPAnalysisResult(), SolverClass::MILP);
+        auto sd = idol::Bilevel::StrongDuality(bilevel_description());
+        sd.with_binary_product_linearization(*bounds);
+        sd.with_single_level_optimizer(*solver);
+        std::cout << "-- Using algorithm SD-MILP.\n";
+        return std::unique_ptr<idol::OptimizerFactory>(sd.clone());
+    }
+    if (m_arguments.algorithm == "BEERS" && (!m_arguments.solver.empty() || !m_arguments.lp_solver.empty() ||
+                                !m_arguments.milp_solver.empty() || !m_arguments.nlp_solver.empty())) {
+        throw idol::Exception("BEERS uses its native solver; solver selection options do not apply to a direct BEERS solve.");
+    }
+    const auto& method = get_method(m_arguments.algorithm);
+    std::cout << "-- Using algorithm "
+              << method.name() << '.' << std::endl;
     return method.get_optimizer_factory(*this);
 }
 
@@ -153,7 +175,8 @@ void BilevelMethodManager::do_method_analysis(const std::vector<BilevelMethod*>&
             }
             if (condition.requires_integer_linking_variables) {
                 CHECK(
-                    m_analysis.has_general_integer_linking_variables || !m_analysis.has_binary_linking_variables,
+                    (m_analysis.has_general_integer_linking_variables || m_analysis.has_binary_linking_variables) &&
+                    !m_analysis.has_continuous_linking_variables,
                     "Requires linking variables to be integer."
                 )
             }

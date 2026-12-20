@@ -5,7 +5,7 @@
 
 The purpose of this page is to solve a bilevel program whose follower
 has integer variables by passing it to the MibS branch-and-cut backend
-through `--method MibS`.
+through `--algorithm MibS`.
 
 For a continuous lower level, the KKT reformulations are usually
 cheaper; see \ref cli_bilevel_kkt.
@@ -30,7 +30,7 @@ at \f$(x^\star, y^\star) = (2, 2)\f$.
 </div>
 
 ```shell
-idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux --method MibS
+idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux --algorithm MibS
 ```
 
 Expected output:

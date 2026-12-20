@@ -1,0 +1,91 @@
+set(binary "${DATA}/model.mps")
+set(continuous "${DATA}/model-continuous.mps")
+set(aux "${DATA}/follower.aux")
+
+execute_process(COMMAND "${CLI}" bilevel show "${binary}" --aux "${aux}"
+    RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+if(NOT status EQUAL 0 OR NOT output MATCHES "Leader: mixed-integer; follower: continuous" OR
+   NOT output MATCHES "KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP, BEERS, MibS, PADM")
+    message(FATAL_ERROR "Bilevel show failed: ${status}\n${output}\n${error}")
+endif()
+
+foreach(configuration
+    "KKT-SOS1|--solver,GLPK,--milp-solver,SCIP|MILP solver SCIP"
+    "KKT-BigM|--bound-provider,10,--milp-solver,GLPK|MILP solver GLPK"
+    "KKT-NLP|--solver,GLPK,--nlp-solver,SCIP|NLP solver SCIP"
+    "SD-NLP|--nlp-solver,SCIP|NLP solver SCIP"
+    "SD-MILP|--bound-provider,10,--milp-solver,GLPK|MILP solver GLPK")
+    string(REPLACE "|" ";" fields "${configuration}")
+    list(GET fields 0 algorithm)
+    list(GET fields 1 flags)
+    string(REPLACE "," ";" flags "${flags}")
+    list(GET fields 2 solver_log)
+    execute_process(COMMAND "${CLI}" bilevel solve "${binary}" --aux "${aux}"
+        --algorithm "${algorithm}" ${flags} --time-limit 5
+        RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+    if(NOT status EQUAL 0 OR NOT output MATCHES "${solver_log}" OR
+       NOT output MATCHES "Status: Optimal" OR NOT output MATCHES "Best Obj.: -1" OR
+       NOT output MATCHES "Best Bound: -1")
+        message(FATAL_ERROR "${algorithm} failed: ${status}\n${output}\n${error}")
+    endif()
+endforeach()
+
+if(HAS_MIBS)
+    execute_process(COMMAND "${CLI}" bilevel solve "${binary}" --aux "${aux}"
+        --algorithm MibS --solver SCIP --milp-solver GLPK --time-limit 5
+        RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+    if(NOT status EQUAL 0 OR NOT output MATCHES "MILP solver GLPK" OR
+       NOT output MATCHES "Status: Optimal" OR NOT output MATCHES "Best Obj.: -1")
+        message(FATAL_ERROR "MibS feasibility checker selection failed: ${status}\n${output}\n${error}")
+    endif()
+endif()
+
+if(DEFINED ENV{IDOL_BEERS_PATH})
+    execute_process(COMMAND "${CLI}" bilevel solve "${continuous}" --aux "${aux}"
+        --algorithm BEERS --time-limit 5
+        RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+    if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal" OR
+       NOT output MATCHES "Best Obj.: -1")
+        message(FATAL_ERROR "BEERS failed: ${status}\n${output}\n${error}")
+    endif()
+endif()
+
+foreach(configuration
+    "${binary}|--solver,GLPK,--milp-solver,SCIP|MILP solver SCIP"
+    "${continuous}|--lp-solver,HiGHS|LP solver HiGHS")
+    string(REPLACE "|" ";" fields "${configuration}")
+    list(GET fields 0 file)
+    list(GET fields 1 flags)
+    string(REPLACE "," ";" flags "${flags}")
+    list(GET fields 2 solver_log)
+    execute_process(COMMAND "${CLI}" milp solve "${file}" ${flags} --time-limit 5
+        RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+    if(NOT status EQUAL 0 OR NOT output MATCHES "${solver_log}" OR
+       NOT output MATCHES "Status: Optimal" OR NOT output MATCHES "Best Obj.: -2")
+        message(FATAL_ERROR "MILP solver selection failed: ${status}\n${output}\n${error}")
+    endif()
+endforeach()
+
+foreach(removed_option --method --default-method)
+    execute_process(COMMAND "${CLI}" milp solve "${binary}" "${removed_option}" GLPK
+        RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+    if(status EQUAL 0)
+        message(FATAL_ERROR "Removed option ${removed_option} was accepted.")
+    endif()
+endforeach()
+
+foreach(legacy_name KKT_NLP KKT_SOS1 KKT_BigM StrongDuality Beers)
+    execute_process(COMMAND "${CLI}" bilevel solve "${binary}" --aux "${aux}"
+        --algorithm "${legacy_name}"
+        RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+    if(status EQUAL 0)
+        message(FATAL_ERROR "Legacy algorithm name ${legacy_name} was accepted.")
+    endif()
+endforeach()
+
+execute_process(COMMAND "${CLI}" bilevel solve "${binary}" --aux "${aux}"
+    --algorithm KKT-SOS1 --milp-solver GLPK
+    RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+if(status EQUAL 0)
+    message(FATAL_ERROR "KKT-SOS1 accepted a solver without SOS1 support.")
+endif()

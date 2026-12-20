@@ -13,7 +13,7 @@ namespace RobustMethods {
 class RobustMethods::CG_Indicator : public RobustMethod {
 public:
     [[nodiscard]] unsigned score() const override { return 100; }
-    [[nodiscard]] std::string name() const override { return "CG_Indicator"; }
+    [[nodiscard]] std::string name() const override { return "CG-Indicator"; }
     [[nodiscard]] std::string description() const override;
     std::vector<Conditions> conditions() override;
     void set_optimizer(idol::Model& t_model, const RobustMethodManager& t_manager) const override;

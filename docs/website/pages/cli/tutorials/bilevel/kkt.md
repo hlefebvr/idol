@@ -7,8 +7,8 @@ The purpose of this page is to solve a bilevel program with a
 continuous lower level by passing its KKT single-level reformulation to
 a MILP or NLP solver.
 idol provides three variants: a direct nonlinear formulation
-(`KKT_NLP`), an SOS1 linearization (`KKT_SOS1`), and a big-M
-linearization (`KKT_BigM`).
+(`KKT-NLP`), an SOS1 linearization (`KKT-SOS1`), and a big-M
+linearization (`KKT-BigM`).
 
 The running example is the Moore-Bard instance of
 \ref cli_bilevel_basics, with the integrality on the follower
@@ -58,12 +58,12 @@ methods below differ in how they handle it.
 
 \section cli_bilevel_kkt_nlp The NLP Variant
 
-`--method KKT_NLP` passes the reformulation to a nonlinear solver as
+`--algorithm KKT-NLP` passes the reformulation to a nonlinear solver as
 is. The attached solver must support nonlinear constraints.
 
 ```shell
 idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --method KKT_NLP
+    --algorithm KKT-NLP
 ```
 
 \section cli_bilevel_kkt_sos1 The SOS1 Variant
@@ -84,24 +84,24 @@ Introducing the slack \f$s = C x + D y - b \ge 0\f$, the complementarity
 \end{aligned}
 \f]
 
-`--method KKT_SOS1` uses this formulation; the attached solver must
+`--algorithm KKT-SOS1` uses this formulation; the attached solver must
 support SOS1 constraints (Gurobi, CPLEX).
 
 ```shell
 idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --method KKT_SOS1
+    --algorithm KKT-SOS1
 ```
 
 \section cli_bilevel_kkt_bigm The Big-M Variant
 
-`--method KKT_BigM` linearises each complementarity row with a binary
+`--algorithm KKT-BigM` linearises each complementarity row with a binary
 switch controlled by two big-M constants — one for the dual bound,
 one for the slack bound. Both constants must be supplied per row via a
 bounds file passed with `--bound-provider`:
 
 ```shell
 idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --method KKT_BigM --bound-provider bounds.txt
+    --algorithm KKT-BigM --bound-provider bounds.txt
 ```
 
 \subsection cli_bilevel_kkt_bigm_file The bounds file
@@ -219,12 +219,12 @@ greater-or-equal rows they are non-negative.
 
 \section cli_bilevel_kkt_milp Changing the Underlying MILP Solver
 
-`--default-method` selects the MILP solver used on the single-level
-reformulation:
+`--milp-solver` selects the solver for a MILP reformulation. `--solver`
+is the fallback when no class-specific solver is given:
 
 ```shell
 idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --method KKT_BigM --bound-provider bounds.txt --default-method GLPK
+    --algorithm KKT-BigM --bound-provider bounds.txt --milp-solver GLPK
 ```
 
 \section cli_bilevel_kkt_kleinert Disabling the Kleinert et al. Valid Inequality
@@ -243,7 +243,7 @@ for all \f$i\f$. The cut is on by default and is disabled with
 
 ```shell
 idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --method KKT_SOS1 --no-kleinert-vi
+    --algorithm KKT-SOS1 --no-kleinert-vi
 ```
 
 \section cli_bilevel_kkt_next Next Steps

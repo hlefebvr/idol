@@ -31,6 +31,14 @@ idol_add_catch_executable(test_bilevel_minmax_dualize minmax-dualize.test.cpp)
 idol_register_catch_test(bilevel.minmax_dualize test_bilevel_minmax_dualize "[minmax-dualize]"
         "bilevel;GLPK;SCIP;free-solver")
 
+add_test(NAME bilevel.cli.configured-algorithms
+        COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:idol_cl>
+                -DDATA=${CMAKE_SOURCE_DIR}/tests/data/bilevel/cli
+                -DHAS_MIBS=${USE_MIBS}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/configured-cli.cmake)
+set_tests_properties(bilevel.cli.configured-algorithms PROPERTIES
+        LABELS "bilevel;CLI;GLPK;SCIP;free-solver" TIMEOUT 30)
+
 # Pessimistic bilevel problems through their optimistic reformulation (KKT with SOS1, SCIP).
 idol_add_catch_executable(test_bilevel_pessimistic pessimistic.test.cpp)
 idol_register_catch_test(bilevel.pessimistic test_bilevel_pessimistic "[pessimistic]" "bilevel;KKT;SCIP;free-solver")

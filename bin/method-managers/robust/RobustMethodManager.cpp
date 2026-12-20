@@ -64,38 +64,29 @@ void RobustMethodManager::set_problem(const idol::Model& t_model, const idol::Ro
 }
 
 void RobustMethodManager::set_optimizer(idol::Model& t_model) const {
-    if (!m_arguments.algorithm.empty() && m_arguments.algorithm != "BBBB") {
+    if (m_arguments.algorithm == "CCG" || m_arguments.algorithm == "SICG" || m_arguments.algorithm == "Benders") {
         RobustMethods::configure_algorithm(t_model, *this);
         return;
     }
-    std::cout << "-- Applicable methods are [";
-    bool is_first = true;
-    for (const auto& method : applicable_methods()) {
-        if (is_first) {
-            is_first = false;
-        } else {
-            std::cout << ", ";
-        }
-        std::cout << method->name();
+    const std::string algorithm = m_arguments.algorithm.empty() && !m_stage_analysis.has_second_stage
+                                  ? "CG-Indicator" : m_arguments.algorithm;
+    if (algorithm.empty()) {
+        throw idol::Exception("A two-stage robust solve requires --algorithm and --separation.");
     }
-    std::cout << "]\n";
-    if (m_arguments.algorithm == "BBBB" && !m_arguments.method.empty()) {
-        throw idol::Exception("Use either --algorithm or --method, not both.");
-    }
-    const auto& method = get_method(m_arguments.algorithm == "BBBB" ? "BBBB" : m_arguments.method);
-    std::cout << "-- Using method " << method.name() << '.' << std::endl;
-    if (m_arguments.max_min_use_iis && method.name() != "BBBB") {
-        std::cerr << "The --iis option is only available with --method BBBB." << std::endl;
+    const auto& method = get_method(algorithm);
+    std::cout << "-- Using algorithm " << algorithm << '.' << std::endl;
+    if (m_arguments.max_min_use_iis && algorithm != "BBBB") {
+        std::cerr << "The --iis option is only available with --algorithm BBBB." << std::endl;
         exit(1);
     }
     if ((!m_arguments.max_min_branch_diagnostics.empty() || !m_arguments.max_min_node_selection.empty()
          || !m_arguments.max_min_branching.empty())
-        && method.name() != "BBBB") {
-        std::cerr << "The --bbbb-* options are only available with --method BBBB." << std::endl;
+        && algorithm != "BBBB") {
+        std::cerr << "The --bbbb-* options are only available with --algorithm BBBB." << std::endl;
         exit(1);
     }
-    if (m_arguments.inexact == "on" && method.name().rfind("CCG_ALD", 0) != 0) {
-        std::cerr << "The --inexact option is only available with CCG_ALD methods." << std::endl;
+    if (m_arguments.inexact == "on") {
+        std::cerr << "The --inexact option requires --algorithm CCG." << std::endl;
         exit(1);
     }
     method.set_optimizer(t_model, *this);

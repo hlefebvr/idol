@@ -53,7 +53,7 @@ add_test(NAME robust.bbbb.critical-value.stale-master
                 --aux "${bbbb_cv_data}/stages.aux"
                 --par "${bbbb_cv_data}/uncertainty.par"
                 --unc "${bbbb_cv_data}/budgeted-2.mps"
-                --method BBBB --oracle critical-value --default-method GLPK --time-limit 5)
+                --algorithm BBBB --separation CVCCG --solver GLPK --time-limit 5)
 set_tests_properties(robust.bbbb.critical-value.stale-master PROPERTIES
         LABELS "robust;BBBB;GLPK;free-solver" TIMEOUT 15 PASS_REGULAR_EXPRESSION "Status: Optimal")
 
@@ -63,7 +63,7 @@ foreach(branching meb mdb)
                     --aux "${bbbb_cv_data}/stages.aux"
                     --par "${bbbb_cv_data}/uncertainty.par"
                     --unc "${bbbb_cv_data}/budgeted-2.mps"
-                    --method BBBB --oracle critical-value --default-method GLPK
+                    --algorithm BBBB --separation CVCCG --solver GLPK
                     --bbbb-branching ${branching} --time-limit 5)
     set_tests_properties(robust.bbbb.${branching}.binary-first-stage PROPERTIES
             LABELS "robust;BBBB;GLPK;free-solver" TIMEOUT 15 PASS_REGULAR_EXPRESSION "Status: Optimal")

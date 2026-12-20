@@ -135,7 +135,8 @@ std::unique_ptr<idol::OptimizerFactory> make_separation_optimizer(const std::str
                 "MibS requires integer uncertainty.");
         require(idol::Optimizers::Bilevel::MibS::is_available(), "MibS is not available in this build.");
         auto mibs = idol::Bilevel::MibS();
-        mibs.with_feasibility_checker(*sub);
+        auto checker = MILPMethodManager::get_sub_milp_optimizer(args, false, MILPAnalysisResult(), SolverClass::MILP);
+        mibs.with_feasibility_checker(*checker);
         return std::unique_ptr<idol::OptimizerFactory>(mibs.clone());
     }
     if (t_name == "BEERS") {
@@ -205,7 +206,6 @@ void add_sequential(idol::Robust::ColumnAndConstraintGeneration& t_ccg,
 
 void RobustMethods::configure_algorithm(idol::Model& t_model, const RobustMethodManager& t_manager) {
     const auto& args = t_manager.args();
-    require(args.method.empty(), "Use either --method or --algorithm, not both.");
     require(args.algorithm == "CCG" || args.algorithm == "SICG" || args.algorithm == "Benders",
             "Expected --algorithm CCG, SICG, or Benders.");
     require(!args.separation.empty(), "The selected algorithm requires --separation.");

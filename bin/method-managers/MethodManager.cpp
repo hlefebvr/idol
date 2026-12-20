@@ -72,11 +72,11 @@ const std::string& MethodManager::get_default_method() const {
 
 const std::string& MethodManager::get_method(const Arguments& t_args) const {
 
-    if (t_args.method.empty()) {
+    if (t_args.algorithm.empty()) {
         return get_default_method();
     }
 
-    const auto it = m_all_methods.find(t_args.method);
+    const auto it = m_all_methods.find(t_args.algorithm);
     if (it == m_all_methods.end()) {
         std::cout << "The requested method does not exist for this problem type." << std::endl;
         exit(1);
@@ -88,5 +88,5 @@ const std::string& MethodManager::get_method(const Arguments& t_args) const {
         exit(1);
     }
 
-    return t_args.method;
+    return t_args.algorithm;
 }

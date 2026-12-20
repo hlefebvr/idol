@@ -45,7 +45,8 @@ endif()
 
 execute_process(COMMAND "${CLI}" robust solve "${DATA}/model.mps"
         --aux "${DATA}/stages.aux" --par "${DATA}/uncertainty.par" --unc "${DATA}/uncertainty.mps"
-        --zero-one-polytope --method CCG_Farkas --default-method GLPK --time-limit 10
+        --zero-one-polytope --algorithm CCG --separation D-MILP --separation-type unified
+        --solver GLPK --time-limit 10
         RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
 if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal" OR
         NOT output MATCHES "Best Obj.: 0.6" OR NOT output MATCHES "Best Bound: 0.6")

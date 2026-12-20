@@ -1,6 +1,6 @@
 set(base robust solve "${DATA}/model.mps"
     --aux "${DATA}/stages.aux" --par "${DATA}/uncertainty.par"
-    --unc "${DATA}/uncertainty.mps" --default-method GLPK --time-limit 10)
+    --unc "${DATA}/uncertainty.mps" --solver GLPK --time-limit 10)
 
 foreach(configuration
     "CCG|D-MILP|--bound-provider;100"
@@ -36,7 +36,7 @@ if(HAS_MIBS)
         --aux "${ADM_DATA}/stages.aux" --par "${ADM_DATA}/uncertainty.par"
         --unc "${ADM_DATA}/uncertainty.mps" --algorithm CCG
         --separation MibS --complete-recourse --zero-one-polytope
-        --default-method GLPK --time-limit 10
+        --solver GLPK --time-limit 10
         RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
     if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal" OR
        NOT output MATCHES "Best Obj.: 1.6" OR NOT output MATCHES "Best Bound: 1.6")
@@ -48,7 +48,7 @@ if(DEFINED ENV{IDOL_BEERS_PATH})
     execute_process(COMMAND "${CLI}" robust solve "${ADM_DATA}/model.mps"
         --aux "${ADM_DATA}/stages.aux" --par "${ADM_DATA}/uncertainty.par"
         --unc "${ADM_DATA}/uncertainty.mps" --algorithm CCG
-        --separation D-BEERS --complete-recourse --default-method SCIP --time-limit 10
+        --separation D-BEERS --complete-recourse --solver SCIP --time-limit 10
         RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
     if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal" OR
        NOT output MATCHES "Best Obj.: 1.6" OR NOT output MATCHES "Best Bound: 1.6")
@@ -69,7 +69,7 @@ foreach(separation D-KKT-BigM,D-MILP SD-MILP CVCCG)
         --aux "${ADM_DATA}/stages.aux" --par "${ADM_DATA}/uncertainty.par"
         --unc "${ADM_DATA}/uncertainty.mps" --algorithm CCG
         --separation "${separation}" ${extra} --zero-one-polytope
-        --default-method GLPK --time-limit 10
+        --solver GLPK --time-limit 10
         RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
     if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal" OR
        NOT output MATCHES "Best Obj.: 1.6" OR NOT output MATCHES "Best Bound: 1.6")
@@ -95,7 +95,7 @@ endif()
 execute_process(COMMAND "${CLI}" robust solve "${DATA}/model-feasibility.mps"
     --aux "${DATA}/stages.aux" --par "${DATA}/uncertainty.par" --unc "${DATA}/uncertainty.mps"
     --algorithm CCG --separation KKT-BigM --separation-type feasibility
-    --bound-provider 100 --default-method GLPK --time-limit 10
+    --bound-provider 100 --solver GLPK --time-limit 10
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
 if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal" OR
    NOT output MATCHES "Best Bound: 0")
@@ -126,7 +126,7 @@ foreach(heuristic on adm,first-violated)
         --aux "${ADM_DATA}/stages.aux" --par "${ADM_DATA}/uncertainty.par"
         --unc "${ADM_DATA}/uncertainty.mps" --algorithm CCG
         --separation D-MILP --bound-provider 100 --complete-recourse
-        --heuristic "${heuristic}" --default-method GLPK --time-limit 10
+        --heuristic "${heuristic}" --solver GLPK --time-limit 10
         RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
     if(NOT status EQUAL 0 OR NOT output MATCHES "-- ADM heuristic: Feasible" OR
        NOT output MATCHES "Status: Optimal" OR NOT output MATCHES "Best Obj.: 1.6" OR

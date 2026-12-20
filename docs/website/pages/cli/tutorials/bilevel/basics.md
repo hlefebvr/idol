@@ -160,14 +160,18 @@ idol_cl bilevel list moore-and-bard.mps --aux moore-and-bard.aux
 
 \subsection cli_bilevel_basics_method Choosing a method
 
-Pass `--method` to select a specific bilevel method (for example,
-`KKT_SOS1`, `KKT_BigM`, `MibS`). When a method invokes an internal
-MILP optimizer, the choice of that MILP optimizer is controlled by
-`--default-method`:
+Pass `--algorithm` to select a bilevel algorithm. `--solver` supplies a
+fallback for idol's child models; `--lp-solver`, `--milp-solver` and
+`--nlp-solver` override it by model type. MibS uses `--milp-solver` for
+its feasibility checker:
 
 ```shell
 idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --default-method HiGHS
+    --algorithm KKT-SOS1 --milp-solver SCIP
+```
+
+```shell
+idol_cl bilevel show moore-and-bard.mps --aux moore-and-bard.aux
 ```
 
 \subsection cli_bilevel_basics_pessimistic Pessimistic solve
@@ -180,7 +184,7 @@ is applied:
 
 ```shell
 idol_cl bilevel solve moore-and-bard.mps --aux moore-and-bard.aux \
-    --method KKT_SOS1 --pessimistic
+    --algorithm KKT-SOS1 --pessimistic
 ```
 
 \section cli_bilevel_basics_next Next Steps

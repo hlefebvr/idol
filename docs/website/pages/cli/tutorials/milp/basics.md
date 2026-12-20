@@ -97,11 +97,11 @@ idol_cl milp solve model.lp
 ```
 
 `idol_cl` selects a suitable solver automatically. To select one
-explicitly and attach a time limit, use the `--method` and
+explicitly and attach a time limit, use the `--solver` and
 `--time-limit` flags:
 
 ```shell
-idol_cl milp solve model.lp --method GLPK --time-limit 3600
+idol_cl milp solve model.lp --solver GLPK --time-limit 3600
 ```
 
 The expected output:
@@ -166,7 +166,7 @@ Required Assumptions:
 after the solve:
 
 ```shell
-idol_cl milp solve model.lp --method GLPK --save-primal solution.sol
+idol_cl milp solve model.lp --solver GLPK --save-primal solution.sol
 ```
 
 The file contains the objective value as a comment followed by one
@@ -178,7 +178,8 @@ The flags below apply to every `idol_cl milp solve` command.
 
 | Option | Role | Example |
 |:-------|:-----|:--------|
-| `--method`           | Solver (`Gurobi`, `HiGHS`, `GLPK`, `Cplex`, `JuMP`) | `--method HiGHS`         |
+| `--solver`           | General solver fallback | `--solver HiGHS`         |
+| `--lp-solver`, `--milp-solver`, `--nlp-solver` | Override the fallback by model type | `--milp-solver SCIP` |
 | `--time-limit`       | Wall-clock limit, in seconds                        | `--time-limit 300`       |
 | `--thread-limit`     | Thread-count limit                                  | `--thread-limit 4`       |
 | `--tol-feasibility`  | Feasibility tolerance                               | `--tol-feasibility 1e-6` |

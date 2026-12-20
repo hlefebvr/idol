@@ -142,22 +142,22 @@ inline void robust(const Arguments& t_args) {
                 std::cout << "-- Selected: " << t_args.algorithm;
                 if (!t_args.separation.empty()) { std::cout << " / " << t_args.separation; }
                 std::cout << ".\n";
-            } else if (t_args.method.empty() && !robust_method_manager.applicable_methods().empty()) {
-                std::cout << "-- Default legacy method: " << robust_method_manager.get_default_method().name() << ".\n";
-            } else if (!t_args.method.empty()) {
-                std::cout << "-- Selected legacy method: " << t_args.method << ".\n";
+            } else if (!stage.has_second_stage) {
+                std::cout << "-- Default algorithm: CG-Indicator.\n";
             }
         }
-        std::cout << "-- Algorithms: Benders, CCG, SICG, BBBB.\n"
+        std::cout << "-- Algorithms: Benders, CCG, SICG, BBBB, CG-Indicator, Convexification.\n"
                   << "-- Separation: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP,"
                      " D-NLP, D-MILP, D-KKT-NLP, D-KKT-SOS1, D-KKT-BigM, D-SD-NLP, D-BEERS,"
-                     " BEERS, MibS, ALD, ALD-BigM, ALD-D, CVCCG; BBBB: DW or CVCCG.\n";
-        robust_method_manager.print_details();
+                     " BEERS, MibS, ALD, ALD-BigM, ALD-D, CVCCG; BBBB: CG, DW, or CVCCG.\n";
         exit(0);
     }
 
     if (t_args.sub_command == List) {
-        robust_method_manager.print_details();
+        std::cout << "-- Algorithms: Benders, CCG, SICG, BBBB, CG-Indicator, Convexification.\n"
+                  << "-- Separation: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP,"
+                     " D-NLP, D-MILP, D-KKT-NLP, D-KKT-SOS1, D-KKT-BigM, D-SD-NLP, D-BEERS,"
+                     " BEERS, MibS, ALD, ALD-BigM, ALD-D, CVCCG; BBBB: CG, DW, or CVCCG.\n";
         exit(0);
     }
 

@@ -38,7 +38,7 @@
 ```shell 
 idol_cl bilevel solve model.mps \ 
     --aux follower.aux \
-    --method KKT_SOS1 \
+    --algorithm KKT-SOS1 \
     --time-limit 300
 ```
 -->

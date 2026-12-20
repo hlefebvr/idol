@@ -149,7 +149,7 @@ and a specific method:
 
 ```shell
 idol_cl robust solve model.mps --par params.par --unc uncertainty.mps \
-    --time-limit 300 --method CG_Indicator
+    --time-limit 300 --algorithm CG-Indicator
 ```
 
 `idol_cl robust list model.mps --par params.par --unc uncertainty.mps`
@@ -283,7 +283,7 @@ idol_cl robust solve model.mps \
 ```
 
 `idol_cl robust show model.mps --aux instance.aux --par params.par --unc instance-unc.mps`
-reports detected assumptions and method choices. The older `--method CCG_KKT_SOS1` form remains available.
+reports detected assumptions and method choices.
 
 \section cli_robust_ccg_methods CCG Separation Methods
 
@@ -305,7 +305,7 @@ their assumptions on the uncertainty set and the second stage.
 | `ALD-D` | Binary | Continuous LP | Dualized augmented Lagrangian, constant recourse objective and certified exact `--rho` |
 | `CVCCG` | Binary or integer | LP or MIP | CCG requires complete recourse, integer first-stage decisions and no matrix uncertainty |
 
-**`CCG_KKT_SOS1`** solves the adversarial problem via its KKT
+**`CCG` with `--separation KKT-SOS1`** solves the adversarial problem via its KKT
 single-level reformulation with SOS1 complementarities. Requires a
 solver with SOS1 support and a continuous recourse.
 
@@ -333,10 +333,10 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
     --algorithm CCG --separation D-MILP --separation-type unified
 ```
 
-**`SICG_Farkas`**, **`SICG_Dual`**, **`SICG_KKT_SOS1`** and **`SICG_KKT_BigM`** use
-Benders cuts and an inner separation over pooled scenarios. All four enable
-cut selection and pool expansion (the SICG-PECS configuration). The Farkas
-and KKT outer separators match their corresponding `CCG_*` methods.
+`--algorithm SICG` uses Benders cuts and an inner separation over pooled
+scenarios, with cut selection and pool expansion (the SICG-PECS configuration).
+Select its outer formulation with `--separation`, using the draft's names
+such as `D-MILP`, `KKT-SOS1`, or `KKT-BigM`.
 
 `D-MILP` dualizes the recourse LP in the outer separator and exactly
 linearizes products of binary uncertainty variables and bounded dual variables.
@@ -358,11 +358,11 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
 general integer variables. Pass `--complete-recourse` when the
 recourse is always feasible.
 
-For `BBBB` with binary uncertainty, `--oracle dantzig-wolfe --iis` enables
+For `BBBB` with binary uncertainty, `--separation DW --iis` enables
 adaptive IIS-selected centroid branching. The default without `--iis` uses
 the centroid of all active cuts. IIS affects branching only, not bounds or
 cuts; if the selected master solver has no IIS support, it falls back to
-the all-cut centroid. Use `--default-method Gurobi` to compute IISs.
+the all-cut centroid. Use `--solver Gurobi` to compute IISs.
 
 For binary first-stage decisions, `BBBB` also offers experimental multiway
 branching. `meb` greedily chooses up to three fixings to exclude distinct
@@ -432,16 +432,16 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
 failure alone. `idol_cl` reports `Status: Optimal / Reason: Proved`
 only when a separator exits with no violated scenario.
 
-\section cli_robust_static_method Static Robust: `CG_Indicator`
+\section cli_robust_static_method Static Robust: `CG-Indicator`
 
 For a static robust problem (no `.aux` file), `idol_cl` applies
-`CG_Indicator`, a cutting-plane loop that enumerates extreme
+`CG-Indicator`, a cutting-plane loop that enumerates extreme
 scenarios. It handles both decision-independent and
 decision-dependent uncertainty sets.
 
 ```shell
 idol_cl robust solve model.mps --par params.par --unc uncertainty.mps \
-    --method CG_Indicator
+    --algorithm CG-Indicator
 ```
 
 \section cli_robust_basics_next Next Steps
