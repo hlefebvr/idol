@@ -125,6 +125,10 @@ bool deferred_ald(T t_type) {
     return t_type == T::ALD || t_type == T::ALD_D || t_type == T::ALD_D_D;
 }
 
+idol::Robust::CCG::ViolationNorm violation_norm(const std::string& t_name) {
+    return t_name == "linf" ? idol::Robust::CCG::ViolationNorm::LInf : idol::Robust::CCG::ViolationNorm::L1;
+}
+
 void require(bool t_condition, const std::string& t_message) {
     if (!t_condition) { throw idol::Exception(t_message); }
 }
@@ -351,6 +355,7 @@ void add_sequential(idol::Robust::ColumnAndConstraintGeneration& t_ccg,
         separation.with_bilevel_optimizer(*backend);
         separation.with_bounds_on_slack_variables(t_manager.stage_analysis().second_stage.all_bounded);
         separation.with_integer_slack_variables(separation_type(t_feasibility) == T::MibS);
+        if (!args.violation_norm.empty()) { separation.with_violation_norm(violation_norm(args.violation_norm)); }
         if (verification_for(t_feasibility, args) != "systematic") { separation.with_lazy_certification(true); }
         t_ccg.add_separation(separation);
     }
@@ -405,7 +410,10 @@ void RobustMethods::configure_algorithm(idol::Model& t_model, const RobustMethod
     if (args.algorithm == "SICG" || args.algorithm == "Benders") {
         ccg.with_master_optimizer(*sub);
         ccg.with_initial_scenario_by_maximization(*sub);
-        ccg.with_scenario_strategy(idol::Robust::CCG::BendersCuts().with_optimizer(*sub));
+        auto cuts = idol::Robust::CCG::BendersCuts();
+        cuts.with_optimizer(*sub);
+        if (!args.violation_norm.empty()) { cuts.with_violation_norm(violation_norm(args.violation_norm)); }
+        ccg.with_scenario_strategy(cuts);
         const auto enabled = [](const std::string& t_value, bool t_default) {
             return t_value.empty() ? t_default : t_value == "on";
         };

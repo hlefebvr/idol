@@ -363,6 +363,10 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         t_target->add_option("--pool-expansion", result.pool_expansion,
                              "on or off: retain scenarios found by cut selection.")
             ->check(CLI::IsMember({"on", "off"}))->configurable();
+        t_target->add_option("--violation-norm", result.violation_norm,
+                             "l1 or linf: norm of the constraint violation measured by feasibility separation "
+                             "and phase-one recourse problems (l1 by default).")
+            ->check(CLI::IsMember({"l1", "linf"}))->configurable();
         t_target->add_option("--mountain-climbing", result.mountain_climbing,
                              "on or off: alternate scenario and dual optimization in pooled separation.")
             ->check(CLI::IsMember({"on", "off"}))->configurable();
