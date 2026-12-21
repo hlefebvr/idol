@@ -54,6 +54,22 @@ idol::Reformulators::KKT::KKT(const Model& t_high_point_relaxation,
 
 }
 
+void idol::Reformulators::KKT::use_inequality_dual_constraints() {
+    if (m_use_inequality_dual_constraints) {
+        return;
+    }
+    m_use_inequality_dual_constraints = true;
+    create_dual_variables();
+    create_dual_constraints();
+}
+
+void idol::Reformulators::KKT::throw_if_inequality_dual_constraints() const {
+    if (m_use_inequality_dual_constraints) {
+        throw Exception("Bound duals were eliminated by use_inequality_dual_constraints(); "
+                        "KKT conditions need them.");
+    }
+}
+
 std::pair<double, double> idol::Reformulators::KKT::bounds_for_dual_variable(idol::CtrType t_type) const {
     switch (t_type) {
         case LessOrEqual: return { -Inf, 0 };
@@ -236,30 +252,6 @@ void idol::Reformulators::KKT::create_dual_constraints() {
         add_participation_of_row(dual_variable, row);
     }
 
-    // Add participation of lower and upper bounds
-    for (const auto& var : m_primal.vars()) {
-
-        if (!m_primal_variable_indicator(var)) {
-            continue;
-        }
-
-        const unsigned int index = m_primal.get_var_index(var);
-
-        const auto lb = m_primal.get_var_lb(var);
-        const auto ub = m_primal.get_var_ub(var);
-
-        if (!is_neg_inf(lb)) {
-            dual_constraint_expressions[index] += *m_dual_variables_for_lower_bounds[index];
-            m_dual_objective += lb * *m_dual_variables_for_lower_bounds[index];
-        }
-
-        if (!is_pos_inf(ub)) {
-            dual_constraint_expressions[index] += *m_dual_variables_for_upper_bounds[index];
-            m_dual_objective += ub * *m_dual_variables_for_upper_bounds[index];
-        }
-
-    }
-
     // Add participation of primal quadratic constraints
     for (const auto& qctr : m_primal.qctrs()) {
 
@@ -333,6 +325,37 @@ void idol::Reformulators::KKT::create_dual_constraints() {
 
         const auto index = m_primal.get_var_index(var);
         auto& dual_constraint_expression = dual_constraint_expressions[index];
+
+        const auto lb = m_primal.get_var_lb(var);
+        const auto ub = m_primal.get_var_ub(var);
+        const bool has_lb = !is_neg_inf(lb);
+        const bool has_ub = !is_pos_inf(ub);
+
+        if (m_use_inequality_dual_constraints && has_lb != has_ub && !dual_constraint_expression.has_quadratic()) {
+            // The bound dual mu = -expr is eliminated: mu >= 0 (lower bound) or mu <= 0 (upper bound)
+            // becomes the sense of the dual constraint, and bound * mu moves to the dual objective.
+            const double bound = has_lb ? lb : ub;
+            m_dual_objective += -bound * dual_constraint_expression.affine();
+            m_dual_variables_for_lower_bounds[index].reset();
+            m_dual_variables_for_upper_bounds[index].reset();
+            m_dual_constraints[index] = Ctr(env,
+                                            TempCtr(
+                                                    std::move(dual_constraint_expression.affine().linear()),
+                                                    has_lb ? LessOrEqual : GreaterOrEqual,
+                                                    -dual_constraint_expression.affine().constant()),
+                                            "__dual_" + var.name());
+            continue;
+        }
+
+        if (has_lb) {
+            dual_constraint_expression += *m_dual_variables_for_lower_bounds[index];
+            m_dual_objective += lb * *m_dual_variables_for_lower_bounds[index];
+        }
+
+        if (has_ub) {
+            dual_constraint_expression += *m_dual_variables_for_upper_bounds[index];
+            m_dual_objective += ub * *m_dual_variables_for_upper_bounds[index];
+        }
 
         if (!dual_constraint_expression.has_quadratic()) {
             m_dual_constraints[index] = Ctr(env,
@@ -542,6 +565,8 @@ void idol::Reformulators::KKT::add_strong_duality_reformulation(idol::Model &t_d
 void idol::Reformulators::KKT::add_kkt_reformulation(idol::Model &t_destination,
                                                      bool t_use_sos1) {
 
+    throw_if_inequality_dual_constraints();
+
     add_primal_variables(t_destination);
     add_dual_variables(t_destination);
 
@@ -628,6 +653,8 @@ void idol::Reformulators::KKT::add_kkt_reformulation(idol::Model &t_destination,
 
 void idol::Reformulators::KKT::add_kkt_reformulation(idol::Model &t_destination,
                                                      idol::Reformulators::KKT::BoundProvider &t_bound_provider) {
+
+    throw_if_inequality_dual_constraints();
 
     add_primal_variables(t_destination);
     add_dual_variables(t_destination);
@@ -745,6 +772,8 @@ const idol::Var &idol::Reformulators::KKT::get_dual_var(const idol::Ctr &t_ctr) 
 
 const idol::Var &idol::Reformulators::KKT::get_dual_var_lb(const idol::Var &t_var) const {
 
+    throw_if_inequality_dual_constraints();
+
     const auto index = m_primal.get_var_index(t_var);
 
     if (!m_primal_variable_indicator(t_var)) {
@@ -756,6 +785,8 @@ const idol::Var &idol::Reformulators::KKT::get_dual_var_lb(const idol::Var &t_va
 }
 
 const idol::Var &idol::Reformulators::KKT::get_dual_var_ub(const idol::Var &t_var) const {
+
+    throw_if_inequality_dual_constraints();
 
     const auto index = m_primal.get_var_index(t_var);
 
