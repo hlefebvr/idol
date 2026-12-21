@@ -360,6 +360,21 @@ std::optional<bool> idol::Robust::CCG::BendersCuts::add_to_pool(const Point<Var>
         return true;
     }
 
+    pool(t_scenario);
+    const auto cut = compute_cut(*m_pool.back(), t_master_solution);
+    if (!cut) {
+        return std::nullopt;
+    }
+    add_cut(*cut);
+    return true;
+}
+
+void idol::Robust::CCG::BendersCuts::pool(const Point<Var> &t_scenario) {
+
+    if (find(m_pool, t_scenario)) {
+        return;
+    }
+
     add_uncertain_first_stage_constraints(t_scenario);
     auto recourse = find(m_candidates, t_scenario);
     if (recourse) {
@@ -368,11 +383,68 @@ std::optional<bool> idol::Robust::CCG::BendersCuts::add_to_pool(const Point<Var>
         recourse = make_recourse(t_scenario);
     }
     m_pool.emplace_back(recourse);
-    const auto cut = compute_cut(*recourse, t_master_solution);
-    if (!cut) {
-        return std::nullopt;
+}
+
+bool idol::Robust::CCG::BendersCuts::has_uncertain_dual_feasible_set() const {
+
+    const auto& robust = get_parent().get_robust_description();
+    const auto& bilevel = get_parent().get_bilevel_description();
+
+    for (const auto& ctr : get_formulation().second_stage_constraints()) {
+        for (const auto& [var, coefficient] : robust.uncertain_mat_coeffs(ctr)) {
+            if (bilevel.is_lower(var)) {
+                return true;
+            }
+        }
     }
-    add_cut(*cut);
+    for (const auto& [var, coefficient] : robust.uncertain_obj()) {
+        if (bilevel.is_lower(var)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+idol::Robust::CCG::BendersCuts::Cut
+idol::Robust::CCG::BendersCuts::cut_at(unsigned int t_index, const Cut &t_cut, const Point<Var> &t_scenario, const PrimalPoint &t_master_solution) const {
+
+    // t_cut reads theta >= beta + sum_r pi_r (b_r(u) - t_r(u) x) [+ c(u) x] at the pooled scenario u, where beta, the
+    // part of the dual objective given by the bounds of the second-stage variables, does not depend on u.
+    const auto& recourse = *m_pool.at(t_index);
+
+    Cut result;
+    result.feasibility = t_cut.feasibility;
+    result.constant = t_cut.constant;
+    for (unsigned int r = 0, n = recourse.sources.size() ; r < n ; ++r) {
+        const double dual = recourse.duals.empty() ? 0. : recourse.duals[r];
+        if (dual == 0.) {
+            continue;
+        }
+        auto [first_stage, rhs] = row_at(recourse.sources[r], t_scenario);
+        result.constant += dual * (rhs - recourse.rhs[r]);
+        result.first_stage -= dual * first_stage;
+    }
+    if (!result.feasibility) {
+        result.first_stage += first_stage_cost_at(t_scenario);
+    }
+    result.value_at_solution = result.constant + evaluate(result.first_stage, t_master_solution);
+
+    return result;
+}
+
+bool idol::Robust::CCG::BendersCuts::add(const Cut &t_cut) {
+
+    const double tolerance = get_parent().get_tol_feasibility();
+    for (const auto& cut : m_round_cuts) {
+        if (cut.feasibility == t_cut.feasibility
+            && is_zero(cut.constant - t_cut.constant, tolerance)
+            && (cut.first_stage - t_cut.first_stage).is_zero(tolerance)) {
+            return false;
+        }
+    }
+
+    add_cut(t_cut);
+    m_round_cuts.emplace_back(t_cut);
     return true;
 }
 

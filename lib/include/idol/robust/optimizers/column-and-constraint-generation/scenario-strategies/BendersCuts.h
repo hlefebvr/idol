@@ -87,6 +87,7 @@ private:
     unsigned int m_n_mountain_climbing_runs = 0;
 
     std::vector<Point<Var>> m_pending_initial_scenarios;
+    std::vector<Cut> m_round_cuts;
 
     [[nodiscard]] const OptimizerFactory& optimizer() const;
     void check_applicability() const;
@@ -128,8 +129,23 @@ protected:
     /** Whether the scenario is already in the pool. */
     [[nodiscard]] bool is_pooled(const Point<Var>& t_scenario) const;
 
-    /** Adds a cut to the master problem. */
-    void add(const Cut& t_cut) { add_cut(t_cut); }
+    /** Adds a scenario to the pool without a cut: its cut is computed when the pool is next separated. */
+    void pool(const Point<Var>& t_scenario);
+
+    /** Whether the dual feasible set of the second-stage problem depends on the uncertainty (uncertain second-stage
+     *  coefficients or costs). */
+    [[nodiscard]] bool has_uncertain_dual_feasible_set() const;
+
+    /** The cut given by the duals of t_cut, the last cut of the pooled scenario t_index, at another scenario. Valid when
+     *  the dual feasible set does not depend on the uncertainty. */
+    [[nodiscard]] Cut cut_at(unsigned int t_index, const Cut& t_cut, const Point<Var>& t_scenario, const PrimalPoint& t_master_solution) const;
+
+    /** Forgets the cuts added during the current round of separation, see add. */
+    void start_round() { m_round_cuts.clear(); }
+
+    /** Adds a cut to the master problem, unless the same cut was already added during the current round.
+     *  Returns whether it was added. */
+    bool add(const Cut& t_cut);
 
     /** The mountain climbing problem of the pooled scenario t_index at the master solution, starting from the scenario
      *  and the duals of its last cut. It is built once per pooled scenario; afterwards, only its objective, which

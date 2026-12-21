@@ -72,9 +72,13 @@ u' \in \arg\max_{u \in U} \; \pi^\top \left( b(u) - T(u) \hat x \right),
 
 computed by a linear program over the uncertainty set.
 
-- **Cut selection** (`with_cut_selection`): the cut of \f$u'\f$ is added if it is deeper than that of the pooled
-  scenario.
-- **Pool expansion** (`with_pool_expansion`): \f$u'\f$ is added to the pool.
+- **Cut selection** (`with_cut_selection`): the cut given by the duals \f$\pi\f$ at \f$u'\f$, at least as deep at
+  \f$\hat x\f$, replaces the cut of the pooled scenario. If the second-stage costs or coefficients depend on the
+  uncertainty, \f$\pi\f$ need not be feasible at \f$u'\f$: the cut of \f$u'\f$ is then computed from its own
+  second-stage problem and added if it is deeper.
+- **Pool expansion** (`with_pool_expansion`): \f$u'\f$ is added to the pool, and separated at the next round.
+
+A cut is added at most once per round.
 - **Mountain climbing** (`with_mountain_climbing`): the two steps, a new scenario for fixed duals and new duals for a
   fixed scenario, are repeated as long as the value of the cut at \f$\hat x\f$ increases, and the last scenario is
   added to the pool. With `with_mountain_climbing_scenarios` and `with_mountain_climbing_cuts`, every intermediate
@@ -109,8 +113,8 @@ vertices. Neither is enforced: the cuts and bounds are valid for any scenario of
 
 Compared with the reference implementation of the paper:
 
-- the cut of the scenario \f$u'\f$ found by cut selection is computed from its own second-stage problem, rather than
-  with the duals of the pooled scenario, and is at least as deep at \f$\hat x\f$ when the duals remain feasible;
+- a cut is violated beyond the optimality (or feasibility) tolerance, rather than beyond ten times the absolute
+  tolerance;
 - the master problem is bounded by initial scenarios, kept as copies or through a valid floor, rather than by
   \f$\theta \ge 0\f$, which assumes nonnegative second-stage costs;
 - feasibility cuts come from a phase-one problem rather than from a normalized dual;
