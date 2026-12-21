@@ -146,11 +146,14 @@ CPLEX is configured via environment variables at runtime.
 | Variable | Type | Description |
 |:---------|:-----|:------------|
 | `IDOL_CPLEX_PATH` | File path | Explicit path to `libcplex*.dylib` / `libcplex*.so` / `cplex*.dll`. Takes priority. |
-| `CPLEX_STUDIO_DIR2211` | Directory | Root of a CPLEX Studio 22.1.1 installation. |
+| `CPLEX_STUDIO_BINARIES` | Directory | Directory containing the CPLEX shared library (as used by CPLEX.jl). |
+| `CPLEX_STUDIO_DIR<version>` | Directory | Root of a CPLEX Studio installation, e.g. `CPLEX_STUDIO_DIR2211` or `CPLEX_STUDIO_DIR2220` (most recent version first). |
 | `CPLEX_STUDIO_DIR` | Directory | Root of any CPLEX Studio installation. |
 | `CPLEX_HOME` | Directory | Alternative CPLEX root directory. |
 
-When a home directory is found, idol recursively searches `{home}/cplex/bin/` and `{home}/bin/` for a file matching `libcplex[0-9]+.dylib` (macOS), `libcplex[0-9]+.so` (Linux) or `cplex[0-9]+.dll` (Windows).
+The variables are tried in this order. For a root directory, idol recursively searches `{root}/cplex/bin/`, `{root}/bin/` and `{root}` for a file matching `libcplex[0-9]+.dylib` (macOS), `libcplex[0-9]+.so` (Linux) or `cplex[0-9]+.dll` (Windows).
+Finally, idol searches the default installation folders `CPLEX_Studio*` of `/opt/ibm/ILOG`, `/Applications`, `~/Applications` and `C:/Program Files/IBM/ILOG` (most recent version first).
+Any CPLEX version providing the callable library is accepted; `idol_cl --version` reports the version found.
 
 **Examples:**
 ```shell

@@ -684,7 +684,7 @@ void idol::Reformulators::KKT::add_kkt_reformulation(idol::Model &t_destination,
         }
 
         if (is_neg_inf(user_lb) || is_pos_inf(user_ub)) {
-            throw Exception("KKT reformulation requires finite bounds on variables.");
+            throw Exception("KKT reformulation requires finite bounds on variable " + var.name() + "; provide them with the @LB_PRIMAL and @UB_PRIMAL sections of a bound-provider file.");
         }
 
         if (!is_neg_inf(lb)) {

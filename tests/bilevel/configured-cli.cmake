@@ -35,6 +35,28 @@ foreach(problem milp bilevel)
     endif()
 endforeach()
 
+execute_process(COMMAND "${CLI}" --version
+    RESULT_VARIABLE version_status OUTPUT_VARIABLE version_output ERROR_VARIABLE version_error)
+if(NOT version_status EQUAL 0 OR NOT version_output MATCHES "Cplex: (available|not found)")
+    message(FATAL_ERROR "CPLEX availability is not reported: ${version_status}\n${version_output}\n${version_error}")
+endif()
+if(version_output MATCHES "Cplex: available")
+    foreach(configuration
+        "${binary}|--solver"
+        "${binary}|--milp-solver"
+        "${continuous}|--lp-solver")
+        string(REPLACE "|" ";" fields "${configuration}")
+        list(GET fields 0 instance)
+        list(GET fields 1 option)
+        execute_process(COMMAND "${CLI}" milp solve "${instance}" ${option} Cplex --time-limit 5
+            RESULT_VARIABLE cplex_status OUTPUT_VARIABLE cplex_output ERROR_VARIABLE cplex_error)
+        if(NOT cplex_status EQUAL 0 OR NOT cplex_output MATCHES "Status: Optimal" OR
+           NOT cplex_output MATCHES "Best Obj.: -2")
+            message(FATAL_ERROR "CPLEX via ${option} failed: ${cplex_status}\n${cplex_output}\n${cplex_error}")
+        endif()
+    endforeach()
+endif()
+
 execute_process(COMMAND "${CLI}" milp solve "${binary}" --csv-report
     RESULT_VARIABLE status OUTPUT_QUIET ERROR_QUIET)
 if(status EQUAL 0)
