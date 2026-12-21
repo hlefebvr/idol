@@ -483,6 +483,7 @@ AL::AugmentedLagrangian(const Model& t_parent,
                         std::optional<double> t_exact_penalty,
                         bool t_follower_feasibility_check,
                         bool t_penalty_verification,
+                        bool t_configuration_reuse,
                         bool t_direct_continuous_recourse)
     : Algorithm(t_parent),
       m_description(t_description),
@@ -493,6 +494,7 @@ AL::AugmentedLagrangian(const Model& t_parent,
       m_exact_penalty(t_exact_penalty),
       m_follower_feasibility_check(t_follower_feasibility_check),
       m_penalty_verification(t_penalty_verification),
+      m_configuration_reuse(t_configuration_reuse),
       m_direct_continuous_recourse(t_direct_continuous_recourse) {
 
 }
@@ -1009,7 +1011,11 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
         throw Exception("Direct ALD dualization requires continuous follower decisions.");
     }
 
-    // The configurations of previous solves and of the follower check are valid for every leader decision.
+    // The configurations of previous solves and of the follower check are valid for every leader decision; those of
+    // previous solves are only kept on request, since each one adds a dual block to every inner master problem.
+    if (!m_configuration_reuse) {
+        m_configurations.clear();
+    }
     auto& history = m_configurations;
     for (const auto& configuration : m_covering_scenarios) {
         add_unique(history, configuration);
