@@ -102,6 +102,7 @@ idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const ido
     auto& env = t_model.env();
 
     Reformulators::KKT reformulator(t_model, t_description);
+    reformulator.use_inequality_dual_constraints();
 
     Model result(env);
     reformulator.add_coupling_variables(result);
@@ -223,6 +224,7 @@ idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const ido
     auto& env = t_model.env();
 
     Reformulators::KKT reformulator(t_model, t_description);
+    reformulator.use_inequality_dual_constraints();
 
     Model result(env);
     reformulator.add_coupling_variables(result);
