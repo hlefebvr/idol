@@ -25,6 +25,7 @@ public:
     SubCommand sub_command = None;
     bool mute = false;
     std::string json_output_file;
+    std::string json_include;
     std::string save_primal_file;
     double time_limit = idol::Inf;
     unsigned int n_threads = 1;

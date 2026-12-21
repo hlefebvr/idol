@@ -401,6 +401,7 @@ void RobustMethods::configure_algorithm(idol::Model& t_model, const RobustMethod
     const auto sub = MILPMethodManager::get_sub_milp_optimizer(args);
     auto ccg = idol::Robust::ColumnAndConstraintGeneration(t_manager.robust_description(),
                                                            t_manager.bilevel_description());
+    if (args.json_include == "solution-pool") { ccg.with_iteration_solution_pool(); }
     if (args.algorithm == "SICG" || args.algorithm == "Benders") {
         ccg.with_master_optimizer(*sub);
         ccg.with_initial_scenario_by_maximization(*sub);

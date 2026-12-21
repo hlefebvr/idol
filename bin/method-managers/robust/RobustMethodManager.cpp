@@ -49,6 +49,9 @@ void RobustMethodManager::set_optimizer(idol::Model& t_model) const {
     if (algorithm.empty()) {
         throw idol::Exception("A two-stage robust solve requires --algorithm and --separation.");
     }
+    if (!m_arguments.json_include.empty() && algorithm != "CCG" && algorithm != "SICG" && algorithm != "Benders") {
+        throw idol::Exception("--json-include solution-pool requires CCG, SICG, or Benders.");
+    }
     if ((algorithm == "CCG" || algorithm == "SICG" || algorithm == "Benders") &&
         !m_robust_description->uncertain_obj().empty()) {
         throw idol::Exception("CCG, SICG and Benders do not support uncertain objective coefficients.");

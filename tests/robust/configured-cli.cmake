@@ -7,7 +7,7 @@ endif()
 
 set(json_file "${CMAKE_CURRENT_BINARY_DIR}/robust-cli-result.json")
 execute_process(COMMAND "${CLI}" ${base} --algorithm SICG --separation D-MILP
-    --bound-provider 100 --inexact on --json-output "${json_file}"
+    --bound-provider 100 --inexact on --json-output "${json_file}" --json-include solution-pool
     --tol-integrality 0.00003
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
 if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal" OR
@@ -21,10 +21,20 @@ string(JSON json_status GET "${json_content}" result status)
 string(JSON json_master_solves GET "${json_content}" metrics master_solves)
 string(JSON json_feasibility_scenarios GET "${json_content}" metrics feasibility_scenarios_added)
 string(JSON json_integrality GET "${json_content}" effective_tolerances integrality)
+string(JSON json_solution_count LENGTH "${json_content}" solutions)
+string(JSON json_first_role GET "${json_content}" solutions 0 role)
+string(JSON json_first_x GET "${json_content}" solutions 0 values x)
 if(NOT json_algorithm STREQUAL "SICG" OR NOT json_inexact STREQUAL "on" OR
    NOT json_status STREQUAL "Optimal" OR json_master_solves LESS 1 OR
-   json_feasibility_scenarios LESS 0 OR NOT json_integrality EQUAL 0.00003)
+   json_feasibility_scenarios LESS 0 OR NOT json_integrality EQUAL 0.00003 OR
+   json_solution_count LESS 2 OR NOT json_first_role STREQUAL "incumbent" OR
+   NOT json_first_x MATCHES "^[0-9.-]+$")
     message(FATAL_ERROR "Inexact SICG JSON output is incorrect: ${json_content}")
+endif()
+string(JSON json_second_role GET "${json_content}" solutions 1 role)
+string(JSON json_second_x GET "${json_content}" solutions 1 values x)
+if(NOT json_second_role STREQUAL "master_candidate" OR NOT json_second_x MATCHES "^[0-9.-]+$")
+    message(FATAL_ERROR "SICG solution pool is incorrect: ${json_content}")
 endif()
 
 execute_process(COMMAND "${CLI}" ${base} --algorithm BBBB --separation CVCCG

@@ -20,6 +20,7 @@ idol::Optimizers::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGene
                                                                                        OptimizerFactory* t_initial_scenario_by_maximization,
                                                                                        const std::list<std::unique_ptr<idol::Robust::CCG::Separation>>& t_separations,
                                                                                        bool t_check_for_repeated_scenarios,
+                                                                                       bool t_with_iteration_solution_pool,
                                                                                        const idol::Robust::CCG::MasterStrategy& t_master_strategy,
                                                                                        const idol::Robust::CCG::ScenarioStrategy& t_scenario_strategy)
                                                                                        : Algorithm(t_parent),
@@ -30,6 +31,7 @@ idol::Optimizers::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGene
                                                                                          m_initial_scenario_by_maximization(t_initial_scenario_by_maximization),
                                                                                          m_initial_scenarios(std::move(t_initial_scenarios)),
                                                                                          m_check_for_repeated_scenarios(t_check_for_repeated_scenarios),
+                                                                                         m_with_iteration_solution_pool(t_with_iteration_solution_pool),
                                                                                          m_master_strategy(t_master_strategy.clone()),
                                                                                          m_scenario_strategy(t_scenario_strategy.clone()) {
 
@@ -47,6 +49,19 @@ const idol::PrimalPoint& idol::Optimizers::Robust::ColumnAndConstraintGeneration
     return *m_last_master_solution;
 }
 
+bool idol::Optimizers::Robust::ColumnAndConstraintGeneration::selected_solution_is_incumbent() const {
+    return m_incumbent_solution && m_solution_index == 0;
+}
+
+const idol::PrimalPoint& idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_selected_iteration_solution() const {
+    const auto offset = m_incumbent_solution ? 1u : 0u;
+    if (!m_with_iteration_solution_pool || m_solution_index < offset ||
+        m_solution_index - offset >= m_iteration_solutions.size()) {
+        throw Exception("The selected solution is not a stored master candidate.");
+    }
+    return m_iteration_solutions[m_solution_index - offset];
+}
+
 std::string idol::Optimizers::Robust::ColumnAndConstraintGeneration::name() const {
     return "column-and-constraint generation";
 }
@@ -58,10 +73,10 @@ double idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_var_primal(c
     if (!parent().has(t_var)) {
         throw Exception("An uncertainty parameter is not a decision variable of the robust model.");
     }
-    if (!m_incumbent_solution) {
-        throw Exception("No robust-feasible CCG first-stage solution is available.");
+    if (selected_solution_is_incumbent()) {
+        return m_incumbent_solution->get(t_var);
     }
-    return m_incumbent_solution->get(t_var);
+    return get_selected_iteration_solution().get(t_var);
 }
 
 double idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_var_reduced_cost(const idol::Var &t_var) const {
@@ -81,11 +96,11 @@ double idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_ctr_farkas(c
 }
 
 unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_n_solutions() const {
-    return m_incumbent_solution ? 1 : 0;
+    return (m_incumbent_solution ? 1u : 0u) + static_cast<unsigned int>(m_iteration_solutions.size());
 }
 
 unsigned int idol::Optimizers::Robust::ColumnAndConstraintGeneration::get_solution_index() const {
-    return 0;
+    return m_solution_index;
 }
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::add(const idol::Var &t_var) {
@@ -125,6 +140,8 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimi
 
     m_last_master_solution.reset();
     m_incumbent_solution.reset();
+    m_iteration_solutions.clear();
+    m_solution_index = 0;
     m_n_iterations = 0;
     m_n_master_solves = 0;
     m_n_feasibility_scenarios_added = 0;
@@ -219,7 +236,10 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_optimize() {
 }
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::set_solution_index(unsigned int t_index) {
-    throw Exception("Not implemented set_solution_index");
+    if (t_index >= get_n_solutions()) {
+        throw Exception("CCG solution index is out of range.");
+    }
+    m_solution_index = t_index;
 }
 
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::update_obj() {
@@ -348,6 +368,9 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_probl
     if (m_formulation->has_second_stage_epigraph()) {
         const auto& epigraph = m_formulation->second_stage_epigraph();
         m_last_master_solution->set(epigraph, master.get_var_primal(epigraph));
+    }
+    if (m_with_iteration_solution_pool) {
+        m_iteration_solutions.push_back(*m_last_master_solution);
     }
 
     // Update lower bound

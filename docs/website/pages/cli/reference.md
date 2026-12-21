@@ -50,7 +50,7 @@ idol_cl milp solve model.mps [OPTIONS]
 | `--tol-optimality`, `--tol-integrality` | nonnegative float | optimizer default | Optimality and integrality tolerances. |
 | `--tol-mip-relative-gap`, `--tol-mip-absolute-gap` | nonnegative float | optimizer default | Relative and absolute MIP gap tolerances. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
-| `--json-output` | file | — | Write the result, configuration, and available optimizer metrics as JSON. |
+| `--json-output` | file | — | Write the result, configuration, named solutions, and available optimizer metrics as JSON. |
 | `--solver` | string | auto | General solver fallback, e.g. `Gurobi`, `SCIP`, `HiGHS`, `GLPK`, or `JuMP`. |
 | `--lp-solver`, `--milp-solver`, `--nlp-solver` | string | — | Override `--solver` for LP, integer/SOS, or nonlinear models, respectively. |
 | `--julia-using` | string | — | Comma-separated Julia modules to load (JuMP only). |
@@ -90,7 +90,7 @@ idol_cl bilevel solve model.mps --aux follower.aux [OPTIONS]
 | `--tol-feasibility`, `--tol-optimality`, `--tol-integrality` | nonnegative float | optimizer default | Feasibility, optimality and integrality tolerances. |
 | `--tol-mip-relative-gap`, `--tol-mip-absolute-gap` | nonnegative float | optimizer default | Relative and absolute MIP gap tolerances. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
-| `--json-output` | file | — | Write the result, configuration, and available optimizer metrics as JSON. |
+| `--json-output` | file | — | Write the result, configuration, named solutions, and available optimizer metrics as JSON. |
 | `--pessimistic` | flag | off | Solve the pessimistic variant (requires no coupling constraints). |
 | `--no-kleinert-vi` | flag | off | Disable the Kleinert et al. (2020) valid inequality for KKT methods. |
 | `--bound-provider` | positive number or file | — | Certified uniform absolute bound, or a file with individual bounds for `KKT-BigM` or `SD-MILP`. |
@@ -166,7 +166,8 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--bbbb-node-selection` | string | `best-bound` | `BBBB` node selection: `best-bound` or `depth-first`. |
 | `--bbbb-branch-diagnostics` | file | — | Write a CSV trace of centroid or multiway branches and evaluated child bounds for `BBBB --separation DW` or `CVCCG`. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
-| `--json-output` | file | — | Write the result, configuration, and available optimizer metrics as JSON. |
+| `--json-output` | file | — | Write the result, configuration, named solutions, and available optimizer metrics as JSON. |
+| `--json-include` | `solution-pool` | — | With CCG, Benders, or SICG, retain every completed master point in the indexed solution pool and report it in JSON. Requires `--json-output`. |
 | `--bound-provider` | positive number or file | — | A numerical value supplies a user-certified exact penalty to `ALD-BigM` or `ALD-D`, or a uniform KKT/dual bound to other methods. A file supplies individual bounds. Each value must satisfy the selected algorithm's bound conditions. Feasibility and unified D-MILP derive their dual bounds internally. |
 
 **Two-stage command examples:**
@@ -243,7 +244,11 @@ idol_cl robust show model.mps --aux stages.aux --par params.par --unc uncertaint
 | `.ini` | Configuration file for `--config` | — |
 
 `--json-output` writes one JSON object after a solve. It includes `inputs`,
-`configuration`, `result`, and `metrics`. The metrics include solution count;
+`configuration`, `result`, `metrics`, and `solutions`. Each solution has an index,
+role, status, and a `values` object keyed by variable name. Robust solutions contain
+first-stage variables only. With `--json-include solution-pool`, CCG, Benders, and
+SICG also report master candidates, which are not certified robust incumbents.
+`metrics.solutions` counts all exported pool entries when this option is enabled;
 CCG/SICG report master solves and scenarios actually added by each separation
 type, while BBBB reports created and solved nodes. Metrics unavailable for the
 selected optimizer are omitted. Unavailable numerical results are `null`.

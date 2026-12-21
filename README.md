@@ -115,7 +115,8 @@ Use `show` to inspect available methods and, with an instance, their requirement
 | `--thread-limit <n>` | Maximum number of threads |
 | `--tol-feasibility`, `--tol-optimality`, `--tol-integrality` | Set model tolerances |
 | `--tol-mip-relative-gap`, `--tol-mip-absolute-gap` | Set MIP gap tolerances |
-| `--json-output FILE` | Write the result, configuration, and available optimizer metrics as JSON |
+| `--json-output FILE` | Write the result, configuration, named solutions, and available optimizer metrics as JSON |
+| `--json-include solution-pool` | Also retain and report CCG/Benders/SICG master candidates, including their solve status |
 | `--config, -c <file.ini>` | Load options from a configuration file |
 | `--version, -v` | Print the version and detected third-party tools |
 

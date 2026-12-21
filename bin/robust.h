@@ -199,7 +199,7 @@ inline void robust(const Arguments& t_args) {
 
         model->optimize();
 
-        report_standard_output(*model, t_args);
+        report_standard_output(*model, t_args, &robust_method_manager.bilevel_description());
         save_primal_output(*model, t_args);
         exit(0);
     }

@@ -1,6 +1,7 @@
 #include "JsonOutput.h"
 #include "Arguments.h"
 #include "idol/modeling.h"
+#include "idol/bilevel/modeling/Description.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/scenario-strategies/BendersCuts.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/master-strategies/InexactMaster.h"
@@ -11,6 +12,7 @@
 #include <iomanip>
 #include <limits>
 #include <sstream>
+#include <algorithm>
 #include <stdexcept>
 #include <vector>
 
@@ -19,6 +21,7 @@ namespace {
 class JsonObjectWriter {
     std::ostream& m_out;
     std::vector<bool> m_first;
+    std::vector<bool> m_array;
 
     static void string(std::ostream& t_out, const std::string& t_value) {
         static constexpr char hex[] = "0123456789abcdef";
@@ -42,6 +45,7 @@ class JsonObjectWriter {
     }
 
     void key(const std::string& t_name) {
+        if (m_array.back()) { throw std::logic_error("JSON key outside object"); }
         if (!m_first.back()) { m_out << ",\n"; }
         m_first.back() = false;
         m_out << std::string(m_first.size() * 2, ' ');
@@ -49,7 +53,7 @@ class JsonObjectWriter {
         m_out << ": ";
     }
 public:
-    explicit JsonObjectWriter(std::ostream& t_out) : m_out(t_out), m_first(1, true) {
+    explicit JsonObjectWriter(std::ostream& t_out) : m_out(t_out), m_first(1, true), m_array(1, false) {
         m_out << "{\n" << std::setprecision(std::numeric_limits<double>::max_digits10);
     }
 
@@ -57,11 +61,30 @@ public:
         key(t_name);
         m_out << "{\n";
         m_first.push_back(true);
+        m_array.push_back(false);
+    }
+
+    void begin_array(const std::string& t_name) {
+        key(t_name);
+        m_out << "[\n";
+        m_first.push_back(true);
+        m_array.push_back(true);
+    }
+
+    void begin_element() {
+        if (!m_array.back()) { throw std::logic_error("JSON element outside array"); }
+        if (!m_first.back()) { m_out << ",\n"; }
+        m_first.back() = false;
+        m_out << std::string(m_first.size() * 2, ' ') << "{\n";
+        m_first.push_back(true);
+        m_array.push_back(false);
     }
 
     void end() {
+        const bool array = m_array.back();
+        m_array.pop_back();
         m_first.pop_back();
-        m_out << '\n' << std::string(m_first.size() * 2, ' ') << '}';
+        m_out << '\n' << std::string(m_first.size() * 2, ' ') << (array ? ']' : '}');
     }
 
     void field(const std::string& t_name, const std::string& t_value) {
@@ -100,7 +123,8 @@ std::string as_string(const T& t_value) {
 
 }
 
-void write_json_output(const idol::Model& t_model, const Arguments& t_args) {
+void write_json_output(idol::Model& t_model, const Arguments& t_args,
+                       const idol::Bilevel::Description* t_bilevel_description) {
     if (t_args.json_output_file.empty()) { return; }
     std::ofstream file(t_args.json_output_file);
     if (!file) { throw std::runtime_error("Cannot open JSON output file: " + t_args.json_output_file); }
@@ -117,6 +141,7 @@ void write_json_output(const idol::Model& t_model, const Arguments& t_args) {
     json.end();
     json.begin("configuration");
     json.field("algorithm", t_args.algorithm);
+    json.field("json_include", t_args.json_include);
     json.field("separation", t_args.separation);
     json.field("separation_type", t_args.separation_type);
     json.field("heuristic", t_args.heuristic);
@@ -199,6 +224,53 @@ void write_json_output(const idol::Model& t_model, const Arguments& t_args) {
         json.field("nodes_created", bbbb->n_created_nodes());
         json.field("nodes_solved", bbbb->n_solved_nodes());
         json.field("nodes_active", bbbb->n_active_nodes());
+    }
+    json.end();
+    json.begin_array("solutions");
+    const auto* ccg = dynamic_cast<const idol::Optimizers::Robust::ColumnAndConstraintGeneration*>(&t_model.optimizer());
+    const auto original_index = t_model.get_n_solutions() ? t_model.get_solution_index() : 0u;
+    try {
+        for (unsigned int index = 0; index < t_model.get_n_solutions(); ++index) {
+            const auto solution_index = t_model.get_n_solutions() == 1 && !ccg
+                                        ? original_index : index;
+            if (solution_index != t_model.get_solution_index() ||
+                (ccg && !ccg->selected_solution_is_incumbent())) {
+                t_model.set_solution_index(solution_index);
+            }
+            json.begin_element();
+            json.field("index", solution_index);
+            const bool master_candidate = ccg && !ccg->selected_solution_is_incumbent();
+            json.field("role", std::string(master_candidate ? "master_candidate" : "incumbent"));
+            if (master_candidate) {
+                const auto& point = ccg->get_selected_iteration_solution();
+                json.field("status", as_string(point.status()));
+                json.field("reason", as_string(point.reason()));
+                json.field("master_objective", point.objective_value());
+            } else {
+                json.field("status", as_string(t_model.get_status()));
+                json.field("reason", as_string(t_model.get_reason()));
+            }
+            json.begin("values");
+            std::vector<std::string> names;
+            for (const auto& var : t_model.vars()) {
+                if (t_bilevel_description && t_bilevel_description->is_lower(var)) { continue; }
+                if (var.name().empty() || std::find(names.begin(), names.end(), var.name()) != names.end()) {
+                    throw std::runtime_error("JSON solutions require unique nonempty variable names: " + var.name());
+                }
+                names.push_back(var.name());
+                json.field(var.name(), t_model.get_var_primal(var));
+            }
+            json.end();
+            json.end();
+        }
+    } catch (...) {
+        if (t_model.get_n_solutions() && t_model.get_solution_index() != original_index) {
+            t_model.set_solution_index(original_index);
+        }
+        throw;
+    }
+    if (t_model.get_n_solutions() && t_model.get_solution_index() != original_index) {
+        t_model.set_solution_index(original_index);
     }
     json.end();
     json.finish();

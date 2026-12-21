@@ -24,6 +24,7 @@ idol::Robust::ColumnAndConstraintGeneration::ColumnAndConstraintGeneration(
           m_initial_scenario_by_minimization(t_src.m_initial_scenario_by_minimization ? t_src.m_initial_scenario_by_minimization->clone() : nullptr),
           m_initial_scenario_by_maximization(t_src.m_initial_scenario_by_maximization ? t_src.m_initial_scenario_by_maximization->clone() : nullptr),
           m_check_for_repeated_scenarios(t_src.m_check_for_repeated_scenarios),
+          m_with_iteration_solution_pool(t_src.m_with_iteration_solution_pool),
           m_master_strategy(t_src.m_master_strategy ? t_src.m_master_strategy->clone() : nullptr),
           m_scenario_strategy(t_src.m_scenario_strategy ? t_src.m_scenario_strategy->clone() : nullptr)
           {
@@ -69,6 +70,7 @@ idol::Optimizer *idol::Robust::ColumnAndConstraintGeneration::create(const idol:
                                                                          m_initial_scenario_by_maximization ? m_initial_scenario_by_maximization->clone() : nullptr,
                                                                          m_separations,
                                                                          m_check_for_repeated_scenarios.value_or(false),
+                                                                         m_with_iteration_solution_pool,
                                                                          m_master_strategy ? *m_master_strategy : static_cast<const CCG::MasterStrategy&>(CCG::Standard()),
                                                                          m_scenario_strategy ? *m_scenario_strategy : static_cast<const CCG::ScenarioStrategy&>(CCG::RecourseCopies())
                                                                          );
@@ -128,6 +130,12 @@ idol::Robust::ColumnAndConstraintGeneration::with_check_for_repeated_scenarios(b
 
     m_check_for_repeated_scenarios = t_value;
 
+    return *this;
+}
+
+idol::Robust::ColumnAndConstraintGeneration &
+idol::Robust::ColumnAndConstraintGeneration::with_iteration_solution_pool(bool t_value) {
+    m_with_iteration_solution_pool = t_value;
     return *this;
 }
 

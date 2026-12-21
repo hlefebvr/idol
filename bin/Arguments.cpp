@@ -154,6 +154,9 @@ void add_default_args(CLI::App* t_app, Arguments& t_result) {
         ->check(tolerance)->configurable();
     t_app->add_option("--json-output", t_result.json_output_file,
                       "Write the solve result and configuration as JSON to this file")->configurable();
+    t_app->add_option("--json-include", t_result.json_include,
+                      "Optional JSON content: solution-pool (robust CCG/Benders/SICG)")
+        ->check(CLI::IsMember({"solution-pool"}))->configurable();
 }
 
 void add_solver_args(CLI::App* t_app, Arguments& t_result) {
@@ -473,6 +476,11 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         std::cout << "-- No configuration file loaded." << std::endl;
     }
 
+    if (!result.json_include.empty() && result.json_output_file.empty()) {
+        std::cerr << "--json-include requires --json-output." << std::endl;
+        exit(1);
+    }
+
     if (*robust) {
         result.problem_type = RobustProblem;
         if (!result.aux_file.empty()) {
@@ -480,6 +488,10 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         }
     } else if (*bilevel) {
         result.problem_type = BilevelProblem;
+    }
+    if (!result.json_include.empty() && !*robust) {
+        std::cerr << "--json-include solution-pool requires a robust solve." << std::endl;
+        exit(1);
     }
 
     std::cout << "-- Problem type is " << result.problem_type << '.' << std::endl;
