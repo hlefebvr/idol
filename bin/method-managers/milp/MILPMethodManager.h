@@ -47,6 +47,9 @@ public:
     MILPMethodManager(const Arguments& t_args);
 
     void set_problem(const idol::Model& t_model);
+    // Analyzes only what selecting t_method requires: that method, or, if empty, the methods by decreasing score
+    // up to the first applicable one, so that a solver is never probed when a preferred one applies.
+    void set_problem(const idol::Model& t_model, const std::string& t_method);
     void set_problem_spec(const MILPAnalysisResult& t_result);
     [[nodiscard]] const Arguments& args() const { return m_arguments; }
 

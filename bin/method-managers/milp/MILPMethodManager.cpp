@@ -1,3 +1,4 @@
+#include <algorithm>
 //
 // Created by Henri on 19/05/2026.
 //
@@ -51,7 +52,7 @@ protected:
                                          : category == SolverClass::MILP ? m_args.milp_solver : m_args.nlp_solver;
         const std::string& name = specialized.empty() ? m_args.solver : specialized;
         MILPMethodManager manager(m_args);
-        manager.set_problem(t_model);
+        manager.set_problem(t_model, name);
         const auto& method = manager.get_method(name);
         std::cout << "-- Using " << (category == SolverClass::LP ? "LP" : category == SolverClass::MILP ? "MILP" : "NLP")
                   << " solver " << method.name() << ".\n";
@@ -86,6 +87,29 @@ void MILPMethodManager::set_problem(const idol::Model& t_model) {
     m_problem_has_been_set = true;
 
     do_method_analysis(other_methods(), false);
+}
+
+void MILPMethodManager::set_problem(const idol::Model& t_model, const std::string& t_method) {
+
+    m_model = &t_model;
+    do_problem_analysis();
+
+    m_problem_has_been_set = true;
+
+    auto candidates = other_methods();
+    if (!t_method.empty()) {
+        std::erase_if(candidates, [&](const MILPMethod* t_candidate) { return t_candidate->name() != t_method; });
+        do_method_analysis(candidates, false);
+        return;
+    }
+
+    std::sort(candidates.begin(), candidates.end(), [](const MILPMethod* t_a, const MILPMethod* t_b) { return t_a->score() > t_b->score(); });
+    for (auto* candidate : candidates) {
+        do_method_analysis({ candidate }, false);
+        if (candidate->is_applicable()) {
+            return;
+        }
+    }
 }
 
 void MILPMethodManager::set_problem_spec(const MILPAnalysisResult& t_result) {
