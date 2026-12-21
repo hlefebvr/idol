@@ -44,6 +44,16 @@ TEST_CASE("The branch-and-price preset matches its explicit configuration", "[pr
             .with_branching_rule(MostInfeasible())
             .with_node_selection_rule(BestBound())
             .with_root_checkpoint(200, 30.)
+            .add_callback(Heuristics::IntegerMaster<NodeWithCGInfo>()
+                .with_optimizer(GLPK())
+                .with_frequency(10)
+                .with_max_depth(30)
+                .with_time_limit(30.))
+            .add_callback(Heuristics::Rounding())
+            .add_callback(Heuristics::FeasibilityPump<NodeWithCGInfo>()
+                .with_frequency(20)
+                .with_skip_if_incumbent(true)
+                .with_node_time_budget_fraction(.05))
             .add_presolver(Presolvers::OneRowBoundTightening())
             .add_presolver(Presolvers::StandardScaling());
     explicit_model.use(branch_and_bound + column_generation);
