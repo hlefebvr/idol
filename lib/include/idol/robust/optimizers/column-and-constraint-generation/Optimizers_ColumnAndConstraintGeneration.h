@@ -35,6 +35,7 @@ class idol::Optimizers::Robust::ColumnAndConstraintGeneration : public Algorithm
     unsigned int m_n_unified_scenarios_added = 0;
     unsigned int m_n_heuristic_scenarios_added = 0;
     bool m_last_iteration_was_inner = false; // the last master solve was only followed by an inner separation
+    bool m_bound_stalled = false; // the last master solve did not increase the lower bound
 
     // Initial scenarios
     std::vector<Point<Var>> m_initial_scenarios;
@@ -106,6 +107,7 @@ public:
     [[nodiscard]] unsigned int get_n_iterations() const { return m_n_iterations; }
     /** The number of master solves of the last run, inner iterations included. */
     [[nodiscard]] unsigned int get_n_master_solves() const { return m_n_master_solves; }
+    [[nodiscard]] bool is_generated_scenario(const Point<Var>& t_scenario) const;
     [[nodiscard]] unsigned int get_n_feasibility_scenarios_added() const { return m_n_feasibility_scenarios_added; }
     [[nodiscard]] unsigned int get_n_optimality_scenarios_added() const { return m_n_optimality_scenarios_added; }
     [[nodiscard]] unsigned int get_n_unified_scenarios_added() const { return m_n_unified_scenarios_added; }

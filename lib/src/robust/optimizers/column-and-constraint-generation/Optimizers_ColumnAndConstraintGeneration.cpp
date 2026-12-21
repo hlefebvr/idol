@@ -149,6 +149,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimi
     m_n_unified_scenarios_added = 0;
     m_n_heuristic_scenarios_added = 0;
     m_last_iteration_was_inner = false;
+    m_bound_stalled = false;
     m_estimated_upper_bound = Inf;
     m_estimated_incumbent.reset();
     m_estimate_separation = nullptr;
@@ -374,9 +375,11 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_master_probl
     }
 
     // Update lower bound
+    const double previous_bound = get_best_bound();
     if (has_bound) {
         set_best_bound(std::max(get_best_bound(), *bound));
     }
+    m_bound_stalled = m_n_master_solves > 1 && get_best_bound() <= previous_bound + get_tol_mip_absolute_gap();
 
     check_termination_criteria();
 }
@@ -579,6 +582,16 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::log_iteration() {
 
 }
 
+bool idol::Optimizers::Robust::ColumnAndConstraintGeneration::is_generated_scenario(const Point<Var>& t_scenario) const {
+    const double tolerance = get_tol_feasibility();
+    for (const auto& scenario : m_formulation->generated_scenarios()) {
+        if ((scenario - t_scenario).is_zero(tolerance)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_problem() {
 
     /*
@@ -666,6 +679,22 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
         // problem is never solved again.
         bool master_changed = separation.m_master_updated;
         for (const auto& scenario : scenarios_to_add) {
+            // A stalled lower bound is the symptom of a cycle: a scenario already in the master problem would leave
+            // it unchanged, and the next iteration would repeat this one. The master problem and the separation then
+            // disagree beyond the tolerances.
+            if (m_bound_stalled && !master_changed && is_generated_scenario(scenario)) {
+                if (m_check_for_repeated_scenarios) {
+                    throw Exception("Repeated CCG scenario.");
+                }
+                if (get_param_logs()) {
+                    std::cout << "The lower bound stalled and the separation returned a scenario of the master problem: "
+                                 "the master problem and the separation disagree beyond the tolerances. Terminating..." << std::endl;
+                }
+                set_status(m_incumbent_solution ? Feasible : Unknown);
+                set_reason(Numerical);
+                terminate();
+                return;
+            }
             const bool added = m_scenario_strategy->add_scenario(scenario);
             master_changed |= added;
             if (added) {
