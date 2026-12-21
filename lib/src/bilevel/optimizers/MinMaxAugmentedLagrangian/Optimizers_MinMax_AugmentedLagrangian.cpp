@@ -41,6 +41,21 @@
 
 namespace {
 
+// A sub-solve started by column-and-constraint generation has the tolerances CCG gives its sub-solvers; one started by
+// another optimizer inherits the tolerances that optimizer was given (not its objective or bound stops, which concern
+// the problem of that optimizer).
+void configure_sub_solver(const idol::Optimizer& t_parent, idol::Optimizer& t_sub_solver) {
+    if (const auto* ccg = dynamic_cast<const idol::Optimizers::Robust::ColumnAndConstraintGeneration*>(&t_parent)) {
+        ccg->manage_sub_solver_tolerances(t_sub_solver);
+    } else {
+        idol::inherit_tolerances(t_parent, t_sub_solver);
+    }
+}
+
+} // namespace
+
+namespace {
+
 enum class FollowerMode { Exact, Penalized, Slack };
 
 struct FollowerSolution {
@@ -141,6 +156,7 @@ public:
 
         m_model.set_obj_expr(std::move(objective));
 
+        configure_sub_solver(t_parent, m_model.optimizer());
         with_nested_resource_limits(t_parent, m_model.optimizer(), [&] { m_model.optimize(); });
 
         FollowerSolution result { m_model.get_status(), m_model.get_reason(), Inf, m_model.get_best_bound(), PrimalPoint(), 0. };
@@ -446,7 +462,7 @@ protected:
         }
 
         const bool no_epigraph_yet = get_formulation().should_have_epigraph_and_epigraph_is_not_in_master();
-        if (!no_epigraph_yet && robust_value <= master_solution.objective_value() + get_parent().get_tol_optimality()) {
+        if (!no_epigraph_yet && !get_parent().is_violating_value(robust_value, master_solution.objective_value())) {
             return;
         }
 
@@ -607,6 +623,7 @@ AL::InnerResult run_inner_ccg(const idol::Optimizer& t_parent,
     ccg.with_tol_mip_relative_gap(t_parent.get_tol_mip_relative_gap());
     ccg.with_tol_mip_absolute_gap(t_parent.get_tol_mip_absolute_gap());
     ccg.with_tol_feasibility(t_parent.get_tol_feasibility());
+    ccg.with_tol_integer(t_parent.get_tol_integer());
     ccg.with_tol_optimality(t_parent.get_tol_optimality());
     if (!is_neg_inf(t_cutoff)) {
         ccg.with_best_obj_stop(t_cutoff);
@@ -649,6 +666,7 @@ bool AL::prove_empty_leader_set(const Problem& t_problem) {
         model.add_ctr(TempCtr(LinExpr<Var>(lhs), GreaterOrEqual, rhs));
     }
     model.use(*m_sub_problem_optimizer);
+    inherit_tolerances(*this, model.optimizer());
     with_nested_resource_limits(*this, model.optimizer(), [&] { model.optimize(); });
 
     const auto status = model.get_status();
@@ -836,6 +854,7 @@ double AL::compute_initial_penalty(const Problem& t_problem) {
     const auto solve = [&](Model& t_model, double t_sign) -> std::optional<double> {
         t_model.set_obj_expr(t_sign * t_problem.follower_objective);
         t_model.use(*m_sub_problem_optimizer);
+        inherit_tolerances(*this, t_model.optimizer());
         with_nested_resource_limits(*this, t_model.optimizer(), [&] { t_model.optimize(); });
         if (t_model.get_status() != Optimal) {
             return std::nullopt;
@@ -931,6 +950,7 @@ VerificationResult solve_verification_problem(const idol::Optimizer& t_parent,
                                               const idol::OptimizerFactory& t_optimizer,
                                               const idol::Var& t_penalty) {
     t_verification.use(t_optimizer);
+    configure_sub_solver(t_parent, t_verification.optimizer());
     idol::with_nested_resource_limits(t_parent, t_verification.optimizer(), [&] { t_verification.optimize(); });
 
     VerificationResult result;
@@ -1061,6 +1081,7 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
             if (!is_neg_inf(cutoff)) {
                 direct_master->optimizer().set_param_best_obj_stop(cutoff);
             }
+            inherit_tolerances(*this, direct_master->optimizer());
             with_nested_resource_limits(*this, direct_master->optimizer(), [&] { direct_master->optimize(); });
             result.status = direct_master->get_status();
             result.reason = direct_master->get_reason();

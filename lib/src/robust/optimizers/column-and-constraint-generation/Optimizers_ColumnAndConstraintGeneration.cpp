@@ -180,6 +180,8 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimi
     }
 
     m_formulation->master().use(*m_master_optimizer);
+    // Master strategies may adjust the gaps of the master problem from these values (e.g., an inexact master).
+    manage_sub_solver_tolerances(m_formulation->master().optimizer());
     m_master_strategy->m_parent = this;
     m_scenario_strategy->m_parent = this;
 
@@ -308,6 +310,7 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::add_initial_scenar
     model.set_obj_expr(idol_Sum(var, model.vars(), t_coefficient * var));
     model.use(t_optimizer);
     auto& optimizer = model.optimizer();
+    this->manage_sub_solver_tolerances(optimizer);
     with_nested_resource_limits(*this, optimizer, [&] { model.optimize(); });
 
     const auto status = model.get_status();
@@ -580,6 +583,32 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::log_iteration() {
               << std::setw(12) << pretty_double(get_absolute_gap(), 5)
               << std::endl;
 
+}
+
+void idol::Optimizers::Robust::ColumnAndConstraintGeneration::manage_sub_solver_tolerances(Optimizer& t_sub_solver) const {
+    t_sub_solver.set_managed_tolerances(get_tol_mip_relative_gap() / 10.,
+                                        get_tol_mip_absolute_gap() / 10.,
+                                        get_tol_integer() / 10.,
+                                        get_tol_feasibility() / 10.);
+}
+
+bool idol::Optimizers::Robust::ColumnAndConstraintGeneration::is_violating_value(double t_value, double t_master_objective) const {
+    return t_value >= violation_threshold(t_master_objective);
+}
+
+double idol::Optimizers::Robust::ColumnAndConstraintGeneration::violation_threshold(double t_master_objective) const {
+    // A value must exceed the master objective by the absolute gap, so that a scenario of the master problem is never
+    // found violating, and must not close the gap with the lower bound L, i.e., v - L > delta and
+    // (v - L) / |v| > eps, which holds for v >= L / (1 - eps) if L >= 0, and for v >= L / (1 + eps) otherwise.
+    const double delta = get_tol_mip_absolute_gap();
+    const double above_master = t_master_objective + delta;
+    const double lower_bound = get_best_bound();
+    if (is_neg_inf(lower_bound)) {
+        return above_master;
+    }
+    const double eps = get_tol_mip_relative_gap();
+    const double relative = lower_bound >= 0. ? lower_bound / (1. - eps) : lower_bound / (1. + eps);
+    return std::max({ above_master, lower_bound + delta, relative });
 }
 
 bool idol::Optimizers::Robust::ColumnAndConstraintGeneration::is_generated_scenario(const Point<Var>& t_scenario) const {

@@ -242,6 +242,10 @@ public:
     // rather than through the generic with_X on the factory.
     void mark_explicit_presolve() { m_explicit_presolve = true; }
 
+    // Sets the tolerances that were not set explicitly to the values an enclosing algorithm requires, and marks them
+    // explicit, so that the reformulations of this optimizer pass them on to their own sub-solvers.
+    void set_managed_tolerances(double t_mip_relative_gap, double t_mip_absolute_gap, double t_integer, double t_feasibility);
+
     [[nodiscard]] const Timer& time() const { return m_timer; }
 
     [[nodiscard]] double get_remaining_time() const;

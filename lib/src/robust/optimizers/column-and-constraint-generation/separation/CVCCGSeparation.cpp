@@ -57,6 +57,7 @@ void idol::Robust::CCG::CVCCGSeparation::operator()() {
     maxmin.with_node_optimizer(cvccg);
     fixed.use(maxmin);
     auto& optimizer = fixed.optimizer();
+    get_parent().manage_sub_solver_tolerances(optimizer);
     with_nested_resource_limits(get_parent(), optimizer, [&] { fixed.optimize(); });
 
     set_status(fixed.get_status(), fixed.get_reason());
@@ -69,7 +70,7 @@ void idol::Robust::CCG::CVCCGSeparation::operator()() {
     if (!is_pos_inf(upper) && !is_neg_inf(upper)) { submit_upper_bound(upper); }
     const double lower = fixed.get_best_bound();
     if (!is_pos_inf(lower) && !is_neg_inf(lower) &&
-        lower > get_master_solution().objective_value() + get_parent().get_tol_optimality()) {
+        get_parent().is_violating_value(lower, get_master_solution().objective_value())) {
         add_scenario(optimizer.as<idol::Optimizers::Robust::MaxMinRelaxation>().worst_case_scenario());
     }
 }
