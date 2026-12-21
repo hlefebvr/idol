@@ -7,6 +7,7 @@
 
 #include "Arguments.h"
 #include "output.h"
+#include "Tolerances.h"
 #include "idol/bilevel/modeling/read_from_file.h"
 #include "idol/bilevel/optimizers/PessimisticAsOptimistic/PessimisticAsOptimistic.h"
 #include "idol/bilevel/problems/counterfactual/Counterfactual_Instance.h"
@@ -18,6 +19,7 @@ inline void bilevel(const Arguments& t_args) {
 
     Env env;
     env.set_param_thread_limit(t_args.n_threads);
+    apply_tolerances(env, t_args);
 
     // Read model
     std::optional<Model> model;
@@ -101,7 +103,7 @@ inline void bilevel(const Arguments& t_args) {
         model->optimizer().set_param_time_limit(t_args.time_limit);
 
         // Set Tolerances
-        if (t_args.tol_feasibility >= 0.) { model->optimizer().set_tol_feasibility(t_args.tol_feasibility); }
+        apply_tolerances(model->optimizer(), t_args);
 
         model->optimize();
 

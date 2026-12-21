@@ -47,8 +47,10 @@ idol_cl milp solve model.mps [OPTIONS]
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
 | `--tol-feasibility` | float | solver default | Feasibility tolerance. |
+| `--tol-optimality`, `--tol-integrality` | nonnegative float | optimizer default | Optimality and integrality tolerances. |
+| `--tol-mip-relative-gap`, `--tol-mip-absolute-gap` | nonnegative float | optimizer default | Relative and absolute MIP gap tolerances. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
-| `--csv-report` | flag | off | Print a one-line CSV summary after solving. |
+| `--json-output` | file | — | Write the result, configuration, and available optimizer metrics as JSON. |
 | `--solver` | string | auto | General solver fallback, e.g. `Gurobi`, `SCIP`, `HiGHS`, `GLPK`, or `JuMP`. |
 | `--lp-solver`, `--milp-solver`, `--nlp-solver` | string | — | Override `--solver` for LP, integer/SOS, or nonlinear models, respectively. |
 | `--julia-using` | string | — | Comma-separated Julia modules to load (JuMP only). |
@@ -85,8 +87,10 @@ idol_cl bilevel solve model.mps --aux follower.aux [OPTIONS]
 | `--lp-solver`, `--milp-solver`, `--nlp-solver` | string | — | Override the fallback by generated model type. MibS's feasibility checker uses `--milp-solver`. |
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
+| `--tol-feasibility`, `--tol-optimality`, `--tol-integrality` | nonnegative float | optimizer default | Feasibility, optimality and integrality tolerances. |
+| `--tol-mip-relative-gap`, `--tol-mip-absolute-gap` | nonnegative float | optimizer default | Relative and absolute MIP gap tolerances. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
-| `--csv-report` | flag | off | Print a one-line CSV summary. |
+| `--json-output` | file | — | Write the result, configuration, and available optimizer metrics as JSON. |
 | `--pessimistic` | flag | off | Solve the pessimistic variant (requires no coupling constraints). |
 | `--no-kleinert-vi` | flag | off | Disable the Kleinert et al. (2020) valid inequality for KKT methods. |
 | `--bound-provider` | positive number or file | — | Certified uniform absolute bound, or a file with individual bounds for `KKT-BigM` or `SD-MILP`. |
@@ -144,7 +148,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--separation-type` | `unified`, `sequential`, `feasibility`, `optimality` | `sequential` | `unified` solves one continuous-recourse max-min violation problem with the selected compatible bilevel optimizer. `optimality` requires `--complete-recourse`. `feasibility` requires zero second-stage objective coefficients and no objective uncertainty. |
 | `--verification` | `systematic`, `lazy`, `deferred` | `lazy` | Penalty certification timing for `ALD`; named ALD variants select their timing directly. |
 | `--heuristic` | `off`, `ADM`, `first-violated`, `ADM,first-violated` | `off` | ADM candidate separation can precede the exact oracle in CCG, Benders, or SICG. Without complete recourse it proposes feasibility scenarios using unit-cost slacks, then optimality scenarios after the exact feasibility oracle certifies. `first-violated` stops the exact optimality oracle after finding a violation. ADM requires continuous recourse. |
-| `--inexact` | `on`, `off` | `off` | Use the inexact CCG master strategy. |
+| `--inexact` | `on`, `off` | `off` | Use the inexact master strategy with CCG or SICG. |
 | `--pooled-separation` | `on`, `off` | `on` for SICG; `off` for Benders | Check Benders cuts for generated scenarios before the outer oracle. |
 | `--cut-selection`, `--pool-expansion`, `--mountain-climbing` | `on`, `off` | Selection and expansion on for SICG; all off for Benders | Pooled cut strategies; each later option requires the earlier one. |
 | `--intermediate-scenarios`, `--intermediate-cuts` | `on`, `off` | `off` | Retain intermediate mountain-climbing results. |
@@ -152,6 +156,8 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--lp-solver`, `--milp-solver`, `--nlp-solver` | string | — | Override the fallback by the generated model type. Native BEERS and MibS engines remain separate. |
 | `--time-limit` | seconds | none | Wall-clock time limit. |
 | `--thread-limit` | integer | 1 | Maximum number of threads. |
+| `--tol-feasibility`, `--tol-optimality`, `--tol-integrality` | nonnegative float | optimizer default | Feasibility, optimality and integrality tolerances. |
+| `--tol-mip-relative-gap`, `--tol-mip-absolute-gap` | nonnegative float | optimizer default | Relative and absolute MIP gap tolerances. |
 | `--complete-recourse` | flag | off | Assert that every first-stage decision and uncertainty realization has feasible recourse. Required by some separations, including `MibS`; allows CCG and SICG to omit feasibility separation where supported. |
 | `--zero-one-polytope` | flag | off | Assert that the continuous relaxation is the convex hull of binary uncertainty points. Applies only with continuous recourse, fixed objective and recourse coefficients, and uncertainty in right-hand sides or coefficients of first-stage variables. |
 | `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
@@ -160,7 +166,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--bbbb-node-selection` | string | `best-bound` | `BBBB` node selection: `best-bound` or `depth-first`. |
 | `--bbbb-branch-diagnostics` | file | — | Write a CSV trace of centroid or multiway branches and evaluated child bounds for `BBBB --separation DW` or `CVCCG`. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
-| `--csv-report` | flag | off | Print a one-line CSV summary. |
+| `--json-output` | file | — | Write the result, configuration, and available optimizer metrics as JSON. |
 | `--bound-provider` | positive number or file | — | A numerical value supplies a user-certified exact penalty to `ALD-BigM` or `ALD-D`, or a uniform KKT/dual bound to other methods. A file supplies individual bounds. Each value must satisfy the selected algorithm's bound conditions. Feasibility and unified D-MILP derive their dual bounds internally. |
 
 **Two-stage command examples:**
@@ -185,7 +191,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
     --algorithm CCG --separation ALD-D --bound-provider 100 --complete-recourse
 
-idol_cl robust solve instance.rob --solver SCIP \
+idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps --solver SCIP \
     --algorithm CCG --separation ALD/L-D --complete-recourse
 
 idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
@@ -233,7 +239,14 @@ idol_cl robust show model.mps --aux stages.aux --par params.par --unc uncertaint
 | `.aux` | Bilevel follower structure; two-stage second-stage assignments | \ref cli_bilevel_basics |
 | `.par` | Uncertainty parameterization (where \\(u\\) enters the model) | \ref cli_robust_basics |
 | `.sol` | Primal solution output (Gurobi SOL format, written by `--save-primal`) | — |
+| `.json` | Solve result, requested configuration, and available optimizer metrics (written by `--json-output`) | — |
 | `.ini` | Configuration file for `--config` | — |
+
+`--json-output` writes one JSON object after a solve. It includes `inputs`,
+`configuration`, `result`, and `metrics`. The metrics include solution count;
+CCG/SICG report master solves and scenarios actually added by each separation
+type, while BBBB reports created and solved nodes. Metrics unavailable for the
+selected optimizer are omitted. Unavailable numerical results are `null`.
 
 ---
 

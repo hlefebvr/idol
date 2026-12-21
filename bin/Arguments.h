@@ -24,7 +24,7 @@ public:
     ProblemType problem_type = MILP;
     SubCommand sub_command = None;
     bool mute = false;
-    bool csv_report = false;
+    std::string json_output_file;
     std::string save_primal_file;
     double time_limit = idol::Inf;
     unsigned int n_threads = 1;
@@ -32,6 +32,10 @@ public:
     // MILPs
     std::string file;
     double tol_feasibility = -1.;
+    double tol_optimality = -1.;
+    double tol_integrality = -1.;
+    double tol_mip_relative_gap = -1.;
+    double tol_mip_absolute_gap = -1.;
     std::string julia_using;
     std::string jump_optimizer;
     std::string solver;

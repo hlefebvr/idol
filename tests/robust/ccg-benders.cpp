@@ -14,6 +14,7 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/UnifiedSeparation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/scenario-strategies/RecourseCopies.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/scenario-strategies/BendersCuts.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/master-strategies/InexactMaster.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
 #include "idol/mixed-integer/optimizers/padm/PADM.h"
 
@@ -162,7 +163,8 @@ enum class Method { CCG, Benders, BendersFloor, SICG0, SICGCS, SICGPECS, SICGMC,
 
 unsigned int n_configurations = 0; // calls of the configuration hook of mountain climbing
 
-const Optimizers::Robust::ColumnAndConstraintGeneration& solve(Instance& t_instance, Method t_method, bool t_complete_recourse) {
+const Optimizers::Robust::ColumnAndConstraintGeneration& solve(Instance& t_instance, Method t_method, bool t_complete_recourse,
+                                                               bool t_inexact = false) {
 
     const auto kkt = Bilevel::KKT().with_single_level_optimizer(Gurobi()).with_sos1_constraints(true);
 
@@ -170,6 +172,7 @@ const Optimizers::Robust::ColumnAndConstraintGeneration& solve(Instance& t_insta
     ccg.with_master_optimizer(Gurobi().with_infeasible_or_unbounded_info(true));
     ccg.with_iteration_limit(2000); // a safeguard: every run must end with a proof long before
     ccg.add_initial_scenario(PrimalPoint()); // the nominal scenario
+    if (t_inexact) { ccg.with_master_strategy(Robust::CCG::InexactMaster().with_initial_relative_gap(.5)); }
 
     if (t_method != Method::CCG) {
         ccg.with_scenario_strategy(Robust::CCG::BendersCuts()
@@ -201,6 +204,25 @@ const Optimizers::Robust::ColumnAndConstraintGeneration& solve(Instance& t_insta
     return t_instance.model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
 }
 
+}
+
+TEST_CASE("Inexact SICG with pooled cuts agrees with enumeration", "[robust][ccg][benders][inexact]") {
+    std::mt19937 engine(20251491);
+    for (const bool complete_recourse : { true, false }) {
+        const Data data(engine, complete_recourse);
+        const auto expected = data.brute_force();
+        Instance instance(data);
+        const auto& ccg = solve(instance, Method::SICGPECS, complete_recourse, true);
+        if (expected) {
+            CHECK(instance.model.get_status() == Optimal);
+            CHECK(instance.model.get_best_obj() == Approx(*expected).margin(1e-5));
+            CHECK(instance.model.get_best_bound() <= *expected + 1e-5);
+        } else {
+            CHECK(instance.model.get_status() == Infeasible);
+        }
+        CHECK(ccg.get_n_master_solves() >= ccg.get_n_iterations());
+        CHECK(ccg.get_scenario_strategy().as<Robust::CCG::BendersCuts>().get_n_cuts() > 0);
+    }
 }
 
 TEST_CASE("Benders, CCG and SICG agree with enumeration", "[robust][ccg][benders]") {

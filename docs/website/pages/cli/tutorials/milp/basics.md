@@ -146,7 +146,7 @@ The flags below apply to every `idol_cl milp solve` command.
 | `--thread-limit`     | Thread-count limit                                  | `--thread-limit 4`       |
 | `--tol-feasibility`  | Feasibility tolerance                               | `--tol-feasibility 1e-6` |
 | `--save-primal`      | Write the incumbent to a `.sol` file                | `--save-primal out.sol`  |
-| `--csv-report`       | Also print a one-line CSV summary                   | `--csv-report`           |
+| `--json-output`      | Write the result and available metrics as JSON      | `--json-output result.json` |
 
 Options can also be stored in an `.ini` file and loaded with
 `--config`:

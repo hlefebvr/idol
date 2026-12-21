@@ -127,6 +127,10 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::hook_before_optimi
     m_incumbent_solution.reset();
     m_n_iterations = 0;
     m_n_master_solves = 0;
+    m_n_feasibility_scenarios_added = 0;
+    m_n_optimality_scenarios_added = 0;
+    m_n_unified_scenarios_added = 0;
+    m_n_heuristic_scenarios_added = 0;
     m_last_iteration_was_inner = false;
     m_estimated_upper_bound = Inf;
     m_estimated_incumbent.reset();
@@ -639,7 +643,19 @@ void idol::Optimizers::Robust::ColumnAndConstraintGeneration::solve_adversarial_
         // problem is never solved again.
         bool master_changed = separation.m_master_updated;
         for (const auto& scenario : scenarios_to_add) {
-            master_changed |= m_scenario_strategy->add_scenario(scenario);
+            const bool added = m_scenario_strategy->add_scenario(scenario);
+            master_changed |= added;
+            if (added) {
+                if (separation.checks_feasibility() && separation.certifies_optimality()) {
+                    ++m_n_unified_scenarios_added;
+                } else if (separation.checks_feasibility()) {
+                    ++m_n_feasibility_scenarios_added;
+                } else if (separation.certifies_optimality()) {
+                    ++m_n_optimality_scenarios_added;
+                } else {
+                    ++m_n_heuristic_scenarios_added;
+                }
+            }
             if (is_terminated()) {
                 return;
             }

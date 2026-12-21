@@ -1,6 +1,47 @@
 set(binary "${DATA}/model.mps")
 set(continuous "${DATA}/model-continuous.mps")
 set(aux "${DATA}/follower.aux")
+set(json_file "${CMAKE_CURRENT_BINARY_DIR}/bilevel-cli-result.json")
+
+foreach(problem milp bilevel)
+    set(extra)
+    if(problem STREQUAL "bilevel")
+        set(extra --aux "${aux}" --algorithm KKT-BigM --bound-provider 10)
+    endif()
+    execute_process(COMMAND "${CLI}" ${problem} solve "${binary}" ${extra}
+        --solver GLPK --time-limit 5 --json-output "${json_file}"
+        --tol-feasibility 0.00001 --tol-optimality 0.00002
+        --tol-integrality 0.00003 --tol-mip-relative-gap 0.00004
+        --tol-mip-absolute-gap 0.00005
+        RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "${problem} JSON solve failed: ${status}\n${output}\n${error}")
+    endif()
+    file(READ "${json_file}" json_content)
+    string(JSON json_problem GET "${json_content}" problem_type)
+    string(JSON json_status GET "${json_content}" result status)
+    string(JSON json_objective GET "${json_content}" result best_objective)
+    string(JSON json_solutions GET "${json_content}" metrics solutions)
+    string(JSON json_tolerance GET "${json_content}" effective_tolerances integrality)
+    if(NOT json_problem STREQUAL problem OR NOT json_status STREQUAL "Optimal" OR json_solutions LESS 1)
+        message(FATAL_ERROR "${problem} JSON output is incorrect: ${json_content}")
+    endif()
+    if(NOT json_tolerance EQUAL 0.00003)
+        message(FATAL_ERROR "${problem} integrality tolerance was not applied: ${json_content}")
+    endif()
+endforeach()
+
+execute_process(COMMAND "${CLI}" milp solve "${binary}" --csv-report
+    RESULT_VARIABLE status OUTPUT_QUIET ERROR_QUIET)
+if(status EQUAL 0)
+    message(FATAL_ERROR "Removed --csv-report option was accepted")
+endif()
+
+execute_process(COMMAND "${CLI}" milp solve "${binary}" --tol-integrality -1
+    RESULT_VARIABLE status OUTPUT_QUIET ERROR_QUIET)
+if(status EQUAL 0)
+    message(FATAL_ERROR "Negative tolerance was accepted")
+endif()
 
 foreach(problem milp bilevel robust)
     execute_process(COMMAND "${CLI}" ${problem} show

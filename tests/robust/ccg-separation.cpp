@@ -102,6 +102,7 @@ TEST_CASE("CCG optimality separation supports a wait-and-see follower", "[robust
     CHECK(model.get_best_obj() == Approx(1.));
     CHECK(model.get_best_bound() == Approx(1.));
     CHECK(model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>().get_n_scenarios() == 2);
+    CHECK(model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>().get_n_optimality_scenarios_added() == 1);
     CHECK_THROWS(model.get_var_primal(u));
 }
 
@@ -129,6 +130,9 @@ TEST_CASE("CCG feasibility separation detects a scenario with infeasible recours
     CHECK(model.get_best_obj() == Approx(1.));
     CHECK(model.get_var_primal(x) == Approx(1.));
     CHECK(model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>().get_n_scenarios() == 2);
+    CHECK(model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>().get_n_feasibility_scenarios_added() == 1);
+    model.optimize();
+    CHECK(model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>().get_n_feasibility_scenarios_added() == 1);
 }
 
 TEST_CASE("CCG feasibility separator enforces first-stage-only uncertain RHS", "[robust][ccg]") {

@@ -65,8 +65,8 @@ void RobustMethodManager::set_optimizer(idol::Model& t_model) const {
         std::cerr << "The --bbbb-* options are only available with --algorithm BBBB." << std::endl;
         exit(1);
     }
-    if (m_arguments.inexact == "on" && algorithm != "CCG") {
-        std::cerr << "The --inexact option requires --algorithm CCG." << std::endl;
+    if (m_arguments.inexact == "on" && algorithm != "CCG" && algorithm != "SICG") {
+        std::cerr << "The --inexact option requires --algorithm CCG or SICG." << std::endl;
         exit(1);
     }
     method.set_optimizer(t_model, *this);

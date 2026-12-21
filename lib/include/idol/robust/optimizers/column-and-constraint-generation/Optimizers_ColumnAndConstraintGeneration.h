@@ -27,6 +27,10 @@ class idol::Optimizers::Robust::ColumnAndConstraintGeneration : public Algorithm
     bool m_check_for_repeated_scenarios;
     unsigned int m_n_iterations = 0;        // outer iterations: a master solve followed by a search for new scenarios
     unsigned int m_n_master_solves = 0;
+    unsigned int m_n_feasibility_scenarios_added = 0;
+    unsigned int m_n_optimality_scenarios_added = 0;
+    unsigned int m_n_unified_scenarios_added = 0;
+    unsigned int m_n_heuristic_scenarios_added = 0;
     bool m_last_iteration_was_inner = false; // the last master solve was only followed by an inner separation
 
     // Initial scenarios
@@ -95,6 +99,10 @@ public:
     [[nodiscard]] unsigned int get_n_iterations() const { return m_n_iterations; }
     /** The number of master solves of the last run, inner iterations included. */
     [[nodiscard]] unsigned int get_n_master_solves() const { return m_n_master_solves; }
+    [[nodiscard]] unsigned int get_n_feasibility_scenarios_added() const { return m_n_feasibility_scenarios_added; }
+    [[nodiscard]] unsigned int get_n_optimality_scenarios_added() const { return m_n_optimality_scenarios_added; }
+    [[nodiscard]] unsigned int get_n_unified_scenarios_added() const { return m_n_unified_scenarios_added; }
+    [[nodiscard]] unsigned int get_n_heuristic_scenarios_added() const { return m_n_heuristic_scenarios_added; }
     [[nodiscard]] const Timer& get_master_timer() const { return m_master_timer; }
     [[nodiscard]] const Timer& get_separation_timer() const { return m_separation_timer; }
     [[nodiscard]] bool check_for_repeated_scenarios() const { return m_check_for_repeated_scenarios; }

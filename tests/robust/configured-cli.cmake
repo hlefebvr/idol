@@ -5,6 +5,40 @@ if(NOT HAS_CMR)
     list(APPEND base --zero-one-polytope)
 endif()
 
+set(json_file "${CMAKE_CURRENT_BINARY_DIR}/robust-cli-result.json")
+execute_process(COMMAND "${CLI}" ${base} --algorithm SICG --separation D-MILP
+    --bound-provider 100 --inexact on --json-output "${json_file}"
+    --tol-integrality 0.00003
+    RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal" OR
+   NOT output MATCHES "Best Obj.: 0.6" OR NOT output MATCHES "Best Bound: 0.6")
+    message(FATAL_ERROR "Inexact SICG failed: ${status}\n${output}\n${error}")
+endif()
+file(READ "${json_file}" json_content)
+string(JSON json_algorithm GET "${json_content}" configuration algorithm)
+string(JSON json_inexact GET "${json_content}" configuration inexact)
+string(JSON json_status GET "${json_content}" result status)
+string(JSON json_master_solves GET "${json_content}" metrics master_solves)
+string(JSON json_feasibility_scenarios GET "${json_content}" metrics feasibility_scenarios_added)
+string(JSON json_integrality GET "${json_content}" effective_tolerances integrality)
+if(NOT json_algorithm STREQUAL "SICG" OR NOT json_inexact STREQUAL "on" OR
+   NOT json_status STREQUAL "Optimal" OR json_master_solves LESS 1 OR
+   json_feasibility_scenarios LESS 0 OR NOT json_integrality EQUAL 0.00003)
+    message(FATAL_ERROR "Inexact SICG JSON output is incorrect: ${json_content}")
+endif()
+
+execute_process(COMMAND "${CLI}" ${base} --algorithm BBBB --separation CVCCG
+    --json-output "${json_file}"
+    RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal")
+    message(FATAL_ERROR "BBBB JSON solve failed: ${status}\n${output}\n${error}")
+endif()
+file(READ "${json_file}" json_content)
+string(JSON json_nodes GET "${json_content}" metrics nodes_solved)
+if(json_nodes LESS 1)
+    message(FATAL_ERROR "BBBB node metrics are missing: ${json_content}")
+endif()
+
 foreach(configuration
     "CCG|D-MILP|--bound-provider;100"
     "Benders|D-MILP|--bound-provider;100"

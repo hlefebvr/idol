@@ -113,7 +113,9 @@ Use `show` to inspect available methods and, with an instance, their requirement
 | `--lp-solver <name>`, `--milp-solver <name>`, `--nlp-solver <name>` | Override `--solver` for generated LP, MILP/SOS, or nonlinear models |
 | `--time-limit <s>` | Wall-clock time limit in seconds |
 | `--thread-limit <n>` | Maximum number of threads |
-| `--csv-report` | Also print a machine-readable CSV summary |
+| `--tol-feasibility`, `--tol-optimality`, `--tol-integrality` | Set model tolerances |
+| `--tol-mip-relative-gap`, `--tol-mip-absolute-gap` | Set MIP gap tolerances |
+| `--json-output FILE` | Write the result, configuration, and available optimizer metrics as JSON |
 | `--config, -c <file.ini>` | Load options from a configuration file |
 | `--version, -v` | Print the version and detected third-party tools |
 

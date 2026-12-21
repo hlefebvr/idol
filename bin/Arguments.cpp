@@ -11,6 +11,7 @@
 #include "idol/mixed-integer/optimizers/wrappers/JuMP/Optimizers_JuMP.h"
 
 #include <CLI/CLI.hpp>
+#include <limits>
 
 void Arguments::print_splash() {
 
@@ -140,8 +141,19 @@ std::ostream& operator<<(std::ostream& t_os, ProblemType t_problem_type) {
 void add_default_args(CLI::App* t_app, Arguments& t_result) {
     t_app->add_option("--time-limit", t_result.time_limit, "Time limit in seconds")->configurable();
     t_app->add_option("--thread-limit", t_result.n_threads, "Maximum number of threads")->configurable();
-    t_app->add_option("--tol-feasibility", t_result.tol_feasibility, "Tolerance used to check feasibility")->configurable();
-    t_app->add_flag("--csv-report", t_result.csv_report, "If set to true, additionally prints a report in csv format")->configurable();
+    const auto tolerance = CLI::Range(0., std::numeric_limits<double>::max());
+    t_app->add_option("--tol-feasibility", t_result.tol_feasibility, "Feasibility tolerance")
+        ->check(tolerance)->configurable();
+    t_app->add_option("--tol-optimality", t_result.tol_optimality, "Optimality tolerance")
+        ->check(tolerance)->configurable();
+    t_app->add_option("--tol-integrality", t_result.tol_integrality, "Integer feasibility tolerance")
+        ->check(tolerance)->configurable();
+    t_app->add_option("--tol-mip-relative-gap", t_result.tol_mip_relative_gap, "Relative MIP gap tolerance")
+        ->check(tolerance)->configurable();
+    t_app->add_option("--tol-mip-absolute-gap", t_result.tol_mip_absolute_gap, "Absolute MIP gap tolerance")
+        ->check(tolerance)->configurable();
+    t_app->add_option("--json-output", t_result.json_output_file,
+                      "Write the solve result and configuration as JSON to this file")->configurable();
 }
 
 void add_solver_args(CLI::App* t_app, Arguments& t_result) {

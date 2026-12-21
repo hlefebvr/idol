@@ -386,7 +386,7 @@ the correction of Lefebvre and Subramanyam (2025), when \f$U\f$ is binary. The s
 variables. `ALD/L` verifies the penalty when separation finds no violated
 scenario. `--verification systematic` with `ALD` verifies at each adversary solve, while `ALD/D` postpones verification
 until CCG needs a certified upper bound. These three configurations preserve certified results.
-The optional `--inexact on` setting uses the library's inexact master strategy with its default settings. Requires a
+The optional `--inexact on` setting uses the library's inexact master strategy with CCG or SICG and its default settings. Requires a
 solver with SOS1 support; see \ref lib_bilevel_augmented_lagrangian.
 
 ```shell
@@ -420,7 +420,7 @@ block supports systematic (`ALD/S-D`), lazy (`ALD/L-D`) and deferred
 (`ALD/D-D`) verification:
 
 ```shell
-idol_cl robust solve instance.rob --solver SCIP \
+idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps --solver SCIP \
     --algorithm CCG --separation ALD/L-D --complete-recourse
 ```
 

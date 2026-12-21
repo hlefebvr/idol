@@ -4,6 +4,9 @@ add_executable(idol_cl
         bilevel.h
         robust.h
         output.h
+        JsonOutput.h
+        JsonOutput.cpp
+        Tolerances.h
         VariableAnalysis.h
         ZeroOnePolytope.h
         ZeroOnePolytope.cpp
