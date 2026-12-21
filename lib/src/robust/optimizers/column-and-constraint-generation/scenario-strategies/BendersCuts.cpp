@@ -250,6 +250,7 @@ idol::Robust::CCG::BendersCuts::compute_cut(Recourse &t_recourse, const PrimalPo
     }
 
     ++m_n_recourse_solves;
+    parent.manage_sub_solver_tolerances(t_recourse.model.optimizer());
     with_nested_resource_limits(parent, t_recourse.model.optimizer(), [&] { t_recourse.model.optimize(); });
     const auto status = t_recourse.model.get_status();
 
@@ -266,6 +267,7 @@ idol::Robust::CCG::BendersCuts::compute_cut(Recourse &t_recourse, const PrimalPo
             phase_one.set_ctr_rhs(t_recourse.phase_one_rows[r], t_recourse.rhs[r] - first_stage_values[r]);
         }
         ++m_n_recourse_solves;
+        parent.manage_sub_solver_tolerances(phase_one.optimizer());
         with_nested_resource_limits(parent, phase_one.optimizer(), [&] { phase_one.optimize(); });
         if (phase_one.get_status() != Optimal) {
             stop(phase_one.get_reason());
@@ -337,7 +339,13 @@ bool idol::Robust::CCG::BendersCuts::is_violated(const Cut &t_cut, const PrimalP
     if (t_cut.feasibility) {
         return t_cut.value_at_solution > get_parent().get_tol_feasibility();
     }
-    return t_cut.value_at_solution > master_epigraph_value(t_master_solution) + get_parent().get_tol_optimality();
+    // The cut value plus the first-stage cost is the value of the scenario at the master solution.
+    const double epigraph = master_epigraph_value(t_master_solution);
+    if (is_neg_inf(epigraph)) {
+        return true;
+    }
+    const double master_objective = t_master_solution.objective_value();
+    return get_parent().is_violating_value(t_cut.value_at_solution + master_objective - epigraph, master_objective);
 }
 
 bool idol::Robust::CCG::BendersCuts::is_pooled(const Point<Var> &t_scenario) const {
@@ -533,6 +541,7 @@ void idol::Robust::CCG::BendersCuts::after_initial_scenarios() {
         restricted.add_scenario_to_master(scenario, true, false);
     }
     auto& restricted_master = restricted.master();
+    parent.manage_sub_solver_tolerances(restricted_master.optimizer());
     with_nested_resource_limits(parent, restricted_master.optimizer(), [&] { restricted_master.optimize(); });
 
     if (restricted_master.get_status() != Optimal) {

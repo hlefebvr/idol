@@ -108,6 +108,24 @@ public:
     /** The number of master solves of the last run, inner iterations included. */
     [[nodiscard]] unsigned int get_n_master_solves() const { return m_n_master_solves; }
     [[nodiscard]] bool is_generated_scenario(const Point<Var>& t_scenario) const;
+
+    /**
+     * Sets the tolerances of a sub-solver (master problem or separation) that the user did not set: a tenth of the
+     * gap, integrality and feasibility tolerances of CCG, so that the inaccuracy of the sub-solvers never consumes
+     * the tolerances of CCG itself. The optimality tolerance of a sub-solver keeps its own meaning (e.g., reduced
+     * costs) and is not managed.
+     */
+    void manage_sub_solver_tolerances(Optimizer& t_sub_solver) const;
+
+    /**
+     * The value from which a scenario at the master solution is added: it exceeds the master objective by the
+     * absolute gap, so that a scenario already in the master problem is never added again, and it does not close the
+     * gap with the current lower bound. Separations that stop at the first violating scenario stop at this value.
+     */
+    [[nodiscard]] double violation_threshold(double t_master_objective) const;
+
+    /** Whether a scenario of value t_value at the master solution is added (see violation_threshold). */
+    [[nodiscard]] bool is_violating_value(double t_value, double t_master_objective) const;
     [[nodiscard]] unsigned int get_n_feasibility_scenarios_added() const { return m_n_feasibility_scenarios_added; }
     [[nodiscard]] unsigned int get_n_optimality_scenarios_added() const { return m_n_optimality_scenarios_added; }
     [[nodiscard]] unsigned int get_n_unified_scenarios_added() const { return m_n_unified_scenarios_added; }

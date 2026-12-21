@@ -128,13 +128,14 @@ void idol::Robust::CCG::OptimalitySeparation::operator()() {
     // Set optimizer parameters
     const auto& parent = get_parent();
     auto& optimizer = separation_model->optimizer();
-    const double violation_threshold = get_master_solution().objective_value() + parent.get_tol_optimality();
+    const double master_objective = get_master_solution().objective_value();
     if (m_lazy_certification.value_or(false)) {
-        // The separation minimizes minus the robust objective, which includes the first-stage costs; a scenario
-        // violates the master when its value exceeds the master objective by more than the tolerance.
-        optimizer.set_param_best_obj_stop(-violation_threshold);
+        // The separation minimizes minus the robust objective, which includes the first-stage costs; it may stop at
+        // the first scenario whose value is large enough to be added.
+        optimizer.set_param_best_obj_stop(-parent.violation_threshold(master_objective));
     }
     // Optimize
+    parent.manage_sub_solver_tolerances(optimizer);
     with_nested_resource_limits(parent, optimizer, [&] { separation_model->optimize(); });
 
     const auto status = separation_model->get_status();
@@ -170,9 +171,10 @@ void idol::Robust::CCG::OptimalitySeparation::operator()() {
         }
     }
 
-    // A scenario is added only if it violates the master solution, so that no existing scenario is repeated.
+    // A scenario is added only if it violates the master solution without closing the gap, so that no existing
+    // scenario is repeated.
     const bool has_no_epigraph = formulation.should_have_epigraph_and_epigraph_is_not_in_master();
-    if (!has_no_epigraph && -separation_model->get_best_obj() <= violation_threshold) {
+    if (!has_no_epigraph && !parent.is_violating_value(-separation_model->get_best_obj(), master_objective)) {
         return;
     }
 

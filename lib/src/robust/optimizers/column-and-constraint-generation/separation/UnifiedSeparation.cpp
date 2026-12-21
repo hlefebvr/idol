@@ -104,6 +104,7 @@ void idol::Robust::CCG::UnifiedSeparation::operator()() {
         dualize.with_single_level_optimizer(*m_single_level_optimizer);
         model.use(dualize);
     }
+    ccg.manage_sub_solver_tolerances(model.optimizer());
     with_nested_resource_limits(ccg, model.optimizer(), [&] { model.optimize(); });
 
     const auto status = model.get_status();

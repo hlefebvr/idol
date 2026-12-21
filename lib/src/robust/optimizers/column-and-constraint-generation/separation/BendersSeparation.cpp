@@ -54,6 +54,7 @@ std::optional<idol::Point<idol::Var>> idol::Robust::CCG::BendersSeparation::sele
     AffExpr<Var> objective = t_objective;
     objective *= -1.;
     m_selection_model->set_obj_expr(std::move(objective));
+    get_parent().manage_sub_solver_tolerances(m_selection_model->optimizer());
     with_nested_resource_limits(get_parent(), m_selection_model->optimizer(), [&] { m_selection_model->optimize(); });
     if (m_selection_model->get_status() != Optimal) {
         return std::nullopt;
@@ -251,6 +252,7 @@ bool idol::Robust::CCG::BendersSeparation::climb(unsigned int t_index, double t_
     auto& optimizer = model.optimizer().as<Optimizers::PADM>();
     optimizer.sub_problem_spec(0).with_initial_point(problem.initial_scenario, true);
     optimizer.sub_problem_spec(1).with_initial_point(problem.initial_duals, true);
+    get_parent().manage_sub_solver_tolerances(optimizer);
     with_nested_resource_limits(get_parent(), optimizer, [&] { model.optimize(); });
 
     const auto& iterates = run.iterates;

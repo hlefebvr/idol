@@ -58,3 +58,25 @@ double idol::impl::Optimizer::get_param_best_bound_stop() const {
 idol::Optimizer::Optimizer(const Model &t_parent) : impl::Optimizer(t_parent) {
 
 }
+
+void idol::impl::Optimizer::set_managed_tolerances(double t_mip_relative_gap,
+                                                   double t_mip_absolute_gap,
+                                                   double t_integer,
+                                                   double t_feasibility) {
+    if (!m_explicit_tol_mip_relative_gap) {
+        set_tol_mip_relative_gap(t_mip_relative_gap);
+        m_explicit_tol_mip_relative_gap = true;
+    }
+    if (!m_explicit_tol_mip_absolute_gap) {
+        set_tol_mip_absolute_gap(t_mip_absolute_gap);
+        m_explicit_tol_mip_absolute_gap = true;
+    }
+    if (!m_explicit_tol_integer) {
+        set_tol_integer(t_integer);
+        m_explicit_tol_integer = true;
+    }
+    if (!m_explicit_tol_feasibility) {
+        set_tol_feasibility(t_feasibility);
+        m_explicit_tol_feasibility = true;
+    }
+}

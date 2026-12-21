@@ -35,6 +35,7 @@ void idol::Robust::CCG::ADMSeparation::operator()() {
         .with_iteration_limit(10);
     padm.with_logs(false);
     dualized.use(padm);
+    get_parent().manage_sub_solver_tolerances(dualized.optimizer());
     with_nested_resource_limits(get_parent(), dualized.optimizer(), [&] { dualized.optimize(); });
     if (get_parent().get_param_logs()) {
         std::cout << "-- ADM heuristic: " << dualized.get_status();
@@ -46,10 +47,11 @@ void idol::Robust::CCG::ADMSeparation::operator()() {
 
     // At a feasible (u,lambda), weak duality gives Q_dual(u,lambda) <= Q(u).
     // Hence -dualized objective is a valid lower bound on the robust cost at u.
-    const double threshold = m_feasibility_mode ? get_parent().get_tol_feasibility()
-                                                : get_master_solution().objective_value() + get_parent().get_tol_optimality();
-    if ((dualized.get_status() == Feasible || dualized.get_status() == Optimal) &&
-        -dualized.get_best_obj() > threshold) {
+    const bool found = dualized.get_status() == Feasible || dualized.get_status() == Optimal;
+    const bool violating = found && (m_feasibility_mode
+            ? -dualized.get_best_obj() > get_parent().get_tol_feasibility()
+            : get_parent().is_violating_value(-dualized.get_best_obj(), get_master_solution().objective_value()));
+    if (violating) {
         add_scenario(save_primal(get_robust_description().uncertainty_set(), dualized));
     }
     // The following exact separator performs all certification, even if ADM stopped early.

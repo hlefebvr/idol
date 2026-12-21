@@ -84,6 +84,7 @@ void idol::Robust::CCG::FeasibilitySeparation::operator()() {
         optimizer.set_param_best_obj_stop(-parent.get_tol_feasibility());
     }
     // Optimize
+    parent.manage_sub_solver_tolerances(optimizer);
     with_nested_resource_limits(parent, optimizer, [&] { model.optimize(); });
 
     const auto status = model.get_status();

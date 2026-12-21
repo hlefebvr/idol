@@ -123,6 +123,9 @@ void idol::Optimizers::Bilevel::MinMax::Dualize::hook_optimize() {
     m_recovery_model.reset();
     m_lower_level_model.reset();
 
+    // The deterministic model is an equivalent reformulation; the recovery and lower-level solves only share
+    // the tolerances.
+    inherit_reformulation_parameters(*this, m_deterministic_model->optimizer());
     with_nested_resource_limits(*this, m_deterministic_model->optimizer(),
                                 [&] { m_deterministic_model->optimize(); });
 
@@ -168,6 +171,7 @@ void idol::Optimizers::Bilevel::MinMax::Dualize::hook_optimize() {
         }
         m_recovery_model->set_obj_expr(objective);
         m_recovery_model->use(*m_deterministic_optimizer);
+        inherit_tolerances(*this, m_recovery_model->optimizer());
         with_nested_resource_limits(*this, m_recovery_model->optimizer(), [&] { m_recovery_model->optimize(); });
         if (m_recovery_model->get_status() != Optimal) {
             throw Exception("D-BEERS could not recover a certified worst-case uncertainty point.");
@@ -315,6 +319,7 @@ void idol::Optimizers::Bilevel::MinMax::Dualize::solve_lower_level() {
 
     m_lower_level_model->use(*m_deterministic_optimizer);
     auto& optimizer = m_lower_level_model->optimizer();
+    inherit_tolerances(*this, optimizer);
     with_nested_resource_limits(*this, optimizer, [&] { m_lower_level_model->optimize(); });
 
     if (m_lower_level_model->get_status() != Optimal) {

@@ -278,7 +278,7 @@ struct Instance {
 
 }
 
-TEST_CASE("The standard master strategy solves the master problem with its own tolerance", "[robust][ccg][inexact-master]") {
+TEST_CASE("The standard master strategy solves the master problem with the tolerance CCG gives it", "[robust][ccg][inexact-master]") {
     Instance instance(10., 10., 10.);
     MasterLog master_log;
     SeparationLog separation_log;
@@ -288,7 +288,7 @@ TEST_CASE("The standard master strategy solves the master problem with its own t
     CHECK(instance.model.get_best_obj() == 20_a);
     CHECK(ccg.get_n_iterations() == 1);
     REQUIRE(master_log.relative_gaps.size() == 2);
-    CHECK(master_log.relative_gaps[0] == Catch::Approx(1e-4));
+    CHECK(master_log.relative_gaps[0] == Catch::Approx(instance.model.optimizer().get_tol_mip_relative_gap() / 10.));
 }
 
 TEST_CASE("The inexact master exploits when no violated scenario is found, then explores", "[robust][ccg][inexact-master]") {
@@ -561,7 +561,8 @@ TEST_CASE("The inexact master stops exploiting when no progress is possible", "[
         CHECK(instance.model.get_best_bound() == 20_a);
 
         // The number of exploitations is the number of reductions needed to reach both target gaps.
-        const double relative_target = std::min(1e-4, instance.model.optimizer().get_tol_mip_relative_gap() / 2.);
+        const double ccg_relative_gap = instance.model.optimizer().get_tol_mip_relative_gap();
+        const double relative_target = std::min(ccg_relative_gap / 10., ccg_relative_gap / 2.);
         const double absolute_target = std::min(master_log.absolute_gaps.front(), instance.model.optimizer().get_tol_mip_absolute_gap() / 2.);
         unsigned int expected = 0;
         for (double relative = .02, absolute = master_log.absolute_gaps.front() ; relative > relative_target || absolute > absolute_target ; ++expected) {
