@@ -64,3 +64,55 @@ TEST_CASE("IntegerMaster preserves its own iteration limit when cloned", "[integ
     model.optimize();
     CHECK(*observed_limit == 5);
 }
+
+TEST_CASE("IntegerMaster keeps its root call separate from its node budget", "[integer-master-limits]") {
+    Env env;
+    Model model(env);
+    Annotation<unsigned int> decomposition(env, "blocks", MasterId);
+    const auto x = model.add_vars(Dim<2>(2, 3), 0., 1., Binary, 1., "x");
+    for (unsigned int block = 0; block < 2; ++block) {
+        for (unsigned int i = 0; i < 3; ++i) {
+            x[block][i].set(decomposition, 3 * block + i);
+        }
+        model.add_ctr(x[block][0] + x[block][1] >= 1.);
+        model.add_ctr(x[block][0] + x[block][2] >= 1.);
+        model.add_ctr(x[block][1] + x[block][2] >= 1.);
+    }
+
+    auto calls = std::make_shared<unsigned int>(0);
+    const LambdaOptimizer integer_solver([calls](LambdaContext& context) {
+        ++*calls;
+        context.set_status(Unknown);
+        context.set_reason(IterLimit);
+    });
+    const auto column_generation = DantzigWolfeDecomposition(decomposition)
+        .with_master_optimizer(GLPK::ContinuousRelaxation())
+        .with_default_sub_problem_spec(DantzigWolfe::SubProblem().add_optimizer(GLPK()));
+
+    model.use(BranchAndBound<NodeWithCGInfo>()
+        .with_branching_rule(MostInfeasible())
+        .with_node_selection_rule(BestBound())
+        .with_iteration_limit(20)
+        .with_logs(false)
+        .add_callback(Heuristics::IntegerMaster<NodeWithCGInfo>()
+            .with_optimizer(integer_solver)
+            .with_warmup_time(0.)
+            .with_frequency(1)
+            .with_node_time_budget_fraction(0.)) + column_generation);
+    model.optimize();
+    CHECK(*calls == 1);
+
+    *calls = 0;
+    model.use(BranchAndBound<NodeWithCGInfo>()
+        .with_branching_rule(MostInfeasible())
+        .with_node_selection_rule(BestBound())
+        .with_iteration_limit(20)
+        .with_logs(false)
+        .add_callback(Heuristics::IntegerMaster<NodeWithCGInfo>()
+            .with_optimizer(integer_solver)
+            .with_warmup_time(0.)
+            .with_frequency(1)
+            .with_node_time_budget_fraction(1.)) + column_generation);
+    model.optimize();
+    CHECK(*calls > 1);
+}

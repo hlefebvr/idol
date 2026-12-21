@@ -66,7 +66,13 @@ void idol::Callback::terminate() {
 }
 
 void idol::CallbackI::execute(Callback &t_cb, CallbackEvent t_event) {
+    auto* previous = t_cb.m_interface;
     t_cb.m_interface = this;
-    t_cb.operator()(t_event);
-    t_cb.m_interface = nullptr;
+    try {
+        t_cb.operator()(t_event);
+    } catch (...) {
+        t_cb.m_interface = previous;
+        throw;
+    }
+    t_cb.m_interface = previous;
 }
