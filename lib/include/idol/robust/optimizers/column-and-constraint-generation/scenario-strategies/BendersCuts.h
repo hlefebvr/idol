@@ -79,7 +79,9 @@ private:
     std::optional<ViolationNorm> m_violation_norm;
 
     // Run-local state
+    struct SecondStage;
     struct Recourse;
+    std::shared_ptr<SecondStage> m_shared_second_stage; // with a fixed recourse, the second-stage problem of every scenario
     std::vector<std::shared_ptr<Recourse>> m_pool;
     std::vector<std::shared_ptr<Recourse>> m_candidates; // scenarios proposed by cut selection but not pooled
     unsigned int m_n_cuts = 0;
@@ -93,8 +95,9 @@ private:
 
     [[nodiscard]] const OptimizerFactory& optimizer() const;
     void check_applicability() const;
-    std::shared_ptr<Recourse> make_recourse(const Point<Var>& t_scenario) const;
-    void make_phase_one(Recourse& t_recourse) const;
+    [[nodiscard]] bool has_fixed_recourse() const;
+    std::shared_ptr<Recourse> make_recourse(const Point<Var>& t_scenario);
+    void make_phase_one(SecondStage& t_lp) const;
     [[nodiscard]] bool has_second_stage(const Ctr& t_ctr) const;
     std::shared_ptr<Recourse> find(const std::vector<std::shared_ptr<Recourse>>& t_recourses, const Point<Var>& t_scenario) const;
     void add_uncertain_first_stage_constraints(const Point<Var>& t_scenario) const;
