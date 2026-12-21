@@ -298,6 +298,7 @@ their assumptions on the uncertainty set and the second stage.
 | `MibS` | General integer | LP or MIP | MibS installed |
 | `ALD`, `ALD/L`, `ALD/D`, `ALD-BigM` | Binary | LP or MIP | Systematic, lazy or deferred verification, or a certified exact penalty |
 | `ALD-D` | Binary | Continuous LP | Direct dualized augmented Lagrangian, fixed recourse objective and certified exact penalty |
+| `ALD/S-D`, `ALD/L-D`, `ALD/D-D` | Binary | Continuous LP | Direct dualized ALD with systematic, lazy or deferred penalty verification and fixed recourse objective |
 | `CVCCG` | Binary or integer | LP or MIP | CCG requires complete recourse, integer first-stage decisions and no matrix uncertainty |
 
 **`CCG` with `--separation KKT-SOS1`** solves the adversarial problem via its KKT
@@ -412,6 +413,15 @@ deduced exact penalty:
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
     --algorithm CCG --separation ALD-D --bound-provider 100 --complete-recourse
+```
+
+For continuous recourse without a known exact penalty, the same direct dual
+block supports systematic (`ALD/S-D`), lazy (`ALD/L-D`) and deferred
+(`ALD/D-D`) verification:
+
+```shell
+idol_cl robust solve instance.rob --solver SCIP \
+    --algorithm CCG --separation ALD/L-D --complete-recourse
 ```
 
 Continuous uncertainty can be kept continuous and separated after dualizing recourse:

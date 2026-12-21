@@ -150,7 +150,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--algorithm` | `Benders`, `CCG`, `SICG`, `BBBB`, `CG-Indicator`, `Convexification` | — | Robust algorithm. Two-stage CCG/SICG/Benders also require `--separation`. |
 | `--separation` | string | — | Adversarial formulation; `feasibility,optimality` selects a pair. `BBBB` accepts `DW` or `CVCCG`. |
 | `--separation-type` | `unified`, `sequential`, `feasibility`, `optimality` | `sequential` | `unified` solves one continuous-recourse max-min violation problem with the selected compatible bilevel optimizer. `optimality` requires `--complete-recourse`. `feasibility` requires zero second-stage objective coefficients and no objective uncertainty. |
-| `--verification` | `systematic`, `lazy`, `deferred` | `lazy` | Penalty certification timing for `ALD`; `ALD/L` and `ALD/D` select lazy and deferred timing directly. |
+| `--verification` | `systematic`, `lazy`, `deferred` | `lazy` | Penalty certification timing for `ALD`; named ALD variants select their timing directly. |
 | `--heuristic` | `off`, `ADM`, `first-violated`, `ADM,first-violated` | `off` | ADM candidate separation can precede the exact oracle in CCG, Benders, or SICG. Without complete recourse it proposes feasibility scenarios using unit-cost slacks, then optimality scenarios after the exact feasibility oracle certifies. `first-violated` stops the exact optimality oracle after finding a violation. ADM requires continuous recourse. |
 | `--inexact` | `on`, `off` | `off` | Use the inexact CCG master strategy. |
 | `--pooled-separation` | `on`, `off` | `on` for SICG; `off` for Benders | Check Benders cuts for generated scenarios before the outer oracle. |
@@ -193,6 +193,9 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
     --algorithm CCG --separation ALD-D --bound-provider 100 --complete-recourse
 
+idol_cl robust solve instance.rob --solver SCIP \
+    --algorithm CCG --separation ALD/L-D --complete-recourse
+
 idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertainty.mps \
     --algorithm BBBB --separation CVCCG
 ```
@@ -209,6 +212,7 @@ Numerical `--bound-provider` values must be certified for the selected reformula
 | `MibS` | Integer | Continuous or integer | MibS installed |
 | `unified` separation | Matching method assumptions | Continuous | Reuses the selected bilevel reformulation; intrinsic dual bounds are used by D-MILP and SD-MILP, and intrinsic KKT bounds when recourse variables are bounded |
 | `ALD-D` | Binary | Continuous | Direct dualized augmented Lagrangian, fixed recourse objective and a certified exact penalty supplied or deduced internally |
+| `ALD/S-D`, `ALD/L-D`, `ALD/D-D` | Binary | Continuous | Direct dualized ALD with systematic, lazy or deferred penalty verification; fixed recourse objective |
 | `ALD`, `ALD/L`, `ALD/D`, `ALD-BigM` | Binary | Continuous or integer | ALD timing is selected by `--verification`; `/L` is lazy, `/D` deferred; BigM uses a certified exact penalty |
 | `CVCCG` | Binary or integer | Continuous or integer | CCG needs complete recourse, integer first-stage decisions and no matrix uncertainty; BBBB uses it as node oracle |
 

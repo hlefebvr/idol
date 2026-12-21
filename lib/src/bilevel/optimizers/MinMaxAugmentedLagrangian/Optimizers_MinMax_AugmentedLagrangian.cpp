@@ -1194,10 +1194,6 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
     }
     m_uses_exact_penalty = exact_penalty.has_value();
 
-    if (m_direct_continuous_recourse && !exact_penalty) {
-        throw Exception("Direct ALD dualization requires a certified exact penalty, supplied or deduced from slack variables.");
-    }
-
     if (!exact_penalty && !m_verification_optimizer) {
         throw Exception("No verification optimizer has been set; call with_verification_optimizer() "
                         "or declare an exact penalty with with_exact_penalty().");
@@ -1216,57 +1212,8 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
         penalty = compute_initial_penalty(t_problem);
     }
 
-    if (m_direct_continuous_recourse) {
-        if (!t_problem.discrete_followers.empty()) {
-            throw Exception("Direct ALD dualization requires continuous follower decisions.");
-        }
-        m_last_penalty = penalty;
-        // A continuous follower has a single empty discrete configuration. Its dual block is
-        // the complete fixed-penalty reformulation, so the inner CCG is unnecessary.
-        auto reformulation = build_reformulation(t_problem, false, penalty, m_no_good_cuts);
-        auto direct = build_master_problem(*reformulation, { PrimalPoint() }, *m_master_optimizer,
-                                           get_tol_feasibility(), get_tol_integer());
-        direct.use(*m_master_optimizer);
-        with_nested_resource_limits(*this, direct.optimizer(), [&] { direct.optimize(); });
-        InnerResult result;
-        result.status = direct.get_status();
-        result.reason = direct.get_reason();
-        result.master_status = result.status;
-        result.best_obj = direct.get_best_obj();
-        result.best_bound = direct.get_best_bound();
-        if (direct.get_n_solutions() > 0) {
-            PrimalPoint leader;
-            for (const auto& var : t_problem.leaders) {
-                leader.set(var, direct.get_var_primal(var));
-            }
-            result.leader = round_leader(t_problem, leader);
-        }
-        if (result.reason == ObjLimit && result.leader) {
-            const auto reason = set_exact_solution(t_problem, *result.leader);
-            if (reason == Proved && get_best_obj() <= cutoff) {
-                set_status(Feasible);
-                set_reason(ObjLimit);
-                terminate();
-            } else {
-                stop(reason);
-            }
-            return;
-        }
-        if (result.status != Optimal || !result.leader) {
-            stop_with_inner_result(t_problem, result, false);
-            return;
-        }
-        if (const auto reason = set_exact_solution(t_problem, *result.leader); reason != Proved) {
-            stop(reason);
-            return;
-        }
-        if (!update_bound(result.best_bound)) { return; }
-        const bool closed = Algorithm::get_absolute_gap() <= get_tol_mip_absolute_gap() ||
-                            Algorithm::get_relative_gap() <= get_tol_mip_relative_gap();
-        set_status(closed ? Optimal : Feasible);
-        set_reason(closed ? Proved : NotSpecified);
-        terminate();
-        return;
+    if (m_direct_continuous_recourse && !t_problem.discrete_followers.empty()) {
+        throw Exception("Direct ALD dualization requires continuous follower decisions.");
     }
 
     // The configurations of previous solves and of the follower check are valid for every leader decision.
@@ -1304,9 +1251,44 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
 
         auto reformulation = build_reformulation(t_problem, false, penalty, m_no_good_cuts);
         bool deviation = false;
-        const auto result = run_inner_ccg(*this, t_problem, *reformulation, *m_master_optimizer, *m_sub_problem_optimizer,
-                                          false, penalty, cutoff, history,
-                                          verify || exact_penalty ? nullptr : &deviation);
+        std::optional<Model> direct_master;
+        InnerResult result;
+        if (m_direct_continuous_recourse) {
+            // A continuous follower has one empty discrete configuration. Its dual block
+            // is the complete fixed-penalty reformulation for this penalty value.
+            direct_master.emplace(build_master_problem(*reformulation, { PrimalPoint() }, *m_master_optimizer,
+                                                       get_tol_feasibility(), get_tol_integer()));
+            direct_master->use(*m_master_optimizer);
+            if (!is_neg_inf(cutoff)) {
+                direct_master->optimizer().set_param_best_obj_stop(cutoff);
+            }
+            with_nested_resource_limits(*this, direct_master->optimizer(), [&] { direct_master->optimize(); });
+            result.status = direct_master->get_status();
+            result.reason = direct_master->get_reason();
+            result.master_status = result.status;
+            result.best_obj = direct_master->get_best_obj();
+            result.best_bound = direct_master->get_best_bound();
+            if (direct_master->get_n_solutions() > 0) {
+                PrimalPoint leader_point;
+                for (const auto& var : t_problem.leaders) {
+                    leader_point.set(var, direct_master->get_var_primal(var));
+                }
+                result.leader = round_leader(t_problem, leader_point);
+            }
+            if (!verify && !exact_penalty && result.status == Optimal && result.leader) {
+                FollowerModel penalized(t_problem, false, *m_sub_problem_optimizer);
+                const auto solution = penalized.solve(*this, *result.leader, FollowerMode::Penalized, penalty);
+                if (solution.status != Optimal) {
+                    stop(solution.reason);
+                    return;
+                }
+                deviation = solution.copy_violation > feasibility_tolerance;
+            }
+        } else {
+            result = run_inner_ccg(*this, t_problem, *reformulation, *m_master_optimizer, *m_sub_problem_optimizer,
+                                   false, penalty, cutoff, history,
+                                   verify || exact_penalty ? nullptr : &deviation);
+        }
 
         if (deviation) {
             penalty *= 2.;
@@ -1419,8 +1401,12 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
         }
 
         // Verification with problem T, built from the converged master problem over D.
-        const auto& ccg = reformulation->model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
-        auto verification = build_verification_problem(t_problem, *reformulation, ccg.get_formulation().master().copy());
+        auto verification_master = [&]() -> Model {
+            if (direct_master) { return direct_master->copy(); }
+            const auto& ccg = reformulation->model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+            return ccg.get_formulation().master().copy();
+        }();
+        auto verification = build_verification_problem(t_problem, *reformulation, std::move(verification_master));
         const auto outcome = solve_verification_problem(*this, verification, *m_verification_optimizer, *reformulation->penalty);
         ++m_n_verifications;
 
@@ -1471,6 +1457,7 @@ public:
     std::vector<PrimalPoint> configurations;
     std::vector<std::pair<LinExpr<Var>, double>> no_good_cuts;
     bool coverage_guaranteed = false;
+    bool direct_continuous_recourse = false;
     double exact_value = Inf;          // exact value of the leader decision of the uncertified solve
     double tol_feasibility = 1e-6;
     double tol_integer = 1e-5;
@@ -1499,7 +1486,11 @@ public:
         }
 
         auto reformulation = build_reformulation(problem, false, penalty, no_good_cuts);
-        auto verification = build_verification_problem(problem, *reformulation, build_master_problem(*reformulation, configurations, *master_optimizer, tol_feasibility, tol_integer));
+        // Direct dualization has one empty continuous-follower configuration and does
+        // not populate the inner CCG configuration history.
+        const auto& verified_configurations = direct_continuous_recourse
+            ? std::vector<PrimalPoint>{ PrimalPoint() } : configurations;
+        auto verification = build_verification_problem(problem, *reformulation, build_master_problem(*reformulation, verified_configurations, *master_optimizer, tol_feasibility, tol_integer));
         const auto outcome = solve_verification_problem(t_parent, verification, *verification_optimizer, *reformulation->penalty);
         ++n_verifications;
 
@@ -1550,6 +1541,7 @@ std::unique_ptr<idol::Bilevel::DeferredCertificationContext> AL::save_certificat
     result->configurations = m_configurations;
     result->no_good_cuts = m_no_good_cuts;
     result->coverage_guaranteed = m_coverage_guaranteed;
+    result->direct_continuous_recourse = m_direct_continuous_recourse;
     result->exact_value = get_best_obj();
     result->tol_feasibility = get_tol_feasibility();
     result->tol_integer = get_tol_integer();

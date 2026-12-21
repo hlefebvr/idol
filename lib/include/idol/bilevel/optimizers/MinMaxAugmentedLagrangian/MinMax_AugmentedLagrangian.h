@@ -106,7 +106,8 @@ public:
      */
     AugmentedLagrangian& with_penalty_verification(bool t_value);
 
-    /** For a continuous follower and exact penalty, solves the single dual block directly. */
+    /** For a continuous follower, solves each fixed-penalty dual block directly while retaining
+     *  the configured penalty verification and update logic. */
     AugmentedLagrangian& with_direct_continuous_recourse(bool t_value = true);
 };
 

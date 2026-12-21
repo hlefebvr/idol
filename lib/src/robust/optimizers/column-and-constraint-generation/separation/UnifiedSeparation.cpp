@@ -119,8 +119,9 @@ void idol::Robust::CCG::UnifiedSeparation::operator()() {
     // Zero slacks at one maximizing scenario do not make its value a valid robust upper bound.
     // When the global violation is zero, every scenario admits recourse satisfying the
     // epigraph, and the master solution itself is a certified incumbent.
-    if (status == Optimal && m_slack_for_objective &&
-        model.get_best_bound() >= -tol_feasibility) {
+    // A positive tolerance on this penalized objective cannot be converted into a
+    // bound on the true recourse cost without a bound on the repair cost of slacks.
+    if (status == Optimal && m_slack_for_objective && model.get_best_bound() >= 0.) {
         submit_upper_bound(get_master_solution().objective_value());
     }
 

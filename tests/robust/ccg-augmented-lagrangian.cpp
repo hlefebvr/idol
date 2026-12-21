@@ -259,7 +259,8 @@ enum class Certification { Systematic, Lazy, Deferred };
 // Solves with the given certification strategy for the optimality separation; the feasibility separation always uses
 // the exact penalty deduced from its slack variables and no verification optimizer, so it can never verify a penalty.
 const Optimizers::Robust::ColumnAndConstraintGeneration& solve_with(RobustInstance& t_instance, Certification t_certification, bool t_complete_recourse,
-                                                                    const Robust::CCG::MasterStrategy& t_master_strategy = Robust::CCG::Standard()) {
+                                                                    const Robust::CCG::MasterStrategy& t_master_strategy = Robust::CCG::Standard(),
+                                                                    bool t_direct = false) {
 
     const auto feasibility_solver = Bilevel::MinMax::AugmentedLagrangian()
             .with_master_optimizer(test_solver::factory())
@@ -271,6 +272,9 @@ const Optimizers::Robust::ColumnAndConstraintGeneration& solve_with(RobustInstan
             .with_sub_problem_optimizer(test_solver::factory())
             .with_verification_optimizer(test_solver::factory())
             .with_follower_feasibility_check(false);
+    if (t_direct) {
+        optimality_solver.with_direct_continuous_recourse().with_initial_penalty(.1);
+    }
     auto optimality_separation = Robust::CCG::OptimalitySeparation();
     if (t_certification == Certification::Deferred) {
         optimality_solver.with_penalty_verification(false);
@@ -293,6 +297,36 @@ const Optimizers::Robust::ColumnAndConstraintGeneration& solve_with(RobustInstan
     t_instance.model.optimize();
 
     return t_instance.model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+}
+
+TEST_CASE("Direct continuous ALD supports all verification timings", "[ccg-augmented-lagrangian]") {
+    std::mt19937 engine(924713);
+    for (const bool complete_recourse : { false, true }) {
+        for (unsigned int seed = 0; seed < 3; ++seed) {
+            const auto instance_seed = engine();
+            for (const auto certification : { Certification::Systematic, Certification::Lazy, Certification::Deferred }) {
+                std::mt19937 instance_engine(instance_seed);
+                RobustInstance instance;
+                make_random_instance(instance, instance_engine, complete_recourse, 0);
+                const auto expected = brute_force(instance);
+                const auto& ccg = solve_with(instance, certification, complete_recourse,
+                                             Robust::CCG::Standard(), true);
+                INFO("complete recourse " << complete_recourse << ", seed " << seed
+                     << ", certification " << (int) certification);
+                if (!expected) {
+                    CHECK(instance.model.get_status() == Infeasible);
+                    continue;
+                }
+                CHECK(instance.model.get_status() == Optimal);
+                CHECK(instance.model.get_best_obj() == Approx(*expected).margin(1e-5));
+                CHECK(instance.model.get_best_bound() <= *expected + 1e-6);
+                CHECK(instance.model.get_best_bound() >= *expected - 1e-4 * std::max(1., std::abs(*expected)));
+                if (certification == Certification::Deferred) {
+                    CHECK(ccg.get_n_certifications() <= ccg.get_n_iterations() + 1);
+                }
+            }
+        }
+    }
 }
 
 }

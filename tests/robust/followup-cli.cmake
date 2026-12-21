@@ -56,7 +56,20 @@ if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal" OR
     message(FATAL_ERROR "Unified separation certified a violated master candidate: ${status}\n${output}\n${error}")
 endif()
 
-foreach(method ALD/L ALD/D ALD-D)
+# A positive penalized violation below the configured feasibility tolerance does not
+# certify a bound on the true recourse value when the penalty is not known to be exact.
+execute_process(COMMAND "${CLI}" robust solve "${ADM_DATA}/model.mps"
+    --aux "${ADM_DATA}/stages.aux" --par "${ADM_DATA}/uncertainty.par"
+    --unc "${ADM_DATA}/uncertainty.mps" --solver GLPK --time-limit 10
+    --algorithm CCG --separation D-MILP --separation-type unified
+    --zero-one-polytope --tol-feasibility 2
+    RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Unknown" OR
+   output MATCHES "Status: Optimal")
+    message(FATAL_ERROR "A near-zero penalized violation was certified: ${status}\n${output}\n${error}")
+endif()
+
+foreach(method ALD/L ALD/D ALD-D ALD/S-D ALD/L-D ALD/D-D)
     set(extra)
     if(method STREQUAL "ALD-D")
         set(extra --bound-provider 100)

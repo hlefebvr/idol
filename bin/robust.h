@@ -69,7 +69,8 @@ inline void robust(const Arguments& t_args) {
             t_args.separation == "MibS" || t_args.separation == "CVCCG" ||
             t_args.separation == "ALD" || t_args.separation == "ALD/L" ||
             t_args.separation == "ALD/D" || t_args.separation == "ALD-BigM" ||
-            t_args.separation == "ALD-D";
+            t_args.separation == "ALD-D" || t_args.separation == "ALD/S-D" ||
+            t_args.separation == "ALD/L-D" || t_args.separation == "ALD/D-D";
         if (has_continuous || has_binary) {
             const bool safe_structure = model && ZeroOnePolytope::has_safe_robust_structure(
                 *model, *robust_description, bilevel_description ? &*bilevel_description : nullptr);
@@ -159,6 +160,8 @@ inline void robust(const Arguments& t_args) {
             candidate("MibS", stage.has_second_stage && (uncertainty.has_binary || uncertainty.has_general_integer) && independent);
             candidate("ALD, ALD/L, ALD/D, ALD-BigM, ALD-D",
                       stage.has_second_stage && uncertainty_binary && independent);
+            candidate("ALD/S-D, ALD/L-D, ALD/D-D",
+                      stage.has_second_stage && recourse_continuous && uncertainty_binary && independent);
             candidate("CVCCG", stage.has_second_stage && independent && !uncertainty.has_matrix_uncertainty &&
                                  !stage.first_stage.has_continuous);
             if (!t_args.algorithm.empty()) {
@@ -176,6 +179,9 @@ inline void robust(const Arguments& t_args) {
                 if (t_args.separation == "ALD") { std::cout << " / verification=" << t_args.verification; }
                 if (t_args.separation == "ALD/L") { std::cout << " / verification=lazy"; }
                 if (t_args.separation == "ALD/D") { std::cout << " / verification=deferred"; }
+                if (t_args.separation == "ALD/S-D") { std::cout << " / verification=systematic / direct-dualization"; }
+                if (t_args.separation == "ALD/L-D") { std::cout << " / verification=lazy / direct-dualization"; }
+                if (t_args.separation == "ALD/D-D") { std::cout << " / verification=deferred / direct-dualization"; }
                 if (t_args.inexact == "on") { std::cout << " / inexact=on"; }
                 if (t_args.complete_recourse) { std::cout << " / complete-recourse=asserted"; }
                 if (t_args.zero_one_polytope) { std::cout << " / zero-one-hull=asserted"; }
@@ -204,7 +210,8 @@ inline void robust(const Arguments& t_args) {
         std::cout << "-- Algorithms: Benders, CCG, SICG, BBBB, CG-Indicator, Convexification.\n"
                   << "-- Separation: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP,"
                      " D-NLP, D-MILP, D-KKT-NLP, D-KKT-SOS1, D-KKT-BigM, D-SD-NLP, D-BEERS,"
-                     " BEERS, MibS, ALD, ALD/L, ALD/D, ALD-BigM, ALD-D, CVCCG; BBBB: CG, DW, or CVCCG.\n";
+                     " BEERS, MibS, ALD, ALD/L, ALD/D, ALD-BigM, ALD-D, ALD/S-D, ALD/L-D, ALD/D-D,"
+                     " CVCCG; BBBB: CG, DW, or CVCCG.\n";
         exit(0);
     }
 
@@ -212,7 +219,8 @@ inline void robust(const Arguments& t_args) {
         std::cout << "-- Algorithms: Benders, CCG, SICG, BBBB, CG-Indicator, Convexification.\n"
                   << "-- Separation: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP,"
                      " D-NLP, D-MILP, D-KKT-NLP, D-KKT-SOS1, D-KKT-BigM, D-SD-NLP, D-BEERS,"
-                     " BEERS, MibS, ALD, ALD/L, ALD/D, ALD-BigM, ALD-D, CVCCG; BBBB: CG, DW, or CVCCG.\n";
+                     " BEERS, MibS, ALD, ALD/L, ALD/D, ALD-BigM, ALD-D, ALD/S-D, ALD/L-D, ALD/D-D,"
+                     " CVCCG; BBBB: CG, DW, or CVCCG.\n";
         exit(0);
     }
 

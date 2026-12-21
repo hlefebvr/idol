@@ -36,12 +36,14 @@ bool needs_continuous_uncertainty(const std::string& t_name) {
 bool needs_binary_uncertainty(const std::string& t_name) {
     return t_name == "D-MILP" || t_name == "SD-MILP" || t_name == "MibS" ||
            t_name == "ALD" || t_name == "ALD/L" || t_name == "ALD/D" ||
-           t_name == "ALD-BigM" || t_name == "ALD-D";
+           t_name == "ALD-BigM" || t_name == "ALD-D" || t_name == "ALD/S-D" ||
+           t_name == "ALD/L-D" || t_name == "ALD/D-D";
 }
 
 std::string verification_for(const std::string& t_name, const Arguments& t_args) {
-    if (t_name == "ALD/L") { return "lazy"; }
-    if (t_name == "ALD/D") { return "deferred"; }
+    if (t_name == "ALD/L" || t_name == "ALD/L-D") { return "lazy"; }
+    if (t_name == "ALD/D" || t_name == "ALD/D-D") { return "deferred"; }
+    if (t_name == "ALD/S-D") { return "systematic"; }
     return t_args.verification;
 }
 
@@ -78,7 +80,8 @@ std::unique_ptr<idol::OptimizerFactory> make_separation_optimizer(const std::str
 
     MILPAnalysisResult capability;
     capability.has_sos_constraints = t_name == "KKT-SOS1" || t_name == "D-KKT-SOS1" ||
-                                     t_name == "ALD" || t_name == "ALD/L" || t_name == "ALD/D";
+                                     t_name == "ALD" || t_name == "ALD/L" || t_name == "ALD/D" ||
+                                     t_name == "ALD/S-D" || t_name == "ALD/L-D" || t_name == "ALD/D-D";
     capability.has_quadratic_constraints = t_name == "KKT-NLP" || t_name == "SD-NLP" ||
                                            t_name == "D-KKT-NLP" || t_name == "D-SD-NLP";
     capability.has_quadratic_objective_function = t_name == "D-NLP";
@@ -194,13 +197,16 @@ std::unique_ptr<idol::OptimizerFactory> make_separation_optimizer(const std::str
         return std::unique_ptr<idol::OptimizerFactory>(beers.clone());
     }
     if (t_name == "ALD" || t_name == "ALD/L" || t_name == "ALD/D" ||
-        t_name == "ALD-BigM" || t_name == "ALD-D") {
+        t_name == "ALD-BigM" || t_name == "ALD-D" || t_name == "ALD/S-D" ||
+        t_name == "ALD/L-D" || t_name == "ALD/D-D") {
         require(binary_uncertainty, "ALD requires binary uncertainty.");
-        if (t_name == "ALD-D") {
-            require(continuous_recourse, "ALD-D requires continuous recourse.");
+        const bool direct = t_name == "ALD-D" || t_name == "ALD/S-D" ||
+                            t_name == "ALD/L-D" || t_name == "ALD/D-D";
+        if (direct) {
+            require(continuous_recourse, "Direct ALD dualization requires continuous recourse.");
             for (const auto& [var, coefficient] : t_manager.robust_description().uncertain_obj()) {
                 require(!t_manager.bilevel_description().is_lower(var),
-                        "ALD-D requires uncertainty-independent recourse objective coefficients.");
+                        "Direct ALD dualization requires uncertainty-independent recourse objective coefficients.");
             }
         }
         auto ald = idol::Bilevel::MinMax::AugmentedLagrangian();
@@ -213,11 +219,11 @@ std::unique_ptr<idol::OptimizerFactory> make_separation_optimizer(const std::str
             if (!args.bound_provider.empty()) {
                 ald.with_exact_penalty(read_certified_exact_penalty(args.bound_provider));
             }
-            ald.with_direct_continuous_recourse();
         } else {
             ald.with_verification_optimizer(*sub);
             if (verification_for(t_name, args) == "deferred") { ald.with_penalty_verification(false); }
         }
+        if (direct) { ald.with_direct_continuous_recourse(); }
         return std::unique_ptr<idol::OptimizerFactory>(ald.clone());
     }
     throw idol::Exception("Unknown or unimplemented separation formulation: " + t_name);
@@ -244,7 +250,8 @@ void add_sequential(idol::Robust::ColumnAndConstraintGeneration& t_ccg,
     if (!args.complete_recourse) {
         if (use_adm) { add_adm(t_ccg, t_sub_optimizer, t_manager, true); }
         require(verification_for(t_feasibility, args) != "deferred" ||
-                (t_feasibility != "ALD" && t_feasibility != "ALD/D"),
+                (t_feasibility != "ALD" && t_feasibility != "ALD/D" &&
+                 t_feasibility != "ALD/D-D"),
                 "Deferred ALD cannot certify feasibility; select ALD/L or another feasibility oracle.");
         const auto representation = separation_uncertainty_type(t_feasibility, t_manager);
         const bool intrinsic_dual_bounds = t_feasibility == "D-MILP";
@@ -274,7 +281,7 @@ void add_sequential(idol::Robust::ColumnAndConstraintGeneration& t_ccg,
         separation.with_lazy_certification(true);
     }
     if (verification == "deferred") {
-        require(t_optimality == "ALD" || t_optimality == "ALD/D",
+        require(t_optimality == "ALD" || t_optimality == "ALD/D" || t_optimality == "ALD/D-D",
                 "Deferred verification requires ALD separation.");
         separation.with_deferred_certification(true);
     }
@@ -355,7 +362,8 @@ void RobustMethods::configure_algorithm(idol::Model& t_model, const RobustMethod
         require(args.separation.find(',') == std::string::npos,
                 "Unified separation takes one formulation; pairs are for sequential separation.");
         require(verification_for(args.separation, args) != "deferred" ||
-                (args.separation != "ALD" && args.separation != "ALD/D"),
+                (args.separation != "ALD" && args.separation != "ALD/D" &&
+                 args.separation != "ALD/D-D"),
                 "Unified separation requires a certified oracle; deferred ALD cannot certify it.");
         require(!t_manager.stage_analysis().second_stage.has_binary &&
                 !t_manager.stage_analysis().second_stage.has_general_integer,
