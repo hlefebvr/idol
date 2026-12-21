@@ -6,7 +6,10 @@
 #define IDOL_NEWMETHODMANAGER_H
 
 #include <iostream>
+#include <algorithm>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../Arguments.h"
@@ -34,7 +37,7 @@ class AbstractMethodManager {
 protected:
     const Arguments& m_arguments;
 
-    template<class T> void add();
+    template<class T, class... Args> void add(Args&&... t_args);
     virtual void print_methods(const std::vector<MethodT*>& methods) const = 0;
 public:
     AbstractMethodManager(const Arguments& t_args);
@@ -52,9 +55,9 @@ private:
 };
 
 template <class MethodT>
-template <class T>
-void AbstractMethodManager<MethodT>::add() {
-    m_all_methods.emplace_back(std::make_unique<T>());
+template <class T, class... Args>
+void AbstractMethodManager<MethodT>::add(Args&&... t_args) {
+    m_all_methods.emplace_back(std::make_unique<T>(std::forward<Args>(t_args)...));
 }
 
 template <class MethodT>

@@ -7,7 +7,7 @@ The purpose of this page is to solve a mixed-integer bilevel program
 from the command line with `idol_cl`.
 It describes the two input files (a `.mps` or `.lp` for the
 single-level relaxation and a `.aux` for the lower-level structure),
-the `idol_cl bilevel solve`, `list`, and `show` commands, and
+the `idol_cl bilevel solve` and `show` commands, and
 the optimistic and pessimistic solve modes.
 
 The KKT and MibS backends are documented separately on
@@ -147,14 +147,12 @@ Best Obj.: -22
 Best Bound: -22
 ```
 
-\subsection cli_bilevel_basics_list Listing algorithms and inspecting the problem
+\subsection cli_bilevel_basics_show Inspecting algorithms and the problem
 
-`idol_cl bilevel list` prints the algorithm names. To inspect the
-leader and follower variable types, linking structure, applicable
-algorithms, and default choice, use `show`:
+`idol_cl bilevel show` reports the leader and follower variable types,
+linking structure, applicable algorithms, and default choice:
 
 ```shell
-idol_cl bilevel list moore-and-bard.mps --aux moore-and-bard.aux
 idol_cl bilevel show moore-and-bard.mps --aux moore-and-bard.aux
 ```
 

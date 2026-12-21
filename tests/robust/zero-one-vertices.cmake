@@ -1,15 +1,15 @@
-set(common robust list "${DATA}/model.mps"
+set(common robust show "${DATA}/model.mps"
         --aux "${DATA}/stages.aux" --unc "${DATA}/uncertainty.mps")
 
 foreach(parameter uncertainty technology)
     execute_process(COMMAND "${CLI}" ${common} --par "${DATA}/${parameter}.par" --zero-one-polytope
             RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
-    if(NOT status EQUAL 0 OR NOT output MATCHES "Using binary uncertainty: asserted by --zero-one-polytope")
+    if(NOT status EQUAL 0 OR NOT output MATCHES "Certified zero-one hull: asserted by --zero-one-polytope")
         message(FATAL_ERROR "The ${parameter} case was not accepted: ${status}\n${output}\n${error}")
     endif()
 endforeach()
 
-execute_process(COMMAND "${CLI}" robust list "${DATA}/integer-recourse.mps"
+execute_process(COMMAND "${CLI}" robust show "${DATA}/integer-recourse.mps"
         --aux "${DATA}/stages.aux" --par "${DATA}/uncertainty.par" --unc "${DATA}/uncertainty.mps"
         --zero-one-polytope RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
 if(status EQUAL 0 OR NOT error MATCHES "requires continuous recourse")
@@ -30,10 +30,10 @@ if(NOT status EQUAL 0)
     message(FATAL_ERROR "Automatic detection failed to run: ${status}\n${output}\n${error}")
 endif()
 if(HAS_CMR)
-    if(NOT output MATCHES "Using binary uncertainty: CMR certified total unimodularity")
+    if(NOT output MATCHES "Certified zero-one hull: CMR certified total unimodularity")
         message(FATAL_ERROR "CMR failed to certify the interval uncertainty set: ${output}")
     endif()
-    execute_process(COMMAND "${CLI}" robust list "${DATA}/model.mps"
+    execute_process(COMMAND "${CLI}" robust show "${DATA}/model.mps"
             --aux "${DATA}/stages.aux" --par "${DATA}/uncertainty.par" --unc "${DATA}/non-tu.mps"
             RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
     if(NOT status EQUAL 0 OR NOT output MATCHES "Binary-vertex detection: CMR found a non-TU matrix")

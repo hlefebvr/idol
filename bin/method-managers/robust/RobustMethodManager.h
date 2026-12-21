@@ -93,6 +93,7 @@ public:
     [[nodiscard]] const idol::Robust::Description& robust_description() const { return *m_robust_description; }
     [[nodiscard]] const idol::Bilevel::Description& bilevel_description() const { return *m_bilevel_description; }
     [[nodiscard]] const Arguments& args() const { return m_arguments; }
+    [[nodiscard]] bool has_problem() const { return m_problem_has_been_set; }
 
     [[nodiscard]] const UncertaintySetAnalysisResult& uncertainty_analysis() const { return m_uncertainty_set_analysis; }
     [[nodiscard]] const StageAnalysisResult& stage_analysis() const { return m_stage_analysis; }

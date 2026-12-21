@@ -9,16 +9,6 @@
 #include "BBBB.h"
 #include "ConfiguredAlgorithm.h"
 #include "Convexification.h"
-#include "CCG_CV.h"
-#include "CCG_ALD.h"
-#include "CCG_Farkas.h"
-#include "CCG_KKT_SOS1.h"
-#include "CCG_KKT_BigM.h"
-#include "SICG_Farkas.h"
-#include "SICG_Dual.h"
-#include "SICG_KKT_SOS1.h"
-#include "SICG_KKT_BigM.h"
-#include "CCG_MibS.h"
 #include "CG_Indicator.h"
 #include "idol/general/utils/SilentMode.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Optimizers_Gurobi.h"
@@ -26,22 +16,12 @@
 
 RobustMethodManager::RobustMethodManager(const Arguments& t_args) : AbstractMethodManager(t_args) {
 
-    add<RobustMethods::CCG_Farkas>();
-    add<RobustMethods::CCG_ALD>();
-    add<RobustMethods::CCG_ALD_Systematic>();
-    add<RobustMethods::CCG_ALD_Lazy>();
-    add<RobustMethods::CCG_ALD_Deferred>();
-    add<RobustMethods::CCG_KKT_SOS1>();
-    add<RobustMethods::CCG_KKT_BigM>();
-    add<RobustMethods::SICG_Farkas>();
-    add<RobustMethods::SICG_Dual>();
-    add<RobustMethods::SICG_KKT_SOS1>();
-    add<RobustMethods::SICG_KKT_BigM>();
-    add<RobustMethods::CCG_MibS>();
-    add<RobustMethods::CCG_CV>();
     add<RobustMethods::CG_Indicator>();
     add<RobustMethods::Convexification>();
     add<RobustMethods::BBBB>();
+    add<RobustMethods::ComposedAlgorithm>("CCG");
+    add<RobustMethods::ComposedAlgorithm>("SICG");
+    add<RobustMethods::ComposedAlgorithm>("Benders");
 
 }
 
@@ -64,14 +44,14 @@ void RobustMethodManager::set_problem(const idol::Model& t_model, const idol::Ro
 }
 
 void RobustMethodManager::set_optimizer(idol::Model& t_model) const {
-    if (m_arguments.algorithm == "CCG" || m_arguments.algorithm == "SICG" || m_arguments.algorithm == "Benders") {
-        RobustMethods::configure_algorithm(t_model, *this);
-        return;
-    }
     const std::string algorithm = m_arguments.algorithm.empty() && !m_stage_analysis.has_second_stage
                                   ? "CG-Indicator" : m_arguments.algorithm;
     if (algorithm.empty()) {
         throw idol::Exception("A two-stage robust solve requires --algorithm and --separation.");
+    }
+    if ((algorithm == "CCG" || algorithm == "SICG" || algorithm == "Benders") &&
+        !m_robust_description->uncertain_obj().empty()) {
+        throw idol::Exception("CCG, SICG and Benders do not support uncertain objective coefficients.");
     }
     const auto& method = get_method(algorithm);
     std::cout << "-- Using algorithm " << algorithm << '.' << std::endl;
@@ -85,7 +65,7 @@ void RobustMethodManager::set_optimizer(idol::Model& t_model) const {
         std::cerr << "The --bbbb-* options are only available with --algorithm BBBB." << std::endl;
         exit(1);
     }
-    if (m_arguments.inexact == "on") {
+    if (m_arguments.inexact == "on" && algorithm != "CCG") {
         std::cerr << "The --inexact option requires --algorithm CCG." << std::endl;
         exit(1);
     }

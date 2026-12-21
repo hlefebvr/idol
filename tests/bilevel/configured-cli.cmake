@@ -2,10 +2,23 @@ set(binary "${DATA}/model.mps")
 set(continuous "${DATA}/model-continuous.mps")
 set(aux "${DATA}/follower.aux")
 
+foreach(problem milp bilevel robust)
+    execute_process(COMMAND "${CLI}" ${problem} show
+        RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "${problem} show without a model failed: ${status}\n${output}\n${error}")
+    endif()
+    execute_process(COMMAND "${CLI}" ${problem} list
+        RESULT_VARIABLE status OUTPUT_QUIET ERROR_QUIET)
+    if(status EQUAL 0)
+        message(FATAL_ERROR "${problem} still accepts the removed list subcommand")
+    endif()
+endforeach()
+
 execute_process(COMMAND "${CLI}" bilevel show "${binary}" --aux "${aux}"
     RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
 if(NOT status EQUAL 0 OR NOT output MATCHES "Leader: mixed-integer; follower: continuous" OR
-   NOT output MATCHES "KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP, BEERS, MibS, PADM")
+   NOT output MATCHES "SD-MILP" OR NOT output MATCHES "Applicable algorithms:")
     message(FATAL_ERROR "Bilevel show failed: ${status}\n${output}\n${error}")
 endif()
 

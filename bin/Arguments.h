@@ -11,7 +11,7 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/logs/Info.h"
 
 enum ProblemType { MILP, RobustProblem, AdjustableRobustProblem, BilevelProblem };
-enum SubCommand { Solve, List, Show, Convert, None };
+enum SubCommand { Solve, Show, None };
 
 std::ostream& operator<<(std::ostream& t_os, ProblemType t_problem_type);
 

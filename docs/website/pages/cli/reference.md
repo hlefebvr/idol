@@ -5,7 +5,7 @@
 
 `idol_cl` is the command-line interface for idol. It is organised as a
 two-level hierarchy: a **problem class** (`milp`, `bilevel`, `robust`) followed
-by a **subcommand** (`solve`, `list`, or `show` for bilevel and robust problems).
+by a **subcommand** (`solve` or `show`).
 
 ```text
 idol_cl [GLOBAL OPTIONS] <problem> <subcommand> [file] [OPTIONS]
@@ -32,7 +32,7 @@ override file values.
 
 \section cli_ref_milp milp
 
-Solves or lists solvers for a mixed-integer linear program stored in an `.lp` or
+Solves or shows solvers for a mixed-integer linear program stored in an `.lp` or
 `.mps` file.
 
 \subsection cli_ref_milp_solve milp solve \<file\>
@@ -54,13 +54,13 @@ idol_cl milp solve model.mps [OPTIONS]
 | `--julia-using` | string | — | Comma-separated Julia modules to load (JuMP only). |
 | `--jump-optimizer` | string | — | JuMP optimizer name (required when a solver option selects JuMP). |
 
-\subsection cli_ref_milp_list milp list \<file\>
+\subsection cli_ref_milp_show milp show [file]
 
 ```shell
-idol_cl milp list model.lp
+idol_cl milp show model.lp
 ```
 
-Lists all solvers that are applicable to the detected problem type, together with
+Shows all solvers that are applicable to the detected problem type, together with
 their requirements and whether each requirement is currently satisfied.
 Accepts the same file and common options as `solve` (except `--save-primal`).
 
@@ -68,7 +68,7 @@ Accepts the same file and common options as `solve` (except `--save-primal`).
 
 \section cli_ref_bilevel bilevel
 
-Solves or lists methods for a bilevel problem described by an `.lp`/`.mps` file
+Solves or shows methods for a bilevel problem described by an `.lp`/`.mps` file
 (the single-level relaxation) and an `.aux` file (the follower structure).
 
 \subsection cli_ref_bilevel_solve bilevel solve \<file\>
@@ -106,14 +106,6 @@ idol_cl bilevel solve model.mps --aux follower.aux [OPTIONS]
 
 `--solver` and the class-specific options select idol solvers for generated models. A class-specific choice takes precedence over `--solver`. BEERS uses its native engine; a direct `BEERS` solve rejects these options. MibS uses its native engine and uses the selected MILP solver for its feasibility checker.
 
-\subsection cli_ref_bilevel_list bilevel list \<file\>
-
-```shell
-idol_cl bilevel list model.mps --aux follower.aux
-```
-
-Lists the available bilevel algorithm names.
-
 \subsection cli_ref_bilevel_show bilevel show \<file\>
 
 ```shell
@@ -126,7 +118,7 @@ Reports the detected leader, follower and linking structure, candidate algorithm
 
 \section cli_ref_robust robust
 
-Solves or lists methods for a static or two-stage robust problem.
+Solves or shows methods for a static or two-stage robust problem.
 Problem type is inferred from the presence of `--aux`:
 
 - **No `--aux`** → static (single-stage) robust problem.
@@ -222,11 +214,10 @@ If idol_cl was built with [CMR](https://github.com/discopt/cmr), it tests the co
 
 CCG, SICG and Benders reject objective uncertainty. Other robust algorithms retain their documented objective-uncertainty support.
 
-\subsection cli_ref_robust_list robust list \<file\>
+\subsection cli_ref_robust_show robust show \<file\>
 
 ```shell
-idol_cl robust list model.mps --par params.par --unc uncertainty.mps
-idol_cl robust list model.mps --aux stages.aux --par params.par --unc uncertainty.mps
+idol_cl robust show model.mps --par params.par --unc uncertainty.mps
 idol_cl robust show model.mps --aux stages.aux --par params.par --unc uncertainty.mps
 ```
 

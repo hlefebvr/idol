@@ -10,6 +10,7 @@
 #include "idol/bilevel/modeling/read_from_file.h"
 #include "idol/robust/modeling/read_from_file.h"
 #include "method-managers/robust/RobustMethodManager.h"
+#include "method-managers/robust/ConfiguredAlgorithm.h"
 #include "ZeroOnePolytope.h"
 
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/Optimizers_DantzigWolfeDecomposition.h"
@@ -58,19 +59,12 @@ inline void robust(const Arguments& t_args) {
             has_continuous |= uncertainty_set.get_var_type(var) == Continuous;
             has_binary |= uncertainty_set.get_var_type(var) == Binary;
         }
-        const bool preserve_continuous_uncertainty =
-            t_args.separation.find("D-KKT") != std::string::npos ||
-            t_args.separation.find("D-SD") != std::string::npos ||
-            t_args.separation.find("D-BEERS") != std::string::npos;
+        const bool preserve_continuous_uncertainty = RobustMethods::separation_requires(
+            t_args.separation, RobustMethods::UncertaintyKind::Continuous);
         const bool needs_binary_uncertainty = t_args.algorithm.empty() ||
             t_args.algorithm == "BBBB" ||
-            t_args.separation.find("D-MILP") != std::string::npos ||
-            t_args.separation.find("SD-MILP") != std::string::npos ||
-            t_args.separation == "MibS" || t_args.separation == "CVCCG" ||
-            t_args.separation == "ALD" || t_args.separation == "ALD/L" ||
-            t_args.separation == "ALD/D" || t_args.separation == "ALD-BigM" ||
-            t_args.separation == "ALD-D" || t_args.separation == "ALD/S-D" ||
-            t_args.separation == "ALD/L-D" || t_args.separation == "ALD/D-D";
+            RobustMethods::separation_requires(t_args.separation, RobustMethods::UncertaintyKind::Binary) ||
+            RobustMethods::separation_requires(t_args.separation, RobustMethods::UncertaintyKind::Integer);
         if (has_continuous || has_binary) {
             const bool safe_structure = model && ZeroOnePolytope::has_safe_robust_structure(
                 *model, *robust_description, bilevel_description ? &*bilevel_description : nullptr);
@@ -137,33 +131,6 @@ inline void robust(const Arguments& t_args) {
                       << (Bilevel::Beers::is_available() ? "available" : "unavailable")
                       << ", MibS " << (Optimizers::Bilevel::MibS::is_available() ? "available" : "unavailable")
                       << ".\n";
-            const bool recourse_continuous = !stage.second_stage.has_binary && !stage.second_stage.has_general_integer;
-            const bool uncertainty_binary = !uncertainty.has_general_integer &&
-                ((uncertainty.has_binary && !uncertainty.has_continuous) || uncertainty.is_zero_one_polytope);
-            const bool uncertainty_continuous = !uncertainty.has_general_integer &&
-                ((!uncertainty.has_binary) || uncertainty.is_zero_one_polytope);
-            const bool independent = !uncertainty.has_decision_dependence;
-            const auto candidate = [&](const std::string& t_name, bool t_structure) {
-                std::cout << "-- " << t_name << ": "
-                          << (objective_uncertainty ? "unavailable as a CCG separation with objective uncertainty"
-                              : t_structure ? "structure matches; check solver and bound requirements"
-                                            : "structure does not match") << ".\n";
-            };
-            candidate("KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP", stage.has_second_stage && recourse_continuous && independent);
-            candidate("D-NLP", stage.has_second_stage && recourse_continuous && independent);
-            candidate("SD-MILP", stage.has_second_stage && recourse_continuous && uncertainty_binary && independent);
-            candidate("D-MILP", stage.has_second_stage && recourse_continuous &&
-                      (uncertainty_binary || uncertainty.is_zero_one_polytope) && independent);
-            candidate("D-KKT-NLP, D-KKT-SOS1, D-KKT-BigM, D-SD-NLP, D-BEERS",
-                      stage.has_second_stage && recourse_continuous && uncertainty_continuous && independent);
-            candidate("BEERS", stage.has_second_stage && recourse_continuous && uncertainty_continuous && independent);
-            candidate("MibS", stage.has_second_stage && (uncertainty.has_binary || uncertainty.has_general_integer) && independent);
-            candidate("ALD, ALD/L, ALD/D, ALD-BigM, ALD-D",
-                      stage.has_second_stage && uncertainty_binary && independent);
-            candidate("ALD/S-D, ALD/L-D, ALD/D-D",
-                      stage.has_second_stage && recourse_continuous && uncertainty_binary && independent);
-            candidate("CVCCG", stage.has_second_stage && independent && !uncertainty.has_matrix_uncertainty &&
-                                 !stage.first_stage.has_continuous);
             if (!t_args.algorithm.empty()) {
                 std::cout << "-- Selected: " << t_args.algorithm;
                 if (!t_args.separation.empty()) { std::cout << " / " << t_args.separation; }
@@ -207,20 +174,8 @@ inline void robust(const Arguments& t_args) {
                 std::cout << "-- Default algorithm: CG-Indicator.\n";
             }
         }
-        std::cout << "-- Algorithms: Benders, CCG, SICG, BBBB, CG-Indicator, Convexification.\n"
-                  << "-- Separation: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP,"
-                     " D-NLP, D-MILP, D-KKT-NLP, D-KKT-SOS1, D-KKT-BigM, D-SD-NLP, D-BEERS,"
-                     " BEERS, MibS, ALD, ALD/L, ALD/D, ALD-BigM, ALD-D, ALD/S-D, ALD/L-D, ALD/D-D,"
-                     " CVCCG; BBBB: CG, DW, or CVCCG.\n";
-        exit(0);
-    }
-
-    if (t_args.sub_command == List) {
-        std::cout << "-- Algorithms: Benders, CCG, SICG, BBBB, CG-Indicator, Convexification.\n"
-                  << "-- Separation: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP,"
-                     " D-NLP, D-MILP, D-KKT-NLP, D-KKT-SOS1, D-KKT-BigM, D-SD-NLP, D-BEERS,"
-                     " BEERS, MibS, ALD, ALD/L, ALD/D, ALD-BigM, ALD-D, ALD/S-D, ALD/L-D, ALD/D-D,"
-                     " CVCCG; BBBB: CG, DW, or CVCCG.\n";
+        robust_method_manager.print_details();
+        RobustMethods::print_separations(robust_method_manager);
         exit(0);
     }
 

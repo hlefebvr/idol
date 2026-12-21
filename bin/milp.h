@@ -53,7 +53,7 @@ inline void milp(const Arguments& t_args) {
         manager.set_problem(*model);
     }
 
-    if (t_args.sub_command == List) {
+    if (t_args.sub_command == Show) {
         manager.print_details();
         exit(0);
     }

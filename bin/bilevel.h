@@ -43,12 +43,11 @@ inline void bilevel(const Arguments& t_args) {
         manager.set_problem(*model, *bilevel_description);
     }
 
-    if (t_args.sub_command == List) {
-        std::cout << "-- Algorithms: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP, BEERS, MibS, PADM.\n";
-        return;
-    }
-
     if (t_args.sub_command == Show) {
+        if (!model && !bilevel_description) {
+            manager.print_details();
+            return;
+        }
         if (!model || !bilevel_description) {
             std::cerr << "bilevel show requires a model and --aux (or --ce)." << std::endl;
             exit(1);
@@ -64,9 +63,7 @@ inline void bilevel(const Arguments& t_args) {
                   << (structure.has_binary_linking_variables ? "binary " : "")
                   << (structure.has_general_integer_linking_variables ? "general-integer " : "")
                   << "; coupling constraints: " << (structure.has_coupling_constraints ? "yes" : "no") << ".\n";
-        std::cout << "-- Algorithms: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP, BEERS, MibS, PADM.\n"
-                  << "-- SD-MILP requires a continuous follower, binary factors in every product,"
-                     " and certified bounds; PADM is heuristic.\n";
+        manager.print_details();
         const auto applicable = manager.applicable_methods();
         std::cout << "-- Applicable algorithms: ";
         for (size_t i = 0; i < applicable.size(); ++i) {

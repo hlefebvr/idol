@@ -168,7 +168,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
 
     // Operations
     constexpr auto solve_description = "Solves a given problem.";
-    constexpr auto list_description  = "Lists available methods for a given problem.";
+    constexpr auto show_description = "Shows available methods and requirements for a problem.";
 
     /// ============================================================================
     /// Top-level problem classes
@@ -183,7 +183,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
     /// ============================================================================
 
     auto* solve_milp    = milp->add_subcommand("solve", solve_description);
-    auto* list_milp     = milp->add_subcommand("list", list_description);
+    auto* show_milp     = milp->add_subcommand("show", show_description);
 
     const auto add_args_for_milp = [&](auto* t_target) {
 
@@ -214,14 +214,13 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
 
     add_args_for_milp(solve_milp);
     solve_milp->add_option("--save-primal", result.save_primal_file, "Write the incumbent to a Gurobi SOL file")->configurable();
-    add_args_for_milp(list_milp);
+    add_args_for_milp(show_milp);
 
     /// ============================================================================
     /// Bilevel
     /// ============================================================================
 
     auto* solve_bilevel = bilevel->add_subcommand("solve", solve_description);
-    auto* list_bilevel  = bilevel->add_subcommand("list", list_description);
     auto* show_bilevel  = bilevel->add_subcommand("show", "Shows detected structure and applicable algorithms.");
 
     const auto add_args_for_bilevel = [&](auto* t_target) {
@@ -267,8 +266,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             "Provides a file storing big-M values for KKT-based reformulations.")
             ->configurable();
         t_target->add_option("--algorithm", result.algorithm,
-                             "Bilevel algorithm: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP, BEERS, MibS, or PADM.")
-            ->check(CLI::IsMember({"KKT-NLP", "KKT-SOS1", "KKT-BigM", "SD-NLP", "SD-MILP", "BEERS", "MibS", "PADM"}))
+                             "Bilevel algorithm (see bilevel show).")
             ->configurable();
         add_solver_args(t_target, result);
 
@@ -282,7 +280,6 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
 
     add_args_for_bilevel(solve_bilevel);
     solve_bilevel->add_option("--save-primal", result.save_primal_file, "Write the incumbent to a Gurobi SOL file")->configurable();
-    add_args_for_bilevel(list_bilevel);
     add_args_for_bilevel(show_bilevel);
 
     /// ============================================================================
@@ -290,7 +287,6 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
     /// ============================================================================
 
     auto* solve_robust  = robust->add_subcommand("solve", solve_description);
-    auto* list_robust   = robust->add_subcommand("list", list_description);
     auto* show_robust   = robust->add_subcommand("show", "Shows detected assumptions and available algorithms.");
 
     const auto add_args_for_robust = [&](auto* t_target) {
@@ -326,8 +322,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             ->configurable();
 
         t_target->add_option("--algorithm", result.algorithm,
-                             "Robust algorithm: Benders, CCG, SICG, BBBB, CG-Indicator, or Convexification.")
-            ->check(CLI::IsMember({"Benders", "CCG", "SICG", "BBBB", "CG-Indicator", "Convexification"}))
+                             "Robust algorithm (see robust show).")
             ->configurable();
         t_target->add_option("--separation", result.separation,
                              "Separation formulation; a sequential pair is feasibility,optimality.")
@@ -430,7 +425,6 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
 
     add_args_for_robust(solve_robust);
     solve_robust->add_option("--save-primal", result.save_primal_file, "Write the incumbent to a Gurobi SOL file")->configurable();
-    add_args_for_robust(list_robust);
     add_args_for_robust(show_robust);
 
     /* PARSE ARGUMENTS */
@@ -451,10 +445,8 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         exit(1);
     }
 
-    if (*show_robust || *show_bilevel) {
+    if (*show_milp || *show_robust || *show_bilevel) {
         result.sub_command = Show;
-    } else if (*list_bilevel || *list_robust || *list_milp) {
-        result.sub_command = List;
     } else if (*solve_bilevel || *solve_robust || *solve_milp) {
         result.sub_command = Solve;
         if (result.file.empty()) {

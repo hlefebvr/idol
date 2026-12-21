@@ -29,6 +29,7 @@ add_test(NAME robust.max_min_relaxation.Gurobi COMMAND test_robust_max_min_relax
 set_tests_properties(robust.max_min_relaxation.Gurobi PROPERTIES LABELS "robust;Gurobi;commercial-solver" TIMEOUT 120)
 
 # The CLI may use integral vertices for continuous recourse with RHS or technology uncertainty.
+if(BUILD_CLI)
 add_test(NAME robust.cli.zero-one-vertices
         COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:idol_cl>
                 -DDATA=${CMAKE_SOURCE_DIR}/tests/data/robust/zero-one-vertices
@@ -76,6 +77,7 @@ foreach(branching meb mdb)
     set_tests_properties(robust.bbbb.${branching}.binary-first-stage PROPERTIES
             LABELS "robust;BBBB;GLPK;free-solver" TIMEOUT 15 PASS_REGULAR_EXPRESSION "Status: Optimal")
 endforeach()
+endif()
 
 # Tests that need a MILP solver with SOS1 constraints: the solver is chosen at run time (tests/test-solver.h), and the
 # tests run with Gurobi and with SCIP.

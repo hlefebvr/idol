@@ -85,6 +85,8 @@ make -j$(nproc) && sudo make install
 ```
 
 See the documentation for more details.
+To build the C++ library without `idol_cl` or its CLI11 dependency, configure
+with `-DBUILD_CLI=OFF`.
 
 ---
 
@@ -99,10 +101,9 @@ idol_cl [global options] <problem> <subcommand> [file] [options]
 ```
 
 **Problem types:** `milp` | `bilevel` | `robust`  
-**Sub-commands:** `solve` | `list` | `show` (bilevel and robust)
+**Subcommands:** `solve` | `show`
 
-Use `list` to see available algorithms or solvers. Use `show` with an instance
-to inspect its structure, applicable methods, and requirements.
+Use `show` to inspect available methods and, with an instance, their requirements.
 
 ### Common Options
 
@@ -119,7 +120,7 @@ to inspect its structure, applicable methods, and requirements.
 ### Solving a MILP
 
 ```shell
-idol_cl milp list
+idol_cl milp show
 idol_cl milp solve problem.lp --solver HiGHS
 idol_cl milp solve problem.mps --milp-solver Gurobi --time-limit 300 --thread-limit 4
 ```
@@ -131,7 +132,6 @@ Available solvers include `Gurobi`, `HiGHS`, `Cplex`, `GLPK`, `SCIP`, and `JuMP`
 Bilevel problems are described by a `.lp`/`.mps` file (high-point relaxation) and an `.aux` file annotating the lower-level variables and constraints.
 
 ```shell
-idol_cl bilevel list
 idol_cl bilevel show problem.lp --aux problem.aux
 idol_cl bilevel solve problem.lp --aux problem.aux --algorithm KKT-SOS1 --milp-solver SCIP
 idol_cl bilevel solve problem.lp --aux problem.aux --algorithm MibS --milp-solver HiGHS --time-limit 600
@@ -153,7 +153,6 @@ uncertain coefficients, and an `.lp`/`.mps` model of the uncertainty set passed
 with `--unc`. Two-stage problems also use an `.aux` file marking recourse.
 
 ```shell
-idol_cl robust list
 idol_cl robust show problem.mps --aux stages.aux --par uncertainty.par \
     --unc uncertainty.mps
 idol_cl robust solve problem.mps --aux stages.aux --par uncertainty.par \
@@ -253,7 +252,7 @@ model.optimize();
 | [BEERS](https://beers-solver.com/) | Open source | Bilevel solver loaded at run time |
 
 Run `idol_cl --version` to see detected third-party tools, and use
-`idol_cl milp list`, `idol_cl bilevel show`, or `idol_cl robust show` to inspect
+`idol_cl milp show`, `idol_cl bilevel show`, or `idol_cl robust show` to inspect
 the requirements for a particular model and method.
 
 ---

@@ -267,6 +267,8 @@ add_library(idol STATIC
         include/idol/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.h
         include/idol/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.h
         src/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.cpp
+        src/bilevel/optimizers/MinMaxAugmentedLagrangian/Problem.h
+        src/bilevel/optimizers/MinMaxAugmentedLagrangian/Problem.cpp
         src/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.cpp
         include/idol/mixed-integer/optimizers/wrappers/JuMP/JuMP.h
         include/idol/mixed-integer/optimizers/wrappers/JuMP/Optimizers_JuMP.h
