@@ -1,3 +1,4 @@
+#include <algorithm>
 //
 // Created by Henri on 21/01/2026.
 //
@@ -16,7 +17,8 @@ idol::Robust::CCG::FeasibilitySeparation::FeasibilitySeparation(const Feasibilit
       m_with_integer_slack_variables(t_src.m_with_integer_slack_variables),
       m_with_slack_variable_bounding(t_src.m_with_slack_variable_bounding),
       m_lazy_certification(t_src.m_lazy_certification),
-      m_intrinsic_dual_bounds(t_src.m_intrinsic_dual_bounds) {
+      m_intrinsic_dual_bounds(t_src.m_intrinsic_dual_bounds),
+      m_violation_norm(t_src.m_violation_norm) {
 
 }
 
@@ -124,22 +126,37 @@ idol::Robust::CCG::FeasibilitySeparation& idol::Robust::CCG::FeasibilitySeparati
     return *this;
 }
 
+idol::Robust::CCG::FeasibilitySeparation& idol::Robust::CCG::FeasibilitySeparation::with_violation_norm(ViolationNorm t_norm) {
+
+    if (m_violation_norm) {
+        throw Exception("Violation norm has already been configured.");
+    }
+
+    m_violation_norm = t_norm;
+
+    return *this;
+}
+
 std::pair<idol::Model, idol::Bilevel::Description> idol::Robust::CCG::FeasibilitySeparation::build_separation_problem() {
 
     auto [result_model, result_description] = Separation::build_separation_problem();
 
     add_feasibility_slacks(result_model, result_description,
                            m_with_integer_slack_variables.value_or(false),
-                           m_with_slack_variable_bounding.value_or(true));
+                           m_with_slack_variable_bounding.value_or(true),
+                           m_violation_norm.value_or(ViolationNorm::L1));
 
     return { std::move(result_model), std::move(result_description) };
 }
 
 void idol::Robust::CCG::FeasibilitySeparation::add_feasibility_slacks(
         Model& result_model, Bilevel::Description& result_description,
-        bool t_integer_slacks, bool t_bound_slacks) {
+        bool t_integer_slacks, bool t_bound_slacks, ViolationNorm t_norm) {
 
     result_model.set_obj_expr(0);
+    const double slack_cost = t_norm == ViolationNorm::L1 ? -1 : 0;
+    std::vector<Var> slacks;
+    double largest_slack_ub = 0.;
 
     const auto add_slack = [&](const Ctr& t_ctr, double t_coeff) {
 
@@ -169,8 +186,12 @@ void idol::Robust::CCG::FeasibilitySeparation::add_feasibility_slacks(
         LinExpr<Ctr> column = t_coeff * t_ctr;
         auto name = "__slack_" + t_ctr.name() + (t_coeff < 0 ? "_le" : "_ge");
         const auto type = t_integer_slacks ? Integer : Continuous;
-        const auto slack = result_model.add_var(0, slack_ub, type, -1, std::move(column), std::move(name));
+        // With LInf, slack <= t, so only t needs the bound.
+        largest_slack_ub = std::max(largest_slack_ub, slack_ub);
+        const double ub = t_norm == ViolationNorm::L1 ? slack_ub : Inf;
+        const auto slack = result_model.add_var(0, ub, type, slack_cost, std::move(column), std::move(name));
         result_description.make_lower_level(slack);
+        slacks.emplace_back(slack);
     };
 
     for (const auto& ctr : result_model.ctrs()) {
@@ -187,6 +208,17 @@ void idol::Robust::CCG::FeasibilitySeparation::add_feasibility_slacks(
         case Equal: { add_slack(ctr, 1); add_slack(ctr, -1); } break;
         }
 
+    }
+
+    if (t_norm == ViolationNorm::LInf) {
+        // min t  s.t.  slack <= t: the dual of t normalizes the duals of the rows by their l1 norm.
+        const auto type = t_integer_slacks ? Integer : Continuous;
+        const auto largest = result_model.add_var(0, largest_slack_ub, type, -1, LinExpr<Ctr>(), "__slack_largest");
+        result_description.make_lower_level(largest);
+        for (const auto& slack : slacks) {
+            const auto ctr = result_model.add_ctr(slack - largest <= 0, "__slack_below_largest_" + slack.name());
+            result_description.make_lower_level(ctr);
+        }
     }
 
     result_description.set_lower_level_obj(-result_model.get_obj_expr());

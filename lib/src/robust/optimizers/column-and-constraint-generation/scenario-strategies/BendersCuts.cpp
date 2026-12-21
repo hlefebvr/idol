@@ -30,7 +30,8 @@ struct idol::Robust::CCG::BendersCuts::Recourse {
 
 idol::Robust::CCG::BendersCuts::BendersCuts(const BendersCuts &t_src)
     : m_optimizer(t_src.m_optimizer ? t_src.m_optimizer->clone() : nullptr),
-      m_initial_scenarios_as_copies(t_src.m_initial_scenarios_as_copies) {
+      m_initial_scenarios_as_copies(t_src.m_initial_scenarios_as_copies),
+      m_violation_norm(t_src.m_violation_norm) {
 
 }
 
@@ -47,6 +48,14 @@ idol::Robust::CCG::BendersCuts &idol::Robust::CCG::BendersCuts::with_initial_sce
         throw Exception("The representation of the initial scenarios has already been configured.");
     }
     m_initial_scenarios_as_copies = t_value;
+    return *this;
+}
+
+idol::Robust::CCG::BendersCuts &idol::Robust::CCG::BendersCuts::with_violation_norm(ViolationNorm t_norm) {
+    if (m_violation_norm) {
+        throw Exception("The violation norm has already been configured.");
+    }
+    m_violation_norm = t_norm;
     return *this;
 }
 
@@ -141,7 +150,9 @@ std::shared_ptr<idol::Robust::CCG::BendersCuts::Recourse> idol::Robust::CCG::Ben
 void idol::Robust::CCG::BendersCuts::make_phase_one(Recourse &t_recourse) const {
 
     // min total slack  s.t.  W_r(u) y - s <= rhs, W_r(u) y + s >= rhs, or W_r(u) y + s+ - s- = rhs, s >= 0.
+    // With the LInf norm: min t  s.t.  the same rows, s <= t.
     const auto& formulation = get_formulation();
+    const double slack_cost = m_violation_norm.value_or(ViolationNorm::L1) == ViolationNorm::L1 ? 1. : 0.;
     const auto& parent = formulation.original_model();
 
     t_recourse.phase_one = std::make_unique<Model>(parent.env());
@@ -149,16 +160,27 @@ void idol::Robust::CCG::BendersCuts::make_phase_one(Recourse &t_recourse) const 
     for (const auto& var : formulation.second_stage_variables()) {
         phase_one.add(var, TempVar(parent.get_var_lb(var), parent.get_var_ub(var), Continuous, 0., LinExpr<Ctr>()));
     }
+    std::vector<Var> slacks;
     for (unsigned int r = 0, n = t_recourse.rows.size() ; r < n ; ++r) {
         const auto type = parent.get_ctr_type(t_recourse.sources[r]);
         LinExpr<Var> elastic = t_recourse.second_stage[r];
         if (type != GreaterOrEqual) {
-            elastic -= phase_one.add_var(0., Inf, Continuous, 1., "__benders_slack_minus");
+            const auto slack = phase_one.add_var(0., Inf, Continuous, slack_cost, "__benders_slack_minus");
+            elastic -= slack;
+            slacks.emplace_back(slack);
         }
         if (type != LessOrEqual) {
-            elastic += phase_one.add_var(0., Inf, Continuous, 1., "__benders_slack_plus");
+            const auto slack = phase_one.add_var(0., Inf, Continuous, slack_cost, "__benders_slack_plus");
+            elastic += slack;
+            slacks.emplace_back(slack);
         }
         t_recourse.phase_one_rows.emplace_back(phase_one.add_ctr(TempCtr(std::move(elastic), type, t_recourse.rhs[r])));
+    }
+    if (slack_cost == 0.) {
+        const auto largest = phase_one.add_var(0., Inf, Continuous, 1., "__benders_slack_largest");
+        for (const auto& slack : slacks) {
+            phase_one.add_ctr(slack - largest <= 0);
+        }
     }
     phase_one.use(optimizer());
 }

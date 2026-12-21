@@ -70,6 +70,7 @@ public:
     std::string pooled_separation;
     std::string cut_selection;
     std::string pool_expansion;
+    std::string violation_norm;
     std::string mountain_climbing;
     std::string intermediate_scenarios;
     std::string intermediate_cuts;

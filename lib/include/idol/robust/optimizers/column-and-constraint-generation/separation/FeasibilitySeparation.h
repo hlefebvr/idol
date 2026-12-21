@@ -6,6 +6,7 @@
 #define IDOL_CCG_FEASIBILITYSEPARATION_H
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/Separation.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/ViolationNorm.h"
 
 namespace idol::Robust::CCG {
     class FeasibilitySeparation;
@@ -17,6 +18,7 @@ class idol::Robust::CCG::FeasibilitySeparation : public idol::Robust::CCG::Separ
     std::optional<bool> m_with_slack_variable_bounding;
     std::optional<bool> m_lazy_certification;
     bool m_intrinsic_dual_bounds = false;
+    std::optional<ViolationNorm> m_violation_norm;
 
     FeasibilitySeparation(const FeasibilitySeparation& t_src);
 public:
@@ -45,9 +47,14 @@ public:
 
     FeasibilitySeparation& with_bounds_on_slack_variables(bool t_value);
 
-    /** Converts a continuous-recourse separation problem into its unit-cost feasibility-slack problem. */
+    /** The norm of the violation that the separation maximizes (L1, by default). */
+    FeasibilitySeparation& with_violation_norm(ViolationNorm t_norm);
+
+    /** Converts a continuous-recourse separation problem into its feasibility-slack problem: the follower minimizes
+     *  the sum of the slacks (L1) or the largest slack (LInf). */
     static void add_feasibility_slacks(Model& t_model, Bilevel::Description& t_description,
-                                       bool t_integer_slacks = false, bool t_bound_slacks = false);
+                                       bool t_integer_slacks = false, bool t_bound_slacks = false,
+                                       ViolationNorm t_norm = ViolationNorm::L1);
 
     std::pair<idol::Model, idol::Bilevel::Description> build_separation_problem() override;
 };

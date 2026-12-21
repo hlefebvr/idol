@@ -9,6 +9,7 @@
 #include <optional>
 #include <vector>
 #include "ScenarioStrategy.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/ViolationNorm.h"
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/mixed-integer/modeling/models/Model.h"
 #include "idol/mixed-integer/modeling/annotations/Annotation.h"
@@ -75,6 +76,7 @@ private:
     // Configuration
     std::unique_ptr<OptimizerFactory> m_optimizer;
     std::optional<bool> m_initial_scenarios_as_copies;
+    std::optional<ViolationNorm> m_violation_norm;
 
     // Run-local state
     struct Recourse;
@@ -171,6 +173,10 @@ public:
     /** Whether the initial scenarios are added as copies of the second-stage problem (true, by default), or bound the
      *  master problem through a valid floor computed by solving the master problem over them once. */
     BendersCuts& with_initial_scenarios_as_copies(bool t_value);
+
+    /** The norm of the violation minimized by the phase one of an infeasible second stage (L1, by default); it gives
+     *  the feasibility cuts. */
+    BendersCuts& with_violation_norm(ViolationNorm t_norm);
 
     /** The number of pooled scenarios of the last run. */
     [[nodiscard]] unsigned int get_n_pooled_scenarios() const { return m_pool.size(); }

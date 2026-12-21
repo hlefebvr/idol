@@ -150,6 +150,7 @@ void write_json_output(idol::Model& t_model, const Arguments& t_args,
     json.field("pooled_separation", t_args.pooled_separation);
     json.field("cut_selection", t_args.cut_selection);
     json.field("pool_expansion", t_args.pool_expansion);
+    json.field("violation_norm", t_args.violation_norm);
     json.field("mountain_climbing", t_args.mountain_climbing);
     json.field("intermediate_scenarios", t_args.intermediate_scenarios);
     json.field("intermediate_cuts", t_args.intermediate_cuts);
