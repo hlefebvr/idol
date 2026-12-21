@@ -77,6 +77,7 @@ private:
     std::unique_ptr<OptimizerFactory> m_optimizer;
     std::optional<bool> m_initial_scenarios_as_copies;
     std::optional<ViolationNorm> m_violation_norm;
+    std::optional<bool> m_elastic_linking_rows_only;
 
     // Run-local state
     struct SecondStage;
@@ -180,6 +181,10 @@ public:
     /** The norm of the violation minimized by the phase one of an infeasible second stage (L1, by default); it gives
      *  the feasibility cuts. */
     BendersCuts& with_violation_norm(ViolationNorm t_norm);
+
+    /** The phase one relaxes only the rows with first-stage variables (all rows, by default); the other rows must
+     *  then be satisfiable for every scenario. */
+    BendersCuts& with_elastic_linking_rows_only(bool t_value);
 
     /** The number of pooled scenarios of the last run. */
     [[nodiscard]] unsigned int get_n_pooled_scenarios() const { return m_pool.size(); }

@@ -38,7 +38,8 @@ struct idol::Robust::CCG::BendersCuts::Recourse {
 idol::Robust::CCG::BendersCuts::BendersCuts(const BendersCuts &t_src)
     : m_optimizer(t_src.m_optimizer ? t_src.m_optimizer->clone() : nullptr),
       m_initial_scenarios_as_copies(t_src.m_initial_scenarios_as_copies),
-      m_violation_norm(t_src.m_violation_norm) {
+      m_violation_norm(t_src.m_violation_norm),
+      m_elastic_linking_rows_only(t_src.m_elastic_linking_rows_only) {
 
 }
 
@@ -63,6 +64,14 @@ idol::Robust::CCG::BendersCuts &idol::Robust::CCG::BendersCuts::with_violation_n
         throw Exception("The violation norm has already been configured.");
     }
     m_violation_norm = t_norm;
+    return *this;
+}
+
+idol::Robust::CCG::BendersCuts &idol::Robust::CCG::BendersCuts::with_elastic_linking_rows_only(bool t_value) {
+    if (m_elastic_linking_rows_only) {
+        throw Exception("The elastic rows have already been configured.");
+    }
+    m_elastic_linking_rows_only = t_value;
     return *this;
 }
 
@@ -211,6 +220,11 @@ void idol::Robust::CCG::BendersCuts::make_phase_one(SecondStage &t_lp) const {
     for (unsigned int r = 0, n = t_lp.rows.size() ; r < n ; ++r) {
         const auto type = parent.get_ctr_type(t_lp.sources[r]);
         LinExpr<Var> elastic = t_lp.second_stage[r];
+        const bool rigid = m_elastic_linking_rows_only.value_or(false) && !formulation.has_first_stage_variables(t_lp.sources[r]);
+        if (rigid) {
+            t_lp.phase_one_rows.emplace_back(phase_one.add_ctr(TempCtr(std::move(elastic), type, 0.)));
+            continue;
+        }
         if (type != GreaterOrEqual) {
             const auto slack = phase_one.add_var(0., Inf, Continuous, slack_cost, "__benders_slack_minus");
             elastic -= slack;

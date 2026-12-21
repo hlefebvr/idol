@@ -105,6 +105,32 @@ if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal" OR
     message(FATAL_ERROR "ADM with feasibility separation failed: ${status}\n${output}\n${error}")
 endif()
 
+# Feasibility cuts and separation relaxing only the capacity row; the flow row, with an uncertain demand, stays rigid.
+foreach(configuration "CCG|" "SICG|" "CCG|--elastic-rows;linking;--bound-provider;1" "SICG|--elastic-rows;linking;--bound-provider;1")
+    string(REPLACE "|" ";" fields "${configuration}")
+    list(GET fields 0 algorithm)
+    list(SUBLIST fields 1 -1 extra)
+    execute_process(COMMAND "${CLI}" robust solve "${ELASTIC_DATA}/model.mps"
+        --aux "${ELASTIC_DATA}/stages.aux" --par "${ELASTIC_DATA}/uncertainty.par"
+        --unc "${ELASTIC_DATA}/uncertainty.mps" --solver GLPK --time-limit 10
+        --algorithm ${algorithm} --separation D-MILP --separation-type feasibility --violation-norm linf
+        --zero-one-polytope ${extra}
+        RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+    if(NOT status EQUAL 0 OR NOT output MATCHES "Status: Optimal" OR
+       NOT output MATCHES "Best Obj.: 2" OR NOT output MATCHES "Best Bound: 2")
+        message(FATAL_ERROR "Elastic rows ${configuration} failed: ${status}\n${output}\n${error}")
+    endif()
+endforeach()
+
+execute_process(COMMAND "${CLI}" robust solve "${ELASTIC_DATA}/model.mps"
+    --aux "${ELASTIC_DATA}/stages.aux" --par "${ELASTIC_DATA}/uncertainty.par"
+    --unc "${ELASTIC_DATA}/uncertainty.mps" --solver GLPK --time-limit 10
+    --algorithm CCG --separation D-MILP --separation-type feasibility --zero-one-polytope --elastic-rows linking
+    RESULT_VARIABLE status OUTPUT_VARIABLE output ERROR_VARIABLE error)
+if(status EQUAL 0 OR NOT "${output}${error}" MATCHES "requires --bound-provider")
+    message(FATAL_ERROR "D-MILP with rigid rows accepted no dual bounds: ${status}\n${output}\n${error}")
+endif()
+
 foreach(configuration "Benders|off" "SICG|on")
     string(REPLACE "|" ";" fields "${configuration}")
     list(GET fields 0 algorithm)

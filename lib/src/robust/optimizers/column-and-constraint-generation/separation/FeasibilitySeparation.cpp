@@ -18,8 +18,71 @@ idol::Robust::CCG::FeasibilitySeparation::FeasibilitySeparation(const Feasibilit
       m_with_slack_variable_bounding(t_src.m_with_slack_variable_bounding),
       m_lazy_certification(t_src.m_lazy_certification),
       m_intrinsic_dual_bounds(t_src.m_intrinsic_dual_bounds),
-      m_violation_norm(t_src.m_violation_norm) {
+      m_violation_norm(t_src.m_violation_norm),
+      m_elastic_linking_rows_only(t_src.m_elastic_linking_rows_only),
+      m_rigid_row_dual_bounds(t_src.m_rigid_row_dual_bounds ? t_src.m_rigid_row_dual_bounds->clone() : nullptr) {
 
+}
+
+namespace {
+
+    // The duals of the rows with a unit-cost slack, and of the rows bounding the slacks by the largest one, lie in
+    // [-1, 1]; those of the rigid rows come from the user.
+    class ElasticDualBounds : public idol::Reformulators::KKT::BoundProvider {
+        std::function<bool(const idol::Ctr&)> m_is_rigid;
+        std::unique_ptr<idol::Reformulators::KKT::BoundProvider> m_rigid;
+    public:
+        ElasticDualBounds(std::function<bool(const idol::Ctr&)> t_is_rigid,
+                          const idol::Reformulators::KKT::BoundProvider* t_rigid)
+            : m_is_rigid(std::move(t_is_rigid)), m_rigid(t_rigid ? t_rigid->clone() : nullptr) {}
+
+        idol::Reformulators::KKT::BoundProvider& rigid(const idol::Ctr& t_ctr) {
+            if (!m_rigid) {
+                throw idol::Exception("No dual bound for row " + t_ctr.name() + ", which has no feasibility slack.");
+            }
+            return *m_rigid;
+        }
+
+        double get_ctr_dual_lb(const idol::Ctr& t_ctr) override { return m_is_rigid(t_ctr) ? rigid(t_ctr).get_ctr_dual_lb(t_ctr) : -1.; }
+        double get_ctr_dual_ub(const idol::Ctr& t_ctr) override { return m_is_rigid(t_ctr) ? rigid(t_ctr).get_ctr_dual_ub(t_ctr) : 1.; }
+        double get_ctr_slack_lb(const idol::Ctr& t_ctr) override { return m_is_rigid(t_ctr) ? rigid(t_ctr).get_ctr_slack_lb(t_ctr) : -1.; }
+        double get_ctr_slack_ub(const idol::Ctr& t_ctr) override { return m_is_rigid(t_ctr) ? rigid(t_ctr).get_ctr_slack_ub(t_ctr) : 1.; }
+        double get_var_lb_dual_ub(const idol::Var&) override { return 1.; }
+        double get_var_ub_dual_lb(const idol::Var&) override { return -1.; }
+
+        [[nodiscard]] BoundProvider* clone() const override { return new ElasticDualBounds(m_is_rigid, m_rigid.get()); }
+    };
+
+}
+
+bool idol::Robust::CCG::FeasibilitySeparation::is_rigid(const Ctr &t_ctr) const {
+    if (!m_elastic_linking_rows_only.value_or(false)) {
+        return false;
+    }
+    const auto& formulation = get_formulation();
+    return formulation.original_model().has(t_ctr) && !formulation.has_first_stage_variables(t_ctr);
+}
+
+idol::Robust::CCG::FeasibilitySeparation& idol::Robust::CCG::FeasibilitySeparation::with_elastic_linking_rows_only(bool t_value) {
+
+    if (m_elastic_linking_rows_only) {
+        throw Exception("The elastic rows have already been configured.");
+    }
+
+    m_elastic_linking_rows_only = t_value;
+
+    return *this;
+}
+
+idol::Robust::CCG::FeasibilitySeparation& idol::Robust::CCG::FeasibilitySeparation::with_rigid_row_dual_bounds(const Reformulators::KKT::BoundProvider& t_bounds) {
+
+    if (m_rigid_row_dual_bounds) {
+        throw Exception("The dual bounds of the rigid rows have already been configured.");
+    }
+
+    m_rigid_row_dual_bounds.reset(t_bounds.clone());
+
+    return *this;
 }
 
 idol::Robust::CCG::FeasibilitySeparation& idol::Robust::CCG::FeasibilitySeparation::with_bilevel_optimizer(const OptimizerFactory& t_optimizer) {
@@ -72,7 +135,12 @@ void idol::Robust::CCG::FeasibilitySeparation::operator()() {
     if (m_intrinsic_dual_bounds) {
         auto* dual = dynamic_cast<Bilevel::MinMax::Dualize*>(backend.get());
         if (!dual) { throw Exception("Intrinsic feasibility dual bounds require MinMax::Dualize."); }
-        dual->with_bound_provider(Reformulators::KKT::BoundProviderConstant(1.));
+        if (m_elastic_linking_rows_only.value_or(false)) {
+            dual->with_bound_provider(ElasticDualBounds([this](const Ctr& t_ctr) { return is_rigid(t_ctr); },
+                                                        m_rigid_row_dual_bounds.get()));
+        } else {
+            dual->with_bound_provider(Reformulators::KKT::BoundProviderConstant(1.));
+        }
     }
     model.use(*backend);
 
@@ -145,14 +213,16 @@ std::pair<idol::Model, idol::Bilevel::Description> idol::Robust::CCG::Feasibilit
     add_feasibility_slacks(result_model, result_description,
                            m_with_integer_slack_variables.value_or(false),
                            m_with_slack_variable_bounding.value_or(true),
-                           m_violation_norm.value_or(ViolationNorm::L1));
+                           m_violation_norm.value_or(ViolationNorm::L1),
+                           [this](const Ctr& t_ctr) { return is_rigid(t_ctr); });
 
     return { std::move(result_model), std::move(result_description) };
 }
 
 void idol::Robust::CCG::FeasibilitySeparation::add_feasibility_slacks(
         Model& result_model, Bilevel::Description& result_description,
-        bool t_integer_slacks, bool t_bound_slacks, ViolationNorm t_norm) {
+        bool t_integer_slacks, bool t_bound_slacks, ViolationNorm t_norm,
+        const std::function<bool(const Ctr&)>& t_is_rigid) {
 
     result_model.set_obj_expr(0);
     const double slack_cost = t_norm == ViolationNorm::L1 ? -1 : 0;
@@ -197,7 +267,7 @@ void idol::Robust::CCG::FeasibilitySeparation::add_feasibility_slacks(
 
     for (const auto& ctr : result_model.ctrs()) {
 
-        if (result_description.is_upper(ctr)) {
+        if (result_description.is_upper(ctr) || (t_is_rigid && t_is_rigid(ctr))) {
             continue;
         }
 

@@ -108,6 +108,20 @@ void idol::CCG::Formulation::parse_objective() {
 
 }
 
+bool idol::CCG::Formulation::has_first_stage_variables(const Ctr &t_ctr) const {
+    for (const auto& [var, coefficient] : m_parent.get_ctr_row(t_ctr)) {
+        if (m_bilevel_description.is_upper(var)) {
+            return true;
+        }
+    }
+    for (const auto& [var, coefficient] : m_robust_description.uncertain_mat_coeffs(t_ctr)) {
+        if (m_bilevel_description.is_upper(var)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void idol::CCG::Formulation::parse_constraints() {
 
     for (const auto& ctr : m_parent.ctrs()) {
