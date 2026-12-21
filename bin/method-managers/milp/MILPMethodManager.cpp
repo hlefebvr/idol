@@ -180,7 +180,7 @@ void MILPMethodManager::do_method_analysis(const std::vector<MILPMethod*>& metho
             }
             if (condition.requires_cplex) {
                 CHECK(
-                    false /* idol::Optimizers::Cplex::is_available(), */,
+                    idol::Optimizers::Cplex::is_available(),
                     "Requires Cplex to be installed."
                 );
             }
