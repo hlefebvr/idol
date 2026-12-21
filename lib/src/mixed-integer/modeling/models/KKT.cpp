@@ -65,9 +65,21 @@ void idol::Reformulators::KKT::use_inequality_dual_constraints() {
 
 void idol::Reformulators::KKT::throw_if_inequality_dual_constraints() const {
     if (m_use_inequality_dual_constraints) {
-        throw Exception("Bound duals were eliminated by use_inequality_dual_constraints(); "
-                        "KKT conditions need them.");
+        throw Exception("Bound duals are eliminated from the dual of variables with a single finite bound; "
+                        "they exist only once a KKT reformulation has been added.");
     }
+}
+
+void idol::Reformulators::KKT::use_bound_duals() {
+    if (!m_use_inequality_dual_constraints) {
+        return;
+    }
+    if (m_dual_exported) {
+        throw Exception("The dual has already been added without bound duals; the KKT reformulation needs them.");
+    }
+    m_use_inequality_dual_constraints = false;
+    create_dual_variables();
+    create_dual_constraints();
 }
 
 std::pair<double, double> idol::Reformulators::KKT::bounds_for_dual_variable(idol::CtrType t_type) const {
@@ -388,6 +400,7 @@ void idol::Reformulators::KKT::add_dual(idol::Model &t_destination, bool t_add_o
 }
 
 void idol::Reformulators::KKT::add_dual_variables(idol::Model &t_destination) {
+    m_dual_exported = true;
 
     for (const auto& opt_dual_var : m_dual_variables_for_constraints) {
         if (opt_dual_var.has_value()) {
@@ -416,6 +429,7 @@ void idol::Reformulators::KKT::add_dual_variables(idol::Model &t_destination) {
 }
 
 void idol::Reformulators::KKT::add_dual_constraints(idol::Model &t_destination) {
+    m_dual_exported = true;
 
     for (const auto& opt_dual_ctr : m_dual_constraints) {
         if (opt_dual_ctr.has_value()) {
@@ -430,6 +444,7 @@ void idol::Reformulators::KKT::add_dual_constraints(idol::Model &t_destination) 
 }
 
 void idol::Reformulators::KKT::add_dual_objective(idol::Model &t_destination) {
+    m_dual_exported = true;
     t_destination.set_obj_expr(t_destination.get_obj_expr() - m_dual_objective);
 }
 
@@ -565,7 +580,7 @@ void idol::Reformulators::KKT::add_strong_duality_reformulation(idol::Model &t_d
 void idol::Reformulators::KKT::add_kkt_reformulation(idol::Model &t_destination,
                                                      bool t_use_sos1) {
 
-    throw_if_inequality_dual_constraints();
+    use_bound_duals();
 
     add_primal_variables(t_destination);
     add_dual_variables(t_destination);
@@ -654,7 +669,7 @@ void idol::Reformulators::KKT::add_kkt_reformulation(idol::Model &t_destination,
 void idol::Reformulators::KKT::add_kkt_reformulation(idol::Model &t_destination,
                                                      idol::Reformulators::KKT::BoundProvider &t_bound_provider) {
 
-    throw_if_inequality_dual_constraints();
+    use_bound_duals();
 
     add_primal_variables(t_destination);
     add_dual_variables(t_destination);

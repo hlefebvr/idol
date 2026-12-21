@@ -29,7 +29,8 @@ class idol::Reformulators::KKT {
     const Model& m_primal;
     const QuadExpr<Var, double>& m_primal_objective;
     std::string m_prefix;
-    bool m_use_inequality_dual_constraints = false;
+    bool m_use_inequality_dual_constraints = true;
+    bool m_dual_exported = false;
 
     std::function<bool(const Var&)> m_primal_variable_indicator;
     std::function<bool(const Ctr&)> m_primal_constraint_indicator;
@@ -48,6 +49,7 @@ class idol::Reformulators::KKT {
     [[nodiscard]] std::pair<double, double> bounds_for_dual_variable(idol::CtrType t_type) const;
     void create_dual_constraints();
     void throw_if_inequality_dual_constraints() const;
+    void use_bound_duals();
 public:
     class BoundProvider;
     class BoundProviderMap;
@@ -69,9 +71,9 @@ public:
     void set_prefix(std::string t_prefix) { m_prefix = std::move(t_prefix); }
 
     /**
-     * Writes the dual constraint of each variable with exactly one finite bound as an inequality,
-     * without a dual variable for that bound. The dual is equivalent and smaller, but the
-     * KKT reformulations, which need the bound duals for complementarity, become unavailable.
+     * The dual constraint of each variable with exactly one finite bound is written as an inequality, without a dual
+     * variable for that bound (the default). The KKT reformulations, whose complementarity constraints need the bound
+     * duals, switch to the form with bound duals by themselves.
      */
     void use_inequality_dual_constraints();
 
