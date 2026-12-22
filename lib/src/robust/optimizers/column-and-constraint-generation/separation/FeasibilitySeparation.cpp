@@ -227,9 +227,10 @@ void idol::Robust::CCG::FeasibilitySeparation::add_feasibility_slacks(
     result_model.set_obj_expr(0);
     const double slack_cost = t_norm == ViolationNorm::L1 ? -1 : 0;
     std::vector<Var> slacks;
+    LinExpr<Ctr> largest_column; // with LInf, the inequality rows share the largest slack directly
     double largest_slack_ub = 0.;
 
-    const auto add_slack = [&](const Ctr& t_ctr, double t_coeff) {
+    const auto add_slack = [&](const Ctr& t_ctr, double t_coeff, bool t_shared) {
 
         const double rhs = result_model.get_ctr_rhs(t_ctr);
         const auto& row = result_model.get_ctr_row(t_ctr);
@@ -254,11 +255,16 @@ void idol::Robust::CCG::FeasibilitySeparation::add_feasibility_slacks(
             slack_ub = t_coeff < 0 ? std::max(0., U - rhs) : std::max(0., rhs - L);
         }
 
+        largest_slack_ub = std::max(largest_slack_ub, slack_ub);
+        if (t_shared) {
+            largest_column += t_coeff * t_ctr;
+            return;
+        }
+
         LinExpr<Ctr> column = t_coeff * t_ctr;
         auto name = "__slack_" + t_ctr.name() + (t_coeff < 0 ? "_le" : "_ge");
         const auto type = t_integer_slacks ? Integer : Continuous;
         // With LInf, slack <= t, so only t needs the bound.
-        largest_slack_ub = std::max(largest_slack_ub, slack_ub);
         const double ub = t_norm == ViolationNorm::L1 ? slack_ub : Inf;
         const auto slack = result_model.add_var(0, ub, type, slack_cost, std::move(column), std::move(name));
         result_description.make_lower_level(slack);
@@ -274,9 +280,10 @@ void idol::Robust::CCG::FeasibilitySeparation::add_feasibility_slacks(
         const auto type = result_model.get_ctr_type(ctr);
 
         switch (type) {
-        case GreaterOrEqual: add_slack(ctr, 1); break;
-        case LessOrEqual: add_slack(ctr, -1); break;
-        case Equal: { add_slack(ctr, 1); add_slack(ctr, -1); } break;
+        // With LInf, an inequality row is relaxed by t itself; an equality row by two slacks below t.
+        case GreaterOrEqual: add_slack(ctr, 1, t_norm == ViolationNorm::LInf); break;
+        case LessOrEqual: add_slack(ctr, -1, t_norm == ViolationNorm::LInf); break;
+        case Equal: { add_slack(ctr, 1, false); add_slack(ctr, -1, false); } break;
         }
 
     }
@@ -284,7 +291,7 @@ void idol::Robust::CCG::FeasibilitySeparation::add_feasibility_slacks(
     if (t_norm == ViolationNorm::LInf) {
         // min t  s.t.  slack <= t: the dual of t normalizes the duals of the rows by their l1 norm.
         const auto type = t_integer_slacks ? Integer : Continuous;
-        const auto largest = result_model.add_var(0, largest_slack_ub, type, -1, LinExpr<Ctr>(), "__slack_largest");
+        const auto largest = result_model.add_var(0, largest_slack_ub, type, -1, std::move(largest_column), "__slack_largest");
         result_description.make_lower_level(largest);
         for (const auto& slack : slacks) {
             const auto ctr = result_model.add_ctr(slack - largest <= 0, "__slack_below_largest_" + slack.name());

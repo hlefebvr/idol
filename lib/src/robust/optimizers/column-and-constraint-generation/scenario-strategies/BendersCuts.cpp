@@ -206,7 +206,7 @@ std::shared_ptr<idol::Robust::CCG::BendersCuts::Recourse> idol::Robust::CCG::Ben
 void idol::Robust::CCG::BendersCuts::make_phase_one(SecondStage &t_lp) const {
 
     // min total slack  s.t.  W_r(u) y - s <= rhs, W_r(u) y + s >= rhs, or W_r(u) y + s+ - s- = rhs, s >= 0.
-    // With the LInf norm: min t  s.t.  the same rows, s <= t.
+    // With the LInf norm: min t  s.t.  W_r(u) y - t <= rhs, W_r(u) y + t >= rhs, or W_r(u) y + s+ - s- = rhs, s <= t.
     const auto& formulation = get_formulation();
     const double slack_cost = m_violation_norm.value_or(ViolationNorm::L1) == ViolationNorm::L1 ? 1. : 0.;
     const auto& parent = formulation.original_model();
@@ -216,12 +216,25 @@ void idol::Robust::CCG::BendersCuts::make_phase_one(SecondStage &t_lp) const {
     for (const auto& var : formulation.second_stage_variables()) {
         phase_one.add(var, TempVar(parent.get_var_lb(var), parent.get_var_ub(var), Continuous, 0., LinExpr<Ctr>()));
     }
+    std::optional<Var> largest;
+    if (slack_cost == 0.) {
+        largest = phase_one.add_var(0., Inf, Continuous, 1., "__benders_slack_largest");
+    }
     std::vector<Var> slacks;
     for (unsigned int r = 0, n = t_lp.rows.size() ; r < n ; ++r) {
         const auto type = parent.get_ctr_type(t_lp.sources[r]);
         LinExpr<Var> elastic = t_lp.second_stage[r];
         const bool rigid = m_elastic_linking_rows_only.value_or(false) && !formulation.has_first_stage_variables(t_lp.sources[r]);
         if (rigid) {
+            t_lp.phase_one_rows.emplace_back(phase_one.add_ctr(TempCtr(std::move(elastic), type, 0.)));
+            continue;
+        }
+        if (largest && type == LessOrEqual) {
+            elastic -= *largest;
+        } else if (largest && type == GreaterOrEqual) {
+            elastic += *largest;
+        }
+        if (largest && type != Equal) {
             t_lp.phase_one_rows.emplace_back(phase_one.add_ctr(TempCtr(std::move(elastic), type, 0.)));
             continue;
         }
@@ -238,10 +251,9 @@ void idol::Robust::CCG::BendersCuts::make_phase_one(SecondStage &t_lp) const {
         // The right-hand sides are set before each solve.
         t_lp.phase_one_rows.emplace_back(phase_one.add_ctr(TempCtr(std::move(elastic), type, 0.)));
     }
-    if (slack_cost == 0.) {
-        const auto largest = phase_one.add_var(0., Inf, Continuous, 1., "__benders_slack_largest");
+    if (largest) {
         for (const auto& slack : slacks) {
-            phase_one.add_ctr(slack - largest <= 0);
+            phase_one.add_ctr(slack - *largest <= 0);
         }
     }
     phase_one.use(optimizer());
