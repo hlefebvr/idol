@@ -150,6 +150,9 @@ void idol::Optimizers::Robust::MaxMin::DantzigWolfe::build_pricing() {
     m_M = (m_upper - m_lower) + std::max(1., 1e-6 * std::max({ 1., std::abs(m_upper), std::abs(m_lower) }));
 
     m_pricing->use(*m_sub_problem_optimizer_factory);
+    // The column generation stops when the pricing bound is within 1e-6 (1 + |pi|) of pi: a relative gap of the
+    // pricing solver (1e-4 by default) would leave it Unknown at every node.
+    m_pricing->optimizer().set_tol_mip_relative_gap(0.);
 
 }
 
