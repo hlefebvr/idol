@@ -63,7 +63,9 @@ public:
      */
     FeasibilitySeparation& with_elastic_linking_rows_only(bool t_value);
 
-    /** Bounds on the duals of the rows without slack, for intrinsic dual bounds with elastic linking rows only. */
+    /** Bounds on the duals of the rows without slack, for intrinsic dual bounds with elastic linking rows only. They
+     *  must be valid for the violation norm: with LInf the duals of the relaxed rows sum to at most one in absolute
+     *  value, with L1 each is at most one. */
     FeasibilitySeparation& with_rigid_row_dual_bounds(const Reformulators::KKT::BoundProvider& t_bounds);
 
     /** Converts a continuous-recourse separation problem into its feasibility-slack problem: the follower minimizes
