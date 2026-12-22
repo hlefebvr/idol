@@ -9,29 +9,37 @@
 #include "idol/general/optimizers/NestedOptimizer.h"
 #include "idol/mixed-integer/modeling/variables/TempVar.h"
 
-// The second-stage linear program of a scenario, kept across master solutions: only its right-hand sides change.
-struct idol::Robust::CCG::BendersCuts::Recourse {
-    Point<Var> scenario;
-    Model model;                               // min q(u) y  s.t.  W_r(u) y (type) b_r(u) - t_r(u) x^
+// The second-stage linear program min q(u) y  s.t.  W_r(u) y (type) b_r(u) - t_r(u) x^, kept across master solutions:
+// the right-hand sides are set before each solve. With a fixed recourse (W and q independent of u), all scenarios share
+// one; otherwise each scenario has its own.
+struct idol::Robust::CCG::BendersCuts::SecondStage {
+    Model model;
     std::unique_ptr<Model> phase_one;          // the same rows, relaxed by slack variables, min total slack (lazy)
     std::vector<Ctr> sources;                  // rows of the original model
     std::vector<Ctr> rows;
     std::vector<LinExpr<Var>> second_stage;    // W_r(u)
     std::vector<Ctr> phase_one_rows;
+
+    explicit SecondStage(Env& t_env) : model(t_env) {}
+};
+
+// A scenario: its data in the rows of the second-stage problem, and the duals of its last cut.
+struct idol::Robust::CCG::BendersCuts::Recourse {
+    Point<Var> scenario;
+    std::shared_ptr<SecondStage> lp;
     std::vector<LinExpr<Var>> first_stage;     // t_r(u)
     std::vector<double> rhs;                   // b_r(u)
     LinExpr<Var> first_stage_cost;             // c(u)
     std::vector<double> duals;                 // duals of the last solve (phase one if infeasible)
     std::unique_ptr<MountainClimbing> mountain_climbing; // built on first use
     bool last_feasible = true;
-
-    explicit Recourse(Env& t_env) : model(t_env) {}
 };
 
 idol::Robust::CCG::BendersCuts::BendersCuts(const BendersCuts &t_src)
     : m_optimizer(t_src.m_optimizer ? t_src.m_optimizer->clone() : nullptr),
       m_initial_scenarios_as_copies(t_src.m_initial_scenarios_as_copies),
-      m_violation_norm(t_src.m_violation_norm) {
+      m_violation_norm(t_src.m_violation_norm),
+      m_elastic_linking_rows_only(t_src.m_elastic_linking_rows_only) {
 
 }
 
@@ -59,6 +67,14 @@ idol::Robust::CCG::BendersCuts &idol::Robust::CCG::BendersCuts::with_violation_n
     return *this;
 }
 
+idol::Robust::CCG::BendersCuts &idol::Robust::CCG::BendersCuts::with_elastic_linking_rows_only(bool t_value) {
+    if (m_elastic_linking_rows_only) {
+        throw Exception("The elastic rows have already been configured.");
+    }
+    m_elastic_linking_rows_only = t_value;
+    return *this;
+}
+
 const idol::OptimizerFactory &idol::Robust::CCG::BendersCuts::optimizer() const {
     return m_optimizer ? *m_optimizer : get_master_optimizer();
 }
@@ -66,6 +82,7 @@ const idol::OptimizerFactory &idol::Robust::CCG::BendersCuts::optimizer() const 
 void idol::Robust::CCG::BendersCuts::initialize() {
     m_pool.clear();
     m_candidates.clear();
+    m_shared_second_stage.reset();
     m_pending_initial_scenarios.clear();
     m_n_cuts = 0;
     m_n_recourse_solves = 0;
@@ -93,26 +110,51 @@ void idol::Robust::CCG::BendersCuts::check_applicability() const {
     }
 }
 
-std::shared_ptr<idol::Robust::CCG::BendersCuts::Recourse> idol::Robust::CCG::BendersCuts::make_recourse(const Point<Var> &t_scenario) const {
+bool idol::Robust::CCG::BendersCuts::has_fixed_recourse() const {
+    const auto& robust = get_parent().get_robust_description();
+    const auto& bilevel = get_parent().get_bilevel_description();
+    for (const auto& ctr : get_formulation().second_stage_constraints()) {
+        for (const auto& [var, coefficient] : robust.uncertain_mat_coeffs(ctr)) {
+            if (bilevel.is_lower(var)) {
+                return false;
+            }
+        }
+    }
+    for (const auto& [var, coefficient] : robust.uncertain_obj()) {
+        if (bilevel.is_lower(var)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::shared_ptr<idol::Robust::CCG::BendersCuts::Recourse> idol::Robust::CCG::BendersCuts::make_recourse(const Point<Var> &t_scenario) {
 
     const auto& formulation = get_formulation();
     const auto& parent = formulation.original_model();
     const auto& robust = get_parent().get_robust_description();
     const auto& bilevel = get_parent().get_bilevel_description();
 
-    auto result = std::make_shared<Recourse>(parent.env());
+    auto result = std::make_shared<Recourse>();
     result->scenario = t_scenario;
 
+    const bool fixed_recourse = has_fixed_recourse();
+    const bool build = !fixed_recourse || !m_shared_second_stage;
+    result->lp = build ? std::make_shared<SecondStage>(parent.env()) : m_shared_second_stage;
+    auto& lp = *result->lp;
+
     // Second-stage variables, with their (possibly uncertain) costs.
-    for (const auto& var : formulation.second_stage_variables()) {
-        result->model.add(var, TempVar(parent.get_var_lb(var), parent.get_var_ub(var), Continuous, parent.get_var_obj(var), LinExpr<Ctr>()));
+    if (build) {
+        for (const auto& var : formulation.second_stage_variables()) {
+            lp.model.add(var, TempVar(parent.get_var_lb(var), parent.get_var_ub(var), Continuous, parent.get_var_obj(var), LinExpr<Ctr>()));
+        }
     }
     for (const auto& [var, coefficient] : robust.uncertain_obj()) {
         const double value = evaluate(coefficient, t_scenario);
         if (bilevel.is_upper(var)) {
             result->first_stage_cost += value * var;
         } else {
-            result->model.set_var_obj(var, result->model.get_var_obj(var) + value);
+            lp.model.set_var_obj(var, lp.model.get_var_obj(var) + value);
         }
     }
 
@@ -126,44 +168,76 @@ std::shared_ptr<idol::Robust::CCG::BendersCuts::Recourse> idol::Robust::CCG::Ben
 
         LinExpr<Var> second_stage, first_stage;
         for (const auto& [var, coefficient] : parent.get_ctr_row(ctr)) {
-            (bilevel.is_upper(var) ? first_stage : second_stage) += coefficient * var;
+            if (bilevel.is_upper(var)) {
+                first_stage += coefficient * var;
+            } else if (build) {
+                second_stage += coefficient * var;
+            }
         }
         for (const auto& [var, coefficient] : robust.uncertain_mat_coeffs(ctr)) {
-            (bilevel.is_upper(var) ? first_stage : second_stage) += evaluate(coefficient, t_scenario) * var;
+            if (bilevel.is_upper(var)) {
+                first_stage += evaluate(coefficient, t_scenario) * var;
+            } else if (build) {
+                second_stage += evaluate(coefficient, t_scenario) * var;
+            }
         }
 
-        const auto type = parent.get_ctr_type(ctr);
         const double rhs = parent.get_ctr_rhs(ctr) + evaluate(robust.uncertain_rhs(ctr), t_scenario);
 
-        result->sources.emplace_back(ctr);
-        result->rows.emplace_back(result->model.add_ctr(TempCtr(LinExpr<Var>(second_stage), type, rhs)));
-        result->second_stage.emplace_back(std::move(second_stage));
+        if (build) {
+            lp.sources.emplace_back(ctr);
+            lp.rows.emplace_back(lp.model.add_ctr(TempCtr(LinExpr<Var>(second_stage), parent.get_ctr_type(ctr), rhs)));
+            lp.second_stage.emplace_back(std::move(second_stage));
+        }
         result->first_stage.emplace_back(std::move(first_stage));
         result->rhs.emplace_back(rhs);
     }
 
-    result->model.use(optimizer());
+    if (build) {
+        lp.model.use(optimizer());
+    }
+    if (fixed_recourse) {
+        m_shared_second_stage = result->lp;
+    }
 
     return result;
 }
 
-void idol::Robust::CCG::BendersCuts::make_phase_one(Recourse &t_recourse) const {
+void idol::Robust::CCG::BendersCuts::make_phase_one(SecondStage &t_lp) const {
 
     // min total slack  s.t.  W_r(u) y - s <= rhs, W_r(u) y + s >= rhs, or W_r(u) y + s+ - s- = rhs, s >= 0.
-    // With the LInf norm: min t  s.t.  the same rows, s <= t.
+    // With the LInf norm: min t  s.t.  W_r(u) y - t <= rhs, W_r(u) y + t >= rhs, or W_r(u) y + s+ - s- = rhs, s <= t.
     const auto& formulation = get_formulation();
     const double slack_cost = m_violation_norm.value_or(ViolationNorm::L1) == ViolationNorm::L1 ? 1. : 0.;
     const auto& parent = formulation.original_model();
 
-    t_recourse.phase_one = std::make_unique<Model>(parent.env());
-    auto& phase_one = *t_recourse.phase_one;
+    t_lp.phase_one = std::make_unique<Model>(parent.env());
+    auto& phase_one = *t_lp.phase_one;
     for (const auto& var : formulation.second_stage_variables()) {
         phase_one.add(var, TempVar(parent.get_var_lb(var), parent.get_var_ub(var), Continuous, 0., LinExpr<Ctr>()));
     }
+    std::optional<Var> largest;
+    if (slack_cost == 0.) {
+        largest = phase_one.add_var(0., Inf, Continuous, 1., "__benders_slack_largest");
+    }
     std::vector<Var> slacks;
-    for (unsigned int r = 0, n = t_recourse.rows.size() ; r < n ; ++r) {
-        const auto type = parent.get_ctr_type(t_recourse.sources[r]);
-        LinExpr<Var> elastic = t_recourse.second_stage[r];
+    for (unsigned int r = 0, n = t_lp.rows.size() ; r < n ; ++r) {
+        const auto type = parent.get_ctr_type(t_lp.sources[r]);
+        LinExpr<Var> elastic = t_lp.second_stage[r];
+        const bool rigid = m_elastic_linking_rows_only.value_or(false) && !formulation.has_first_stage_variables(t_lp.sources[r]);
+        if (rigid) {
+            t_lp.phase_one_rows.emplace_back(phase_one.add_ctr(TempCtr(std::move(elastic), type, 0.)));
+            continue;
+        }
+        if (largest && type == LessOrEqual) {
+            elastic -= *largest;
+        } else if (largest && type == GreaterOrEqual) {
+            elastic += *largest;
+        }
+        if (largest && type != Equal) {
+            t_lp.phase_one_rows.emplace_back(phase_one.add_ctr(TempCtr(std::move(elastic), type, 0.)));
+            continue;
+        }
         if (type != GreaterOrEqual) {
             const auto slack = phase_one.add_var(0., Inf, Continuous, slack_cost, "__benders_slack_minus");
             elastic -= slack;
@@ -174,12 +248,12 @@ void idol::Robust::CCG::BendersCuts::make_phase_one(Recourse &t_recourse) const 
             elastic += slack;
             slacks.emplace_back(slack);
         }
-        t_recourse.phase_one_rows.emplace_back(phase_one.add_ctr(TempCtr(std::move(elastic), type, t_recourse.rhs[r])));
+        // The right-hand sides are set before each solve.
+        t_lp.phase_one_rows.emplace_back(phase_one.add_ctr(TempCtr(std::move(elastic), type, 0.)));
     }
-    if (slack_cost == 0.) {
-        const auto largest = phase_one.add_var(0., Inf, Continuous, 1., "__benders_slack_largest");
+    if (largest) {
         for (const auto& slack : slacks) {
-            phase_one.add_ctr(slack - largest <= 0);
+            phase_one.add_ctr(slack - *largest <= 0);
         }
     }
     phase_one.use(optimizer());
@@ -241,30 +315,31 @@ idol::Robust::CCG::BendersCuts::compute_cut(Recourse &t_recourse, const PrimalPo
 
     const auto& parent = get_parent();
 
+    auto& lp = *t_recourse.lp;
     std::vector<double> first_stage_values;
-    first_stage_values.reserve(t_recourse.rows.size());
-    for (unsigned int r = 0, n = t_recourse.rows.size() ; r < n ; ++r) {
+    first_stage_values.reserve(lp.rows.size());
+    for (unsigned int r = 0, n = lp.rows.size() ; r < n ; ++r) {
         const double value = evaluate(t_recourse.first_stage[r], t_first_stage);
         first_stage_values.emplace_back(value);
-        t_recourse.model.set_ctr_rhs(t_recourse.rows[r], t_recourse.rhs[r] - value);
+        lp.model.set_ctr_rhs(lp.rows[r], t_recourse.rhs[r] - value);
     }
 
     ++m_n_recourse_solves;
-    parent.manage_sub_solver_tolerances(t_recourse.model.optimizer());
-    with_nested_resource_limits(parent, t_recourse.model.optimizer(), [&] { t_recourse.model.optimize(); });
-    const auto status = t_recourse.model.get_status();
+    parent.manage_sub_solver_tolerances(lp.model.optimizer());
+    with_nested_resource_limits(parent, lp.model.optimizer(), [&] { lp.model.optimize(); });
+    const auto status = lp.model.get_status();
 
-    Model* solved = &t_recourse.model;
-    const std::vector<Ctr>* rows = &t_recourse.rows;
+    Model* solved = &lp.model;
+    const std::vector<Ctr>* rows = &lp.rows;
     Cut result;
 
     if (status == Infeasible || status == InfOrUnbnd) {
-        if (!t_recourse.phase_one) {
-            make_phase_one(t_recourse);
+        if (!lp.phase_one) {
+            make_phase_one(lp);
         }
-        auto& phase_one = *t_recourse.phase_one;
-        for (unsigned int r = 0, n = t_recourse.rows.size() ; r < n ; ++r) {
-            phase_one.set_ctr_rhs(t_recourse.phase_one_rows[r], t_recourse.rhs[r] - first_stage_values[r]);
+        auto& phase_one = *lp.phase_one;
+        for (unsigned int r = 0, n = lp.rows.size() ; r < n ; ++r) {
+            phase_one.set_ctr_rhs(lp.phase_one_rows[r], t_recourse.rhs[r] - first_stage_values[r]);
         }
         ++m_n_recourse_solves;
         parent.manage_sub_solver_tolerances(phase_one.optimizer());
@@ -278,13 +353,13 @@ idol::Robust::CCG::BendersCuts::compute_cut(Recourse &t_recourse, const PrimalPo
                             "problem that is bounded below.");
         }
         solved = &phase_one;
-        rows = &t_recourse.phase_one_rows;
+        rows = &lp.phase_one_rows;
         result.feasibility = true;
     } else if (status == Unbounded) {
         throw Exception("The second-stage problem of a scenario is unbounded; Benders cuts require a second-stage "
                         "problem that is bounded below.");
     } else if (status != Optimal) {
-        stop(t_recourse.model.get_reason());
+        stop(lp.model.get_reason());
         return std::nullopt;
     }
 
@@ -445,12 +520,12 @@ idol::Robust::CCG::BendersCuts::cut_at(unsigned int t_index, const Cut &t_cut, c
     Cut result;
     result.feasibility = t_cut.feasibility;
     result.constant = t_cut.constant;
-    for (unsigned int r = 0, n = recourse.sources.size() ; r < n ; ++r) {
+    for (unsigned int r = 0, n = recourse.lp->sources.size() ; r < n ; ++r) {
         const double dual = recourse.duals.empty() ? 0. : recourse.duals[r];
         if (dual == 0.) {
             continue;
         }
-        auto [first_stage, rhs] = row_at(recourse.sources[r], t_scenario);
+        auto [first_stage, rhs] = row_at(recourse.lp->sources[r], t_scenario);
         result.constant += dual * (rhs - recourse.rhs[r]);
         result.first_stage -= dual * first_stage;
     }
@@ -487,12 +562,12 @@ idol::AffExpr<idol::Var> idol::Robust::CCG::BendersCuts::scenario_objective(unsi
 
     // sum_r pi_r (b_r(u) - t_r(u) x^) [+ c(u) x^], an affine function of the uncertainty u.
     AffExpr<Var> result;
-    for (unsigned int r = 0, n = recourse.sources.size() ; r < n ; ++r) {
+    for (unsigned int r = 0, n = recourse.lp->sources.size() ; r < n ; ++r) {
         const double dual = recourse.duals.empty() ? 0. : recourse.duals[r];
         if (dual == 0.) {
             continue;
         }
-        const auto& ctr = recourse.sources[r];
+        const auto& ctr = recourse.lp->sources[r];
         double nominal = parent.get_ctr_rhs(ctr);
         for (const auto& [var, coefficient] : parent.get_ctr_row(ctr)) {
             if (bilevel.is_upper(var)) {
@@ -618,7 +693,7 @@ void idol::Robust::CCG::BendersCuts::check_mountain_climbing(const Recourse &t_r
     const auto& bilevel = get_parent().get_bilevel_description();
 
     // The dual feasible set must not depend on the uncertainty, so that every dual point gives a valid cut.
-    for (const auto& ctr : t_recourse.sources) {
+    for (const auto& ctr : t_recourse.lp->sources) {
         for (const auto& [var, coefficient] : robust.uncertain_mat_coeffs(ctr)) {
             if (bilevel.is_lower(var)) {
                 throw Exception("Mountain climbing requires second-stage coefficients that do not depend on the uncertainty.");
@@ -706,11 +781,11 @@ idol::Robust::CCG::BendersCuts::mountain_climbing_problem(unsigned int t_index, 
         result.uncertainty.emplace_back(var);
         result.initial_scenario.set(var, recourse.scenario.get(var));
     }
-    result.sources = recourse.sources;
+    result.sources = recourse.lp->sources;
 
     // Row duals, of the sign of a minimization dual: >= rows: pi >= 0;  <= rows: pi <= 0;  = rows: pi free.
-    for (unsigned int r = 0, n = recourse.sources.size() ; r < n ; ++r) {
-        const auto& ctr = recourse.sources[r];
+    for (unsigned int r = 0, n = recourse.lp->sources.size() ; r < n ; ++r) {
+        const auto& ctr = recourse.lp->sources[r];
         const auto type = parent.get_ctr_type(ctr);
         const double lb = type == GreaterOrEqual ? 0. : -Inf;
         const double ub = type == LessOrEqual ? 0. : Inf;
@@ -724,8 +799,8 @@ idol::Robust::CCG::BendersCuts::mountain_climbing_problem(unsigned int t_index, 
     // beta_j <= 0 for a finite upper bound, which add alpha_j l_j + beta_j u_j to the dual objective.
     for (const auto& var : formulation.second_stage_variables()) {
         LinExpr<Var> lhs;
-        for (unsigned int r = 0, n = recourse.sources.size() ; r < n ; ++r) {
-            const double coefficient = parent.get_ctr_row(recourse.sources[r]).get(var);
+        for (unsigned int r = 0, n = recourse.lp->sources.size() ; r < n ; ++r) {
+            const double coefficient = parent.get_ctr_row(recourse.lp->sources[r]).get(var);
             if (coefficient != 0.) {
                 lhs += coefficient * result.row_duals[r];
             }

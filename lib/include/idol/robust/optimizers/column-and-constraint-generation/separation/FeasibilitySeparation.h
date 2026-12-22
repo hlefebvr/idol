@@ -7,6 +7,8 @@
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/Separation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/ViolationNorm.h"
+#include "idol/mixed-integer/modeling/models/KKT.h"
+#include <functional>
 
 namespace idol::Robust::CCG {
     class FeasibilitySeparation;
@@ -19,6 +21,10 @@ class idol::Robust::CCG::FeasibilitySeparation : public idol::Robust::CCG::Separ
     std::optional<bool> m_lazy_certification;
     bool m_intrinsic_dual_bounds = false;
     std::optional<ViolationNorm> m_violation_norm;
+    std::optional<bool> m_elastic_linking_rows_only;
+    std::unique_ptr<Reformulators::KKT::BoundProvider> m_rigid_row_dual_bounds;
+
+    [[nodiscard]] bool is_rigid(const Ctr& t_ctr) const;
 
     FeasibilitySeparation(const FeasibilitySeparation& t_src);
 public:
@@ -50,11 +56,25 @@ public:
     /** The norm of the violation that the separation maximizes (L1, by default). */
     FeasibilitySeparation& with_violation_norm(ViolationNorm t_norm);
 
+    /**
+     * Relaxes only the second-stage rows with first-stage variables (all rows, by default). The other rows must then
+     * be satisfiable for every scenario, or the separation problem has no optimal solution. Their duals are no longer
+     * bounded by the slack costs: with intrinsic dual bounds, they are taken from with_rigid_row_dual_bounds.
+     */
+    FeasibilitySeparation& with_elastic_linking_rows_only(bool t_value);
+
+    /** Bounds on the duals of the rows without slack, for intrinsic dual bounds with elastic linking rows only. They
+     *  must be valid for the violation norm: with LInf the duals of the relaxed rows sum to at most one in absolute
+     *  value, with L1 each is at most one. */
+    FeasibilitySeparation& with_rigid_row_dual_bounds(const Reformulators::KKT::BoundProvider& t_bounds);
+
     /** Converts a continuous-recourse separation problem into its feasibility-slack problem: the follower minimizes
-     *  the sum of the slacks (L1) or the largest slack (LInf). */
+     *  the sum of the slacks (L1) or the largest slack (LInf) of the lower-level rows; with t_is_rigid, only of the
+     *  rows that are not rigid. */
     static void add_feasibility_slacks(Model& t_model, Bilevel::Description& t_description,
                                        bool t_integer_slacks = false, bool t_bound_slacks = false,
-                                       ViolationNorm t_norm = ViolationNorm::L1);
+                                       ViolationNorm t_norm = ViolationNorm::L1,
+                                       const std::function<bool(const Ctr&)>& t_is_rigid = {});
 
     std::pair<idol::Model, idol::Bilevel::Description> build_separation_problem() override;
 };

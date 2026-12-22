@@ -77,9 +77,12 @@ private:
     std::unique_ptr<OptimizerFactory> m_optimizer;
     std::optional<bool> m_initial_scenarios_as_copies;
     std::optional<ViolationNorm> m_violation_norm;
+    std::optional<bool> m_elastic_linking_rows_only;
 
     // Run-local state
+    struct SecondStage;
     struct Recourse;
+    std::shared_ptr<SecondStage> m_shared_second_stage; // with a fixed recourse, the second-stage problem of every scenario
     std::vector<std::shared_ptr<Recourse>> m_pool;
     std::vector<std::shared_ptr<Recourse>> m_candidates; // scenarios proposed by cut selection but not pooled
     unsigned int m_n_cuts = 0;
@@ -93,8 +96,9 @@ private:
 
     [[nodiscard]] const OptimizerFactory& optimizer() const;
     void check_applicability() const;
-    std::shared_ptr<Recourse> make_recourse(const Point<Var>& t_scenario) const;
-    void make_phase_one(Recourse& t_recourse) const;
+    [[nodiscard]] bool has_fixed_recourse() const;
+    std::shared_ptr<Recourse> make_recourse(const Point<Var>& t_scenario);
+    void make_phase_one(SecondStage& t_lp) const;
     [[nodiscard]] bool has_second_stage(const Ctr& t_ctr) const;
     std::shared_ptr<Recourse> find(const std::vector<std::shared_ptr<Recourse>>& t_recourses, const Point<Var>& t_scenario) const;
     void add_uncertain_first_stage_constraints(const Point<Var>& t_scenario) const;
@@ -177,6 +181,10 @@ public:
     /** The norm of the violation minimized by the phase one of an infeasible second stage (L1, by default); it gives
      *  the feasibility cuts. */
     BendersCuts& with_violation_norm(ViolationNorm t_norm);
+
+    /** The phase one relaxes only the rows with first-stage variables (all rows, by default); the other rows must
+     *  then be satisfiable for every scenario. */
+    BendersCuts& with_elastic_linking_rows_only(bool t_value);
 
     /** The number of pooled scenarios of the last run. */
     [[nodiscard]] unsigned int get_n_pooled_scenarios() const { return m_pool.size(); }

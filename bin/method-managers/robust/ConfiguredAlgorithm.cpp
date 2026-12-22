@@ -356,6 +356,14 @@ void add_sequential(idol::Robust::ColumnAndConstraintGeneration& t_ccg,
         separation.with_bounds_on_slack_variables(t_manager.stage_analysis().second_stage.all_bounded);
         separation.with_integer_slack_variables(separation_type(t_feasibility) == T::MibS);
         if (!args.violation_norm.empty()) { separation.with_violation_norm(violation_norm(args.violation_norm)); }
+        if (args.elastic_rows == "linking") {
+            separation.with_elastic_linking_rows_only(true);
+            if (intrinsic_dual_bounds) {
+                require(!args.bound_provider.empty(),
+                        "D-MILP with --elastic-rows linking requires --bound-provider for the duals of the other rows.");
+                separation.with_rigid_row_dual_bounds(*read_bound_provider(args.bound_provider));
+            }
+        }
         if (verification_for(t_feasibility, args) != "systematic") { separation.with_lazy_certification(true); }
         t_ccg.add_separation(separation);
     }
@@ -413,6 +421,7 @@ void RobustMethods::configure_algorithm(idol::Model& t_model, const RobustMethod
         auto cuts = idol::Robust::CCG::BendersCuts();
         cuts.with_optimizer(*sub);
         if (!args.violation_norm.empty()) { cuts.with_violation_norm(violation_norm(args.violation_norm)); }
+        if (args.elastic_rows == "linking") { cuts.with_elastic_linking_rows_only(true); }
         ccg.with_scenario_strategy(cuts);
         const auto enabled = [](const std::string& t_value, bool t_default) {
             return t_value.empty() ? t_default : t_value == "on";

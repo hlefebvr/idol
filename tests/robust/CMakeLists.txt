@@ -50,6 +50,7 @@ add_test(NAME robust.cli.followup
         COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:idol_cl>
                 -DDATA=${CMAKE_SOURCE_DIR}/tests/data/robust/zero-one-vertices
                 -DADM_DATA=${CMAKE_SOURCE_DIR}/tests/data/robust/heuristic-adm
+                -DELASTIC_DATA=${CMAKE_SOURCE_DIR}/tests/data/robust/elastic-rows
                 -DHAS_CMR=${IDOL_CMR_FOUND}
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/followup-cli.cmake)
 set_tests_properties(robust.cli.followup PROPERTIES LABELS "robust;CLI;GLPK;free-solver" TIMEOUT 30)

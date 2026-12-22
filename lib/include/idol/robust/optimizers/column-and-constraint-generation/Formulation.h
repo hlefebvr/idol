@@ -59,6 +59,8 @@ public:
     auto second_stage_variables() const { return ConstIteratorForward(m_second_stage_variables); }
     auto second_stage_constraints() const { return ConstIteratorForward(m_second_stage_constraints); }
     const Model& original_model() const { return m_parent; }
+    /** Whether a first-stage variable appears in the row, with a deterministic or an uncertain coefficient. */
+    [[nodiscard]] bool has_first_stage_variables(const Ctr& t_ctr) const;
     bool has_second_stage_epigraph() const { return m_second_stage_epigraph.has_value(); }
     bool has_second_stage_objective() const { return m_has_second_stage_objective; }
     auto generated_scenarios() const { return ConstIteratorForward(m_generated_scenarios); }
