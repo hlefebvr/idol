@@ -8,6 +8,8 @@
 #include "idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinBranching.h"
 #include "idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinHeuristics.h"
 #include "idol/robust/optimizers/bilevel-based-branch-and-bound/DantzigWolfe.h"
+#include "idol/robust/optimizers/bilevel-based-branch-and-bound/LagrangianCutGeneration.h"
+#include "idol/general/optimizers/OptimizerFactoryWithUniversalCallbacks.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/logs/Info.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/BranchAndBound.h"
@@ -74,7 +76,8 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
         if (args.separation == "CVCCG") { oracle = "critical-value"; }
         else if (args.separation == "DW") { oracle = "dantzig-wolfe"; }
         else if (args.separation == "CG") { oracle = "cut-generation"; }
-        else { throw idol::Exception("BBBB supports --separation CVCCG, DW, or CG."); }
+        else if (args.separation == "LCG") { oracle = "lagrangian-cut-generation"; }
+        else { throw idol::Exception("BBBB supports --separation CVCCG, DW, CG, or LCG."); }
     }
     if (oracle.empty()) {
         if (objective_uncertainty_only && continuous_uncertainty) {
@@ -94,8 +97,16 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
         std::cerr << "The dantzig-wolfe oracle requires binary uncertainty." << std::endl;
         exit(1);
     }
-    if (args.max_min_use_iis && oracle != "dantzig-wolfe") {
-        std::cerr << "The --iis option requires the dantzig-wolfe BBBB node oracle." << std::endl;
+    if (oracle == "lagrangian-cut-generation" && !binary_uncertainty) {
+        std::cerr << "The lagrangian-cut-generation oracle requires binary uncertainty." << std::endl;
+        exit(1);
+    }
+    if (oracle == "lagrangian-cut-generation" && !dynamic_cast<const idol::OptimizerFactoryWithUniversalCallbacks*>(sub_milp_optimizer.get())) {
+        std::cerr << "The lagrangian-cut-generation oracle requires a MILP solver with universal callbacks (Cplex, Gurobi, SCIP or GLPK)." << std::endl;
+        exit(1);
+    }
+    if (args.max_min_use_iis && oracle != "dantzig-wolfe" && oracle != "lagrangian-cut-generation") {
+        std::cerr << "The --iis option requires the dantzig-wolfe or lagrangian-cut-generation BBBB node oracle." << std::endl;
         exit(1);
     }
     if (!args.max_min_branch_diagnostics.empty() && oracle == "cut-generation") {
@@ -127,7 +138,12 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
     auto max_min_relaxation = idol::Robust::MaxMinRelaxation(robust_description, bilevel_description);
     auto branch_and_bound = idol::BranchAndBound<idol::Robust::MaxMin::NodeInfo>();
 
-    if (oracle == "dantzig-wolfe") {
+    if (oracle == "lagrangian-cut-generation") {
+        auto node_optimizer = idol::Robust::MaxMin::LagrangianCutGeneration();
+        node_optimizer.with_master_optimizer(*sub_milp_optimizer);
+        node_optimizer.with_separation_optimizer(*sub_milp_optimizer);
+        max_min_relaxation.with_node_optimizer(node_optimizer);
+    } else if (oracle == "dantzig-wolfe") {
         auto node_optimizer = idol::Robust::MaxMin::DantzigWolfe();
         node_optimizer.with_master_optimizer(*sub_milp_optimizer);
         node_optimizer.with_sub_problem_optimizer(*sub_milp_optimizer);
@@ -156,7 +172,12 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
                 .with_iis(args.max_min_use_iis)
                 .with_diagnostics(args.max_min_branch_diagnostics));
         }
-        branch_and_bound.add_callback(idol::Robust::MaxMin::ConsensusHeuristic().with_optimizer(*sub_milp_optimizer));
+        if (oracle == "lagrangian-cut-generation") {
+            // As Lefebvre, Malaguti and Monaci (2024): the rounding of the branching point at every node.
+            branch_and_bound.add_callback(idol::Robust::MaxMin::RoundingHeuristic());
+        } else {
+            branch_and_bound.add_callback(idol::Robust::MaxMin::ConsensusHeuristic().with_optimizer(*sub_milp_optimizer));
+        }
     }
 
     if (args.max_min_node_selection == "depth-first") {

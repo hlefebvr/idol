@@ -62,6 +62,7 @@ add_library(idol STATIC
         src/mixed-integer/optimizers/wrappers/GLPK/Optimizers_GLPK.cpp
         include/idol/mixed-integer/optimizers/branch-and-bound/Optimizers_BranchAndBound.h
         include/idol/general/optimizers/OptimizerFactory.h
+        include/idol/general/optimizers/OptimizerFactoryWithUniversalCallbacks.h
         include/idol/mixed-integer/optimizers/branch-and-bound/BranchAndBound.h
         include/idol/mixed-integer/optimizers/branch-and-bound/branching-rules/factories/BranchingRuleFactory.h
         include/idol/mixed-integer/optimizers/branch-and-bound/node-selection-rules/factories/NodeSelectionRuleFactory.h
@@ -358,6 +359,8 @@ add_library(idol STATIC
         include/idol/robust/optimizers/bilevel-based-branch-and-bound/DantzigWolfe.h
         include/idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinHeuristics.h
         src/robust/optimizers/bilevel-based-branch-and-bound/DantzigWolfe.cpp
+        include/idol/robust/optimizers/bilevel-based-branch-and-bound/LagrangianCutGeneration.h
+        src/robust/optimizers/bilevel-based-branch-and-bound/LagrangianCutGeneration.cpp
         include/idol/robust/optimizers/RobustOptimizerInterface.h
         include/idol/mixed-integer/optimizers/presolve/StandardScaling.h
         src/mixed-integer/optimizers/presolve/StandardScaling.cpp

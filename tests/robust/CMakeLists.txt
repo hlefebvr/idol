@@ -28,6 +28,23 @@ set_tests_properties(robust.max_min_relaxation PROPERTIES LABELS "robust;GLPK;fr
 add_test(NAME robust.max_min_relaxation.Gurobi COMMAND test_robust_max_min_relaxation "[iis-gurobi]")
 set_tests_properties(robust.max_min_relaxation.Gurobi PROPERTIES LABELS "robust;Gurobi;commercial-solver" TIMEOUT 120)
 
+# The Lagrangian cut generation as node optimizer (a master solver with universal callbacks: GLPK, and CPLEX).
+foreach (OPTIMIZER GLPK Cplex)
+    set(target_name test_robust_lagrangian_cut_generation_${OPTIMIZER})
+    add_executable(${target_name} lagrangian-cut-generation.cpp)
+    target_link_libraries(${target_name} PRIVATE idol Catch2::Catch2WithMain)
+    target_compile_definitions(${target_name} PRIVATE OPTIMIZER=${OPTIMIZER})
+    if (OPTIMIZER STREQUAL "GLPK")
+        target_compile_definitions(${target_name} PRIVATE OPTIMIZER_IS_GLPK)
+        set(solver_labels "GLPK;free-solver")
+    else ()
+        set(solver_labels "${OPTIMIZER};commercial-solver")
+    endif ()
+    add_test(NAME robust.lagrangian_cut_generation.${OPTIMIZER} COMMAND ${target_name})
+    set_tests_properties(robust.lagrangian_cut_generation.${OPTIMIZER} PROPERTIES
+            LABELS "robust;BBBB;${solver_labels}" TIMEOUT 300)
+endforeach ()
+
 # The CLI may use integral vertices for continuous recourse with RHS or technology uncertainty.
 if(BUILD_CLI)
 add_test(NAME robust.cli.zero-one-vertices
