@@ -60,6 +60,10 @@ void idol::Optimizers::Robust::MaxMinRelaxation::hook_optimize() {
     auto& model = m_formulation->model;
     auto& optimizer = model.optimizer();
     inherit_reformulation_parameters(*this, optimizer);
+    // The reformulation minimizes minus the max-min value: the stops are negated (a node is pruned when its bound
+    // reaches the best bound stop, i.e., when the reformulation finds a value below minus this stop).
+    optimizer.set_param_best_obj_stop(-get_param_best_bound_stop());
+    optimizer.set_param_best_bound_stop(-get_param_best_obj_stop());
     with_nested_resource_limits(*this, optimizer, [&] { model.optimize(); });
     m_node_optimizer_has_solved = true;
 

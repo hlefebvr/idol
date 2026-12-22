@@ -1,3 +1,6 @@
+#include "idol/general/optimizers/OptimizerFactoryWithUniversalCallbacks.h"
+#include "idol/mixed-integer/optimizers/callbacks/CallbackFactory.h"
+#include <optional>
 #include <algorithm>
 //
 // Created by Henri on 19/05/2026.
@@ -21,10 +24,13 @@
 
 namespace {
 
-class SelectedSolver final : public idol::OptimizerFactory {
+// Universal callbacks are passed on to the selected solver, which must support them.
+class SelectedSolver final : public idol::OptimizerFactory, public idol::OptimizerFactoryWithUniversalCallbacks {
     Arguments m_args;
     bool m_relax_integrality;
     SolverClass m_class;
+    std::vector<std::shared_ptr<const idol::CallbackFactory>> m_callbacks;
+    std::optional<bool> m_lazy_cut;
 protected:
     idol::Optimizer* create(const idol::Model& t_model) const override {
         const bool nonlinear = t_model.qctrs().size() > 0 || t_model.get_obj_expr().has_quadratic();
@@ -57,12 +63,28 @@ protected:
         std::cout << "-- Using " << (category == SolverClass::LP ? "LP" : category == SolverClass::MILP ? "MILP" : "NLP")
                   << " solver " << method.name() << ".\n";
         auto factory = method.get_optimizer_factory(manager, m_relax_integrality);
+        if (!m_callbacks.empty() || m_lazy_cut.has_value()) {
+            auto* with_callbacks = dynamic_cast<idol::OptimizerFactoryWithUniversalCallbacks*>(factory.get());
+            if (!with_callbacks) {
+                throw idol::Exception("The solver " + method.name() + " does not support universal callbacks.");
+            }
+            for (const auto& callback : m_callbacks) { with_callbacks->add_callback(*callback); }
+            if (m_lazy_cut.has_value()) { with_callbacks->with_lazy_cut(*m_lazy_cut); }
+        }
         return (*factory)(t_model);
     }
 public:
     SelectedSolver(const Arguments& t_args, bool t_relax_integrality, SolverClass t_class)
         : m_args(t_args), m_relax_integrality(t_relax_integrality), m_class(t_class) {}
     idol::OptimizerFactory* clone() const override { return new SelectedSolver(*this); }
+    SelectedSolver& add_callback(const idol::CallbackFactory& t_callback) override {
+        m_callbacks.emplace_back(t_callback.clone());
+        return *this;
+    }
+    SelectedSolver& with_lazy_cut(bool t_value) override {
+        m_lazy_cut = t_value;
+        return *this;
+    }
 };
 
 }

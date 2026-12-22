@@ -6,6 +6,7 @@
 #define IDOL_GLPK_H
 
 #include "idol/general/optimizers/OptimizerFactory.h"
+#include "idol/general/optimizers/OptimizerFactoryWithUniversalCallbacks.h"
 #include "idol/mixed-integer/modeling/objects/Env.h"
 #include "idol/mixed-integer/optimizers/callbacks/CallbackFactory.h"
 
@@ -13,7 +14,7 @@ namespace idol {
     class GLPK;
 }
 
-class idol::GLPK : public OptimizerFactoryWithDefaultParameters<GLPK> {
+class idol::GLPK : public OptimizerFactoryWithDefaultParameters<GLPK>, public OptimizerFactoryWithUniversalCallbacks {
     std::optional<bool> m_continuous_relaxation;
     std::vector<std::unique_ptr<CallbackFactory>> m_callbacks;
 
@@ -35,7 +36,10 @@ public:
 
     GLPK& with_continuous_relaxation_only(bool t_value);
 
-    GLPK& add_callback(const CallbackFactory& t_callback);
+    GLPK& add_callback(const CallbackFactory& t_callback) override;
+
+    /** GLPK always accepts lazy constraints in its row-generation callback: a no-op. */
+    GLPK& with_lazy_cut(bool t_value) override { return *this; }
 
     static Model read_from_file(Env& t_env, const std::string& t_filename);
 };

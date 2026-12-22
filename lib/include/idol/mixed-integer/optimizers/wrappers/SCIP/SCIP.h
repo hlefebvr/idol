@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include "idol/general/optimizers/OptimizerFactory.h"
+#include "idol/general/optimizers/OptimizerFactoryWithUniversalCallbacks.h"
 #include "idol/general/utils/Map.h"
 #include "idol/mixed-integer/optimizers/callbacks/CallbackFactory.h"
 
@@ -26,7 +27,7 @@ namespace idol {
  *
  * The library is searched for in the environment variable IDOL_SCIP_PATH, then in standard locations.
  */
-class idol::SCIP : public OptimizerFactoryWithDefaultParameters<SCIP> {
+class idol::SCIP : public OptimizerFactoryWithDefaultParameters<SCIP>, public OptimizerFactoryWithUniversalCallbacks {
     std::optional<bool> m_continuous_relaxation;
     std::optional<bool> m_lazy_cuts;
     std::optional<unsigned int> m_max_n_solution_in_pool;
@@ -52,12 +53,12 @@ public:
 
     /** Declares that callbacks may add lazy constraints. Lazy constraints are always accepted; with this option, SCIP
      *  also refrains from reductions that are only valid without them (this is implied by any callback). */
-    SCIP& with_lazy_cut(bool t_value);
+    SCIP& with_lazy_cut(bool t_value) override;
 
     /** The maximal number of solutions kept by SCIP (parameter limits/maxsol). */
     SCIP& with_max_n_solution_in_pool(unsigned int t_value);
 
-    SCIP& add_callback(const CallbackFactory& t_callback);
+    SCIP& add_callback(const CallbackFactory& t_callback) override;
 
     /** Sets a SCIP parameter by name, e.g., with_external_param("presolving/maxrounds", 0). */
     SCIP& with_external_param(const std::string& t_param, int t_value);
