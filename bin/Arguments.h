@@ -57,6 +57,7 @@ public:
     bool complete_recourse = false;
     bool zero_one_polytope = false;
     unsigned int n_policies = -1;
+    std::string kadaptability_optimizer;
     bool max_min_use_iis = false;
     std::string bbbb_cut_stop = "optimal";
     std::string bbbb_copy_penalty = "exact";

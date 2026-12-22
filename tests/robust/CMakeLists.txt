@@ -28,6 +28,14 @@ set_tests_properties(robust.max_min_relaxation PROPERTIES LABELS "robust;GLPK;fr
 add_test(NAME robust.max_min_relaxation.Gurobi COMMAND test_robust_max_min_relaxation "[iis-gurobi]")
 set_tests_properties(robust.max_min_relaxation.Gurobi PROPERTIES LABELS "robust;Gurobi;commercial-solver" TIMEOUT 120)
 
+# K-adaptability with the branch-and-bound of idol (GLPK) and with the branch-and-cut of CPLEX.
+add_executable(test_robust_k_adaptability k-adaptability.cpp)
+target_link_libraries(test_robust_k_adaptability PRIVATE idol Catch2::Catch2WithMain)
+add_test(NAME robust.k_adaptability COMMAND test_robust_k_adaptability "[free-solver]")
+set_tests_properties(robust.k_adaptability PROPERTIES LABELS "robust;GLPK;free-solver" TIMEOUT 300)
+add_test(NAME robust.k_adaptability.Cplex COMMAND test_robust_k_adaptability "[cplex]")
+set_tests_properties(robust.k_adaptability.Cplex PROPERTIES LABELS "robust;Cplex;commercial-solver" TIMEOUT 300)
+
 # The Lagrangian cut generation as node optimizer (a master solver with universal callbacks: GLPK, and CPLEX).
 foreach (OPTIMIZER GLPK Cplex)
     set(target_name test_robust_lagrangian_cut_generation_${OPTIMIZER})

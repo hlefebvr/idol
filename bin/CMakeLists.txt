@@ -52,6 +52,8 @@ add_executable(idol_cl
         method-managers/bilevel/PADM.h
         method-managers/robust/Convexification.cpp
         method-managers/robust/Convexification.h
+        method-managers/robust/KAdaptability.cpp
+        method-managers/robust/KAdaptability.h
         method-managers/robust/BBBB.cpp
         method-managers/robust/BBBB.h
 )

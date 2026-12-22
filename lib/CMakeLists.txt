@@ -334,6 +334,17 @@ add_library(idol STATIC
         src/mixed-integer/optimizers/presolve/OptimalityBoundTightening.cpp
         include/idol/general/utils/Queue.h
         src/mixed-integer/general/OptimizerFactory.cpp
+        include/idol/robust/optimizers/k-adaptability/Formulation.h
+        include/idol/robust/optimizers/k-adaptability/Separation.h
+        include/idol/robust/optimizers/k-adaptability/ScenarioBranching.h
+        include/idol/robust/optimizers/k-adaptability/InitialSolution.h
+        include/idol/robust/optimizers/k-adaptability/CplexBranchAndCut.h
+        include/idol/robust/optimizers/k-adaptability/KAdaptabilityBranchAndBound.h
+        include/idol/robust/optimizers/k-adaptability/Optimizers_KAdaptabilityBranchAndBound.h
+        src/robust/optimizers/k-adaptability/Formulation.cpp
+        src/robust/optimizers/k-adaptability/Separation.cpp
+        src/robust/optimizers/k-adaptability/CplexBranchAndCut.cpp
+        src/robust/optimizers/k-adaptability/KAdaptabilityBranchAndBound.cpp
         include/idol/robust/optimizers/critical-value-column-and-constraint-generation/CriticalValueColumnAndConstraintGeneration.h
         src/robust/optimizers/critical-value-column-and-constraint-generation/CriticalValueColumnAndConstraintGeneration.cpp
         include/idol/robust/optimizers/critical-value-column-and-constraint-generation/Optimizers_CriticalValueColumnAndConstraintGeneration.h

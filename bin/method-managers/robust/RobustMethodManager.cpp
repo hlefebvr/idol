@@ -9,6 +9,7 @@
 #include "BBBB.h"
 #include "ConfiguredAlgorithm.h"
 #include "Convexification.h"
+#include "KAdaptability.h"
 #include "CG_Indicator.h"
 #include "idol/general/utils/SilentMode.h"
 #include "idol/robust/modeling/deduce_second_stage_bounds.h"
@@ -20,6 +21,7 @@ RobustMethodManager::RobustMethodManager(const Arguments& t_args) : AbstractMeth
     add<RobustMethods::CG_Indicator>();
     add<RobustMethods::Convexification>();
     add<RobustMethods::BBBB>();
+    add<RobustMethods::KAdaptability>();
     add<RobustMethods::ComposedAlgorithm>("CCG");
     add<RobustMethods::ComposedAlgorithm>("SICG");
     add<RobustMethods::ComposedAlgorithm>("Benders");
