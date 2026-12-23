@@ -8,6 +8,7 @@
 #include "idol/mixed-integer/optimizers/presolve/BoundRounding.h"
 #include "idol/mixed-integer/optimizers/presolve/StandardScaling.h"
 #include "idol/mixed-integer/optimizers/presolve/VariableFixing.h"
+#include "idol/mixed-integer/optimizers/presolve/OptimalityBoundTightening.h"
 
 using namespace idol;
 
@@ -474,4 +475,232 @@ TEST_CASE("One-row bound tightening preserves an explicit feasible point", "[bas
     CHECK(model.get_var_lb(x) <= 3.);
     CHECK(model.get_var_lb(y) <= 2.);
     CHECK(model.get_var_ub(y) >= 2.);
+}
+
+namespace {
+Presolvers::Status run_optimality_bound_tightening(Model& t_model, Presolvers::OptimalityBoundTightening t_presolver = {}) {
+    auto status = Presolvers::Status::Unchanged;
+    for (unsigned int round = 0; round < 100; ++round) {
+        const auto round_status = t_presolver.execute(t_model);
+        if (round_status != Presolvers::Status::Modified) { break; }
+        status = round_status;
+    }
+    return status;
+}
+
+// The least value of the objective over the integer points of the box of the model that satisfy its rows.
+double enumerate_minimum(const Model& t_model, const std::vector<Var>& t_vars, const LinExpr<Var>& t_objective) {
+    double result = Inf;
+    std::vector<double> point(t_vars.size());
+    const auto visit = [&](const auto& t_self, unsigned int t_index) -> void {
+        if (t_index == t_vars.size()) {
+            for (const auto& ctr : t_model.ctrs()) {
+                double activity = 0.;
+                for (const auto& [var, coefficient] : t_model.get_ctr_row(ctr)) {
+                    const auto it = std::find_if(t_vars.begin(), t_vars.end(), [&](const Var& t_var) { return t_var.id() == var.id(); });
+                    activity += coefficient * point[it - t_vars.begin()];
+                }
+                const double rhs = t_model.get_ctr_rhs(ctr);
+                const auto type = t_model.get_ctr_type(ctr);
+                if ((type != LessOrEqual && activity < rhs - 1e-9) || (type != GreaterOrEqual && activity > rhs + 1e-9)) { return; }
+            }
+            double value = 0.;
+            for (unsigned int i = 0; i < t_vars.size(); ++i) { value += t_objective.get(t_vars[i]) * point[i]; }
+            result = std::min(result, value);
+            return;
+        }
+        for (double value = t_model.get_var_lb(t_vars[t_index]); value <= t_model.get_var_ub(t_vars[t_index]) + 1e-9; value += 1.) {
+            point[t_index] = value;
+            t_self(t_self, t_index + 1);
+        }
+    };
+    visit(visit, 0);
+    return result;
+}
+}
+
+TEST_CASE("Optimality bound tightening bounds a variable by the rows it relaxes", "[basic][presolve]") {
+    // min x + 2 y s.t. x + y >= 5: an unmet demand y >= 0 is bounded by the demand.
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 10., Continuous, 1.);
+    const auto y = model.add_var(0., Inf, Continuous, 2.);
+    model.add_ctr(x + y >= 5.);
+    CHECK(run_optimality_bound_tightening(model) == Presolvers::Status::Modified);
+    CHECK(model.get_var_ub(y) == Catch::Approx(5.));
+    CHECK(model.get_var_ub(x) == Catch::Approx(5.));
+    CHECK(model.get_var_lb(x) == Catch::Approx(0.));
+}
+
+TEST_CASE("Optimality bound tightening takes the largest bound over the rows", "[basic][presolve]") {
+    // y relaxes both rows, y >= 3 - x and y >= 5 + 2 z with x, z in [0, 1]: y <= max(3, 7).
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Continuous, 0.);
+    const auto z = model.add_var(0., 1., Continuous, 0.);
+    const auto y = model.add_var(0., Inf, Continuous, 1.);
+    model.add_ctr(x + y >= 3.);
+    model.add_ctr(-y + 2 * z <= -5.);
+    run_optimality_bound_tightening(model, Presolvers::OptimalityBoundTightening().with_protected_variables([&](const Var& t_var) {
+        return t_var.id() != y.id();
+    }));
+    CHECK(model.get_var_ub(y) == Catch::Approx(7.));
+}
+
+TEST_CASE("Optimality bound tightening leaves variables it cannot move", "[basic][presolve]") {
+    Env env;
+    SECTION("negative cost") {
+        Model model(env);
+        const auto y = model.add_var(0., Inf, Continuous, -1.);
+        model.add_ctr(y >= 5.);
+        CHECK(run_optimality_bound_tightening(model) == Presolvers::Status::Unchanged);
+        CHECK(is_pos_inf(model.get_var_ub(y)));
+    }
+    SECTION("equation") {
+        Model model(env);
+        const auto x = model.add_var(0., Inf, Continuous, 0.);
+        const auto y = model.add_var(0., Inf, Continuous, 1.);
+        model.add_ctr(x + y == 5.);
+        run_optimality_bound_tightening(model);
+        CHECK(is_pos_inf(model.get_var_ub(x)));
+        CHECK(is_pos_inf(model.get_var_ub(y)));
+    }
+    SECTION("a row tightened when the variable increases") {
+        // y >= 5 - x, but also y <= 3 + x, which increasing y tightens.
+        Model model(env);
+        const auto x = model.add_var(0., Inf, Continuous, 0.);
+        const auto y = model.add_var(0., Inf, Continuous, 1.);
+        model.add_ctr(x + y >= 5.);
+        model.add_ctr(y - x <= 3.);
+        run_optimality_bound_tightening(model, Presolvers::OptimalityBoundTightening().with_protected_variables([&](const Var& t_var) {
+            return t_var.id() != y.id();
+        }));
+        CHECK(is_pos_inf(model.get_var_ub(y)));
+    }
+    SECTION("unbounded other terms") {
+        Model model(env);
+        const auto x = model.add_var(-Inf, Inf, Continuous, 0.);
+        const auto y = model.add_var(0., Inf, Continuous, 1.);
+        model.add_ctr(x + y >= 5.);
+        run_optimality_bound_tightening(model, Presolvers::OptimalityBoundTightening().with_protected_variables([&](const Var& t_var) {
+            return t_var.id() != y.id();
+        }));
+        CHECK(is_pos_inf(model.get_var_ub(y)));
+    }
+    SECTION("no row nor lower bound") {
+        Model model(env);
+        const auto y = model.add_var(-Inf, Inf, Continuous, 0.);
+        CHECK(run_optimality_bound_tightening(model) == Presolvers::Status::Unchanged);
+        CHECK(is_neg_inf(model.get_var_lb(y)));
+        CHECK(is_pos_inf(model.get_var_ub(y)));
+    }
+}
+
+TEST_CASE("Optimality bound tightening fixes a variable without rows to its cheapest bound", "[basic][presolve]") {
+    Env env;
+    Model model(env);
+    const auto y = model.add_var(2., 8., Continuous, 1.);
+    const auto z = model.add_var(2., 8., Continuous, -1.);
+    run_optimality_bound_tightening(model);
+    CHECK(model.get_var_ub(y) == Catch::Approx(2.));
+    CHECK(model.get_var_lb(z) == Catch::Approx(8.));
+}
+
+TEST_CASE("Optimality bound tightening deduces lower bounds symmetrically", "[basic][presolve]") {
+    // min -y s.t. y + x <= 4 with x in [0, 10]: decreasing y relaxes the row, so that y >= 4 - 10 for some optimum,
+    // although y has no finite lower bound.
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 10., Continuous, 0.);
+    const auto y = model.add_var(-Inf, 10., Continuous, -1.);
+    model.add_ctr(y + x <= 4.);
+    run_optimality_bound_tightening(model, Presolvers::OptimalityBoundTightening().with_protected_variables([&](const Var& t_var) {
+        return t_var.id() != y.id();
+    }));
+    CHECK(model.get_var_lb(y) == Catch::Approx(-6.));
+    CHECK(model.get_var_ub(y) == Catch::Approx(10.));
+}
+
+TEST_CASE("Optimality bound tightening rounds the bounds of integer variables outwards", "[basic][presolve]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Continuous, 0.);
+    const auto y = model.add_var(0., Inf, Integer, 1.);
+    const auto z = model.add_var(-Inf, 0., Integer, -1.);
+    model.add_ctr(2 * y + x >= 5.);
+    model.add_ctr(2 * z + x <= -5.);
+    run_optimality_bound_tightening(model, Presolvers::OptimalityBoundTightening().with_protected_variables([&](const Var& t_var) {
+        return t_var.id() == x.id();
+    }));
+    CHECK(model.get_var_ub(y) == Catch::Approx(3.));
+    CHECK(model.get_var_lb(z) == Catch::Approx(-3.));
+}
+
+TEST_CASE("Optimality bound tightening is valid for the whole cost range only", "[basic][presolve]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 10., Continuous, 1.);
+    const auto y = model.add_var(0., Inf, Continuous, 1.);
+    model.add_ctr(x + y >= 5.);
+    SECTION("a cost of y may be negative") {
+        run_optimality_bound_tightening(model, Presolvers::OptimalityBoundTightening().with_cost_range(-1. * y, 1. * y + x));
+        CHECK(is_pos_inf(model.get_var_ub(y)));
+    }
+    SECTION("all costs of y are nonnegative") {
+        run_optimality_bound_tightening(model, Presolvers::OptimalityBoundTightening().with_cost_range(0. * y, 3. * y + x));
+        CHECK(model.get_var_ub(y) == Catch::Approx(5.));
+    }
+}
+
+TEST_CASE("Optimality bound tightening leaves protected variables unchanged", "[basic][presolve]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 10., Continuous, 1.);
+    const auto y = model.add_var(0., Inf, Continuous, 1.);
+    model.add_ctr(x + y >= 5.);
+    run_optimality_bound_tightening(model, Presolvers::OptimalityBoundTightening().with_protected_variables([&](const Var& t_var) {
+        return t_var.id() == y.id();
+    }));
+    CHECK(is_pos_inf(model.get_var_ub(y)));
+    CHECK(model.get_var_ub(x) == Catch::Approx(5.));
+}
+
+TEST_CASE("Optimality bound tightening keeps the optimal value of every objective of the range", "[basic][presolve]") {
+    // Integer points of a small box, enumerated: the minimum of each objective of the range is unchanged.
+    Env env;
+    Model model(env);
+    const auto a = model.add_var(0., 6., Integer, 0.);
+    const auto b = model.add_var(0., 6., Integer, 0.);
+    const auto c = model.add_var(-1., 6., Integer, 0.);
+    model.add_ctr(a + b >= 3.);
+    model.add_ctr(a + 2 * c >= 1.);
+    model.add_ctr(b - c <= 4.);
+    model.add_ctr(2 * b + c >= 2.);
+    const std::vector<Var> vars { a, b, c };
+    const LinExpr<Var> lower = 0. * a + 1. * b + 1. * c, upper = 2. * a + 3. * b + 2. * c;
+
+    // a <= max(3 - 0, 1 + 2) and c <= max((1 - 0) / 2, -4 + 6, 2 - 0); b tightens b - c <= 4 when it increases.
+    auto reduced = model.copy();
+    run_optimality_bound_tightening(reduced, Presolvers::OptimalityBoundTightening().with_cost_range(lower, upper));
+    CHECK(reduced.get_var_ub(a) == Catch::Approx(3.));
+    CHECK(reduced.get_var_ub(b) == Catch::Approx(6.));
+    CHECK(reduced.get_var_ub(c) == Catch::Approx(2.));
+
+    for (const double ca : { 0., 1., 2. }) {
+        for (const double cb : { 1., 2., 3. }) {
+            for (const double cc : { 1., 1.5, 2. }) {
+                const LinExpr<Var> objective = ca * a + cb * b + cc * c;
+                CHECK(enumerate_minimum(reduced, vars, objective) == Catch::Approx(enumerate_minimum(model, vars, objective)));
+            }
+        }
+    }
+}
+
+TEST_CASE("Optimality bound tightening rejects quadratic and SOS structures", "[basic][presolve]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Continuous);
+    model.set_obj_expr(x * x);
+    Presolvers::OptimalityBoundTightening presolver;
+    CHECK_THROWS_WITH(presolver.execute(model), "Optimality bound tightening does not support quadratic or SOS structures.");
 }

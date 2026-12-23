@@ -109,6 +109,10 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
         std::cerr << "The --iis option requires the dantzig-wolfe or lagrangian-cut-generation BBBB node oracle." << std::endl;
         exit(1);
     }
+    if (args.bbbb_cut_stop != "optimal" && oracle != "lagrangian-cut-generation") {
+        std::cerr << "--bbbb-cut-stop " << args.bbbb_cut_stop << " is only available with the lagrangian-cut-generation oracle." << std::endl;
+        exit(1);
+    }
     if (!args.max_min_branch_diagnostics.empty() && oracle == "cut-generation") {
         std::cerr << "BBBB branch diagnostics currently require the centroid branching rule." << std::endl;
         exit(1);
@@ -142,6 +146,8 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
         auto node_optimizer = idol::Robust::MaxMin::LagrangianCutGeneration();
         node_optimizer.with_master_optimizer(*sub_milp_optimizer);
         node_optimizer.with_separation_optimizer(*sub_milp_optimizer);
+        node_optimizer.with_first_violated_separation(args.bbbb_cut_stop == "first-violated");
+        node_optimizer.with_adaptive_copy_penalty(args.bbbb_copy_penalty == "adaptive");
         max_min_relaxation.with_node_optimizer(node_optimizer);
     } else if (oracle == "dantzig-wolfe") {
         auto node_optimizer = idol::Robust::MaxMin::DantzigWolfe();

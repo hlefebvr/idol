@@ -11,6 +11,7 @@
 #include "idol/mixed-integer/modeling/variables/TempVar.h"
 #include "idol/general/optimizers/NestedOptimizer.h"
 #include "idol/bilevel/optimizers/BilevelOptimizerInterface.h"
+#include "idol/robust/modeling/deduce_second_stage_bounds.h"
 #include <algorithm>
 
 double idol::overestimate(const AffExpr<Var>& t_expr,
@@ -60,7 +61,8 @@ idol::Robust::CCG::UnifiedSeparation::UnifiedSeparation(const UnifiedSeparation&
       m_single_level_optimizer(t_src.m_single_level_optimizer ? t_src.m_single_level_optimizer->clone() : nullptr),
       m_bilevel_optimizer(t_src.m_bilevel_optimizer ? t_src.m_bilevel_optimizer->clone() : nullptr),
       m_with_zero_one_uncertainty_set(t_src.m_with_zero_one_uncertainty_set),
-      m_use_intrinsic_bounds(t_src.m_use_intrinsic_bounds) {
+      m_use_intrinsic_bounds(t_src.m_use_intrinsic_bounds),
+      m_second_stage_bounds(t_src.m_second_stage_bounds) {
 
 }
 
@@ -216,11 +218,21 @@ idol::Robust::CCG::UnifiedSeparation::build_separation_problem() {
         m_M = std::max(1., std::abs(x_0));
     }
 
+    // With intrinsic bounds, a second-stage variable without bound receives the one deduced for the master solution, so
+    // that its slacks are bounded; it is penalized as the original bounds: every feasible recourse is dominated by one
+    // that satisfies it, so that the violation is zero if and only if it is zero without it.
+    m_second_stage_bounds.reset();
+    if (uses_intrinsic_bounds()) {
+        m_second_stage_bounds.emplace();
+        for (const auto& bound : deduce_second_stage_bounds(original_model, robust_description, bilevel_description, &master_solution)) {
+            m_second_stage_bounds->emplace(bound.var.id(), std::make_pair(bound.lb, bound.ub));
+        }
+    }
+
     // Add second-stage variables
     for (const auto& var : formulation.second_stage_variables()) {
 
-        const double lb = original_model.get_var_lb(var);
-        const double ub = original_model.get_var_ub(var);
+        const auto [lb, ub] = second_stage_bounds(var);
         const auto type = original_model.get_var_type(var);
 
         assert(type == Continuous);
@@ -358,8 +370,7 @@ void idol::Robust::CCG::UnifiedSeparation::compute_kappa(const Model& t_separati
 
     // Variable bounds
     for (const auto& var : formulation.second_stage_variables()) {
-        const double lb = original_model.get_var_lb(var);
-        const double ub = original_model.get_var_ub(var);
+        const auto [lb, ub] = second_stage_bounds(var);
         m_kappa += std::max(0., lb);
         m_kappa += std::max(0., -ub);
     }
@@ -377,10 +388,23 @@ idol::Robust::CCG::UnifiedSeparation::BoundProvider::BoundProvider(const Unified
 
 }
 
+std::pair<double, double> idol::Robust::CCG::UnifiedSeparation::second_stage_bounds(const Var& t_var) const {
+    // A deduced bound replaces only a missing one.
+    const auto& original_model = get_parent().parent();
+    double lb = original_model.get_var_lb(t_var), ub = original_model.get_var_ub(t_var);
+    if (m_second_stage_bounds) {
+        if (const auto it = m_second_stage_bounds->find(t_var.id()); it != m_second_stage_bounds->end()) {
+            if (is_neg_inf(lb)) { lb = it->second.first; }
+            if (is_pos_inf(ub)) { ub = it->second.second; }
+        }
+    }
+    return { lb, ub };
+}
+
 double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_lb(const Var& t_var) {
     const auto& original_model = m_parent.get_parent().parent();
     if (original_model.has(t_var)) {
-        return original_model.get_var_lb(t_var) - m_parent.m_kappa / m_parent.m_M;
+        return m_parent.second_stage_bounds(t_var).first - m_parent.m_kappa / m_parent.m_M;
     }
     return Reformulators::KKT::BoundProvider::get_var_lb(t_var);
 }
@@ -388,7 +412,7 @@ double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_lb(const Var
 double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_ub(const Var& t_var) {
     const auto& original_model = m_parent.get_parent().parent();
     if (original_model.has(t_var)) {
-        return original_model.get_var_ub(t_var) + m_parent.m_kappa / m_parent.m_M;
+        return m_parent.second_stage_bounds(t_var).second + m_parent.m_kappa / m_parent.m_M;
     }
     if (m_parent.m_slack_for_objective && t_var.id() == m_parent.m_slack_for_objective->id()) {
         return m_parent.m_kappa;

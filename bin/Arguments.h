@@ -58,11 +58,14 @@ public:
     bool zero_one_polytope = false;
     unsigned int n_policies = -1;
     bool max_min_use_iis = false;
+    std::string bbbb_cut_stop = "optimal";
+    std::string bbbb_copy_penalty = "exact";
     std::string max_min_branch_diagnostics;
     std::string max_min_node_selection;
     std::string max_min_branching;
     std::string algorithm;
     std::string separation;
+
     std::string separation_type = "sequential";
     std::string heuristic = "off";
     std::string verification = "lazy";

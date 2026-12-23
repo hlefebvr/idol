@@ -10,6 +10,8 @@
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 #include "idol/mixed-integer/modeling/variables/TempVar.h"
 #include "idol/mixed-integer/modeling/models/IIS.h"
+#include "idol/mixed-integer/optimizers/presolve/OptimalityBoundTightening.h"
+#include "idol/mixed-integer/modeling/objects/Env.h"
 
 // ---- Factory ----
 
@@ -21,8 +23,22 @@ idol::Robust::MaxMin::LagrangianCutGeneration::LagrangianCutGeneration(const Lag
     : OptimizerFactoryWithDefaultParameters<LagrangianCutGeneration>(t_src),
       m_description(t_src.m_description),
       m_master_optimizer_factory(t_src.m_master_optimizer_factory ? t_src.m_master_optimizer_factory->clone() : nullptr),
-      m_separation_optimizer_factory(t_src.m_separation_optimizer_factory ? t_src.m_separation_optimizer_factory->clone() : nullptr) {
+      m_separation_optimizer_factory(t_src.m_separation_optimizer_factory ? t_src.m_separation_optimizer_factory->clone() : nullptr),
+      m_first_violated_separation(t_src.m_first_violated_separation),
+      m_adaptive_copy_penalty(t_src.m_adaptive_copy_penalty) {
 
+}
+
+idol::Robust::MaxMin::LagrangianCutGeneration&
+idol::Robust::MaxMin::LagrangianCutGeneration::with_first_violated_separation(bool t_value) {
+    m_first_violated_separation = t_value;
+    return *this;
+}
+
+idol::Robust::MaxMin::LagrangianCutGeneration&
+idol::Robust::MaxMin::LagrangianCutGeneration::with_adaptive_copy_penalty(bool t_value) {
+    m_adaptive_copy_penalty = t_value;
+    return *this;
 }
 
 void idol::Robust::MaxMin::LagrangianCutGeneration::set_robust_description(const Description& t_description) {
@@ -64,7 +80,7 @@ idol::Optimizer* idol::Robust::MaxMin::LagrangianCutGeneration::create(const Mod
     if (!m_separation_optimizer_factory) {
         throw Exception("No optimizer for the separation problems has been configured.");
     }
-    return new Optimizers::Robust::MaxMin::LagrangianCutGeneration(t_model, *m_description, *m_master_optimizer_factory, *m_separation_optimizer_factory);
+    return new Optimizers::Robust::MaxMin::LagrangianCutGeneration(t_model, *m_description, *m_master_optimizer_factory, *m_separation_optimizer_factory, m_first_violated_separation, m_adaptive_copy_penalty);
 }
 
 // ---- Separation callback ----
@@ -78,13 +94,19 @@ public:
         if (t_event != IncumbentSolution || m_parent.m_is_initializing) {
             return;
         }
+        // The master is only stopped at a candidate that is cut off or certified: after a stop at another candidate,
+        // CPLEX was seen to return an invalid bound in a later optimization, so that the master is then rebuilt.
         if (m_parent.m_separation_is_infeasible || m_parent.m_failure) {
+            m_parent.m_is_master_stale = true;
             terminate();
             return;
         }
         const auto cut = m_parent.separate(primal_solution());
         if (cut) {
             add_lazy_cut(*cut);
+        }
+        if (!cut && (m_parent.m_separation_is_infeasible || m_parent.m_failure)) {
+            m_parent.m_is_master_stale = true;
         }
         if (m_parent.m_separation_is_infeasible || m_parent.m_failure
             || m_parent.m_best_certified <= m_parent.get_param_best_obj_stop()) {
@@ -124,11 +146,15 @@ namespace {
 idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::LagrangianCutGeneration(const Model& t_model,
                                                                                    const idol::Robust::Description& t_description,
                                                                                    const OptimizerFactory& t_master_optimizer,
-                                                                                   const OptimizerFactory& t_separation_optimizer)
+                                                                                   const OptimizerFactory& t_separation_optimizer,
+                                                                                   bool t_first_violated_separation,
+                                                                                   bool t_adaptive_copy_penalty)
     : Algorithm(t_model),
       m_description(t_description),
       m_master_optimizer_factory(t_master_optimizer.clone()),
-      m_separation_optimizer_factory(t_separation_optimizer.clone()) {
+      m_separation_optimizer_factory(t_separation_optimizer.clone()),
+      m_first_violated_separation(t_first_violated_separation),
+      m_adaptive_copy_penalty(t_adaptive_copy_penalty) {
 
     if (!t_description.uncertain_rhs().empty() || t_description.uncertain_mat_coeffs().size() > 0) {
         throw Exception("The Lagrangian cut generation requires the decisions to enter the deterministic set through its constraints.");
@@ -373,6 +399,7 @@ void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::build_reformulat
     if (!m_copies.empty()) {
         Model relaxation = m_separation->copy();
         for (const auto& var : relaxation.vars()) { relaxation.set_var_type(var, Continuous); }
+        bound_at_optimality(relaxation, decisions);
         relaxation.use(*m_separation_optimizer_factory);
         relaxation.optimizer().set_param_infeasible_or_unbounded_info(true);
         bool is_empty = false;
@@ -437,6 +464,37 @@ void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::build_master() {
 
 }
 
+void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::bound_at_optimality(Model& t_relaxation, const Model& t_decisions) const {
+
+    // The separation objectives, written as minimizations, are -sum_k d_k L'_k plus the penalties of the copies, for d
+    // in D: on the other variables, their costs lie in the range of -sum_k d_k L'_k[v] over the bounds of D. Bounds
+    // deduced from optimality for this range keep, for every d, a best point of P and a best point of Xi(d) (the
+    // copies are protected, so that each reduction keeps them), which is all the ranges of the costs need: e.g., an
+    // unmet demand, unbounded, but never larger than the demand at an optimum.
+    LinExpr<Var> lower, upper;
+    for (const auto& var : t_relaxation.vars()) {
+        double lo = 0., hi = 0.;
+        for (const auto& [d, L] : m_penalized_costs) {
+            const double coefficient = -L.linear().get(var);
+            if (coefficient == 0.) { continue; }
+            const double d_lo = t_decisions.get_var_lb(d), d_hi = t_decisions.get_var_ub(d);
+            lo += std::min(coefficient * d_lo, coefficient * d_hi);
+            hi += std::max(coefficient * d_lo, coefficient * d_hi);
+        }
+        if (lo != 0.) { lower += lo * var; }
+        if (hi != 0.) { upper += hi * var; }
+    }
+
+    const auto is_copy = [this](const Var& t_var) {
+        return std::any_of(m_copies.begin(), m_copies.end(), [&](const auto& t_copy) { return t_copy.var.id() == t_var.id(); });
+    };
+
+    auto presolver = Presolvers::OptimalityBoundTightening().with_cost_range(std::move(lower), std::move(upper))
+                                                              .with_protected_variables(is_copy);
+    for (unsigned int round = 0; round < 100 && presolver.execute(t_relaxation) == Presolvers::Status::Modified; ++round) {}
+
+}
+
 idol::AffExpr<idol::Var> idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::separation_objective(const PrimalPoint& t_decisions) const {
 
     // max sum_k d_k L'_k(xi) - M (violations of c = d), written as a minimization.
@@ -447,8 +505,8 @@ idol::AffExpr<idol::Var> idol::Optimizers::Robust::MaxMin::LagrangianCutGenerati
     }
     for (const auto& copy : m_copies) {
         const double value = t_decisions.get(copy.decision);
-        if (copy.at_least_decision && value != 0.) { result += m_big_M * value * (1 - copy.var); }
-        if (copy.at_most_decision && value != 1.) { result += m_big_M * (1. - value) * copy.var; }
+        if (copy.at_least_decision && value != 0.) { result += m_penalty * value * (1 - copy.var); }
+        if (copy.at_most_decision && value != 1.) { result += m_penalty * (1. - value) * copy.var; }
     }
     return result;
 }
@@ -463,8 +521,8 @@ idol::AffExpr<idol::Var> idol::Optimizers::Robust::MaxMin::LagrangianCutGenerati
     }
     for (const auto& copy : m_copies) {
         const double value = std::round(t_point.get(copy.var));
-        if (copy.at_least_decision && value < .5) { result -= m_big_M * copy.decision; }
-        if (copy.at_most_decision && value > .5) { result -= m_big_M * (1 - copy.decision); }
+        if (copy.at_least_decision && value < .5) { result -= m_penalty * copy.decision; }
+        if (copy.at_most_decision && value > .5) { result -= m_penalty * (1 - copy.decision); }
     }
     return result;
 }
@@ -530,11 +588,16 @@ std::optional<idol::TempCtr> idol::Optimizers::Robust::MaxMin::LagrangianCutGene
     const double eta = t_candidate.get(*m_eta);
     const double eps = 10. * get_tol_feasibility() * (is_inf(eta) ? 1. : std::max(1., std::abs(eta)));
 
+    // The separation minimizes minus the value: with an early stop, it stops at a point whose cut exceeds eta + eps.
     auto& optimizer = m_separation->optimizer();
+    const bool early_stop = m_first_violated_separation && !is_inf(eta);
+    optimizer.set_param_best_obj_stop(early_stop ? -(eta + eps) : -Inf);
     m_separation->set_obj_expr(separation_objective(decisions));
     with_nested_resource_limits(*this, optimizer, [&] { m_separation->optimize(); });
 
     const auto status = m_separation->get_status();
+    // Stopped by the limit: a feasible point whose cut is violated (the reason given by solvers differs).
+    const bool stopped_early = early_stop && status == Feasible && -m_separation->get_best_obj() >= eta + eps;
     if (status == Infeasible) {
         m_separation_is_infeasible = true;
         return std::nullopt;
@@ -542,7 +605,7 @@ std::optional<idol::TempCtr> idol::Optimizers::Robust::MaxMin::LagrangianCutGene
     if (status == Unbounded || status == InfOrUnbnd) {
         throw Exception("The Lagrangian cut generation requires a bounded separation problem.");
     }
-    if (status != Optimal) {
+    if (status != Optimal && !stopped_early) {
         m_failure = m_separation->get_reason();
         return std::nullopt;
     }
@@ -553,9 +616,18 @@ std::optional<idol::TempCtr> idol::Optimizers::Robust::MaxMin::LagrangianCutGene
     const double bound = -m_separation->get_best_bound();
 
     // With copies, a value below the least value of a point with c = d proves that Xi(d̂) is empty.
-    if (!m_copies.empty() && bound < m_value_lower_bound - eps) {
+    if (!m_copies.empty() && !stopped_early && bound < m_value_lower_bound - eps) {
         m_separation_is_infeasible = true;
         return std::nullopt;
+    }
+
+    // Solved to optimality, the separation evaluates d̂, whether its cut is violated or not: c(d̂) + U bounds its value.
+    if (!stopped_early) {
+        const double value = evaluate(parent().get_obj_expr().affine(), decisions) + std::max(bound, attained);
+        if (value < m_best_certified) {
+            m_best_certified = value;
+            m_solution = decisions;
+        }
     }
 
     const double cut_at_candidate = evaluate(cut_expression(point), t_candidate);
@@ -570,17 +642,23 @@ std::optional<idol::TempCtr> idol::Optimizers::Robust::MaxMin::LagrangianCutGene
     }
 
     // Every accepted candidate must be certified, or the incumbent of the master, hence its bound, would be invalid.
-    if (bound > eta + eps) {
+    if (stopped_early || bound > eta + eps) {
         m_failure = Numerical; // the separation did not close its gap
         return std::nullopt;
     }
 
-    // The candidate is certified: c(d̂) + U bounds its value.
-    const double value = evaluate(parent().get_obj_expr().affine(), decisions) + std::max(bound, attained);
-    if (value < m_best_certified) {
-        m_best_certified = value;
-        m_solution = decisions;
+    // A certified point that violates its copies: the penalty is too small for d̂ (or Xi(d̂) is empty).
+    if (!is_exact()) {
+        for (const auto& copy : m_copies) {
+            const double c = std::round(point.get(copy.var)), d = decisions.get(copy.decision);
+            if ((copy.at_least_decision && c < d - .5) || (copy.at_most_decision && c > d + .5)) {
+                m_node_penalty = std::min(2. * m_node_penalty, m_big_M);
+                break;
+            }
+        }
     }
+
+    ++m_n_certified_candidates;
     return std::nullopt;
 }
 
@@ -643,13 +721,19 @@ void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::hook_optimize() 
     m_separation_is_infeasible = false;
     m_failure.reset();
     m_n_repeated_cuts = 0;
+    m_n_certified_candidates = 0;
     m_new_points.clear();
 
     // The models and the generated points are kept between optimizations.
-    if (!m_separation) {
-        build_reformulation();
-        build_master();
+    // The penalty of the copies: the cuts are rows written with it, so that the master is rebuilt when it changes.
+    const bool is_built = m_separation != nullptr;
+    if (!is_built) { build_reformulation(); }
+    const double penalty = m_adaptive_copy_penalty && !m_is_exact_required ? std::min(m_node_penalty, m_big_M) : m_big_M;
+    if (!is_built || m_is_master_stale || penalty != m_penalty) {
+        m_penalty = penalty;
+        build_master(); // its cuts become rows again in synchronize_cuts
     }
+    m_is_master_stale = false;
     synchronize_cuts();
 
     auto& master = m_master->optimizer();
@@ -663,13 +747,27 @@ void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::hook_optimize() 
 
     with_nested_resource_limits(*this, master, [&] { m_master->optimize(); });
 
+    // A master unchanged since its last optimization may return its solution without calling the separation callback
+    // (CPLEX does, e.g., when strong branching has just solved the same node): it is then separated here.
+    while (m_n_certified_candidates == 0 && !m_separation_is_infeasible && !m_failure && m_master->get_status() == Optimal) {
+        if (!separate(save_primal(*m_master))) {
+            break;
+        }
+        for (auto& point : m_new_points) {
+            m_cuts.push_back({ std::move(point), std::nullopt });
+            add_row(m_cuts.back());
+        }
+        m_new_points.clear();
+        with_nested_resource_limits(*this, master, [&] { m_master->optimize(); });
+    }
+
     // Read before the master is modified, which discards its solution.
     const auto status = m_master->get_status();
     const auto master_reason = m_master->get_reason();
     // With copies, the bound of the master bounds min_d c(d) + S_M(d), which is the value of the problem only if no
     // Xi(d) is empty: this holds if it exceeds the trivial bound c_hi + r_hi - M of the decisions with an empty Xi(d).
     double master_bound = m_master->get_best_bound();
-    const bool is_bound_valid = m_copies.empty() || master_bound > m_trivial_bound;
+    const bool is_bound_valid = m_copies.empty() || (is_exact() && master_bound > m_trivial_bound);
     if (!is_bound_valid) { master_bound = -Inf; }
     const double best_bound = std::min(master_bound, m_best_certified);
 

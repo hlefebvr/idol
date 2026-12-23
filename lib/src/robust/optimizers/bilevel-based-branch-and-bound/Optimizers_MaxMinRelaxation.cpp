@@ -92,6 +92,26 @@ void idol::Optimizers::Robust::MaxMinRelaxation::hook_optimize() {
         save_first_stage_cuts();
     }
 
+    // An inexact node optimizer gives valid values but no bound, which is only needed when the cuts agree on the
+    // first-stage decisions: the node is then valid for the branching rules, with this bound as its value.
+    auto* solved = dynamic_cast<CutGenerationInterface*>(&optimizer);
+    if (solved && !solved->is_exact() && (status == Optimal || status == Feasible) && do_cuts_agree()) {
+        solved->require_exact(true);
+        try { hook_optimize(); } catch (...) { solved->require_exact(false); throw; }
+        solved->require_exact(false);
+    }
+
+}
+
+bool idol::Optimizers::Robust::MaxMinRelaxation::do_cuts_agree() const {
+    for (const auto& cut : m_first_stage_cuts) {
+        for (const auto& var : m_first_stage_variables) {
+            if (std::abs(cut.scenario.get(var) - m_first_stage_cuts.front().scenario.get(var)) > get_tol_integer()) {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
 void idol::Optimizers::Robust::MaxMinRelaxation::save_first_stage_cuts() {

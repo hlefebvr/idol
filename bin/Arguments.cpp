@@ -406,6 +406,24 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             ->configurable();
 
         t_target->add_option(
+            "--bbbb-cut-stop",
+            result.bbbb_cut_stop,
+            "BBBB with the lagrangian-cut-generation oracle: optimal (default) solves each separation to optimality; "
+            "first-violated stops it at the first point whose cut is violated by the candidate (a candidate is still "
+            "certified by a separation solved to optimality).")
+            ->check(CLI::IsMember({"optimal", "first-violated"}))
+            ->configurable();
+
+        t_target->add_option(
+            "--bbbb-copy-penalty",
+            result.bbbb_copy_penalty,
+            "BBBB with the lagrangian-cut-generation oracle, when decisions are copied: exact (default) penalizes the "
+            "copies with the exact big-M at every node; adaptive uses a smaller penalty, doubled when needed, and the "
+            "exact one only when the cuts of a node agree on the first-stage decisions.")
+            ->check(CLI::IsMember({"exact", "adaptive"}))
+            ->configurable();
+
+        t_target->add_option(
             "--bbbb-branch-diagnostics",
             result.max_min_branch_diagnostics,
             "Write BBBB branching decisions and evaluated child bounds to a CSV file.")

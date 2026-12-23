@@ -136,3 +136,9 @@ if (DEFINED ENV{GUROBI_HOME} AND NOT "$ENV{GUROBI_HOME}" STREQUAL "")
     add_test(NAME robust.ccg.benders COMMAND test_robust_ccg_benders)
     set_tests_properties(robust.ccg.benders PROPERTIES LABELS "robust;CCG;Gurobi;commercial-solver" TIMEOUT 300)
 endif()
+
+# Second-stage bounds deduced from optimality, without solver.
+add_executable(test_robust_deduce_second_stage_bounds deduce-second-stage-bounds.cpp)
+target_link_libraries(test_robust_deduce_second_stage_bounds PRIVATE idol Catch2::Catch2WithMain)
+add_test(NAME robust.deduce_second_stage_bounds COMMAND test_robust_deduce_second_stage_bounds)
+set_tests_properties(robust.deduce_second_stage_bounds PROPERTIES LABELS "robust;presolve" TIMEOUT 60)
