@@ -886,9 +886,6 @@ void add_unique(std::vector<idol::PrimalPoint>& t_points, const idol::PrimalPoin
     t_points.emplace_back(t_point);
 }
 
-// Beyond this value, the penalized problems are considered numerically unreliable and no proof is claimed.
-constexpr double max_penalty = 1e9;
-
 // The master problem (14) over the configurations D at the fixed penalty of the reformulation, built without solving
 // the inner CCG. It coincides with the master problem of an inner CCG whose scenarios are D.
 idol::Model build_master_problem(const Reformulation& t_reformulation,
@@ -905,9 +902,16 @@ idol::Model build_master_problem(const Reformulation& t_reformulation,
     return formulation.master().copy();
 }
 
+// Beyond this value, the penalized problems are considered numerically unreliable and no proof is claimed.
+constexpr double max_penalty = 1e9;
+
 // Problem T of the correction (Theorem 5): the master problem over D with a free penalty lambda >= 0, where
 // rho_j = lambda * xi_j is modeled with SOS1 constraints. Its optimal value is a lower bound on the bilevel value
 // whenever D covers every leader decision, and its optimal lambda is exact for D.
+// lambda is bounded by max_penalty: above the exact penalty, the objective does not depend on lambda, and without a
+// bound the solver may return it at infinity (1e20 for CPLEX), where the rows linking it to the scenario lose all
+// precision, so that the bound of T is weak and its lambda unusable. The method thus assumes an exact penalty of at
+// most max_penalty, beyond which it stops without proof (Numerical).
 idol::Model build_verification_problem(const AL::Problem& t_problem, const Reformulation& t_reformulation, idol::Model t_master) {
 
     using namespace idol;
@@ -917,7 +921,7 @@ idol::Model build_verification_problem(const AL::Problem& t_problem, const Refor
     }
     const auto& lambda = *t_reformulation.penalty;
     t_master.set_var_lb(lambda, 0.);
-    t_master.set_var_ub(lambda, Inf);
+    t_master.set_var_ub(lambda, max_penalty);
 
     auto& env = t_master.env();
     for (unsigned int j = 0, n = t_problem.leaders.size() ; j < n ; ++j) {
@@ -963,9 +967,17 @@ VerificationResult solve_verification_problem(const idol::Optimizer& t_parent,
     return result;
 }
 
+bool is_at_max_penalty(double t_penalty) {
+    return t_penalty >= max_penalty * (1. - 1e-9);
+}
+
 // Theorem 5 of the correction: the optimal free penalty is exact for D. It exceeds the current one when the necessary
 // condition holds but certification fails; it is doubled otherwise (numerical safeguard).
 double next_penalty(double t_penalty, double t_optimal_penalty) {
+    if (is_at_max_penalty(t_optimal_penalty)) {
+        // At its bound, lambda only shows that T does not depend on it there: D may still have to grow
+        return 2. * t_penalty;
+    }
     return t_optimal_penalty > t_penalty * (1. + 1e-9) ? t_optimal_penalty : 2. * t_penalty;
 }
 
@@ -1329,6 +1341,7 @@ public:
         if (!outcome.optimal_penalty) {
             return { Feasible, outcome.reason == Proved ? NotSpecified : outcome.reason, outcome.bound };
         }
+
 
         recovered_penalty = next_penalty(penalty, *outcome.optimal_penalty);
         return { Feasible, NotSpecified, outcome.bound };
