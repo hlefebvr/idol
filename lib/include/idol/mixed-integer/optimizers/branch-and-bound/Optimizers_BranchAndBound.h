@@ -977,7 +977,9 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::explore_active_nodes(
             backtrack(t_active_nodes, active_nodes[q]);
         }
 
-        if (gap_is_closed()) {
+        // A child interrupted before it was evaluated is not active: keeping its parent keeps the active nodes
+        // covering the unexplored region, so that their lowest bound remains a valid bound.
+        if (is_terminated() || gap_is_closed()) {
             t_active_nodes.emplace(std::move(selected_node));
             break;
         }
@@ -1084,7 +1086,10 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::explore_on_selection(
 
         auto node = select_node_for_branching(t_active_nodes);
         const bool explore_children = evaluate_node(node, 0, 0);
-        if (is_terminated()) { break; }
+        if (is_terminated()) {
+            t_active_nodes.emplace(std::move(node));
+            break;
+        }
         if (!explore_children) { continue; }
         if (gap_is_closed()) {
             t_active_nodes.emplace(std::move(node));
