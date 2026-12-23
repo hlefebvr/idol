@@ -75,6 +75,7 @@ class idol::Optimizers::BranchAndBound : public Algorithm {
     bool m_plunging = true;
     bool m_plunging_in_progress = false;
     unsigned int m_plunging_node_limit = 32;
+    bool m_basis_reuse = true;
     std::optional<std::pair<unsigned int, double>> m_root_checkpoint;
     bool m_temporary_point = false;
     double m_root_node_best_bound = -Inf;
@@ -167,6 +168,10 @@ public:
         m_plunging = t_enabled;
         m_plunging_node_limit = t_node_limit;
     }
+
+    void set_basis_reuse(bool t_enabled) { m_basis_reuse = t_enabled; }
+
+    [[nodiscard]] bool basis_reuse() const { return m_basis_reuse; }
 
     void set_plunging_branching_rule(const BranchingRuleFactory<NodeInfoT>& t_factory) {
         m_plunging_branching_rule.reset(t_factory(*this));
@@ -1173,6 +1178,10 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::solve(TreeNode& t_node,
 
     m_user_cut_pool.clean_up(relaxation);
 
+    if (m_basis_reuse && t_node.basis() && relaxation.supports_basis()) {
+        relaxation.set_basis(*t_node.basis());
+    }
+
     const unsigned int thread_limit = t_step == 0
                                       ? get_param_thread_limit()
                                       : std::max(1u, get_param_thread_limit() / m_n_threads);
@@ -1256,6 +1265,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::solve(TreeNode& t_node,
     }
 
     t_node.info().save(working_model(), relaxation);
+    t_node.set_basis(m_basis_reuse && relaxation.has_basis() ? std::make_shared<const Basis>(relaxation.get_basis()) : nullptr);
 
     m_branching_rule->on_node_solved(t_node);
     if (m_plunging_in_progress && m_plunging_branching_rule) {

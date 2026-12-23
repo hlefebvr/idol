@@ -26,6 +26,7 @@ add_library(idol STATIC
         include/idol/mixed-integer/modeling/expressions/operations/operators_utils.h
         include/idol/mixed-integer/modeling/models/Model.h
         include/idol/mixed-integer/modeling/models/IIS.h
+        include/idol/mixed-integer/modeling/models/Basis.h
         include/idol/mixed-integer/modeling/objects/Env.h
         include/idol/mixed-integer/modeling/variables/Var.h
         src/mixed-integer/modeling/objects/Env.cpp
@@ -34,6 +35,7 @@ add_library(idol STATIC
         include/idol/mixed-integer/modeling/objects/Object.h
         include/idol/mixed-integer/modeling/objects/ObjectId.h
         src/mixed-integer/modeling/models/Model.cpp
+        src/mixed-integer/modeling/models/Basis.cpp
         include/idol/mixed-integer/modeling/read_from_striplib.h
         src/mixed-integer/modeling/read_from_striplib.cpp
         include/idol/mixed-integer/modeling/write_to_striplib.h

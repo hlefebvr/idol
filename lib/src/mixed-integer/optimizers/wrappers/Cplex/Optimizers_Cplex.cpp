@@ -133,6 +133,7 @@ Cplex::DynamicLib::DynamicLib() {
     CPLEX_LOAD(CPXsetheuristiccallbackfunc); CPLEX_LOAD(CPXsetinfocallbackfunc);
     CPLEX_LOAD(CPXgetcallbackinfo); CPLEX_LOAD(CPXgetcallbacknodex); CPLEX_LOAD(CPXcutcallbackadd);
     CPLEX_LOAD(CPXsetterminate);
+    CPLEX_LOAD(CPXgetbase); CPLEX_LOAD(CPXcopybase);
     CPLEX_LOAD(CPXrefineconflict); CPLEX_LOAD(CPXgetconflict);
 }
 
@@ -329,6 +330,63 @@ void Cplex::save_infeasibility_information() {
 }
 void Cplex::hook_write(const std::string& name){check(get_dynamic_lib().CPXwriteprob(m_env,m_model,name.c_str(),nullptr));}
 idol::SolutionStatus Cplex::get_status()const{if(m_status_override)return m_status_override->first;return cplex_status(get_dynamic_lib().CPXgetstat(m_env,m_model)).first;}
+
+bool Cplex::has_basis() const {
+    if (m_is_mip || parent().qctrs().size() > 0) { return false; }
+    int solution_type = 0;
+    if (get_dynamic_lib().CPXsolninfo(m_env, m_model, nullptr, &solution_type, nullptr, nullptr)) { return false; }
+    return solution_type == idol_CPX_BASIC_SOLN;
+}
+
+idol::Basis Cplex::get_basis() const {
+    if (!has_basis()) { throw idol::Exception("No basis is available."); }
+
+    auto& lib = get_dynamic_lib();
+    // CPLEX rejects null arrays, which empty vectors may give.
+    std::vector<int> column_status(std::max(1, lib.CPXgetnumcols(m_env, m_model)));
+    std::vector<int> row_status(std::max(1, lib.CPXgetnumrows(m_env, m_model)));
+    check(lib.CPXgetbase(m_env, m_model, column_status.data(), row_status.data()));
+
+    const auto to_idol = [](int t_status) {
+        switch (t_status) {
+            case idol_CPX_BASIC: return idol::BasisStatus::Basic;
+            case idol_CPX_AT_UPPER: return idol::BasisStatus::AtUpper;
+            case idol_CPX_FREE_SUPER: return idol::BasisStatus::Free;
+            default: return idol::BasisStatus::AtLower;
+        }
+    };
+
+    idol::Basis result;
+    for (const auto& var : parent().vars()) {
+        result.variables.emplace(var, to_idol(column_status[lazy(var).impl()]));
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        const bool is_basic = row_status[lazy(ctr).impl()] == idol_CPX_BASIC;
+        result.constraints.emplace(ctr, is_basic ? idol::BasisStatus::Basic : idol::Basis::tight_status(parent().get_ctr_type(ctr)));
+    }
+    return result;
+}
+
+void Cplex::set_basis(const idol::Basis& t_basis) {
+    auto& lib = get_dynamic_lib();
+    // CPLEX rejects null arrays, which empty vectors may give.
+    std::vector<int> column_status(std::max(1, lib.CPXgetnumcols(m_env, m_model)), idol_CPX_AT_LOWER);
+    std::vector<int> row_status(std::max(1, lib.CPXgetnumrows(m_env, m_model)), idol_CPX_BASIC);
+
+    for (const auto& var : parent().vars()) {
+        switch (t_basis.status(var, parent().get_var_lb(var), parent().get_var_ub(var))) {
+            case idol::BasisStatus::Basic: column_status[lazy(var).impl()] = idol_CPX_BASIC; break;
+            case idol::BasisStatus::AtLower: column_status[lazy(var).impl()] = idol_CPX_AT_LOWER; break;
+            case idol::BasisStatus::AtUpper: column_status[lazy(var).impl()] = idol_CPX_AT_UPPER; break;
+            case idol::BasisStatus::Free: column_status[lazy(var).impl()] = idol_CPX_FREE_SUPER; break;
+        }
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        row_status[lazy(ctr).impl()] = t_basis.is_basic(ctr) ? idol_CPX_BASIC : idol_CPX_AT_LOWER;
+    }
+
+    check(lib.CPXcopybase(m_env, m_model, column_status.data(), row_status.data()));
+}
 
 idol::IIS Cplex::get_iis() const {
     if (get_status() != idol::Infeasible || get_reason() != idol::Proved) {

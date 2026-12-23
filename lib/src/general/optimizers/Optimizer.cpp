@@ -3,6 +3,7 @@
 //
 #include "idol/general/optimizers/Optimizer.h"
 #include "idol/mixed-integer/modeling/models/IIS.h"
+#include "idol/mixed-integer/modeling/models/Basis.h"
 #include "idol/mixed-integer/modeling/models/Model.h"
 
 idol::impl::Optimizer::Optimizer(const Model &t_parent) : m_parent(t_parent) {
@@ -34,6 +35,14 @@ void idol::impl::Optimizer::terminate() {
 
 idol::IIS idol::impl::Optimizer::get_iis() const {
     throw Exception("IIS computation is not supported by this optimizer.");
+}
+
+idol::Basis idol::impl::Optimizer::get_basis() const {
+    throw Exception("No basis is available from this optimizer.");
+}
+
+void idol::impl::Optimizer::set_basis(const Basis&) {
+    throw Exception("Setting a basis is not supported by this optimizer.");
 }
 
 double idol::impl::Optimizer::get_param_best_obj_stop() const {

@@ -49,6 +49,13 @@ typedef enum SCIP_ObjSen {
     SCIP_OBJSEN_MINIMIZE = +1
 } SCIP_OBJSEN;
 
+enum SCIP_BaseStat {
+    SCIP_BASESTAT_LOWER = 0,
+    SCIP_BASESTAT_BASIC = 1,
+    SCIP_BASESTAT_UPPER = 2,
+    SCIP_BASESTAT_ZERO = 3
+};
+
 typedef enum SCIP_LPParam {
     SCIP_LPPAR_FROMSCRATCH = 0,
     SCIP_LPPAR_PRESOLVING = 3,
@@ -298,6 +305,8 @@ SCIP_RETCODE SCIPlpiGetDualfarkas(SCIP_LPI* lpi, SCIP_Real* dualfarkas);
 SCIP_RETCODE SCIPlpiSetIntpar(SCIP_LPI* lpi, SCIP_LPPARAM type, int ival);
 SCIP_RETCODE SCIPlpiSetRealpar(SCIP_LPI* lpi, SCIP_LPPARAM type, SCIP_Real dval);
 SCIP_Real SCIPlpiInfinity(SCIP_LPI* lpi);
+SCIP_RETCODE SCIPlpiGetBase(SCIP_LPI* lpi, int* cstat, int* rstat);
+SCIP_RETCODE SCIPlpiSetBase(SCIP_LPI* lpi, const int* cstat, const int* rstat);
 
 #ifdef __cplusplus
 }

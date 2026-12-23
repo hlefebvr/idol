@@ -63,6 +63,14 @@ public:
 
     void set_master_optimizer_factory(const OptimizerFactory& t_factory);
 
+    // The basis is that of the restricted master, over its columns and constraints: it is meant to be given back to
+    // this optimizer, e.g., to warm start the children of a branch-and-price node. Columns generated afterward are
+    // non-basic, and removed columns are dropped.
+    [[nodiscard]] bool has_basis() const override;
+    [[nodiscard]] Basis get_basis() const override;
+    [[nodiscard]] bool supports_basis() const override;
+    void set_basis(const Basis& t_basis) override;
+
     class ColumnGeneration;
 protected:
     void build() override;

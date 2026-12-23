@@ -121,4 +121,9 @@ typedef int (IDOL_CPXPUBLIC *idol_cpx_info_callback)(CPXCENVptr, void*, int, voi
 #define idol_CPX_CALLBACK_MIP_INCUMBENT_MIPSTART 119
 #define idol_CPX_CALLBACK_MIP_INCUMBENT_NODESOLN 111
 #define idol_CPX_USECUT_FORCE 0
+#define idol_CPX_AT_LOWER 0
+#define idol_CPX_BASIC 1
+#define idol_CPX_AT_UPPER 2
+#define idol_CPX_FREE_SUPER 3
+#define idol_CPX_BASIC_SOLN 1
 #endif

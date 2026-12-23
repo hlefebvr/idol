@@ -590,6 +590,25 @@ idol::IIS idol::Model::get_iis() const {
     return optimizer().get_iis();
 }
 
+bool idol::Model::has_basis() const {
+    return has_optimizer() && !m_results_stale && optimizer().has_basis();
+}
+
+idol::Basis idol::Model::get_basis() const {
+    throw_if_results_stale();
+    return optimizer().get_basis();
+}
+
+bool idol::Model::supports_basis() const {
+    return has_optimizer() && optimizer().supports_basis();
+}
+
+void idol::Model::set_basis(const Basis& t_basis) {
+    throw_if_no_optimizer();
+    update();
+    optimizer().set_basis(t_basis);
+}
+
 double idol::Model::get_best_bound() const {
     throw_if_no_optimizer();
     if (m_results_stale) { return -Inf; }

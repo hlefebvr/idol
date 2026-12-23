@@ -20,6 +20,7 @@ namespace idol::Optimizers {
 class idol::Optimizers::Osi : public OptimizerWithLazyUpdates<int, int, int, int> {
     bool m_continuous_relaxation;
     bool m_is_resolve = false;
+    bool m_has_warm_start = false; // set_basis was called: the next solve is a resolve from that basis
 
     std::unique_ptr<OsiSolverInterface> m_solver_interface;
 
@@ -48,6 +49,10 @@ public:
     [[nodiscard]] double get_var_ray(const Var &t_var) const override;
     [[nodiscard]] double get_ctr_dual(const Ctr &t_ctr) const override;
     [[nodiscard]] double get_ctr_farkas(const Ctr &t_ctr) const override;
+    [[nodiscard]] bool has_basis() const override;
+    [[nodiscard]] Basis get_basis() const override;
+    [[nodiscard]] bool supports_basis() const override { return true; }
+    void set_basis(const Basis& t_basis) override;
     [[nodiscard]] double get_relative_gap() const override;
     [[nodiscard]] double get_absolute_gap() const override;
     [[nodiscard]] unsigned int get_n_solutions() const override;

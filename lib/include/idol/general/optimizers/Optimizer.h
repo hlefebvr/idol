@@ -21,6 +21,7 @@ namespace idol {
     class QCtr;
     class SOSCtr;
     struct IIS;
+    struct Basis;
     template<class, class> class QuadExpr;
 
     namespace impl {
@@ -162,6 +163,20 @@ public:
     [[nodiscard]] virtual double get_ctr_farkas(const Ctr& t_ctr) const = 0;
 
     [[nodiscard]] virtual IIS get_iis() const;
+
+    /** Returns true if the last solve left a simplex basis that get_basis can return. */
+    [[nodiscard]] virtual bool has_basis() const { return false; }
+
+    [[nodiscard]] virtual Basis get_basis() const;
+
+    /** Returns true if set_basis is supported. */
+    [[nodiscard]] virtual bool supports_basis() const { return false; }
+
+    /**
+     * Gives a starting basis to the next solve; the optimizer is up to date when this is called. The basis is a warm
+     * start: a solver may repair or ignore an invalid one, but the result of the solve does not depend on it.
+     */
+    virtual void set_basis(const Basis& t_basis);
 
     [[nodiscard]] virtual double get_relative_gap() const = 0;
 

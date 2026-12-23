@@ -696,7 +696,7 @@ void idol::Optimizers::GLPK::hook_optimize() {
 
     int result = lib.glp_simplex(m_model, &m_simplex_parameters);
 
-    if (result == GLP_ESING) {
+    if (result == GLP_ESING || result == GLP_EBADB || result == GLP_ECOND) {
         lib.glp_std_basis(m_model);
         result = lib.glp_simplex(m_model, &m_simplex_parameters);
     }
@@ -1338,4 +1338,70 @@ int idol::Optimizers::GLPK::hook_add(const idol::SOSCtr &t_ctr) {
 
 void idol::Optimizers::GLPK::hook_remove(const idol::SOSCtr &t_ctr) {
     throw Exception("SOS constraints are not supported by GLPK.");
+}
+
+bool idol::Optimizers::GLPK::has_basis() const {
+    return !m_solved_as_mip && m_solution_status != Loaded && m_solution_status != Unknown;
+}
+
+idol::Basis idol::Optimizers::GLPK::get_basis() const {
+
+    if (!has_basis()) {
+        throw Exception("No basis is available.");
+    }
+
+    auto& lib = get_dynamic_lib();
+
+    Basis result;
+    for (const auto& var : parent().vars()) {
+        switch (lib.glp_get_col_stat(m_model, lazy(var).impl())) {
+            case GLP_BS: result.variables.emplace(var, BasisStatus::Basic); break;
+            case GLP_NU: result.variables.emplace(var, BasisStatus::AtUpper); break;
+            case GLP_NF: result.variables.emplace(var, BasisStatus::Free); break;
+            default: result.variables.emplace(var, BasisStatus::AtLower);
+        }
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        const bool is_basic = lib.glp_get_row_stat(m_model, lazy(ctr).impl()) == GLP_BS;
+        result.constraints.emplace(ctr, is_basic ? BasisStatus::Basic : Basis::tight_status(parent().get_ctr_type(ctr)));
+    }
+    return result;
+}
+
+void idol::Optimizers::GLPK::set_basis(const Basis& t_basis) {
+
+    auto& lib = get_dynamic_lib();
+
+    // Removed rows and columns stay in the problem, empty and fixed to zero: their rows are basic and their columns
+    // non-basic, so that the basis remains square.
+    for (int i = 1, n = lib.glp_get_num_rows(m_model) ; i <= n ; ++i) { lib.glp_set_row_stat(m_model, i, GLP_BS); }
+    for (int j = 1, n = lib.glp_get_num_cols(m_model) ; j <= n ; ++j) { lib.glp_set_col_stat(m_model, j, GLP_NS); }
+
+    for (const auto& var : parent().vars()) {
+        const double lb = parent().get_var_lb(var);
+        const double ub = parent().get_var_ub(var);
+        int status = GLP_BS;
+        switch (t_basis.status(var, lb, ub)) {
+            case BasisStatus::Basic: status = GLP_BS; break;
+            case BasisStatus::AtLower: status = lb == ub ? GLP_NS : GLP_NL; break;
+            case BasisStatus::AtUpper: status = lb == ub ? GLP_NS : GLP_NU; break;
+            case BasisStatus::Free: status = GLP_NF; break;
+        }
+        lib.glp_set_col_stat(m_model, lazy(var).impl(), status);
+    }
+
+    for (const auto& ctr : parent().ctrs()) {
+        int status = GLP_BS;
+        if (!t_basis.is_basic(ctr)) {
+            switch (parent().get_ctr_type(ctr)) {
+                case LessOrEqual: status = GLP_NU; break;
+                case GreaterOrEqual: status = GLP_NL; break;
+                default: status = GLP_NS;
+            }
+        }
+        lib.glp_set_row_stat(m_model, lazy(ctr).impl(), status);
+    }
+
+    // An invalid basis is replaced by the standard basis when glp_simplex rejects it (see hook_optimize).
+    m_rebuild_basis = false;
 }

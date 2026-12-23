@@ -81,6 +81,10 @@ public:
     ~Cplex() override;
     [[nodiscard]] std::string name() const override { return "Cplex"; }
     [[nodiscard]] IIS get_iis() const override;
+    [[nodiscard]] bool has_basis() const override;
+    [[nodiscard]] Basis get_basis() const override;
+    [[nodiscard]] bool supports_basis() const override { return true; }
+    void set_basis(const Basis&) override;
     void terminate() override;
     [[nodiscard]] bool lazy_cuts() const { return m_lazy_cut; }
     void set_lazy_cuts(bool);
@@ -169,6 +173,8 @@ public:
     using cutadd_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,int,double,int,const int*,const double*,int);
     cbinfo_t CPXgetcallbackinfo=nullptr; cbx_t CPXgetcallbacknodex=nullptr; cutadd_t CPXcutcallbackadd=nullptr;
     using terminate_t=int(IDOL_CPXPUBLIC*)(CPXENVptr,volatile int*); terminate_t CPXsetterminate=nullptr;
+    using getbase_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*); getbase_t CPXgetbase=nullptr;
+    using copybase_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,const int*,const int*); copybase_t CPXcopybase=nullptr;
     using refineconflict_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int*,int*);
     using getconflict_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,int*,int*,int*,int*,int*);
     refineconflict_t CPXrefineconflict=nullptr; getconflict_t CPXgetconflict=nullptr;

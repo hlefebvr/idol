@@ -91,6 +91,10 @@ public:
 
     [[nodiscard]] std::string name() const override { return "Gurobi"; }
     [[nodiscard]] IIS get_iis() const override;
+    [[nodiscard]] bool has_basis() const override;
+    [[nodiscard]] Basis get_basis() const override;
+    [[nodiscard]] bool supports_basis() const override { return true; }
+    void set_basis(const Basis& t_basis) override;
     void terminate() override;
     void add_callback(Callback* t_ptr_to_callback);
     void set_lazy_cut(bool t_value);
@@ -135,6 +139,7 @@ public:
     GUROBI_SYM_PTR(GRBloadenv);
     GUROBI_SYM_PTR(GRBgetintattr);
     GUROBI_SYM_PTR(GRBgetintattrarray);
+    GUROBI_SYM_PTR(GRBsetintattrarray);
     GUROBI_SYM_PTR(GRBcomputeIIS);
     GUROBI_SYM_PTR(GRBgeterrormsg);
     GUROBI_SYM_PTR(GRBfreeenv);

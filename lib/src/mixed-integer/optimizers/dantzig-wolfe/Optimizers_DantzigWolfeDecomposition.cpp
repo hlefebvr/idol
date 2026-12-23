@@ -390,3 +390,19 @@ void idol::Optimizers::DantzigWolfeDecomposition::add(const idol::QCtr &t_ctr) {
 void idol::Optimizers::DantzigWolfeDecomposition::remove(const idol::QCtr &t_ctr) {
     throw Exception("Not implemented remove(QCtr)");
 }
+
+bool idol::Optimizers::DantzigWolfeDecomposition::has_basis() const {
+    return m_formulation.master().has_basis();
+}
+
+idol::Basis idol::Optimizers::DantzigWolfeDecomposition::get_basis() const {
+    return m_formulation.master().get_basis();
+}
+
+bool idol::Optimizers::DantzigWolfeDecomposition::supports_basis() const {
+    return m_formulation.master().supports_basis();
+}
+
+void idol::Optimizers::DantzigWolfeDecomposition::set_basis(const Basis& t_basis) {
+    m_formulation.master().set_basis(t_basis);
+}

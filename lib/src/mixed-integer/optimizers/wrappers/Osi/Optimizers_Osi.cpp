@@ -7,6 +7,7 @@
 #include "idol/mixed-integer/optimizers/wrappers/Osi/Optimizers_Osi.h"
 #include "CoinPackedVector.hpp"
 #include "CoinPackedMatrix.hpp"
+#include "CoinWarmStartBasis.hpp"
 #include <cmath>
 
 idol::Optimizers::Osi::Osi(const idol::Model &t_model,
@@ -287,7 +288,14 @@ void idol::Optimizers::Osi::hook_optimize() {
     m_branch_and_bound_interface.reset();
     m_farkas.reset();
 
-    m_solver_interface->initialSolve();
+    if (m_has_warm_start) {
+        // Presolve would discard the basis.
+        m_has_warm_start = false;
+        m_solver_interface->setHintParam(OsiHintParam::OsiDoPresolveInResolve, false, OsiHintStrength::OsiHintDo);
+        m_solver_interface->resolve();
+    } else {
+        m_solver_interface->initialSolve();
+    }
 
     if (m_solver_interface->isProvenOptimal()) {
 
@@ -575,6 +583,72 @@ int idol::Optimizers::Osi::hook_add(const idol::SOSCtr &t_ctr) {
 
 void idol::Optimizers::Osi::hook_remove(const idol::SOSCtr &t_ctr) {
     throw Exception("SOS constraints are not supported by Osi.");
+}
+
+// In a CoinWarmStartBasis, the status of a row is that of its artificial variable, which is the opposite of its
+// activity: a tight less-or-equal row is at its lower bound.
+
+bool idol::Optimizers::Osi::has_basis() const {
+    if (m_branch_and_bound_interface || parent().qctrs().size() > 0) { return false; }
+    std::unique_ptr<CoinWarmStart> warm_start(m_solver_interface->getWarmStart());
+    const auto* basis = dynamic_cast<const CoinWarmStartBasis*>(warm_start.get());
+    return basis && basis->getNumStructural() == m_solver_interface->getNumCols()
+                 && basis->getNumArtificial() == m_solver_interface->getNumRows()
+                 && (m_solver_interface->isProvenOptimal() || m_solver_interface->isProvenPrimalInfeasible() || m_solver_interface->isProvenDualInfeasible());
+}
+
+idol::Basis idol::Optimizers::Osi::get_basis() const {
+
+    if (!has_basis()) {
+        throw Exception("No basis is available.");
+    }
+
+    std::unique_ptr<CoinWarmStart> warm_start(m_solver_interface->getWarmStart());
+    const auto& basis = dynamic_cast<const CoinWarmStartBasis&>(*warm_start);
+
+    Basis result;
+    for (const auto& var : parent().vars()) {
+        switch (basis.getStructStatus(lazy(var).impl())) {
+            case CoinWarmStartBasis::basic: result.variables.emplace(var, BasisStatus::Basic); break;
+            case CoinWarmStartBasis::atUpperBound: result.variables.emplace(var, BasisStatus::AtUpper); break;
+            case CoinWarmStartBasis::isFree: result.variables.emplace(var, BasisStatus::Free); break;
+            default: result.variables.emplace(var, BasisStatus::AtLower);
+        }
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        const bool is_basic = basis.getArtifStatus(lazy(ctr).impl()) == CoinWarmStartBasis::basic;
+        result.constraints.emplace(ctr, is_basic ? BasisStatus::Basic : Basis::tight_status(parent().get_ctr_type(ctr)));
+    }
+    return result;
+}
+
+void idol::Optimizers::Osi::set_basis(const Basis& t_basis) {
+
+    const int n_cols = m_solver_interface->getNumCols();
+    const int n_rows = m_solver_interface->getNumRows();
+    CoinWarmStartBasis basis;
+    basis.setSize(n_cols, n_rows);
+    for (int j = 0 ; j < n_cols ; ++j) { basis.setStructStatus(j, CoinWarmStartBasis::atLowerBound); }
+    for (int i = 0 ; i < n_rows ; ++i) { basis.setArtifStatus(i, CoinWarmStartBasis::basic); }
+
+    for (const auto& var : parent().vars()) {
+        auto status = CoinWarmStartBasis::atLowerBound;
+        switch (t_basis.status(var, parent().get_var_lb(var), parent().get_var_ub(var))) {
+            case BasisStatus::Basic: status = CoinWarmStartBasis::basic; break;
+            case BasisStatus::AtLower: status = CoinWarmStartBasis::atLowerBound; break;
+            case BasisStatus::AtUpper: status = CoinWarmStartBasis::atUpperBound; break;
+            case BasisStatus::Free: status = CoinWarmStartBasis::isFree; break;
+        }
+        basis.setStructStatus(lazy(var).impl(), status);
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        if (t_basis.is_basic(ctr)) { continue; }
+        const auto status = parent().get_ctr_type(ctr) == GreaterOrEqual ? CoinWarmStartBasis::atUpperBound : CoinWarmStartBasis::atLowerBound;
+        basis.setArtifStatus(lazy(ctr).impl(), status);
+    }
+
+    // A solver that rejects the basis keeps its own: the basis is only a warm start.
+    m_has_warm_start = m_solver_interface->setWarmStart(&basis);
 }
 
 #endif

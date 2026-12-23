@@ -167,6 +167,8 @@ idol::Optimizers::SCIP::DynamicLib::DynamicLib() {
         SCIP_SYM_LOAD(SCIPlpiHasDualRay);
         SCIP_SYM_LOAD(SCIPlpiIsTimelimExc);
         SCIP_SYM_LOAD(SCIPlpiGetSol);
+        SCIP_SYM_LOAD(SCIPlpiGetBase);
+        SCIP_SYM_LOAD(SCIPlpiSetBase);
         SCIP_SYM_LOAD(SCIPlpiGetPrimalRay);
         SCIP_SYM_LOAD(SCIPlpiGetDualfarkas);
         SCIP_SYM_LOAD(SCIPlpiSetIntpar);
@@ -1180,4 +1182,73 @@ void idol::Optimizers::SCIP::set_param(const std::string &t_param, double t_valu
 
 void idol::Optimizers::SCIP::set_param(const std::string &t_param, bool t_value) {
     m_bool_params[t_param] = t_value;
+}
+
+// The basis is that of the LP interface, which solves the linear problems with continuous variables; the status of a
+// row is that of its activity.
+
+bool idol::Optimizers::SCIP::has_basis() const {
+    return m_lp && (m_lp->status == Optimal || m_lp->status == Infeasible || m_lp->status == Unbounded);
+}
+
+bool idol::Optimizers::SCIP::supports_basis() const {
+    return is_linear_continuous();
+}
+
+idol::Basis idol::Optimizers::SCIP::get_basis() const {
+
+    if (!has_basis()) {
+        throw Exception("No basis is available.");
+    }
+
+    auto& lib = get_dynamic_lib();
+    int n_cols = 0, n_rows = 0;
+    SCIP_CHECK(lib.SCIPlpiGetNCols(m_lpi, &n_cols));
+    SCIP_CHECK(lib.SCIPlpiGetNRows(m_lpi, &n_rows));
+    std::vector<int> col_status(std::max(1, n_cols)), row_status(std::max(1, n_rows));
+    SCIP_CHECK(lib.SCIPlpiGetBase(m_lpi, col_status.data(), row_status.data()));
+
+    Basis result;
+    for (const auto& var : parent().vars()) {
+        switch (col_status[lazy(var).impl().column]) {
+            case SCIP_BASESTAT_BASIC: result.variables.emplace(var, BasisStatus::Basic); break;
+            case SCIP_BASESTAT_UPPER: result.variables.emplace(var, BasisStatus::AtUpper); break;
+            case SCIP_BASESTAT_ZERO: result.variables.emplace(var, BasisStatus::Free); break;
+            default: result.variables.emplace(var, BasisStatus::AtLower);
+        }
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        const bool is_basic = row_status[lazy(ctr).impl().row] == SCIP_BASESTAT_BASIC;
+        result.constraints.emplace(ctr, is_basic ? BasisStatus::Basic : Basis::tight_status(parent().get_ctr_type(ctr)));
+    }
+    return result;
+}
+
+void idol::Optimizers::SCIP::set_basis(const Basis& t_basis) {
+
+    if (!supports_basis()) {
+        throw Exception("A basis can only be set for linear problems with continuous variables.");
+    }
+
+    auto& lib = get_dynamic_lib();
+    int n_cols = 0, n_rows = 0;
+    SCIP_CHECK(lib.SCIPlpiGetNCols(m_lpi, &n_cols));
+    SCIP_CHECK(lib.SCIPlpiGetNRows(m_lpi, &n_rows));
+    std::vector<int> col_status(std::max(1, n_cols), SCIP_BASESTAT_LOWER), row_status(std::max(1, n_rows), SCIP_BASESTAT_BASIC);
+
+    for (const auto& var : parent().vars()) {
+        auto& status = col_status[lazy(var).impl().column];
+        switch (t_basis.status(var, parent().get_var_lb(var), parent().get_var_ub(var))) {
+            case BasisStatus::Basic: status = SCIP_BASESTAT_BASIC; break;
+            case BasisStatus::AtLower: status = SCIP_BASESTAT_LOWER; break;
+            case BasisStatus::AtUpper: status = SCIP_BASESTAT_UPPER; break;
+            case BasisStatus::Free: status = SCIP_BASESTAT_ZERO; break;
+        }
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        if (t_basis.is_basic(ctr)) { continue; }
+        row_status[lazy(ctr).impl().row] = parent().get_ctr_type(ctr) == LessOrEqual ? SCIP_BASESTAT_UPPER : SCIP_BASESTAT_LOWER;
+    }
+
+    SCIP_CHECK(lib.SCIPlpiSetBase(m_lpi, col_status.data(), row_status.data()));
 }

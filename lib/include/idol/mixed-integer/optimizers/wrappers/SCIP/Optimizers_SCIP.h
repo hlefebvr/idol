@@ -142,6 +142,10 @@ public:
     [[nodiscard]] double get_var_ray(const Var &t_var) const override;
     [[nodiscard]] double get_ctr_dual(const Ctr &t_ctr) const override;
     [[nodiscard]] double get_ctr_farkas(const Ctr &t_ctr) const override;
+    [[nodiscard]] bool has_basis() const override;
+    [[nodiscard]] Basis get_basis() const override;
+    [[nodiscard]] bool supports_basis() const override;
+    void set_basis(const Basis& t_basis) override;
     [[nodiscard]] double get_relative_gap() const override;
     [[nodiscard]] double get_absolute_gap() const override;
     [[nodiscard]] unsigned int get_n_solutions() const override;
@@ -273,6 +277,8 @@ public:
     SCIP_SYM_PTR(SCIPlpiHasDualRay);
     SCIP_SYM_PTR(SCIPlpiIsTimelimExc);
     SCIP_SYM_PTR(SCIPlpiGetSol);
+    SCIP_SYM_PTR(SCIPlpiGetBase);
+    SCIP_SYM_PTR(SCIPlpiSetBase);
     SCIP_SYM_PTR(SCIPlpiGetPrimalRay);
     SCIP_SYM_PTR(SCIPlpiGetDualfarkas);
     SCIP_SYM_PTR(SCIPlpiSetIntpar);

@@ -127,6 +127,7 @@ idol::Optimizers::Gurobi::DynamicLib::DynamicLib() {
     }
     GUROBI_SYM_LOAD(GRBgetintattr);
     GUROBI_SYM_LOAD(GRBgetintattrarray);
+    GUROBI_SYM_LOAD(GRBsetintattrarray);
     GUROBI_SYM_LOAD(GRBcomputeIIS);
     GUROBI_SYM_LOAD(GRBgeterrormsg);
     GUROBI_SYM_LOAD(GRBfreeenv);
@@ -1352,5 +1353,85 @@ void idol::Optimizers::Gurobi::hook_remove(const idol::SOSCtr &t_ctr) {
         if (!lazy.has_impl()) { continue; }
         if (lazy.impl() <= index) { continue; }
         lazy.impl()--;
+    }
+}
+
+bool idol::Optimizers::Gurobi::has_basis() const {
+
+    if (!m_model || parent().qctrs().size() > 0) {
+        return false;
+    }
+
+    auto& lib = get_dynamic_lib();
+    int is_mip = 1;
+    if (lib.GRBgetintattr(m_model, "IsMIP", &is_mip) || is_mip) {
+        return false;
+    }
+
+    int status = 0;
+    if (parent().vars().size() > 0) {
+        return lib.GRBgetintattrarray(m_model, "VBasis", 0, 1, &status) == 0;
+    }
+    if (parent().ctrs().size() > 0) {
+        return lib.GRBgetintattrarray(m_model, "CBasis", 0, 1, &status) == 0;
+    }
+    return false;
+}
+
+idol::Basis idol::Optimizers::Gurobi::get_basis() const {
+
+    if (!has_basis()) {
+        throw Exception("No basis is available.");
+    }
+
+    auto& lib = get_dynamic_lib();
+    std::vector<int> var_status(parent().vars().size());
+    std::vector<int> ctr_status(parent().ctrs().size());
+    if (!var_status.empty()) {
+        GUROBI_CATCH(m_model, GRBgetintattrarray(m_model, "VBasis", 0, (int) var_status.size(), var_status.data()))
+    }
+    if (!ctr_status.empty()) {
+        GUROBI_CATCH(m_model, GRBgetintattrarray(m_model, "CBasis", 0, (int) ctr_status.size(), ctr_status.data()))
+    }
+
+    Basis result;
+    for (const auto& var : parent().vars()) {
+        switch (var_status[lazy(var).impl()]) {
+            case 0: result.variables.emplace(var, BasisStatus::Basic); break;
+            case -2: result.variables.emplace(var, BasisStatus::AtUpper); break;
+            case -3: result.variables.emplace(var, BasisStatus::Free); break;
+            default: result.variables.emplace(var, BasisStatus::AtLower);
+        }
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        const bool is_basic = ctr_status[lazy(ctr).impl()] == 0;
+        result.constraints.emplace(ctr, is_basic ? BasisStatus::Basic : Basis::tight_status(parent().get_ctr_type(ctr)));
+    }
+    return result;
+}
+
+void idol::Optimizers::Gurobi::set_basis(const Basis& t_basis) {
+
+    std::vector<int> var_status(parent().vars().size());
+    std::vector<int> ctr_status(parent().ctrs().size());
+
+    for (const auto& var : parent().vars()) {
+        switch (t_basis.status(var, parent().get_var_lb(var), parent().get_var_ub(var))) {
+            case BasisStatus::Basic: var_status[lazy(var).impl()] = 0; break;
+            case BasisStatus::AtLower: var_status[lazy(var).impl()] = -1; break;
+            case BasisStatus::AtUpper: var_status[lazy(var).impl()] = -2; break;
+            case BasisStatus::Free: var_status[lazy(var).impl()] = -3; break;
+        }
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        ctr_status[lazy(ctr).impl()] = t_basis.is_basic(ctr) ? 0 : -1;
+    }
+
+    auto& lib = get_dynamic_lib();
+    if (!var_status.empty()) {
+        GUROBI_CATCH(m_model, GRBsetintattrarray(m_model, "VBasis", 0, (int) var_status.size(), var_status.data()))
+    }
+    if (!ctr_status.empty()) {
+        GUROBI_CATCH(m_model, GRBsetintattrarray(m_model, "CBasis", 0, (int) ctr_status.size(), ctr_status.data()))
     }
 }

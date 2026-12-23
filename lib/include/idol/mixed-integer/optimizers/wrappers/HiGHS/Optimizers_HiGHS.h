@@ -69,6 +69,12 @@ protected:
     [[nodiscard]] double get_var_ray(const Var &t_var) const override;
     [[nodiscard]] double get_ctr_dual(const Ctr &t_ctr) const override;
     [[nodiscard]] double get_ctr_farkas(const Ctr &t_ctr) const override;
+public:
+    [[nodiscard]] bool has_basis() const override;
+    [[nodiscard]] Basis get_basis() const override;
+    [[nodiscard]] bool supports_basis() const override { return true; }
+    void set_basis(const Basis& t_basis) override;
+protected:
     [[nodiscard]] double get_relative_gap() const override;
     [[nodiscard]] double get_absolute_gap() const override;
     [[nodiscard]] unsigned int get_n_solutions() const override;
@@ -146,6 +152,8 @@ public:
     HIGHS_SYM_PTR(Highs_getIntInfoValue);
     HIGHS_SYM_PTR(Highs_setIntOptionValue);
     HIGHS_SYM_PTR(Highs_destroy);
+    HIGHS_SYM_PTR(Highs_getBasis);
+    HIGHS_SYM_PTR(Highs_setBasis);
     HIGHS_SYM_PTR(Highs_readModel);
     HIGHS_SYM_PTR(Highs_setCallback);
     HIGHS_SYM_PTR(Highs_startCallback);

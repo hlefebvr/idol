@@ -44,6 +44,7 @@ class idol::BranchAndBound : public OptimizerFactoryWithDefaultParameters<Branch
     unsigned int m_node_evaluation_probe_iterations = 0;
     bool m_plunging = true;
     unsigned int m_plunging_node_limit = 32;
+    bool m_basis_reuse = true;
     std::optional<std::pair<unsigned int, double>> m_root_checkpoint;
     std::optional<unsigned int> m_log_frequency;
 protected:
@@ -194,6 +195,12 @@ public:
     /** Maximum number of non-root nodes evaluated during the initial plunge. */
     BranchAndBound<NodeT>& with_plunging_node_limit(unsigned int t_limit);
 
+    /**
+     * Whether the relaxation of a node is warm started from the basis of its parent (default: true). This applies when
+     * the node optimizer gives and accepts a basis (see Model::has_basis); otherwise, it has no effect.
+     */
+    BranchAndBound<NodeT>& with_basis_reuse(bool t_enabled);
+
     /** If omitted, plunging uses the very same runtime branching rule as the main tree. */
     BranchAndBound<NodeT>& with_plunging_branching_rule(const BranchingRuleFactory<NodeT>& t_rule);
 
@@ -333,6 +340,12 @@ idol::BranchAndBound<NodeT>& idol::BranchAndBound<NodeT>::with_plunging(bool t_e
 }
 
 template<class NodeT>
+idol::BranchAndBound<NodeT>& idol::BranchAndBound<NodeT>::with_basis_reuse(bool t_enabled) {
+    m_basis_reuse = t_enabled;
+    return *this;
+}
+
+template<class NodeT>
 idol::BranchAndBound<NodeT>& idol::BranchAndBound<NodeT>::with_plunging_node_limit(unsigned int t_limit) {
     if (t_limit == 0) { throw Exception("Plunging node limit must be positive."); }
     m_plunging_node_limit = t_limit;
@@ -434,6 +447,7 @@ idol::BranchAndBound<NodeT>::BranchAndBound(const BranchAndBound &t_rhs)
           m_node_evaluation_probe_iterations(t_rhs.m_node_evaluation_probe_iterations),
           m_plunging(t_rhs.m_plunging),
           m_plunging_node_limit(t_rhs.m_plunging_node_limit),
+          m_basis_reuse(t_rhs.m_basis_reuse),
           m_root_checkpoint(t_rhs.m_root_checkpoint),
           m_logger_factory(t_rhs.m_logger_factory ? t_rhs.m_logger_factory->clone() : nullptr),
           m_root_node_info(t_rhs.m_root_node_info ? t_rhs.m_root_node_info->clone() : nullptr) {
@@ -481,6 +495,7 @@ idol::Optimizer *idol::BranchAndBound<NodeT>::create(const Model &t_model) const
 
     result->set_node_evaluation(m_node_evaluation, m_node_evaluation_probe_iterations);
     result->set_plunging(m_plunging, m_plunging_node_limit);
+    result->set_basis_reuse(m_basis_reuse);
     if (m_plunging_branching_rule_factory) {
         result->set_plunging_branching_rule(*m_plunging_branching_rule_factory);
     }

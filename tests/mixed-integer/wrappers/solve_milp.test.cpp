@@ -1,6 +1,8 @@
 #include <catch2/catch_all.hpp>
 #include <chrono>
 #include <thread>
+#include <random>
+#include <cmath>
 
 #include "idol/modeling.h"
 #include "idol/mixed-integer/optimizers/wrappers/Cplex/Cplex.h"
@@ -9,6 +11,9 @@
 #include "idol/mixed-integer/optimizers/wrappers/HiGHS/HiGHS.h"
 #include "idol/mixed-integer/optimizers/wrappers/SCIP/SCIP.h"
 #include "idol/mixed-integer/optimizers/wrappers/Osi/Osi.h"
+#include "idol/mixed-integer/optimizers/branch-and-bound/BranchAndBound.h"
+#include "idol/mixed-integer/optimizers/branch-and-bound/branching-rules/factories/MostInfeasible.h"
+#include "idol/mixed-integer/optimizers/branch-and-bound/node-selection-rules/factories/BestBound.h"
 
 using namespace Catch::literals;
 using namespace idol;
@@ -489,3 +494,66 @@ TEST_CASE("MILP: SCIP reports that duals are not available for a MILP", "[MILP]"
     CHECK_THROWS(model.get_ctr_farkas(c));
 }
 #endif
+
+TEST_CASE("MILP: no basis after a solve with integer variables", "[MILP][basis]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 10., Integer, -1.);
+    const auto y = model.add_var(0., 10., Continuous, -1.);
+    model.add_ctr(2 * x + y <= 5.5);
+    model.add_ctr(y <= 1.);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == -3._a);
+    CHECK_FALSE(model.has_basis());
+    CHECK_THROWS(model.get_basis());
+}
+
+TEST_CASE("MILP: branch-and-bound gives the same results with and without basis reuse", "[MILP][basis]") {
+
+    for (unsigned int seed = 0 ; seed < 15 ; ++seed) {
+
+        std::uniform_int_distribution<int> weight(1, 20);
+        const unsigned int n_items = 12, n_capacities = 3;
+
+        const auto solve = [&](bool t_branch_and_bound, bool t_basis_reuse) {
+            std::mt19937 instance_engine(seed);
+            Env env;
+            Model model(env);
+            const auto x = model.add_vars(Dim<1>(n_items), 0., 1., Binary, 0., "x");
+            const auto y = model.add_var(0., 3., Continuous, 0., "y");
+            LinExpr<Var> objective = 2. * y;
+            for (unsigned int i = 0 ; i < n_items ; ++i) { objective -= weight(instance_engine) * x[i]; }
+            model.set_obj_expr(objective);
+            for (unsigned int k = 0 ; k < n_capacities ; ++k) {
+                LinExpr<Var> lhs = -1. * y;
+                double total = 0.;
+                for (unsigned int i = 0 ; i < n_items ; ++i) {
+                    const double w = weight(instance_engine);
+                    lhs += w * x[i];
+                    total += w;
+                }
+                model.add_ctr(lhs <= std::floor(total / 2.));
+            }
+            model.add_ctr(x[0] + x[1] + x[2] >= 1.);
+
+            if (t_branch_and_bound) {
+                model.use(BranchAndBound<DefaultNodeInfo>()
+                                  .with_node_optimizer(OPTIMIZER::ContinuousRelaxation())
+                                  .with_node_selection_rule(BestBound())
+                                  .with_branching_rule(MostInfeasible())
+                                  .with_basis_reuse(t_basis_reuse));
+            } else {
+                model.use(OPTIMIZER());
+            }
+            model.optimize();
+            REQUIRE(model.get_status() == Optimal);
+            return model.get_best_obj();
+        };
+
+        const double expected = solve(false, false);
+        CHECK(solve(true, true) == Catch::Approx(expected).margin(1e-6));
+        CHECK(solve(true, false) == Catch::Approx(expected).margin(1e-6));
+    }
+}

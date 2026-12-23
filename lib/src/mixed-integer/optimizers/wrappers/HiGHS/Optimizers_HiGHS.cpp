@@ -128,6 +128,8 @@ idol::Optimizers::HiGHS::DynamicLib::DynamicLib() {
     HIGHS_SYM_LOAD(Highs_getIntInfoValue);
     HIGHS_SYM_LOAD(Highs_setIntOptionValue);
     HIGHS_SYM_LOAD(Highs_destroy);
+    HIGHS_SYM_LOAD(Highs_getBasis);
+    HIGHS_SYM_LOAD(Highs_setBasis);
     HIGHS_SYM_LOAD(Highs_readModel);
     Highs_setCallback = reinterpret_cast<Highs_setCallback_t>(dlsym(m_handle, "Highs_setCallback"));
     Highs_startCallback = reinterpret_cast<Highs_startCallback_t>(dlsym(m_handle, "Highs_startCallback"));
@@ -842,4 +844,70 @@ int idol::Optimizers::HiGHS::hook_add(const idol::SOSCtr &t_ctr) {
 
 void idol::Optimizers::HiGHS::hook_remove(const idol::SOSCtr &t_ctr) {
     throw Exception("SOS constraints are not supported by HiGHS.");
+}
+
+bool idol::Optimizers::HiGHS::has_basis() const {
+
+    const bool is_mip = !m_continuous_relaxation && std::any_of(parent().vars().begin(), parent().vars().end(),
+        [this](const auto& var) { return parent().get_var_type(var) != Continuous; });
+    if (is_mip || parent().qctrs().size() > 0) {
+        return false;
+    }
+
+    HighsInt validity = kHighsBasisValidityInvalid;
+    if (get_dynamic_lib().Highs_getIntInfoValue(m_model, "basis_validity", &validity) != kHighsStatusOk) {
+        return false;
+    }
+    return validity == kHighsBasisValidityValid;
+}
+
+idol::Basis idol::Optimizers::HiGHS::get_basis() const {
+
+    if (!has_basis()) {
+        throw Exception("No basis is available.");
+    }
+
+    auto& lib = get_dynamic_lib();
+    std::vector<HighsInt> col_status(std::max<HighsInt>(1, lib.Highs_getNumCol(m_model)));
+    std::vector<HighsInt> row_status(std::max<HighsInt>(1, lib.Highs_getNumRow(m_model)));
+    lib.Highs_getBasis(m_model, col_status.data(), row_status.data());
+
+    Basis result;
+    for (const auto& var : parent().vars()) {
+        switch (col_status[lazy(var).impl()]) {
+            case kHighsBasisStatusBasic: result.variables.emplace(var, BasisStatus::Basic); break;
+            case kHighsBasisStatusUpper: result.variables.emplace(var, BasisStatus::AtUpper); break;
+            case kHighsBasisStatusZero: result.variables.emplace(var, BasisStatus::Free); break;
+            default: result.variables.emplace(var, BasisStatus::AtLower);
+        }
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        const bool is_basic = row_status[lazy(ctr).impl()] == kHighsBasisStatusBasic;
+        result.constraints.emplace(ctr, is_basic ? BasisStatus::Basic : Basis::tight_status(parent().get_ctr_type(ctr)));
+    }
+    return result;
+}
+
+void idol::Optimizers::HiGHS::set_basis(const Basis& t_basis) {
+
+    auto& lib = get_dynamic_lib();
+    std::vector<HighsInt> col_status(std::max<HighsInt>(1, lib.Highs_getNumCol(m_model)), kHighsBasisStatusLower);
+    std::vector<HighsInt> row_status(std::max<HighsInt>(1, lib.Highs_getNumRow(m_model)), kHighsBasisStatusBasic);
+
+    for (const auto& var : parent().vars()) {
+        switch (t_basis.status(var, parent().get_var_lb(var), parent().get_var_ub(var))) {
+            case BasisStatus::Basic: col_status[lazy(var).impl()] = kHighsBasisStatusBasic; break;
+            case BasisStatus::AtLower: col_status[lazy(var).impl()] = kHighsBasisStatusLower; break;
+            case BasisStatus::AtUpper: col_status[lazy(var).impl()] = kHighsBasisStatusUpper; break;
+            case BasisStatus::Free: col_status[lazy(var).impl()] = kHighsBasisStatusZero; break;
+        }
+    }
+    for (const auto& ctr : parent().ctrs()) {
+        if (t_basis.is_basic(ctr)) { continue; }
+        // HiGHS gives the status of the row activity, whose bound is the right-hand side.
+        row_status[lazy(ctr).impl()] = parent().get_ctr_type(ctr) == LessOrEqual ? kHighsBasisStatusUpper : kHighsBasisStatusLower;
+    }
+
+    // HiGHS rejects an invalid basis and keeps its own: the basis is only a warm start.
+    lib.Highs_setBasis(m_model, col_status.data(), row_status.data());
 }

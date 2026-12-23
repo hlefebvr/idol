@@ -156,6 +156,17 @@ The search stops when \f$\mathcal{A}\f$ is empty or the gap between
 the best bound and the incumbent falls below the configured tolerance
 (`tol_mip_relative_gap`, `tol_mip_absolute_gap`).
 
+The LP relaxation of a child is that of its parent with changed bounds
+and, possibly, added constraints, so the optimal basis of the parent
+remains a valid starting basis. The algorithm therefore starts the
+simplex of each node from the basis of its parent, which usually takes
+far fewer iterations than starting from the last node solved. This
+applies when the node optimizer gives and accepts a basis: CPLEX,
+Gurobi, HiGHS, GLPK, SCIP and Osi do, and so does column generation,
+which passes the basis of its restricted master (see
+`Model::get_basis` and `Model::set_basis`). It can be turned off with
+`.with_basis_reuse(false)`.
+
 \htmlonly
 <div class="example">
 <div class="example-title">Example</div>

@@ -825,3 +825,186 @@ TEST_CASE("LP: Farkas certificate proves infeasibility", "[LP]") {
     CHECK(3 * p + 2 * q > 1e-7);
 }
 #endif
+
+namespace {
+    // min -x - 2y - w + z s.t. x + y <= 4 (tight), x - y >= -2 (tight), x <= 3 (slack): the unique optimum is
+    // x = 1, y = 3, w = 5 (at its upper bound) and z = 0 (at its lower bound), with value -12.
+    struct BasisLP {
+        Env env;
+        Model model{env};
+        Var x = model.add_var(0., 10., Continuous, -1., "x");
+        Var y = model.add_var(0., 10., Continuous, -2., "y");
+        Var w = model.add_var(0., 5., Continuous, -1., "w");
+        Var z = model.add_var(0., 5., Continuous, 1., "z");
+        Ctr capacity = model.add_ctr(x + y <= 4., "capacity");
+        Ctr balance = model.add_ctr(x - y >= -2., "balance");
+        Ctr slack = model.add_ctr(x <= 3., "slack");
+    };
+}
+
+TEST_CASE("LP: the basis of an optimal solution", "[LP][basis]") {
+    BasisLP lp;
+    lp.model.use(OPTIMIZER());
+    CHECK_FALSE(lp.model.has_basis());
+    CHECK(lp.model.supports_basis());
+
+    lp.model.optimize();
+    REQUIRE(lp.model.get_status() == Optimal);
+    CHECK(lp.model.get_best_obj() == -12._a);
+    REQUIRE(lp.model.has_basis());
+
+    const auto basis = lp.model.get_basis();
+    CHECK(basis.variables.at(lp.x) == BasisStatus::Basic);
+    CHECK(basis.variables.at(lp.y) == BasisStatus::Basic);
+    CHECK(basis.variables.at(lp.w) == BasisStatus::AtUpper);
+    CHECK(basis.variables.at(lp.z) == BasisStatus::AtLower);
+    CHECK(basis.constraints.at(lp.capacity) == BasisStatus::AtUpper);
+    CHECK(basis.constraints.at(lp.balance) == BasisStatus::AtLower);
+    CHECK(basis.constraints.at(lp.slack) == BasisStatus::Basic);
+
+    lp.model.set_var_ub(lp.w, 4.);
+    CHECK_FALSE(lp.model.has_basis());
+}
+
+TEST_CASE("LP: a basis warm starts the solve of a modified problem", "[LP][basis]") {
+    BasisLP lp;
+    lp.model.use(OPTIMIZER());
+    lp.model.optimize();
+    REQUIRE(lp.model.has_basis());
+    const auto basis = lp.model.get_basis();
+
+    SECTION("after adding a constraint, which is basic") {
+        // y <= 2.5 moves the optimum to x = 1.5, y = 2.5, with w = 5.
+        lp.model.add_ctr(lp.y <= 2.5);
+        lp.model.set_basis(basis);
+        lp.model.optimize();
+        REQUIRE(lp.model.get_status() == Optimal);
+        CHECK(lp.model.get_best_obj() == -11.5_a);
+        CHECK(lp.model.get_var_primal(lp.x) == 1.5_a);
+    }
+
+    SECTION("after changing bounds") {
+        lp.model.set_var_ub(lp.y, 2.);
+        lp.model.set_var_lb(lp.z, 1.);
+        lp.model.set_basis(basis);
+        lp.model.optimize();
+        REQUIRE(lp.model.get_status() == Optimal);
+        // x = 2, y = 2, w = 5, z = 1.
+        CHECK(lp.model.get_best_obj() == -10._a);
+    }
+
+    SECTION("after removing a constraint and a variable of the basis") {
+        lp.model.remove(lp.slack);
+        lp.model.remove(lp.z);
+        lp.model.set_basis(basis);
+        lp.model.optimize();
+        REQUIRE(lp.model.get_status() == Optimal);
+        CHECK(lp.model.get_best_obj() == -12._a);
+    }
+
+    SECTION("after adding a variable, which is non-basic") {
+        const auto v = lp.model.add_var(0., 1., Continuous, -10., "v");
+        lp.model.set_mat_coeff(lp.capacity, v, 1.);
+        lp.model.set_basis(basis);
+        lp.model.optimize();
+        REQUIRE(lp.model.get_status() == Optimal);
+        // v = 1 takes one unit of capacity: x + y <= 3 with y <= x + 2 gives x = 0.5, y = 2.5.
+        CHECK(lp.model.get_best_obj() == -20.5_a);
+    }
+
+    SECTION("the result does not depend on an invalid basis") {
+        Basis all_basic;
+        for (const auto& var : lp.model.vars()) { all_basic.variables.emplace(var, BasisStatus::Basic); }
+        for (const auto& ctr : lp.model.ctrs()) { all_basic.constraints.emplace(ctr, BasisStatus::Basic); }
+        lp.model.set_basis(all_basic);
+        lp.model.optimize();
+        REQUIRE(lp.model.get_status() == Optimal);
+        CHECK(lp.model.get_best_obj() == -12._a);
+    }
+
+    SECTION("a status inconsistent with the bounds is replaced") {
+        Basis inconsistent = basis;
+        inconsistent.variables[lp.x] = BasisStatus::AtUpper;
+        inconsistent.variables[lp.w] = BasisStatus::Free;
+        lp.model.set_basis(inconsistent);
+        lp.model.optimize();
+        REQUIRE(lp.model.get_status() == Optimal);
+        CHECK(lp.model.get_best_obj() == -12._a);
+    }
+}
+
+TEST_CASE("LP: an equality constraint in a basis", "[LP][basis]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 10., Continuous, 1.);
+    const auto y = model.add_var(0., 10., Continuous, 2.);
+    const auto sum = model.add_ctr(x + y == 4.);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    REQUIRE(model.has_basis());
+    auto basis = model.get_basis();
+    CHECK(basis.variables.at(x) == BasisStatus::Basic);
+    CHECK(basis.variables.at(y) == BasisStatus::AtLower);
+    CHECK(basis.constraints.at(sum) == BasisStatus::AtLower);
+
+    model.set_var_lb(y, 1.);
+    model.set_basis(basis);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == 5._a);
+}
+
+TEST_CASE("LP: a solve from an optimal basis stops at its vertex", "[LP][basis]") {
+    // min -x - y s.t. x + y <= 4, x <= 3, y <= 3: both (3, 1) and (1, 3) are optimal. A solve that starts from the
+    // optimal basis of one of them stops there, whichever the solver finds from scratch.
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 10., Continuous, -1., "x");
+    const auto y = model.add_var(0., 10., Continuous, -1., "y");
+    const auto sum = model.add_ctr(x + y <= 4., "sum");
+    const auto x_cap = model.add_ctr(x <= 3., "x_cap");
+    const auto y_cap = model.add_ctr(y <= 3., "y_cap");
+    model.use(OPTIMIZER());
+
+    const auto solve_from = [&](const Ctr& t_tight_cap, const Ctr& t_slack_cap) {
+        Basis basis;
+        basis.variables.emplace(x, BasisStatus::Basic);
+        basis.variables.emplace(y, BasisStatus::Basic);
+        basis.constraints.emplace(sum, BasisStatus::AtUpper);
+        basis.constraints.emplace(t_tight_cap, BasisStatus::AtUpper);
+        basis.constraints.emplace(t_slack_cap, BasisStatus::Basic);
+        model.set_basis(basis);
+        model.optimize();
+        REQUIRE(model.get_status() == Optimal);
+        CHECK(model.get_best_obj() == -4._a);
+        return model.get_var_primal(x);
+    };
+
+    // Each solve is preceded by a change of the problem, so that the solver cannot reuse its last solution.
+    model.set_var_ub(x, 9.);
+    CHECK(solve_from(x_cap, y_cap) == 3._a);
+    model.set_var_ub(x, 10.);
+    CHECK(solve_from(y_cap, x_cap) == 1._a);
+    model.set_var_ub(x, 9.);
+    CHECK(solve_from(x_cap, y_cap) == 3._a);
+}
+
+TEST_CASE("LP: a basis without constraints", "[LP][basis]") {
+    Env env;
+    Model model(env);
+    const auto x = model.add_var(0., 1., Continuous, -1.);
+    model.use(OPTIMIZER());
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    REQUIRE(model.has_basis());
+    const auto basis = model.get_basis();
+    CHECK(basis.variables.at(x) == BasisStatus::AtUpper);
+    CHECK(basis.constraints.empty());
+
+    model.set_var_ub(x, 2.);
+    model.set_basis(basis);
+    model.optimize();
+    REQUIRE(model.get_status() == Optimal);
+    CHECK(model.get_best_obj() == -2._a);
+}

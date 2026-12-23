@@ -118,6 +118,7 @@ extern "C" {
     int idol_GRBloadenv(GRBenv **envP, const char *logfilename);
     int idol_GRBgetintattr(GRBmodel *model, const char *attrname, int *valueP);
     int idol_GRBgetintattrarray(GRBmodel *model, const char *attrname, int first, int len, int *values);
+    int idol_GRBsetintattrarray(GRBmodel *model, const char *attrname, int first, int len, int *values);
     int idol_GRBcomputeIIS(GRBmodel *model);
     const char* idol_GRBgeterrormsg(GRBenv *env);
     void idol_GRBfreeenv(GRBenv *env);

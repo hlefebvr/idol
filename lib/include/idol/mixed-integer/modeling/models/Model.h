@@ -19,6 +19,7 @@
 #include "idol/mixed-integer/modeling/expressions/QuadExpr.h"
 #include "idol/general/utils/Point.h"
 #include "idol/mixed-integer/modeling/models/IIS.h"
+#include "idol/mixed-integer/modeling/models/Basis.h"
 
 #include "idol/mixed-integer/modeling/constraints/Ctr.h"
 #include "idol/mixed-integer/modeling/variables/Var.h"
@@ -313,6 +314,24 @@ public:
      * A stale or unsolved model also throws.
      */
     [[nodiscard]] IIS get_iis() const;
+
+    /**
+     * Returns true if the last solve left a simplex basis. CPLEX, Gurobi, HiGHS, GLPK, SCIP and Osi give one after
+     * solving a linear program by simplex (or by barrier with crossover); other optimizers never do.
+     */
+    [[nodiscard]] bool has_basis() const;
+
+    /** Returns the simplex basis of the last solve; throws if has_basis() is false. */
+    [[nodiscard]] Basis get_basis() const;
+
+    /** Returns true if the optimizer accepts a starting basis. */
+    [[nodiscard]] bool supports_basis() const;
+
+    /**
+     * Gives a starting basis to the next solve, as a warm start (see Basis for missing statuses). Throws if the
+     * optimizer does not support it.
+     */
+    void set_basis(const Basis& t_basis);
 
     [[nodiscard]] const LinExpr<Ctr>& get_var_column(const Var& t_var) const;
 
