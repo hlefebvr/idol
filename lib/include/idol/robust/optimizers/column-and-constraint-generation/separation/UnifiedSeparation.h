@@ -7,6 +7,7 @@
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/mixed-integer/modeling/models/KKT.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/Separation.h"
+#include <unordered_map>
 
 namespace idol::Robust::CCG {
     class UnifiedSeparation;
@@ -30,8 +31,12 @@ class idol::Robust::CCG::UnifiedSeparation : public idol::Robust::CCG::Separatio
     double m_kappa = 0;
     std::vector<Var> m_slack_for_constraints;
     std::optional<Var> m_slack_for_objective;
+    // With intrinsic bounds, the second-stage bounds deduced from optimality (deduce_second_stage_bounds), by id
+    std::optional<std::unordered_map<unsigned int, std::pair<double, double>>> m_second_stage_bounds;
 
     UnifiedSeparation(const UnifiedSeparation& t_src);
+    [[nodiscard]] bool uses_intrinsic_bounds() const { return m_use_intrinsic_bounds || !m_bilevel_optimizer; }
+    [[nodiscard]] std::pair<double, double> second_stage_bounds(const Var& t_var) const;
     void compute_kappa(const Model& t_separation_model, const Bilevel::Description& t_separation_bilevel_description);
 public:
     [[nodiscard]] bool certifies_optimality() const override { return true; }

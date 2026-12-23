@@ -287,6 +287,8 @@ add_library(idol STATIC
         include/idol/mixed-integer/optimizers/wrappers/HiGHS/headers/header_HConst.h
         include/idol/mixed-integer/optimizers/wrappers/Gurobi/headers/header_gurobi.h
         include/idol/robust/modeling/read_from_file.h
+        include/idol/robust/modeling/deduce_second_stage_bounds.h
+        src/robust/modeling/deduce_second_stage_bounds.cpp
         src/robust/modeling/read_from_file.cpp
         include/idol/robust/optimizers/column-and-constraint-generation/separation/Separation.h
         include/idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h
@@ -328,6 +330,8 @@ add_library(idol STATIC
         src/mixed-integer/optimizers/presolve/AbstractPresolver.cpp
         src/mixed-integer/optimizers/presolve/VariableFixing.cpp
         include/idol/mixed-integer/optimizers/presolve/VariableFixing.h
+        include/idol/mixed-integer/optimizers/presolve/OptimalityBoundTightening.h
+        src/mixed-integer/optimizers/presolve/OptimalityBoundTightening.cpp
         include/idol/general/utils/Queue.h
         src/mixed-integer/general/OptimizerFactory.cpp
         include/idol/robust/optimizers/critical-value-column-and-constraint-generation/CriticalValueColumnAndConstraintGeneration.h

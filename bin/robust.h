@@ -117,6 +117,7 @@ inline void robust(const Arguments& t_args) {
             const bool objective_uncertainty = !robust_description->uncertain_obj().empty();
             std::cout << "-- Stages: " << (stage.has_second_stage ? "two" : "one")
                       << "; recourse: " << (stage.second_stage.has_binary || stage.second_stage.has_general_integer ? "integer" : "continuous")
+                      << (stage.second_stage.all_bounded ? ", bounded" : stage.has_deduced_second_stage_bounds ? ", bounds deduced" : ", unbounded")
                       << "; uncertainty: " << (uncertainty.has_continuous ? "continuous " : "")
                       << (uncertainty.has_binary ? "binary " : "")
                       << (uncertainty.has_general_integer ? "general-integer" : "") << ".\n";
@@ -157,7 +158,7 @@ inline void robust(const Arguments& t_args) {
                 std::cout << ".\n";
                 if (t_args.separation.find("KKT-BigM") != std::string::npos &&
                     !(t_args.separation == "KKT-BigM" && t_args.separation_type == "unified" &&
-                      stage.second_stage.all_bounded)) {
+                      stage.has_bounded_second_stage())) {
                     std::cout << "-- Selected requirement: certified KKT bounds from --bound-provider.\n";
                 }
                 if ((t_args.separation.find("D-MILP") != std::string::npos &&

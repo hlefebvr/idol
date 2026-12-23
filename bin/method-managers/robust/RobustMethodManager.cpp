@@ -11,6 +11,7 @@
 #include "Convexification.h"
 #include "CG_Indicator.h"
 #include "idol/general/utils/SilentMode.h"
+#include "idol/robust/modeling/deduce_second_stage_bounds.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Optimizers_Gurobi.h"
 #include "idol/bilevel/optimizers/wrappers/MibS/Optimizers_MibS.h"
 
@@ -90,6 +91,13 @@ void RobustMethodManager::do_stage_analysis() {
             m_stage_analysis.has_second_stage = true;
         }
 
+    }
+
+    if (m_stage_analysis.has_second_stage && !m_stage_analysis.second_stage.all_bounded && m_robust_description && m_bilevel_description) {
+        const auto bounds = idol::Robust::deduce_second_stage_bounds(*m_model, *m_robust_description, *m_bilevel_description);
+        m_stage_analysis.has_deduced_second_stage_bounds = std::all_of(bounds.begin(), bounds.end(), [](const auto& t_bound) {
+            return !idol::is_inf(t_bound.lb) && !idol::is_inf(t_bound.ub);
+        });
     }
 
 }
@@ -232,7 +240,7 @@ void RobustMethodManager::do_method_analysis(const std::vector<RobustMethod*>& m
             }
             if (condition.requires_bounded_second_stage) {
                 CHECK(
-                    m_stage_analysis.second_stage.all_bounded,
+                    m_stage_analysis.has_bounded_second_stage(),
                     "Requires bounded second stage."
                 )
             }

@@ -30,6 +30,11 @@ struct StageAnalysisResult {
     FirstStage first_stage;
     SecondStage second_stage;
     bool has_second_stage = false;
+    // The second stage has unbounded variables, but bounds that some optimal recourse satisfies are deduced for all
+    // of them (idol::Robust::deduce_second_stage_bounds); the model itself is unchanged.
+    bool has_deduced_second_stage_bounds = false;
+
+    [[nodiscard]] bool has_bounded_second_stage() const { return second_stage.all_bounded || has_deduced_second_stage_bounds; }
 
 };
 

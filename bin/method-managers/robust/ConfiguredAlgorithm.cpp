@@ -478,8 +478,11 @@ void RobustMethods::configure_algorithm(idol::Model& t_model, const RobustMethod
         }
         const auto method = separation_type(args.separation);
         const bool intrinsic_bounds = method == T::D_MILP || method == T::SD_MILP ||
-            (method == T::KKT_BigM && t_manager.stage_analysis().second_stage.all_bounded &&
+            (method == T::KKT_BigM && t_manager.stage_analysis().has_bounded_second_stage() &&
              args.bound_provider.empty());
+        if (intrinsic_bounds && method == T::KKT_BigM && !t_manager.stage_analysis().second_stage.all_bounded) {
+            std::cout << "-- KKT big-Ms from deduced second-stage bounds (the model is unchanged)." << std::endl;
+        }
         const auto representation = separation_uncertainty_type(args.separation, t_manager);
         auto backend = make_separation_optimizer(args.separation, t_manager, intrinsic_bounds, representation);
         auto unified = idol::Robust::CCG::UnifiedSeparation();
