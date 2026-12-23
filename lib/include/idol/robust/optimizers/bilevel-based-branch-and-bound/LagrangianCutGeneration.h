@@ -80,6 +80,8 @@ class idol::Robust::MaxMin::LagrangianCutGeneration : public OptimizerFactoryWit
     const Description* m_description = nullptr;
     std::unique_ptr<OptimizerFactory> m_master_optimizer_factory;
     std::unique_ptr<OptimizerFactory> m_separation_optimizer_factory;
+    bool m_first_violated_separation = false;
+    bool m_adaptive_copy_penalty = false;
 protected:
     [[nodiscard]] Optimizer* create(const Model& t_model) const override;
 public:
@@ -98,6 +100,19 @@ public:
 
     /** The optimizer of the separation problems (MILPs over the deterministic set). */
     LagrangianCutGeneration& with_separation_optimizer(const OptimizerFactory& t_optimizer);
+
+    /**
+     * Stops each separation at its first point whose cut is violated by the candidate, instead of solving it to
+     * optimality; a candidate is still certified by a separation solved to optimality.
+     */
+    LagrangianCutGeneration& with_first_violated_separation(bool t_value);
+
+    /**
+     * With copies, solves the nodes with a penalty smaller than the exact big-M, doubled whenever a certified point
+     * violates its copies: the values found remain valid (the penalized value is never below the true one), and the
+     * exact penalty is used when the bound is required (require_exact).
+     */
+    LagrangianCutGeneration& with_adaptive_copy_penalty(bool t_value);
 };
 
 class idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration : public Algorithm, public CutGenerationInterface {
@@ -107,6 +122,11 @@ private:
     const idol::Robust::Description& m_description;
     std::unique_ptr<OptimizerFactory> m_master_optimizer_factory; // without the separation callback (IIS)
     std::unique_ptr<OptimizerFactory> m_separation_optimizer_factory;
+    const bool m_first_violated_separation;
+    const bool m_adaptive_copy_penalty;
+    double m_node_penalty = 1.; // the penalty of the copies when the exact one is not required (adaptive)
+    double m_penalty = 0.; // the penalty of the copies in the current master and separations
+    bool m_is_exact_required = false;
 
     // A penalized interdiction constraint y - z <= u (1 - d): mu d (y - z) in the second-stage cost.
     struct Interdiction {
@@ -152,8 +172,11 @@ private:
     double m_best_certified = Inf;
     PrimalPoint m_solution;
     unsigned int m_n_repeated_cuts = 0;
+    unsigned int m_n_certified_candidates = 0; // candidates of the master whose cut is not violated
+    bool m_is_master_stale = false; // stopped at a candidate neither cut off nor certified
 
     void build_reformulation();
+    void bound_at_optimality(Model& t_relaxation, const Model& t_decisions) const;
     void build_master();
     [[nodiscard]] AffExpr<Var> separation_objective(const PrimalPoint& t_decisions) const;
     [[nodiscard]] AffExpr<Var> cut_expression(const PrimalPoint& t_point) const;
@@ -171,9 +194,15 @@ public:
     LagrangianCutGeneration(const Model& t_model,
                             const idol::Robust::Description& t_description,
                             const OptimizerFactory& t_master_optimizer,
-                            const OptimizerFactory& t_separation_optimizer);
+                            const OptimizerFactory& t_separation_optimizer,
+                            bool t_first_violated_separation = false,
+                            bool t_adaptive_copy_penalty = false);
 
     [[nodiscard]] std::string name() const override { return "Lagrangian cut generation max-min"; }
+
+    [[nodiscard]] bool is_exact() const override { return m_copies.empty() || m_penalty >= m_big_M; }
+
+    void require_exact(bool t_value) override { m_is_exact_required = t_value; }
 
     [[nodiscard]] std::vector<ActiveCut> active_cuts() const override;
 

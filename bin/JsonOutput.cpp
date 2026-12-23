@@ -159,6 +159,8 @@ void write_json_output(idol::Model& t_model, const Arguments& t_args,
     json.field("bbbb_node_selection", t_args.max_min_node_selection);
     json.field("bbbb_branch_diagnostics", t_args.max_min_branch_diagnostics);
     json.field("iis", t_args.max_min_use_iis);
+    json.field("bbbb_cut_stop", t_args.bbbb_cut_stop);
+    json.field("bbbb_copy_penalty", t_args.bbbb_copy_penalty);
     json.field("complete_recourse", t_args.complete_recourse);
     json.field("zero_one_polytope", t_args.zero_one_polytope);
     json.field("pessimistic", t_args.pessimistic);

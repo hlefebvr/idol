@@ -57,6 +57,15 @@ public:
      * the objective cut off just above its optimal value; empty if unavailable (no IIS mechanism, time limit, failure).
      */
     [[nodiscard]] virtual std::optional<std::vector<unsigned int>> compute_iis_of_cuts(double t_time_limit) const { return std::nullopt; }
+
+    /**
+     * Whether the last optimization solved the exact problem. If not, the node optimizer solved a problem whose value
+     * is not below the exact one: its feasible values (get_best_obj) are valid, but not its bound, which is -infinity.
+     */
+    [[nodiscard]] virtual bool is_exact() const { return true; }
+
+    /** Requires the next optimizations to solve the exact problem (e.g., when their bound is needed). */
+    virtual void require_exact(bool t_value) {}
 };
 
 #endif //IDOL_ROBUST_OPTIMIZERINTERFACE_H
