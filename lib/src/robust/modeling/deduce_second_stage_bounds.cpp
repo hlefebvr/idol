@@ -27,7 +27,8 @@ namespace {
 std::vector<idol::Robust::SecondStageBound>
 idol::Robust::deduce_second_stage_bounds(const Model& t_model,
                                          const Description& t_robust_description,
-                                         const Bilevel::Description& t_bilevel_description) {
+                                         const Bilevel::Description& t_bilevel_description,
+                                         const PrimalPoint* t_first_stage) {
 
     const auto& uncertainty_set = t_robust_description.uncertainty_set();
     const auto is_second_stage = [&](const Var& t_var) { return t_model.has(t_var) && t_bilevel_description.is_lower(t_var); };
@@ -47,7 +48,9 @@ idol::Robust::deduce_second_stage_bounds(const Model& t_model,
     // The rows of the model, in which the uncertainty variables (and the products with them) are variables.
     Model rows(t_model.env());
     for (const auto& var : t_model.vars()) {
-        rows.add(var, TempVar(t_model.get_var_lb(var), t_model.get_var_ub(var), t_model.get_var_type(var), 0., LinExpr<Ctr>()));
+        double lb = t_model.get_var_lb(var), ub = t_model.get_var_ub(var);
+        if (t_first_stage && !is_second_stage(var)) { lb = ub = t_first_stage->get(var); }
+        rows.add(var, TempVar(lb, ub, t_model.get_var_type(var), 0., LinExpr<Ctr>()));
     }
     for (const auto& var : uncertainty_set.vars()) {
         if (rows.has(var)) { continue; }

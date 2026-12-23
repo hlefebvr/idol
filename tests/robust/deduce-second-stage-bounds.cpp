@@ -108,4 +108,13 @@ TEST_CASE("Second-stage bounds combine feasibility and optimality", "[robust][pr
 
     CHECK(bound_of(bounds, y).ub == Approx(4.));
     CHECK(bound_of(bounds, z).ub == Approx(2.));
+
+    SECTION("with a closed facility, the flow is zero") {
+        PrimalPoint first_stage;
+        first_stage.set(x, 0.);
+        const auto fixed = Robust::deduce_second_stage_bounds(model, robust, stages, &first_stage);
+        CHECK(bound_of(fixed, y).ub == Approx(0.));
+        CHECK(bound_of(fixed, z).lb == Approx(2.)); // every feasible recourse
+        CHECK(model.get_var_ub(x) == Approx(1.));
+    }
 }

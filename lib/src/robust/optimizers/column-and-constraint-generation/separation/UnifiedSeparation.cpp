@@ -218,11 +218,13 @@ idol::Robust::CCG::UnifiedSeparation::build_separation_problem() {
         m_M = std::max(1., std::abs(x_0));
     }
 
-    // With intrinsic bounds, the deduced second-stage bounds are penalized as the original ones: some optimal recourse
-    // satisfies them, so that the violation is zero if and only if it is zero without them.
-    if (uses_intrinsic_bounds() && !m_second_stage_bounds) {
+    // With intrinsic bounds, a second-stage variable without bound receives the one deduced for the master solution, so
+    // that its slacks are bounded; it is penalized as the original bounds: every feasible recourse is dominated by one
+    // that satisfies it, so that the violation is zero if and only if it is zero without it.
+    m_second_stage_bounds.reset();
+    if (uses_intrinsic_bounds()) {
         m_second_stage_bounds.emplace();
-        for (const auto& bound : deduce_second_stage_bounds(original_model, robust_description, bilevel_description)) {
+        for (const auto& bound : deduce_second_stage_bounds(original_model, robust_description, bilevel_description, &master_solution)) {
             m_second_stage_bounds->emplace(bound.var.id(), std::make_pair(bound.lb, bound.ub));
         }
     }
@@ -387,13 +389,16 @@ idol::Robust::CCG::UnifiedSeparation::BoundProvider::BoundProvider(const Unified
 }
 
 std::pair<double, double> idol::Robust::CCG::UnifiedSeparation::second_stage_bounds(const Var& t_var) const {
+    // A deduced bound replaces only a missing one.
+    const auto& original_model = get_parent().parent();
+    double lb = original_model.get_var_lb(t_var), ub = original_model.get_var_ub(t_var);
     if (m_second_stage_bounds) {
         if (const auto it = m_second_stage_bounds->find(t_var.id()); it != m_second_stage_bounds->end()) {
-            return it->second;
+            if (is_neg_inf(lb)) { lb = it->second.first; }
+            if (is_pos_inf(ub)) { ub = it->second.second; }
         }
     }
-    const auto& original_model = get_parent().parent();
-    return { original_model.get_var_lb(t_var), original_model.get_var_ub(t_var) };
+    return { lb, ub };
 }
 
 double idol::Robust::CCG::UnifiedSeparation::BoundProvider::get_var_lb(const Var& t_var) {

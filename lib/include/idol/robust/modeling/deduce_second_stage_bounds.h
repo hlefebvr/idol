@@ -8,6 +8,7 @@
 #include <vector>
 #include "idol/robust/modeling/Description.h"
 #include "idol/bilevel/modeling/Description.h"
+#include "idol/mixed-integer/modeling/models/Model.h"
 
 namespace idol::Robust {
 
@@ -28,11 +29,14 @@ namespace idol::Robust {
      *
      * Second-stage variables with an uncertain coefficient keep their bounds. Nothing is deduced with quadratic or SOS
      * structures.
+     * @param t_first_stage if given, the first-stage decisions are fixed to these values (e.g., in a separation
+     * problem), and the bounds hold for these decisions only
      * @return the bounds of every second-stage variable, deduced or original
      */
     std::vector<SecondStageBound> deduce_second_stage_bounds(const Model& t_model,
                                                              const Description& t_robust_description,
-                                                             const Bilevel::Description& t_bilevel_description);
+                                                             const Bilevel::Description& t_bilevel_description,
+                                                             const PrimalPoint* t_first_stage = nullptr);
 
 }
 

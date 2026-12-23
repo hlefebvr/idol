@@ -31,7 +31,7 @@ class idol::Robust::CCG::UnifiedSeparation : public idol::Robust::CCG::Separatio
     double m_kappa = 0;
     std::vector<Var> m_slack_for_constraints;
     std::optional<Var> m_slack_for_objective;
-    // With intrinsic bounds, the second-stage bounds deduced from optimality (deduce_second_stage_bounds), by id
+    // With intrinsic bounds, the second-stage bounds deduced for the master solution (deduce_second_stage_bounds), by id
     std::optional<std::unordered_map<unsigned int, std::pair<double, double>>> m_second_stage_bounds;
 
     UnifiedSeparation(const UnifiedSeparation& t_src);
