@@ -738,6 +738,9 @@ void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::hook_optimize() 
 
     auto& master = m_master->optimizer();
     inherit_tolerances(*this, master);
+    // The value of a node whose cuts share their first-stage decisions is that of these decisions only up to the gap of
+    // the master: it is closed, so that an incumbent has the value of its decisions (as the separation, see above).
+    master.set_tol_mip_relative_gap(0.);
 
     bool has_cut = false;
     for (const auto& cut : m_cuts) { has_cut = has_cut || cut.row.has_value(); }
