@@ -1258,6 +1258,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::solve(TreeNode& t_node,
     t_node.info().save(working_model(), relaxation);
 
     m_branching_rule->on_node_solved(t_node);
+    m_node_selection_rule->on_node_solved(t_node);
     if (m_plunging_in_progress && m_plunging_branching_rule) {
         m_plunging_branching_rule->on_node_solved(t_node);
     }
