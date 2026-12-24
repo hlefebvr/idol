@@ -57,6 +57,7 @@ class idol::Optimizers::Robust::MaxMinRelaxation : public Algorithm, public Shar
     PrimalPoint m_branching_point;
 
     void build_formulation(bool t_with_root_bounds);
+    [[nodiscard]] bool has_root_bounds() const;
     void save_first_stage_cuts();
     [[nodiscard]] bool do_cuts_agree() const;
     void throw_unsupported_edit() const;

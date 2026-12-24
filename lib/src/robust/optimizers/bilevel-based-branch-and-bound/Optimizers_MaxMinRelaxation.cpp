@@ -57,7 +57,7 @@ void idol::Optimizers::Robust::MaxMinRelaxation::hook_optimize() {
         node_optimizer = dynamic_cast<CutGenerationInterface*>(&m_formulation->model.optimizer());
         if (!m_node_optimizer_is_cut_generation) {
             m_node_optimizer_is_cut_generation = node_optimizer != nullptr;
-            if (!node_optimizer) { build_formulation(false); } // rebuilt at each node, with its bounds
+            if (!node_optimizer && !has_root_bounds()) { build_formulation(false); } // rebuilt at each node, with its bounds
         }
         m_node_optimizer_has_solved = false;
     }
@@ -239,6 +239,15 @@ void idol::Optimizers::Robust::MaxMinRelaxation::set_solution_index(unsigned int
 
 void idol::Optimizers::Robust::MaxMinRelaxation::write(const std::string& t_name) {
     throw Exception("The max-min relaxation cannot be written to a file.");
+}
+
+bool idol::Optimizers::Robust::MaxMinRelaxation::has_root_bounds() const {
+    auto bounds = m_root_bounds.begin();
+    for (const auto& var : m_first_stage_variables) {
+        if (parent().get_var_lb(var) != bounds->first || parent().get_var_ub(var) != bounds->second) { return false; }
+        ++bounds;
+    }
+    return true;
 }
 
 void idol::Optimizers::Robust::MaxMinRelaxation::build_formulation(bool t_with_root_bounds) {
