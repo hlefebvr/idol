@@ -14,6 +14,7 @@
 #include "idol/mixed-integer/modeling/constraints/TempCtr.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/Optimizers_GLPK.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Optimizers_Gurobi.h"
+#include "idol/mixed-integer/optimizers/wrappers/Cplex/Optimizers_Cplex.h"
 #include "idol/mixed-integer/optimizers/wrappers/HiGHS/Optimizers_HiGHS.h"
 
 idol::Model::Model(Env &t_env, Storage t_storage) : m_env(t_env), m_id(t_env.create_model_id()), m_storage(t_storage) {}
@@ -1143,16 +1144,27 @@ void idol::Model::reset_minor_representation() {
 
 idol::Model idol::Model::read_from_file(Env& t_env, const std::string& t_filename) {
     SilentMode silent_mode;
-    if (Optimizers::Gurobi::is_available()) {
-        return Optimizers::Gurobi::read_from_file(t_env, t_filename);
+    using Reader = Model (*)(Env&, const std::string&);
+    const std::pair<bool (*)(), Reader> readers[] = {
+        { Optimizers::Gurobi::is_available, Optimizers::Gurobi::read_from_file },
+        { Optimizers::Cplex::is_available, Optimizers::Cplex::read_from_file },
+        { Optimizers::GLPK::is_available, Optimizers::GLPK::read_from_file },
+        { Optimizers::HiGHS::is_available, Optimizers::HiGHS::read_from_file },
+    };
+    // A solver may be installed but unusable (e.g., without a license): the next reader is then tried.
+    std::string errors;
+    for (const auto& [is_available, read] : readers) {
+        if (!is_available()) {
+            continue;
+        }
+        try {
+            return read(t_env, t_filename);
+        } catch (const Exception& t_error) {
+            errors += "\n" + std::string(t_error.what());
+        }
     }
-    if (Optimizers::GLPK::is_available()) {
-        return Optimizers::GLPK::read_from_file(t_env, t_filename);
-    }
-    if (Optimizers::HiGHS::is_available()) {
-        return Optimizers::HiGHS::read_from_file(t_env, t_filename);
-    }
-    throw Exception("Reading .mps or .lp files is only possible if Gurobi, GLPK or HiGHS is available.\nPlease install one of these solvers.");
+    throw Exception("Reading .mps or .lp files is only possible if Gurobi, CPLEX, GLPK or HiGHS is available."
+                    "\nPlease install one of these solvers." + errors);
 }
 
 void idol::Model::print_statistics(std::ostream& t_os) const {

@@ -9,6 +9,7 @@
 #include <optional>
 #include <vector>
 #include "ScenarioStrategy.h"
+#include "idol/robust/optimizers/column-and-constraint-generation/ViolationNorm.h"
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/mixed-integer/modeling/models/Model.h"
 #include "idol/mixed-integer/modeling/annotations/Annotation.h"
@@ -75,9 +76,13 @@ private:
     // Configuration
     std::unique_ptr<OptimizerFactory> m_optimizer;
     std::optional<bool> m_initial_scenarios_as_copies;
+    std::optional<ViolationNorm> m_violation_norm;
+    std::optional<bool> m_elastic_linking_rows_only;
 
     // Run-local state
+    struct SecondStage;
     struct Recourse;
+    std::shared_ptr<SecondStage> m_shared_second_stage; // with a fixed recourse, the second-stage problem of every scenario
     std::vector<std::shared_ptr<Recourse>> m_pool;
     std::vector<std::shared_ptr<Recourse>> m_candidates; // scenarios proposed by cut selection but not pooled
     unsigned int m_n_cuts = 0;
@@ -87,11 +92,13 @@ private:
     unsigned int m_n_mountain_climbing_runs = 0;
 
     std::vector<Point<Var>> m_pending_initial_scenarios;
+    std::vector<Cut> m_round_cuts;
 
     [[nodiscard]] const OptimizerFactory& optimizer() const;
     void check_applicability() const;
-    std::shared_ptr<Recourse> make_recourse(const Point<Var>& t_scenario) const;
-    void make_phase_one(Recourse& t_recourse) const;
+    [[nodiscard]] bool has_fixed_recourse() const;
+    std::shared_ptr<Recourse> make_recourse(const Point<Var>& t_scenario);
+    void make_phase_one(SecondStage& t_lp) const;
     [[nodiscard]] bool has_second_stage(const Ctr& t_ctr) const;
     std::shared_ptr<Recourse> find(const std::vector<std::shared_ptr<Recourse>>& t_recourses, const Point<Var>& t_scenario) const;
     void add_uncertain_first_stage_constraints(const Point<Var>& t_scenario) const;
@@ -128,8 +135,23 @@ protected:
     /** Whether the scenario is already in the pool. */
     [[nodiscard]] bool is_pooled(const Point<Var>& t_scenario) const;
 
-    /** Adds a cut to the master problem. */
-    void add(const Cut& t_cut) { add_cut(t_cut); }
+    /** Adds a scenario to the pool without a cut: its cut is computed when the pool is next separated. */
+    void pool(const Point<Var>& t_scenario);
+
+    /** Whether the dual feasible set of the second-stage problem depends on the uncertainty (uncertain second-stage
+     *  coefficients or costs). */
+    [[nodiscard]] bool has_uncertain_dual_feasible_set() const;
+
+    /** The cut given by the duals of t_cut, the last cut of the pooled scenario t_index, at another scenario. Valid when
+     *  the dual feasible set does not depend on the uncertainty. */
+    [[nodiscard]] Cut cut_at(unsigned int t_index, const Cut& t_cut, const Point<Var>& t_scenario, const PrimalPoint& t_master_solution) const;
+
+    /** Forgets the cuts added during the current round of separation, see add. */
+    void start_round() { m_round_cuts.clear(); }
+
+    /** Adds a cut to the master problem, unless the same cut was already added during the current round.
+     *  Returns whether it was added. */
+    bool add(const Cut& t_cut);
 
     /** The mountain climbing problem of the pooled scenario t_index at the master solution, starting from the scenario
      *  and the duals of its last cut. It is built once per pooled scenario; afterwards, only its objective, which
@@ -155,6 +177,14 @@ public:
     /** Whether the initial scenarios are added as copies of the second-stage problem (true, by default), or bound the
      *  master problem through a valid floor computed by solving the master problem over them once. */
     BendersCuts& with_initial_scenarios_as_copies(bool t_value);
+
+    /** The norm of the violation minimized by the phase one of an infeasible second stage (L1, by default); it gives
+     *  the feasibility cuts. */
+    BendersCuts& with_violation_norm(ViolationNorm t_norm);
+
+    /** The phase one relaxes only the rows with first-stage variables (all rows, by default); the other rows must
+     *  then be satisfiable for every scenario. */
+    BendersCuts& with_elastic_linking_rows_only(bool t_value);
 
     /** The number of pooled scenarios of the last run. */
     [[nodiscard]] unsigned int get_n_pooled_scenarios() const { return m_pool.size(); }

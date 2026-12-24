@@ -23,7 +23,8 @@ model.use(branch_and_price);
 model.optimize();
 ```
 
-idol is **not** a solver itself. It works hand in hand with existing solvers (Gurobi, HiGHS, CPLEX, …) and lets you build, combine, and experiment with advanced algorithms on top of them.
+idol works with existing solvers (such as Gurobi, HiGHS, CPLEX, and SCIP) and
+lets you build, combine, and experiment with algorithms on top of them.
 
 The framework ships in two forms:
 
@@ -84,39 +85,45 @@ make -j$(nproc) && sudo make install
 ```
 
 See the documentation for more details.
+To build the C++ library without `idol_cl` or its CLI11 dependency, configure
+with `-DBUILD_CLI=OFF`.
 
 ---
 
 ## idol\_cl — Command-Line Interface
 
 `idol_cl` solves MILP, bilevel, and robust optimization problems from the shell.
-It reads standard `.lp` and `.mps` model files, with auxiliary files for bilevel and robust descriptions.
+It reads `.lp` and `.mps` models. Bilevel problems use an `.aux` file; robust
+problems use `.par` and uncertainty-set files, plus `.aux` for two-stage models.
 
 ```
-idol_cl <problem> <sub-command> [file] [options]
+idol_cl [global options] <problem> <subcommand> [file] [options]
 ```
 
 **Problem types:** `milp` | `bilevel` | `robust`  
-**Sub-commands:** `solve` | `list` | `show` (bilevel and robust)
+**Subcommands:** `solve` | `show`
 
-Use `list` to print all available solution methods for a given problem type.
+Use `show` to inspect available methods and, with an instance, their requirements.
 
 ### Common Options
 
 | Flag | Description |
 |---|---|
 | `--solver <name>` | General solver fallback |
-| `--lp-solver`, `--milp-solver`, `--nlp-solver <name>` | Solver for that generated model type; overrides `--solver` |
+| `--lp-solver <name>`, `--milp-solver <name>`, `--nlp-solver <name>` | Override `--solver` for generated LP, MILP/SOS, or nonlinear models |
 | `--time-limit <s>` | Wall-clock time limit in seconds |
 | `--thread-limit <n>` | Maximum number of threads |
-| `--csv-report` | Also print a machine-readable CSV summary |
+| `--tol-feasibility`, `--tol-optimality`, `--tol-integrality` | Set model tolerances |
+| `--tol-mip-relative-gap`, `--tol-mip-absolute-gap` | Set MIP gap tolerances |
+| `--json-output FILE` | Write the result, configuration, named solutions, and available optimizer metrics as JSON |
+| `--json-include solution-pool` | Also retain and report CCG/Benders/SICG master candidates, including their solve status |
 | `--config, -c <file.ini>` | Load options from a configuration file |
-| `--version, -v` | Print version and detected solver availability |
+| `--version, -v` | Print the version and detected third-party tools |
 
 ### Solving a MILP
 
 ```shell
-idol_cl milp list                                              # list available solvers
+idol_cl milp show
 idol_cl milp solve problem.lp --solver HiGHS
 idol_cl milp solve problem.mps --milp-solver Gurobi --time-limit 300 --thread-limit 4
 ```
@@ -128,29 +135,48 @@ Available solvers include `Gurobi`, `HiGHS`, `Cplex`, `GLPK`, `SCIP`, and `JuMP`
 Bilevel problems are described by a `.lp`/`.mps` file (high-point relaxation) and an `.aux` file annotating the lower-level variables and constraints.
 
 ```shell
-idol_cl bilevel list
-idol_cl bilevel show problem.lp --aux problem.aux      # inspect the problem structure and applicable algorithms
+idol_cl bilevel show problem.lp --aux problem.aux
 idol_cl bilevel solve problem.lp --aux problem.aux --algorithm KKT-SOS1 --milp-solver SCIP
 idol_cl bilevel solve problem.lp --aux problem.aux --algorithm MibS --milp-solver HiGHS --time-limit 600
-idol_cl bilevel solve problem.lp --aux problem.aux --algorithm KKT-SOS1 --pessimistic
+idol_cl bilevel solve problem.lp --aux problem.aux --algorithm KKT-BigM \
+    --bound-provider bounds.txt --milp-solver Gurobi
 ```
 
 Available algorithms: `KKT-NLP`, `KKT-SOS1`, `KKT-BigM`, `SD-NLP`, `SD-MILP`, `BEERS`, `MibS`, and `PADM`.
 
-See the [documentation](https://hlefebvr.github.io/idol/) for details on the `.aux` file format and method-specific options (`--pessimistic`, `--no-kleinert-vi`, `--bound-provider`, …).
+`MibS` must be linked into the build; `BEERS` is loaded at run time. KKT and
+strong-duality variants have different solver and bound requirements. See the
+[CLI reference](https://hlefebvr.github.io/idol/cli_reference.html) for the
+`.aux` format and method-specific options.
 
 ### Solving a Robust Problem
 
-Robust problems require a `.lp`/`.mps` deterministic model, a `.par` file identifying uncertain variables, and a `.unc` file defining the uncertainty set. Two-stage problems additionally need an `.aux` file marking the second-stage variables.
+Robust problems use a deterministic `.lp`/`.mps` model, a `.par` file describing
+uncertain coefficients, and an `.lp`/`.mps` model of the uncertainty set passed
+with `--unc`. Two-stage problems also use an `.aux` file marking recourse.
 
 ```shell
-idol_cl robust list
-idol_cl robust show problem.lp --par uncertainty.par --unc uncertainty_set.lp # inspect the problem structure
-idol_cl robust solve problem.lp --par uncertainty.par --unc uncertainty_set.lp \
-    --aux stages.aux --algorithm CCG --separation D-MILP --separation-type unified
+idol_cl robust show problem.mps --aux stages.aux --par uncertainty.par \
+    --unc uncertainty.mps
+idol_cl robust solve problem.mps --aux stages.aux --par uncertainty.par \
+    --unc uncertainty.mps --algorithm CCG --separation D-MILP \
+    --separation-type unified --milp-solver Gurobi --time-limit 60
+idol_cl robust solve problem.mps --aux stages.aux --par uncertainty.par \
+    --unc uncertainty.mps --algorithm SICG --separation KKT-SOS1 \
+    --milp-solver SCIP --thread-limit 4
 ```
 
-Available robust algorithms include `Benders`, `CCG`, `SICG`, `BBBB`, `CG-Indicator`, and `Convexification`.
+The two solve commands assume a binary uncertainty set. Available robust
+algorithms include `Benders`, `CCG`, `SICG`, `BBBB`, `CG-Indicator`, and
+`Convexification`. For two-stage `CCG`, `Benders`, and `SICG`, `--separation`
+selects the adversary formulation. `--separation-type` selects unified or
+sequential feasibility and optimality separation. Formulations include KKT,
+dualization, MibS, BEERS, and ALD variants. Their assumptions differ: direct ALD
+variants such as `ALD/L-D` require continuous recourse and binary uncertainty.
+When CMR is available, `idol_cl` can certify some zero-one uncertainty hulls;
+`--zero-one-polytope` makes an explicit assertion when automatic detection is
+unavailable or inconclusive. See the [robust CLI tutorial](https://hlefebvr.github.io/idol/cli_robust_basics.html)
+for the input formats and method requirements.
 
 ---
 
@@ -200,6 +226,7 @@ optimality_separation.with_bilevel_optimizer(kkt);
 ccg.add_separation(optimality_separation);
 
 model.use(ccg);
+model.optimize();
 ```
 
 ### Interfacing with solvers
@@ -221,11 +248,15 @@ model.optimize();
 | [CPLEX](https://www.ibm.com/products/ilog-cplex-optimization-studio) | Commercial | Free academic license available                          |
 | [HiGHS](https://github.com/ERGO-Code/HiGHS) | Open source | Free for all                                             |
 | [GLPK](https://www.gnu.org/software/glpk/) | Open source | Free for all                                             |
-| [coin-or/Osi](https://github.com/coin-or/Osi) | Open source |                                                          |
+| [SCIP](https://www.scipopt.org/) | Open source | Loaded at run time (SCIP 10 or later) |
+| [COIN-OR Osi](https://github.com/coin-or/Osi) | Open source | Interface to supported COIN-OR solver backends |
 | [JuMP](https://github.com/jump-dev/JuMP.jl) (Julia) | Open source | Via embedded Julia bridge (can use any solver from JuMP) |
-| [coin-or/MibS](https://github.com/coin-or/MibS) | Open source |                                                          |
+| [coin-or/MibS](https://github.com/coin-or/MibS) | Open source | Bilevel solver linked at build time |
+| [BEERS](https://beers-solver.com/) | Open source | Bilevel solver loaded at run time |
 
-Run `idol_cl --version` to see which solvers are available in your installation.
+Run `idol_cl --version` to see detected third-party tools, and use
+`idol_cl milp show`, `idol_cl bilevel show`, or `idol_cl robust show` to inspect
+the requirements for a particular model and method.
 
 ---
 

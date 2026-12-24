@@ -19,6 +19,7 @@
 #include <unordered_set>
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.h"
 #include "idol/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.h"
+#include "Problem.h"
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/general/optimizers/NestedOptimizer.h"
 #include "idol/general/utils/exceptions/Exception.h"
@@ -34,217 +35,24 @@
 #include "idol/robust/optimizers/column-and-constraint-generation/Formulation.h"
 #include "idol/robust/optimizers/column-and-constraint-generation/separation/Separation.h"
 
-using AL = idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian;
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Problem structure
-// ---------------------------------------------------------------------------------------------------------------------
-
-struct AL::Problem {
-    const Model& model;
-    std::vector<Var> leaders;
-    std::vector<Ctr> leader_ctrs;
-    std::vector<Var> followers;
-    std::vector<Var> discrete_followers;
-    std::vector<Ctr> follower_ctrs;
-    AffExpr<Var> follower_objective; // f(xi, y)
-    AffExpr<Var> leader_remainder;   // g(xi) = F + f, which only depends on xi
-    double max_column_norm = 0.;     // max_j sum_r |B_rj|
-    std::unordered_set<unsigned int> leader_ids;
-    std::optional<double> structural_exact_penalty;
-
-    Problem(const Model& t_model, const idol::Bilevel::Description& t_description);
-
-    [[nodiscard]] std::optional<double> compute_structural_exact_penalty() const;
-
-    [[nodiscard]] bool is_leader(const Var& t_var) const { return leader_ids.contains(t_var.id()); }
-
-    [[nodiscard]] double evaluate(const AffExpr<Var>& t_expr, const PrimalPoint& t_leader) const {
-        double result = t_expr.constant();
-        for (const auto& [var, coefficient] : t_expr.linear()) {
-            result += coefficient * t_leader.get(var);
-        }
-        return result;
-    }
-};
-
-AL::Problem::Problem(const Model& t_model, const idol::Bilevel::Description& t_description) : model(t_model) {
-
-    if (t_model.qctrs().size() > 0 || t_model.sosctrs().size() > 0) {
-        throw Exception("The augmented Lagrangian min-max optimizer supports only linear constraints.");
-    }
-
-    for (const auto& var : t_model.vars()) {
-        const double lb = t_model.get_var_lb(var);
-        const double ub = t_model.get_var_ub(var);
-        const auto type = t_model.get_var_type(var);
-        if (t_description.is_upper(var)) {
-            if (type == Continuous || lb < 0. || ub > 1.) {
-                throw Exception("Leader variable " + var.name() + " is not binary; the augmented Lagrangian "
-                                "min-max optimizer requires binary leader variables.");
-            }
-            leaders.emplace_back(var);
-            leader_ids.emplace(var.id());
-            continue;
-        }
-        followers.emplace_back(var);
-        if (type != Continuous) {
-            if (is_neg_inf(lb) || is_pos_inf(ub)) {
-                throw Exception("Discrete follower variable " + var.name() + " must have finite bounds.");
-            }
-            discrete_followers.emplace_back(var);
-        }
-    }
-
-    std::vector<double> column_norms(leaders.size(), 0.);
-    std::unordered_map<unsigned int, unsigned int> leader_index;
-    for (unsigned int j = 0, n = leaders.size() ; j < n ; ++j) {
-        leader_index.emplace(leaders[j].id(), j);
-    }
-
-    for (const auto& ctr : t_model.ctrs()) {
-        const auto& row = t_model.get_ctr_row(ctr);
-        if (t_description.is_upper(ctr)) {
-            for (const auto& [var, coefficient] : row) {
-                if (!is_leader(var)) {
-                    throw Exception("Leader constraint " + ctr.name() + " contains a follower variable; "
-                                    "coupling constraints are not supported.");
-                }
-            }
-            leader_ctrs.emplace_back(ctr);
-            continue;
-        }
-        for (const auto& [var, coefficient] : row) {
-            if (is_leader(var)) {
-                column_norms[leader_index.at(var.id())] += std::abs(coefficient);
-            }
-        }
-        follower_ctrs.emplace_back(ctr);
-    }
-
-    for (const double norm : column_norms) {
-        max_column_norm = std::max(max_column_norm, norm);
-    }
-
-    const auto& follower_objective_expr = t_description.lower_level_obj();
-    const auto& leader_objective_expr = t_model.get_obj_expr();
-    if (follower_objective_expr.has_quadratic() || leader_objective_expr.has_quadratic()) {
-        throw Exception("The augmented Lagrangian min-max optimizer supports only linear objectives.");
-    }
-
-    follower_objective = follower_objective_expr.affine();
-
-    // g = F + f must not depend on the follower: the problem is zero-sum up to leader-only terms.
-    AffExpr<Var> remainder = leader_objective_expr.affine();
-    remainder += follower_objective;
-    for (const auto& [var, coefficient] : remainder.linear()) {
-        if (!is_leader(var) && std::abs(coefficient) > 1e-9 * std::max(1., std::abs(follower_objective.linear().get(var)))) {
-            throw Exception("The leader objective must equal the negative follower objective up to leader-only "
-                            "terms; follower variable " + var.name() + " breaks this.");
-        }
-    }
-    leader_remainder = remainder.constant();
-    for (const auto& [var, coefficient] : remainder.linear()) {
-        if (is_leader(var)) {
-            leader_remainder += coefficient * var;
-        }
-    }
-
-    structural_exact_penalty = compute_structural_exact_penalty();
-
-}
-
-// Exact penalty from slack variables. Suppose every follower row r containing a leader variable has a
-// continuous follower variable s_r that appears in no other row, with coefficient a_r in the relaxing direction,
-// cost c_r, and room to absorb the row's maximal violation. For any (y, z) feasible in the penalized problem,
-// raising s_r repairs row r at z = xi for a cost of at most (max(c_r, 0) / |a_r|) |B_r (z - xi)|. Hence
-// rho* = max_j sum_r (max(c_r, 0) / |a_r|) |B_rj| gives L(xi, rho) >= Q(xi) for rho >= rho*, i.e., L = Q.
-std::optional<double> AL::Problem::compute_structural_exact_penalty() const {
-
-    std::unordered_map<unsigned int, unsigned int> n_rows_of;
-    for (const auto& ctr : follower_ctrs) {
-        for (const auto& [var, coefficient] : model.get_ctr_row(ctr)) {
-            ++n_rows_of[var.id()];
-        }
-    }
-
-    std::unordered_map<unsigned int, double> weighted_column_norm;
-    for (const auto& ctr : follower_ctrs) {
-
-        const auto& row = model.get_ctr_row(ctr);
-        const auto type = model.get_ctr_type(ctr);
-        const double rhs = model.get_ctr_rhs(ctr);
-
-        bool has_leader = false;
-        for (const auto& [var, coefficient] : row) {
-            has_leader |= is_leader(var);
-        }
-        if (!has_leader) {
-            continue;
-        }
-
-        // Range of the row's left-hand side without a given variable
-        double min_lhs = 0., max_lhs = 0.;
-        for (const auto& [var, coefficient] : row) {
-            const double lb = model.get_var_lb(var), ub = model.get_var_ub(var);
-            min_lhs += std::min(coefficient * lb, coefficient * ub);
-            max_lhs += std::max(coefficient * lb, coefficient * ub);
-        }
-
-        double best_increasing = Inf, best_decreasing = Inf; // cost per unit of repair
-        for (const auto& [var, coefficient] : row) {
-            if (is_leader(var) || model.get_var_type(var) != Continuous || n_rows_of[var.id()] != 1 || coefficient == 0.) {
-                continue;
-            }
-            const double lb = model.get_var_lb(var), ub = model.get_var_ub(var);
-            if (is_neg_inf(lb)) {
-                continue;
-            }
-            const double own_min = std::min(coefficient * lb, coefficient * ub);
-            const double own_max = std::max(coefficient * lb, coefficient * ub);
-            // Maximal violation with this variable at its lower bound
-            const double violation = coefficient > 0.
-                    ? rhs - (min_lhs - own_min) - coefficient * lb
-                    : (max_lhs - own_max) + coefficient * lb - rhs;
-            const bool has_room = is_pos_inf(ub) || (!is_pos_inf(violation) && !is_neg_inf(violation)
-                    && ub >= lb + std::max(0., violation) / std::abs(coefficient) - 1e-9);
-            if (!has_room) {
-                continue;
-            }
-            const double ratio = std::max(0., follower_objective.linear().get(var)) / std::abs(coefficient);
-            if (coefficient > 0.) {
-                best_increasing = std::min(best_increasing, ratio);
-            } else {
-                best_decreasing = std::min(best_decreasing, ratio);
-            }
-        }
-
-        const double ratio = type == GreaterOrEqual ? best_increasing
-                           : type == LessOrEqual ? best_decreasing
-                           : std::max(best_increasing, best_decreasing);
-        if (is_pos_inf(ratio)) {
-            return std::nullopt;
-        }
-
-        for (const auto& [var, coefficient] : row) {
-            if (is_leader(var)) {
-                weighted_column_norm[var.id()] += ratio * std::abs(coefficient);
-            }
-        }
-    }
-
-    double result = 0.;
-    for (const auto& [id, norm] : weighted_column_norm) {
-        result = std::max(result, norm);
-    }
-
-    // A zero value means that repairs are free: every positive penalty is then exact.
-    return result > 0. ? result : 1.;
-}
-
 // ---------------------------------------------------------------------------------------------------------------------
 // Follower problems at a fixed leader decision
 // ---------------------------------------------------------------------------------------------------------------------
+
+namespace {
+
+// A sub-solve started by column-and-constraint generation has the tolerances CCG gives its sub-solvers; one started by
+// another optimizer inherits the tolerances that optimizer was given (not its objective or bound stops, which concern
+// the problem of that optimizer).
+void configure_sub_solver(const idol::Optimizer& t_parent, idol::Optimizer& t_sub_solver) {
+    if (const auto* ccg = dynamic_cast<const idol::Optimizers::Robust::ColumnAndConstraintGeneration*>(&t_parent)) {
+        ccg->manage_sub_solver_tolerances(t_sub_solver);
+    } else {
+        idol::inherit_tolerances(t_parent, t_sub_solver);
+    }
+}
+
+} // namespace
 
 namespace {
 
@@ -348,6 +156,7 @@ public:
 
         m_model.set_obj_expr(std::move(objective));
 
+        configure_sub_solver(t_parent, m_model.optimizer());
         with_nested_resource_limits(t_parent, m_model.optimizer(), [&] { m_model.optimize(); });
 
         FollowerSolution result { m_model.get_status(), m_model.get_reason(), Inf, m_model.get_best_bound(), PrimalPoint(), 0. };
@@ -653,7 +462,7 @@ protected:
         }
 
         const bool no_epigraph_yet = get_formulation().should_have_epigraph_and_epigraph_is_not_in_master();
-        if (!no_epigraph_yet && robust_value <= master_solution.objective_value() + get_parent().get_tol_optimality()) {
+        if (!no_epigraph_yet && !get_parent().is_violating_value(robust_value, master_solution.objective_value())) {
             return;
         }
 
@@ -689,7 +498,9 @@ AL::AugmentedLagrangian(const Model& t_parent,
                         std::optional<double> t_initial_penalty,
                         std::optional<double> t_exact_penalty,
                         bool t_follower_feasibility_check,
-                        bool t_penalty_verification)
+                        bool t_penalty_verification,
+                        bool t_configuration_reuse,
+                        bool t_direct_continuous_recourse)
     : Algorithm(t_parent),
       m_description(t_description),
       m_master_optimizer(t_master_optimizer.clone()),
@@ -698,7 +509,9 @@ AL::AugmentedLagrangian(const Model& t_parent,
       m_initial_penalty(t_initial_penalty),
       m_exact_penalty(t_exact_penalty),
       m_follower_feasibility_check(t_follower_feasibility_check),
-      m_penalty_verification(t_penalty_verification) {
+      m_penalty_verification(t_penalty_verification),
+      m_configuration_reuse(t_configuration_reuse),
+      m_direct_continuous_recourse(t_direct_continuous_recourse) {
 
 }
 
@@ -810,6 +623,7 @@ AL::InnerResult run_inner_ccg(const idol::Optimizer& t_parent,
     ccg.with_tol_mip_relative_gap(t_parent.get_tol_mip_relative_gap());
     ccg.with_tol_mip_absolute_gap(t_parent.get_tol_mip_absolute_gap());
     ccg.with_tol_feasibility(t_parent.get_tol_feasibility());
+    ccg.with_tol_integer(t_parent.get_tol_integer());
     ccg.with_tol_optimality(t_parent.get_tol_optimality());
     if (!is_neg_inf(t_cutoff)) {
         ccg.with_best_obj_stop(t_cutoff);
@@ -852,6 +666,7 @@ bool AL::prove_empty_leader_set(const Problem& t_problem) {
         model.add_ctr(TempCtr(LinExpr<Var>(lhs), GreaterOrEqual, rhs));
     }
     model.use(*m_sub_problem_optimizer);
+    inherit_tolerances(*this, model.optimizer());
     with_nested_resource_limits(*this, model.optimizer(), [&] { model.optimize(); });
 
     const auto status = model.get_status();
@@ -1039,6 +854,7 @@ double AL::compute_initial_penalty(const Problem& t_problem) {
     const auto solve = [&](Model& t_model, double t_sign) -> std::optional<double> {
         t_model.set_obj_expr(t_sign * t_problem.follower_objective);
         t_model.use(*m_sub_problem_optimizer);
+        inherit_tolerances(*this, t_model.optimizer());
         with_nested_resource_limits(*this, t_model.optimizer(), [&] { t_model.optimize(); });
         if (t_model.get_status() != Optimal) {
             return std::nullopt;
@@ -1070,9 +886,6 @@ void add_unique(std::vector<idol::PrimalPoint>& t_points, const idol::PrimalPoin
     t_points.emplace_back(t_point);
 }
 
-// Beyond this value, the penalized problems are considered numerically unreliable and no proof is claimed.
-constexpr double max_penalty = 1e9;
-
 // The master problem (14) over the configurations D at the fixed penalty of the reformulation, built without solving
 // the inner CCG. It coincides with the master problem of an inner CCG whose scenarios are D.
 idol::Model build_master_problem(const Reformulation& t_reformulation,
@@ -1089,9 +902,16 @@ idol::Model build_master_problem(const Reformulation& t_reformulation,
     return formulation.master().copy();
 }
 
+// Beyond this value, the penalized problems are considered numerically unreliable and no proof is claimed.
+constexpr double max_penalty = 1e9;
+
 // Problem T of the correction (Theorem 5): the master problem over D with a free penalty lambda >= 0, where
 // rho_j = lambda * xi_j is modeled with SOS1 constraints. Its optimal value is a lower bound on the bilevel value
 // whenever D covers every leader decision, and its optimal lambda is exact for D.
+// lambda is bounded by max_penalty: above the exact penalty, the objective does not depend on lambda, and without a
+// bound the solver may return it at infinity (1e20 for CPLEX), where the rows linking it to the scenario lose all
+// precision, so that the bound of T is weak and its lambda unusable. The method thus assumes an exact penalty of at
+// most max_penalty, beyond which it stops without proof (Numerical).
 idol::Model build_verification_problem(const AL::Problem& t_problem, const Reformulation& t_reformulation, idol::Model t_master) {
 
     using namespace idol;
@@ -1101,7 +921,7 @@ idol::Model build_verification_problem(const AL::Problem& t_problem, const Refor
     }
     const auto& lambda = *t_reformulation.penalty;
     t_master.set_var_lb(lambda, 0.);
-    t_master.set_var_ub(lambda, Inf);
+    t_master.set_var_ub(lambda, max_penalty);
 
     auto& env = t_master.env();
     for (unsigned int j = 0, n = t_problem.leaders.size() ; j < n ; ++j) {
@@ -1134,6 +954,7 @@ VerificationResult solve_verification_problem(const idol::Optimizer& t_parent,
                                               const idol::OptimizerFactory& t_optimizer,
                                               const idol::Var& t_penalty) {
     t_verification.use(t_optimizer);
+    configure_sub_solver(t_parent, t_verification.optimizer());
     idol::with_nested_resource_limits(t_parent, t_verification.optimizer(), [&] { t_verification.optimize(); });
 
     VerificationResult result;
@@ -1146,9 +967,17 @@ VerificationResult solve_verification_problem(const idol::Optimizer& t_parent,
     return result;
 }
 
+bool is_at_max_penalty(double t_penalty) {
+    return t_penalty >= max_penalty * (1. - 1e-9);
+}
+
 // Theorem 5 of the correction: the optimal free penalty is exact for D. It exceeds the current one when the necessary
 // condition holds but certification fails; it is doubled otherwise (numerical safeguard).
 double next_penalty(double t_penalty, double t_optimal_penalty) {
+    if (is_at_max_penalty(t_optimal_penalty)) {
+        // At its bound, lambda only shows that T does not depend on it there: D may still have to grow
+        return 2. * t_penalty;
+    }
     return t_optimal_penalty > t_penalty * (1. + 1e-9) ? t_optimal_penalty : 2. * t_penalty;
 }
 
@@ -1210,7 +1039,15 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
         penalty = compute_initial_penalty(t_problem);
     }
 
-    // The configurations of previous solves and of the follower check are valid for every leader decision.
+    if (m_direct_continuous_recourse && !t_problem.discrete_followers.empty()) {
+        throw Exception("Direct ALD dualization requires continuous follower decisions.");
+    }
+
+    // The configurations of previous solves and of the follower check are valid for every leader decision; those of
+    // previous solves are only kept on request, since each one adds a dual block to every inner master problem.
+    if (!m_configuration_reuse) {
+        m_configurations.clear();
+    }
     auto& history = m_configurations;
     for (const auto& configuration : m_covering_scenarios) {
         add_unique(history, configuration);
@@ -1245,9 +1082,45 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
 
         auto reformulation = build_reformulation(t_problem, false, penalty, m_no_good_cuts);
         bool deviation = false;
-        const auto result = run_inner_ccg(*this, t_problem, *reformulation, *m_master_optimizer, *m_sub_problem_optimizer,
-                                          false, penalty, cutoff, history,
-                                          verify || exact_penalty ? nullptr : &deviation);
+        std::optional<Model> direct_master;
+        InnerResult result;
+        if (m_direct_continuous_recourse) {
+            // A continuous follower has one empty discrete configuration. Its dual block
+            // is the complete fixed-penalty reformulation for this penalty value.
+            direct_master.emplace(build_master_problem(*reformulation, { PrimalPoint() }, *m_master_optimizer,
+                                                       get_tol_feasibility(), get_tol_integer()));
+            direct_master->use(*m_master_optimizer);
+            if (!is_neg_inf(cutoff)) {
+                direct_master->optimizer().set_param_best_obj_stop(cutoff);
+            }
+            inherit_tolerances(*this, direct_master->optimizer());
+            with_nested_resource_limits(*this, direct_master->optimizer(), [&] { direct_master->optimize(); });
+            result.status = direct_master->get_status();
+            result.reason = direct_master->get_reason();
+            result.master_status = result.status;
+            result.best_obj = direct_master->get_best_obj();
+            result.best_bound = direct_master->get_best_bound();
+            if (direct_master->get_n_solutions() > 0) {
+                PrimalPoint leader_point;
+                for (const auto& var : t_problem.leaders) {
+                    leader_point.set(var, direct_master->get_var_primal(var));
+                }
+                result.leader = round_leader(t_problem, leader_point);
+            }
+            if (!verify && !exact_penalty && result.status == Optimal && result.leader) {
+                FollowerModel penalized(t_problem, false, *m_sub_problem_optimizer);
+                const auto solution = penalized.solve(*this, *result.leader, FollowerMode::Penalized, penalty);
+                if (solution.status != Optimal) {
+                    stop(solution.reason);
+                    return;
+                }
+                deviation = solution.copy_violation > feasibility_tolerance;
+            }
+        } else {
+            result = run_inner_ccg(*this, t_problem, *reformulation, *m_master_optimizer, *m_sub_problem_optimizer,
+                                   false, penalty, cutoff, history,
+                                   verify || exact_penalty ? nullptr : &deviation);
+        }
 
         if (deviation) {
             penalty *= 2.;
@@ -1360,8 +1233,12 @@ void AL::solve_optimality_problem(const Problem& t_problem) {
         }
 
         // Verification with problem T, built from the converged master problem over D.
-        const auto& ccg = reformulation->model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
-        auto verification = build_verification_problem(t_problem, *reformulation, ccg.get_formulation().master().copy());
+        auto verification_master = [&]() -> Model {
+            if (direct_master) { return direct_master->copy(); }
+            const auto& ccg = reformulation->model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+            return ccg.get_formulation().master().copy();
+        }();
+        auto verification = build_verification_problem(t_problem, *reformulation, std::move(verification_master));
         const auto outcome = solve_verification_problem(*this, verification, *m_verification_optimizer, *reformulation->penalty);
         ++m_n_verifications;
 
@@ -1412,6 +1289,7 @@ public:
     std::vector<PrimalPoint> configurations;
     std::vector<std::pair<LinExpr<Var>, double>> no_good_cuts;
     bool coverage_guaranteed = false;
+    bool direct_continuous_recourse = false;
     double exact_value = Inf;          // exact value of the leader decision of the uncertified solve
     double tol_feasibility = 1e-6;
     double tol_integer = 1e-5;
@@ -1440,7 +1318,11 @@ public:
         }
 
         auto reformulation = build_reformulation(problem, false, penalty, no_good_cuts);
-        auto verification = build_verification_problem(problem, *reformulation, build_master_problem(*reformulation, configurations, *master_optimizer, tol_feasibility, tol_integer));
+        // Direct dualization has one empty continuous-follower configuration and does
+        // not populate the inner CCG configuration history.
+        const auto& verified_configurations = direct_continuous_recourse
+            ? std::vector<PrimalPoint>{ PrimalPoint() } : configurations;
+        auto verification = build_verification_problem(problem, *reformulation, build_master_problem(*reformulation, verified_configurations, *master_optimizer, tol_feasibility, tol_integer));
         const auto outcome = solve_verification_problem(t_parent, verification, *verification_optimizer, *reformulation->penalty);
         ++n_verifications;
 
@@ -1459,6 +1341,7 @@ public:
         if (!outcome.optimal_penalty) {
             return { Feasible, outcome.reason == Proved ? NotSpecified : outcome.reason, outcome.bound };
         }
+
 
         recovered_penalty = next_penalty(penalty, *outcome.optimal_penalty);
         return { Feasible, NotSpecified, outcome.bound };
@@ -1491,6 +1374,7 @@ std::unique_ptr<idol::Bilevel::DeferredCertificationContext> AL::save_certificat
     result->configurations = m_configurations;
     result->no_good_cuts = m_no_good_cuts;
     result->coverage_guaranteed = m_coverage_guaranteed;
+    result->direct_continuous_recourse = m_direct_continuous_recourse;
     result->exact_value = get_best_obj();
     result->tol_feasibility = get_tol_feasibility();
     result->tol_integer = get_tol_integer();

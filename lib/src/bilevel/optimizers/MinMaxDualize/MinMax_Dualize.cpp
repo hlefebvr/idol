@@ -264,13 +264,22 @@ idol::Bilevel::MinMax::Dualize::make_model(const idol::Model &t_model, const ido
 
         double lb = result.get_var_lb(*dual_var);
         double ub = result.get_var_ub(*dual_var);
+        if (is_neg_inf(lb) || is_pos_inf(ub)) {
+            throw Exception("Linearizing the product of " + original_var->name() + " and " + dual_var->name() +
+                            " requires finite bounds on " + dual_var->name() + ".");
+        }
 
         linearized_objective += coefficient * auxiliary_var;
 
-        result.add_ctr(auxiliary_var <= *original_var * ub);
-        result.add_ctr(auxiliary_var >= *original_var * lb);
-        result.add_ctr(auxiliary_var <= *dual_var - lb * (1 - *original_var));
-        result.add_ctr(auxiliary_var >= *dual_var - ub * (1 - *original_var));
+        // The product appears only in the minimized objective: a positive coefficient needs only the lower
+        // McCormick inequalities, a negative one only the upper ones.
+        if (coefficient < 0) {
+            result.add_ctr(auxiliary_var <= *original_var * ub);
+            result.add_ctr(auxiliary_var <= *dual_var - lb * (1 - *original_var));
+        } else {
+            result.add_ctr(auxiliary_var >= *original_var * lb);
+            result.add_ctr(auxiliary_var >= *dual_var - ub * (1 - *original_var));
+        }
 
     }
 

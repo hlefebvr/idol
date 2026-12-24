@@ -25,9 +25,17 @@ class idol::Optimizers::Robust::ColumnAndConstraintGeneration : public Algorithm
     std::unique_ptr<OptimizerFactory> m_master_optimizer;
     std::unique_ptr<idol::CCG::Formulation> m_formulation;
     bool m_check_for_repeated_scenarios;
+    bool m_with_iteration_solution_pool;
+    std::vector<PrimalPoint> m_iteration_solutions;
+    unsigned int m_solution_index = 0;
     unsigned int m_n_iterations = 0;        // outer iterations: a master solve followed by a search for new scenarios
     unsigned int m_n_master_solves = 0;
+    unsigned int m_n_feasibility_scenarios_added = 0;
+    unsigned int m_n_optimality_scenarios_added = 0;
+    unsigned int m_n_unified_scenarios_added = 0;
+    unsigned int m_n_heuristic_scenarios_added = 0;
     bool m_last_iteration_was_inner = false; // the last master solve was only followed by an inner separation
+    bool m_bound_stalled = false; // the last master solve did not increase the lower bound
 
     // Initial scenarios
     std::vector<Point<Var>> m_initial_scenarios;
@@ -66,6 +74,7 @@ public:
                                   OptimizerFactory* t_initial_scenario_by_maximization,
                                   const std::list<std::unique_ptr<idol::Robust::CCG::Separation>>& t_separations,
                                   bool t_check_for_repeated_scenarios,
+                                  bool t_with_iteration_solution_pool,
                                   const idol::Robust::CCG::MasterStrategy& t_master_strategy,
                                   const idol::Robust::CCG::ScenarioStrategy& t_scenario_strategy);
 
@@ -81,6 +90,9 @@ public:
     [[nodiscard]] double get_ctr_dual(const Ctr &t_ctr) const override;
     [[nodiscard]] double get_ctr_farkas(const Ctr &t_ctr) const override;
     [[nodiscard]] const PrimalPoint& get_last_master_solution() const;
+    /** The master point at the current solution index; its status describes the master solve, not robust feasibility. */
+    [[nodiscard]] const PrimalPoint& get_selected_iteration_solution() const;
+    [[nodiscard]] bool selected_solution_is_incumbent() const;
 
     [[nodiscard]] unsigned int get_n_solutions() const override;
     [[nodiscard]] unsigned int get_solution_index() const override;
@@ -95,6 +107,29 @@ public:
     [[nodiscard]] unsigned int get_n_iterations() const { return m_n_iterations; }
     /** The number of master solves of the last run, inner iterations included. */
     [[nodiscard]] unsigned int get_n_master_solves() const { return m_n_master_solves; }
+    [[nodiscard]] bool is_generated_scenario(const Point<Var>& t_scenario) const;
+
+    /**
+     * Sets the tolerances of a sub-solver (master problem or separation) that the user did not set: a tenth of the
+     * gap, integrality and feasibility tolerances of CCG, so that the inaccuracy of the sub-solvers never consumes
+     * the tolerances of CCG itself. The optimality tolerance of a sub-solver keeps its own meaning (e.g., reduced
+     * costs) and is not managed.
+     */
+    void manage_sub_solver_tolerances(Optimizer& t_sub_solver) const;
+
+    /**
+     * The value from which a scenario at the master solution is added: it exceeds the master objective by the
+     * absolute gap, so that a scenario already in the master problem is never added again, and it does not close the
+     * gap with the current lower bound. Separations that stop at the first violating scenario stop at this value.
+     */
+    [[nodiscard]] double violation_threshold(double t_master_objective) const;
+
+    /** Whether a scenario of value t_value at the master solution is added (see violation_threshold). */
+    [[nodiscard]] bool is_violating_value(double t_value, double t_master_objective) const;
+    [[nodiscard]] unsigned int get_n_feasibility_scenarios_added() const { return m_n_feasibility_scenarios_added; }
+    [[nodiscard]] unsigned int get_n_optimality_scenarios_added() const { return m_n_optimality_scenarios_added; }
+    [[nodiscard]] unsigned int get_n_unified_scenarios_added() const { return m_n_unified_scenarios_added; }
+    [[nodiscard]] unsigned int get_n_heuristic_scenarios_added() const { return m_n_heuristic_scenarios_added; }
     [[nodiscard]] const Timer& get_master_timer() const { return m_master_timer; }
     [[nodiscard]] const Timer& get_separation_timer() const { return m_separation_timer; }
     [[nodiscard]] bool check_for_repeated_scenarios() const { return m_check_for_repeated_scenarios; }

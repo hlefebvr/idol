@@ -286,16 +286,17 @@ Introduced by
 under the name *best projection*, this rule picks the node minimising
 
 \f[
-    s_v = z_v + (z_0 - \bar z)\,\frac{I_v}{I_0},
+    s_v = z_v + (\bar z - z_0)\,\frac{I_v}{I_0},
 \f]
 
 where \f$z_v, I_v\f$ are the relaxation value and the sum of
 integrality infeasibilities at node \f$v\f$, \f$z_0, I_0\f$ are their
-root-node counterparts, and \f$\bar z\f$ is the incumbent value. Under
-minimization, \f$z_0 \le \bar z\f$ typically holds, which makes
-\f$z_0 - \bar z\f$ non-positive, so \f$s_v\f$ decreases as \f$I_v\f$
-grows — the rule favours nodes with more infeasibility when there is
-room to improve the incumbent. In the absence of an incumbent, the rule
+root-node counterparts, and \f$\bar z\f$ is the incumbent value. The
+ratio \f$(\bar z - z_0)/I_0\f$ estimates how much the objective
+degrades per unit of infeasibility, so \f$s_v\f$ projects the value of
+the best integer solution below \f$v\f$. In the absence of an
+incumbent, or when the root solution has no integrality infeasibility
+(e.g., it was rejected by a callback), the rule
 falls back to `BestBound`. It works with `DefaultNodeInfo`.
 
 ```cpp

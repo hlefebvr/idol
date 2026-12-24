@@ -28,7 +28,33 @@ set_tests_properties(robust.max_min_relaxation PROPERTIES LABELS "robust;GLPK;fr
 add_test(NAME robust.max_min_relaxation.Gurobi COMMAND test_robust_max_min_relaxation "[iis-gurobi]")
 set_tests_properties(robust.max_min_relaxation.Gurobi PROPERTIES LABELS "robust;Gurobi;commercial-solver" TIMEOUT 120)
 
+# K-adaptability with the branch-and-bound of idol (GLPK) and with the branch-and-cut of CPLEX.
+add_executable(test_robust_k_adaptability k-adaptability.cpp)
+target_link_libraries(test_robust_k_adaptability PRIVATE idol Catch2::Catch2WithMain)
+add_test(NAME robust.k_adaptability COMMAND test_robust_k_adaptability "[free-solver]")
+set_tests_properties(robust.k_adaptability PROPERTIES LABELS "robust;GLPK;free-solver" TIMEOUT 300)
+add_test(NAME robust.k_adaptability.Cplex COMMAND test_robust_k_adaptability "[cplex]")
+set_tests_properties(robust.k_adaptability.Cplex PROPERTIES LABELS "robust;Cplex;commercial-solver" TIMEOUT 300)
+
+# The Lagrangian cut generation as node optimizer (a master solver with universal callbacks: GLPK, and CPLEX).
+foreach (OPTIMIZER GLPK Cplex)
+    set(target_name test_robust_lagrangian_cut_generation_${OPTIMIZER})
+    add_executable(${target_name} lagrangian-cut-generation.cpp)
+    target_link_libraries(${target_name} PRIVATE idol Catch2::Catch2WithMain)
+    target_compile_definitions(${target_name} PRIVATE OPTIMIZER=${OPTIMIZER})
+    if (OPTIMIZER STREQUAL "GLPK")
+        target_compile_definitions(${target_name} PRIVATE OPTIMIZER_IS_GLPK)
+        set(solver_labels "GLPK;free-solver")
+    else ()
+        set(solver_labels "${OPTIMIZER};commercial-solver")
+    endif ()
+    add_test(NAME robust.lagrangian_cut_generation.${OPTIMIZER} COMMAND ${target_name})
+    set_tests_properties(robust.lagrangian_cut_generation.${OPTIMIZER} PROPERTIES
+            LABELS "robust;BBBB;${solver_labels}" TIMEOUT 300)
+endforeach ()
+
 # The CLI may use integral vertices for continuous recourse with RHS or technology uncertainty.
+if(BUILD_CLI)
 add_test(NAME robust.cli.zero-one-vertices
         COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:idol_cl>
                 -DDATA=${CMAKE_SOURCE_DIR}/tests/data/robust/zero-one-vertices
@@ -44,6 +70,15 @@ add_test(NAME robust.cli.configured-algorithms
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/configured-cli.cmake)
 set_tests_properties(robust.cli.configured-algorithms PROPERTIES
         LABELS "robust;CLI;GLPK;free-solver" TIMEOUT 30)
+
+add_test(NAME robust.cli.followup
+        COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:idol_cl>
+                -DDATA=${CMAKE_SOURCE_DIR}/tests/data/robust/zero-one-vertices
+                -DADM_DATA=${CMAKE_SOURCE_DIR}/tests/data/robust/heuristic-adm
+                -DELASTIC_DATA=${CMAKE_SOURCE_DIR}/tests/data/robust/elastic-rows
+                -DHAS_CMR=${IDOL_CMR_FOUND}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/followup-cli.cmake)
+set_tests_properties(robust.cli.followup PROPERTIES LABELS "robust;CLI;GLPK;free-solver" TIMEOUT 30)
 
 # The critical-value node optimizer may add a cut after its last master solve. The consensus callback must still be
 # able to read its last solved uncertainty point. This small MKP fixture reproduces the stale-master crash.
@@ -68,6 +103,7 @@ foreach(branching meb mdb)
     set_tests_properties(robust.bbbb.${branching}.binary-first-stage PROPERTIES
             LABELS "robust;BBBB;GLPK;free-solver" TIMEOUT 15 PASS_REGULAR_EXPRESSION "Status: Optimal")
 endforeach()
+endif()
 
 # Tests that need a MILP solver with SOS1 constraints: the solver is chosen at run time (tests/test-solver.h), and the
 # tests run with Gurobi and with SCIP.
@@ -108,3 +144,9 @@ if (DEFINED ENV{GUROBI_HOME} AND NOT "$ENV{GUROBI_HOME}" STREQUAL "")
     add_test(NAME robust.ccg.benders COMMAND test_robust_ccg_benders)
     set_tests_properties(robust.ccg.benders PROPERTIES LABELS "robust;CCG;Gurobi;commercial-solver" TIMEOUT 300)
 endif()
+
+# Second-stage bounds deduced from optimality, without solver.
+add_executable(test_robust_deduce_second_stage_bounds deduce-second-stage-bounds.cpp)
+target_link_libraries(test_robust_deduce_second_stage_bounds PRIVATE idol Catch2::Catch2WithMain)
+add_test(NAME robust.deduce_second_stage_bounds COMMAND test_robust_deduce_second_stage_bounds)
+set_tests_properties(robust.deduce_second_stage_bounds PROPERTIES LABELS "robust;presolve" TIMEOUT 60)

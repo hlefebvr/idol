@@ -54,6 +54,7 @@ std::optional<idol::Point<idol::Var>> idol::Robust::CCG::BendersSeparation::sele
     AffExpr<Var> objective = t_objective;
     objective *= -1.;
     m_selection_model->set_obj_expr(std::move(objective));
+    get_parent().manage_sub_solver_tolerances(m_selection_model->optimizer());
     with_nested_resource_limits(get_parent(), m_selection_model->optimizer(), [&] { m_selection_model->optimize(); });
     if (m_selection_model->get_status() != Optimal) {
         return std::nullopt;
@@ -81,6 +82,8 @@ void idol::Robust::CCG::BendersSeparation::operator()() {
 
     bool master_updated = false;
     const unsigned int n_pooled = strategy->get_n_pooled_scenarios(); // scenarios pooled during this call wait
+    const bool fixed_dual_feasible_set = !strategy->has_uncertain_dual_feasible_set();
+    strategy->start_round();
 
     for (unsigned int i = 0 ; i < n_pooled ; ++i) {
 
@@ -94,13 +97,14 @@ void idol::Robust::CCG::BendersSeparation::operator()() {
         }
 
         master_updated = true;
-        strategy->add(*cut);
 
         if (!cut_selection) {
+            strategy->add(*cut);
             continue;
         }
 
         if (mountain_climbing) {
+            strategy->add(*cut);
             if (!climb(i, cut->value_at_solution, master_solution)) {
                 set_status(Unknown, get_parent().get_reason());
                 return;
@@ -110,7 +114,26 @@ void idol::Robust::CCG::BendersSeparation::operator()() {
 
         // Cut selection: the scenario maximizing the value of the duals of this cut at x^.
         const auto selected = select_scenario(strategy->scenario_objective(i, master_solution));
-        if (!selected || strategy->is_pooled(*selected)) {
+        if (!selected) {
+            strategy->add(*cut);
+            continue;
+        }
+
+        if (fixed_dual_feasible_set) {
+            // As Flambard et al. (2026): the duals of this cut at the selected scenario give a cut at least as deep,
+            // which replaces it; with pool expansion, the selected scenario is pooled and separated at the next round.
+            ++m_n_selected_scenarios;
+            strategy->add(strategy->cut_at(i, *cut, *selected, master_solution));
+            if (pool_expansion) {
+                strategy->pool(*selected);
+            }
+            continue;
+        }
+
+        // Otherwise, the duals of this cut need not be feasible at the selected scenario: the selected scenario is
+        // separated on its own.
+        strategy->add(*cut);
+        if (strategy->is_pooled(*selected)) {
             continue;
         }
 
@@ -229,6 +252,7 @@ bool idol::Robust::CCG::BendersSeparation::climb(unsigned int t_index, double t_
     auto& optimizer = model.optimizer().as<Optimizers::PADM>();
     optimizer.sub_problem_spec(0).with_initial_point(problem.initial_scenario, true);
     optimizer.sub_problem_spec(1).with_initial_point(problem.initial_duals, true);
+    get_parent().manage_sub_solver_tolerances(optimizer);
     with_nested_resource_limits(get_parent(), optimizer, [&] { model.optimize(); });
 
     const auto& iterates = run.iterates;

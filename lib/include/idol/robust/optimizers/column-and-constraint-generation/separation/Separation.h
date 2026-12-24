@@ -8,6 +8,7 @@
 #include "idol/general/utils/Point.h"
 #include "idol/robust/modeling/Description.h"
 #include "idol/bilevel/modeling/Description.h"
+#include <optional>
 
 namespace idol {
     namespace Bilevel {
@@ -29,6 +30,7 @@ namespace idol {
 }
 
 class idol::Robust::CCG::Separation {
+    std::optional<VarType> m_uncertainty_var_type;
     std::vector<PrimalPoint> m_scenarios;
     std::optional<double> m_submitted_upper_bound;
     std::optional<double> m_submitted_estimate;
@@ -37,6 +39,9 @@ class idol::Robust::CCG::Separation {
     SolutionReason m_reason = NotSpecified;
     idol::Optimizers::Robust::ColumnAndConstraintGeneration* m_parent = nullptr;
 protected:
+    [[nodiscard]] VarType uncertainty_var_type(VarType t_original) const {
+        return m_uncertainty_var_type.value_or(t_original);
+    }
     virtual void operator()() = 0;
     // Called at the start of every outer optimization run; state kept across separation calls is reset here.
     virtual void initialize() {}
@@ -67,6 +72,10 @@ protected:
     [[nodiscard]] const idol::CCG::Formulation& get_formulation() const;
 public:
     virtual ~Separation() = default;
+
+    /** Chooses a local uncertainty representation. The caller must certify that it preserves
+     *  worst-case separation values for the problem class. */
+    void with_uncertainty_var_type(VarType t_type) { m_uncertainty_var_type = t_type; }
 
     [[nodiscard]] auto scenarios() const { return ConstIteratorForward(m_scenarios); }
 

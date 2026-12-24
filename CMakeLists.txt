@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(idol VERSION 0.12.0)
+project(idol VERSION 0.12.1)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${idol_SOURCE_DIR}/cmake")
@@ -12,7 +12,10 @@ set(CMAKE_INSTALL_RPATH "$ORIGIN/../lib")
 include(GNUInstallDirs)
 
 add_subdirectory(lib)
-add_subdirectory(bin)
+option(BUILD_CLI "Build the idol_cl command-line interface" ON)
+if(BUILD_CLI)
+    add_subdirectory(bin)
+endif()
 
 set(BUILD_EXAMPLES OFF CACHE BOOL "Build the example targets")
 set(BUILD_TESTS OFF CACHE BOOL "Build the test targets")

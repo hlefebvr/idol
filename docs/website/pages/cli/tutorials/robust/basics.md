@@ -291,13 +291,14 @@ their assumptions on the uncertainty set and the second stage.
 |:-------|:----------------|:-------------|:------------------|
 | `KKT-NLP`, `KKT-SOS1`, `KKT-BigM` | Any (continuous or integer) | Continuous LP | NLP, SOS1, or valid KKT bounds |
 | `SD-NLP`, `SD-MILP` | Continuous or binary | Continuous LP | NLP or binary uncertainty with valid bounds |
-| `D-MILP` with `--separation-type unified` | Binary or certified \f$\{0,1\}\f$ polytope | Continuous LP | Unified feasibility and optimality separation |
-| `D-NLP`, `D-MILP` | Continuous or binary | Continuous LP | Affine objective uncertainty; D-MILP needs binary uncertainty or certified binary vertices and valid dual bounds |
+| `unified` separation | Matching method assumptions | Continuous LP | Unified feasibility and optimality violation problem using the selected bilevel formulation |
+| `D-NLP`, `D-MILP` | Continuous or binary | Continuous LP | D-MILP needs binary uncertainty or certified binary vertices and valid dual bounds |
 | `D-KKT-NLP`, `D-KKT-SOS1`, `D-KKT-BigM`, `D-SD-NLP`, `D-BEERS` | Continuous | Continuous LP | Uncertainty-independent recourse objective; matching solver and bounds |
 | `BEERS` | Continuous | Continuous LP | BEERS installed |
 | `MibS` | General integer | LP or MIP | MibS installed |
-| `ALD`, `ALD-BigM` | Binary | LP or MIP | SOS1 verification or certified exact `--rho` |
-| `ALD-D` | Binary | Continuous LP | Dualized augmented Lagrangian, constant recourse objective and certified exact `--rho` |
+| `ALD`, `ALD/L`, `ALD/D`, `ALD-BigM` | Binary | LP or MIP | Systematic, lazy or deferred verification, or a certified exact penalty |
+| `ALD-D` | Binary | Continuous LP | Direct dualized augmented Lagrangian, fixed recourse objective and certified exact penalty |
+| `ALD/S-D`, `ALD/L-D`, `ALD/D-D` | Binary | Continuous LP | Direct dualized ALD with systematic, lazy or deferred penalty verification and fixed recourse objective |
 | `CVCCG` | Binary or integer | LP or MIP | CCG requires complete recourse, integer first-stage decisions and no matrix uncertainty |
 
 **`CCG` with `--separation KKT-SOS1`** solves the adversarial problem via its KKT
@@ -319,9 +320,9 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
     --algorithm CCG --separation KKT-BigM --bound-provider bounds.txt
 ```
 
-For binary uncertainty, `--separation D-MILP --separation-type unified`
-dualizes the unified feasibility and optimality separation LP. No commercial
-solver is required.
+With continuous recourse, `--separation-type unified` solves a max-min
+feasibility and optimality violation problem with the selected bilevel
+formulation. D-MILP uses the slack formulation's intrinsic dual bounds.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
@@ -329,15 +330,18 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
 ```
 
 `--algorithm SICG` uses Benders cuts and an inner separation over pooled
-scenarios, with cut selection and pool expansion (the SICG-PECS configuration).
+scenarios, with cut selection and pool expansion by default. `--algorithm Benders`
+starts with pooled separation off; `--pooled-separation on` enables the inner
+check. `--cut-selection`, `--pool-expansion`, `--mountain-climbing`,
+`--intermediate-scenarios`, and `--intermediate-cuts` expose its strategies.
 Select its outer formulation with `--separation`, using the draft's names
 such as `D-MILP`, `KKT-SOS1`, or `KKT-BigM`.
 
 `D-MILP` dualizes the recourse LP in the outer separator and exactly
 linearizes products of binary uncertainty variables and bounded dual variables.
-Its bounds file must contain valid bounds for both generated separation models
-unless `--complete-recourse` skips feasibility separation. Equality-row duals
-need separate `@CTR_DUAL_LB` and `@CTR_DUAL_UB` entries.
+Its optimality bounds file must contain valid dual bounds. Feasibility
+separation derives dual bounds of one from its unit-cost slacks. Equality-row
+duals in an external file need separate `@CTR_DUAL_LB` and `@CTR_DUAL_UB` entries.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
@@ -379,41 +383,52 @@ idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instanc
 
 **`CCG` with `--separation ALD`** solves the adversarial problem by the augmented Lagrangian dual method of Subramanyam (2022), with
 the correction of Lefebvre and Subramanyam (2025), when \f$U\f$ is binary. The second stage may contain integer
-variables. `--verification lazy` verifies the penalty when separation finds no violated
-scenario. `--verification systematic` verifies at each adversary solve, while `--verification deferred` postpones verification
+variables. `ALD/L` verifies the penalty when separation finds no violated
+scenario. `--verification systematic` with `ALD` verifies at each adversary solve, while `ALD/D` postpones verification
 until CCG needs a certified upper bound. These three configurations preserve certified results.
-The optional `--inexact on` setting uses the library's inexact master strategy with its default settings. Requires a
+The optional `--inexact on` setting uses the library's inexact master strategy with CCG or SICG and its default settings. Requires a
 solver with SOS1 support; see \ref lib_bilevel_augmented_lagrangian.
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --algorithm CCG --separation ALD --verification lazy
+    --algorithm CCG --separation ALD/L
 ```
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --algorithm CCG --separation ALD --verification deferred --inexact on
+    --algorithm CCG --separation ALD/D --complete-recourse --inexact on
 ```
 
 With a certified exact penalty, `ALD-BigM` bypasses penalty verification:
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --algorithm CCG --separation ALD-BigM --rho 100
+    --algorithm CCG --separation ALD-BigM --bound-provider 100
 ```
 
-For continuous recourse with an uncertainty-independent recourse objective, the draft's `ALD-D` uses the dualized inner LP:
+For continuous recourse with an uncertainty-independent recourse objective,
+`ALD-D` solves the single dual block directly, using a supplied or internally
+deduced exact penalty:
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --algorithm CCG --separation ALD-D --rho 100 --complete-recourse
+    --algorithm CCG --separation ALD-D --bound-provider 100 --complete-recourse
+```
+
+For continuous recourse without a known exact penalty, the same direct dual
+block supports systematic (`ALD/S-D`), lazy (`ALD/L-D`) and deferred
+(`ALD/D-D`) verification:
+
+```shell
+idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps --solver SCIP \
+    --algorithm CCG --separation ALD/L-D --complete-recourse
 ```
 
 Continuous uncertainty can be kept continuous and separated after dualizing recourse:
 
 ```shell
 idol_cl robust solve model.mps --aux instance.aux --par params.par --unc instance-unc.mps \
-    --algorithm SICG --separation D-KKT-SOS1 --complete-recourse --heuristic on
+    --algorithm SICG --separation D-KKT-SOS1 --complete-recourse --heuristic ADM
 ```
 
 The same `CVCCG` separation can be used inside CCG for complete recourse, integer first-stage decisions and no uncertain matrix coefficients:

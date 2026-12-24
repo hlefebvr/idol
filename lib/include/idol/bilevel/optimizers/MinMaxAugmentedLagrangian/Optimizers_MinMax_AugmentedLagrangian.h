@@ -38,6 +38,8 @@ private:
     const std::optional<double> m_exact_penalty;
     const bool m_follower_feasibility_check;
     const bool m_penalty_verification;
+    const bool m_configuration_reuse;
+    const bool m_direct_continuous_recourse;
 
     // Whether the configurations of the last solve cover every leader decision (saved with a certification context).
     bool m_coverage_guaranteed = false;
@@ -53,8 +55,9 @@ private:
     // Leader decisions excluded by the follower feasibility check (reset at every solve).
     std::vector<std::pair<LinExpr<Var>, double>> m_no_good_cuts;
 
-    // Warm start kept across solves and cleared when variables are edited: the discrete follower configurations
-    // enumerated by the optimality and feasibility problems, and the last penalty. The penalty is only a starting
+    // Warm start kept across solves (the configurations only with configuration reuse) and cleared when variables are
+    // edited: the discrete follower configurations enumerated by the optimality and feasibility problems, and the
+    // last penalty. The penalty is only a starting
     // value; it is never treated as exact for a new solve.
     std::vector<PrimalPoint> m_configurations;
     std::vector<PrimalPoint> m_covering_scenarios;
@@ -81,7 +84,9 @@ public:
                         std::optional<double> t_initial_penalty,
                         std::optional<double> t_exact_penalty,
                         bool t_follower_feasibility_check,
-                        bool t_penalty_verification = true);
+                        bool t_penalty_verification = true,
+                        bool t_configuration_reuse = false,
+                        bool t_direct_continuous_recourse = false);
 
     ~AugmentedLagrangian() override;
 

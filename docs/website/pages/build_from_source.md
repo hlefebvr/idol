@@ -52,6 +52,13 @@ cmake --build .
 
 This compiles the `idol` library and the `idol_cl` executable.
 
+For a library-only build, disable the CLI. This also avoids fetching CLI11:
+
+```shell
+cmake .. -DBUILD_CLI=OFF
+cmake --build . --target idol
+```
+
 \subsection step_install Step 4 — Install
 
 ```shell
@@ -77,6 +84,8 @@ If the command prints the version, the installation was successful.
 \section cmake_options CMake Options
 
 You can customize the build by passing options to CMake.
+`BUILD_CLI` is `ON` by default; set it to `OFF` to build and install only
+the C++ library. CLI tests are registered only when the CLI is enabled.
 
 \subsection cmake_mibs Enable MibS support
 

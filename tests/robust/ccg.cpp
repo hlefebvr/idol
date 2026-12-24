@@ -422,6 +422,33 @@ TEST_CASE("CCG keeps a certified first-stage incumbent at an iteration limit", "
     CHECK(model.get_var_primal(x) == Approx(0.));
 }
 
+TEST_CASE("CCG retains iteration points in the existing solution index", "[robust][ccg]") {
+    GapInstance instance;
+    instance.model.set_obj_const(3.);
+    auto ccg = Robust::ColumnAndConstraintGeneration(*instance.robust, instance.stages);
+    ccg.with_master_optimizer(GLPK()).add_initial_scenario(PrimalPoint())
+       .add_separation(EnumeratedSeparation(instance.x, instance.u, true))
+       .with_iteration_solution_pool();
+    instance.model.use(ccg);
+
+    for (int solve = 0; solve < 2; ++solve) {
+        instance.model.optimize();
+        REQUIRE(instance.model.get_status() == Optimal);
+        REQUIRE(instance.model.get_n_solutions() >= 2);
+        const auto count = instance.model.get_n_solutions();
+        const auto& optimizer = instance.model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+        CHECK(optimizer.selected_solution_is_incumbent());
+        CHECK(instance.model.get_var_primal(instance.x) == Approx(1.));
+        instance.model.set_solution_index(1);
+        CHECK_FALSE(optimizer.selected_solution_is_incumbent());
+        CHECK(optimizer.get_selected_iteration_solution().status() == Optimal);
+        CHECK(instance.model.get_var_primal(instance.x) == Approx(0.));
+        CHECK_THROWS(instance.model.set_solution_index(count));
+        instance.model.set_solution_index(0);
+        CHECK(instance.model.get_var_primal(instance.x) == Approx(1.));
+    }
+}
+
 TEST_CASE("CCG honors objective and bound stops without claiming optimality", "[robust][ccg]") {
     Env env;
     Model model(env), uncertainty(env);
@@ -747,6 +774,28 @@ TEST_CASE("CCG proves robust infeasibility after a violating scenario", "[robust
     CHECK(model.get_status() == Infeasible);
     CHECK(model.get_n_solutions() == 0);
     CHECK_THROWS(model.get_var_primal(x));
+}
+
+TEST_CASE("CCG pool keeps master points when robust infeasibility is proved", "[robust][ccg]") {
+    Env env;
+    Model model(env), uncertainty(env);
+    const auto x = model.add_var(0., 0., Continuous, 1., "x");
+    const auto row = model.add_ctr(x >= 0.);
+    const auto u = uncertainty.add_var(0., 1., Binary, 0., "u");
+    Robust::Description robust(uncertainty);
+    robust.set_uncertain_rhs(row, u);
+    Bilevel::Description stages(env);
+    model.use(Robust::ColumnAndConstraintGeneration(robust, stages)
+                  .with_master_optimizer(GLPK()).add_initial_scenario(PrimalPoint())
+                  .add_separation(EnumeratedSeparation(x, u, false))
+                  .with_iteration_solution_pool());
+    model.optimize();
+    CHECK(model.get_status() == Infeasible);
+    REQUIRE(model.get_n_solutions() == 1);
+    const auto& optimizer = model.optimizer().as<Optimizers::Robust::ColumnAndConstraintGeneration>();
+    CHECK_FALSE(optimizer.selected_solution_is_incumbent());
+    CHECK(optimizer.get_selected_iteration_solution().status() == Optimal);
+    CHECK(model.get_var_primal(x) == Approx(0.));
 }
 
 TEST_CASE("CCG rejects decision-dependent uncertainty", "[robust][ccg]") {

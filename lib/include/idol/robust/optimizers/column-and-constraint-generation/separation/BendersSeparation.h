@@ -26,8 +26,9 @@ namespace idol::Robust::CCG {
  *
  * For each pooled scenario u, the second-stage linear program at the master solution x^ gives a cut, added if it is
  * violated. With cut selection, the duals pi of this cut define the scenario u' maximizing
- * pi (b(u') - t(u') x^) over the uncertainty set; its own cut is added if it is deeper. With pool expansion, u' is also
- * added to the pool. With mountain climbing, cut selection is repeated by alternating between the scenario and the duals
+ * pi (b(u') - t(u') x^) over the uncertainty set, and the cut of pi at u' replaces the cut of u (if the dual feasible set
+ * depends on the uncertainty, the cut of u' is computed on its own and added if it is deeper). With pool expansion, u' is
+ * also added to the pool, and separated at the next round. A cut is added at most once per round. With mountain climbing, cut selection is repeated by alternating between the scenario and the duals
  * (an alternating direction method, solved by idol::PADM with two blocks), and the last scenario is added to the pool;
  * optionally, every intermediate scenario is pooled, and every intermediate cut, valid by weak duality, is added.
  * Mountain climbing requires second-stage coefficients and costs that do not depend on the uncertainty.

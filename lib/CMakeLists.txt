@@ -62,6 +62,7 @@ add_library(idol STATIC
         src/mixed-integer/optimizers/wrappers/GLPK/Optimizers_GLPK.cpp
         include/idol/mixed-integer/optimizers/branch-and-bound/Optimizers_BranchAndBound.h
         include/idol/general/optimizers/OptimizerFactory.h
+        include/idol/general/optimizers/OptimizerFactoryWithUniversalCallbacks.h
         include/idol/mixed-integer/optimizers/branch-and-bound/BranchAndBound.h
         include/idol/mixed-integer/optimizers/branch-and-bound/branching-rules/factories/BranchingRuleFactory.h
         include/idol/mixed-integer/optimizers/branch-and-bound/node-selection-rules/factories/NodeSelectionRuleFactory.h
@@ -267,6 +268,8 @@ add_library(idol STATIC
         include/idol/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.h
         include/idol/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.h
         src/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.cpp
+        src/bilevel/optimizers/MinMaxAugmentedLagrangian/Problem.h
+        src/bilevel/optimizers/MinMaxAugmentedLagrangian/Problem.cpp
         src/bilevel/optimizers/MinMaxAugmentedLagrangian/Optimizers_MinMax_AugmentedLagrangian.cpp
         include/idol/mixed-integer/optimizers/wrappers/JuMP/JuMP.h
         include/idol/mixed-integer/optimizers/wrappers/JuMP/Optimizers_JuMP.h
@@ -284,6 +287,8 @@ add_library(idol STATIC
         include/idol/mixed-integer/optimizers/wrappers/HiGHS/headers/header_HConst.h
         include/idol/mixed-integer/optimizers/wrappers/Gurobi/headers/header_gurobi.h
         include/idol/robust/modeling/read_from_file.h
+        include/idol/robust/modeling/deduce_second_stage_bounds.h
+        src/robust/modeling/deduce_second_stage_bounds.cpp
         src/robust/modeling/read_from_file.cpp
         include/idol/robust/optimizers/column-and-constraint-generation/separation/Separation.h
         include/idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h
@@ -325,8 +330,21 @@ add_library(idol STATIC
         src/mixed-integer/optimizers/presolve/AbstractPresolver.cpp
         src/mixed-integer/optimizers/presolve/VariableFixing.cpp
         include/idol/mixed-integer/optimizers/presolve/VariableFixing.h
+        include/idol/mixed-integer/optimizers/presolve/OptimalityBoundTightening.h
+        src/mixed-integer/optimizers/presolve/OptimalityBoundTightening.cpp
         include/idol/general/utils/Queue.h
         src/mixed-integer/general/OptimizerFactory.cpp
+        include/idol/robust/optimizers/k-adaptability/Formulation.h
+        include/idol/robust/optimizers/k-adaptability/Separation.h
+        include/idol/robust/optimizers/k-adaptability/ScenarioBranching.h
+        include/idol/robust/optimizers/k-adaptability/InitialSolution.h
+        include/idol/robust/optimizers/k-adaptability/CplexBranchAndCut.h
+        include/idol/robust/optimizers/k-adaptability/KAdaptabilityBranchAndBound.h
+        include/idol/robust/optimizers/k-adaptability/Optimizers_KAdaptabilityBranchAndBound.h
+        src/robust/optimizers/k-adaptability/Formulation.cpp
+        src/robust/optimizers/k-adaptability/Separation.cpp
+        src/robust/optimizers/k-adaptability/CplexBranchAndCut.cpp
+        src/robust/optimizers/k-adaptability/KAdaptabilityBranchAndBound.cpp
         include/idol/robust/optimizers/critical-value-column-and-constraint-generation/CriticalValueColumnAndConstraintGeneration.h
         src/robust/optimizers/critical-value-column-and-constraint-generation/CriticalValueColumnAndConstraintGeneration.cpp
         include/idol/robust/optimizers/critical-value-column-and-constraint-generation/Optimizers_CriticalValueColumnAndConstraintGeneration.h
@@ -356,6 +374,8 @@ add_library(idol STATIC
         include/idol/robust/optimizers/bilevel-based-branch-and-bound/DantzigWolfe.h
         include/idol/robust/optimizers/bilevel-based-branch-and-bound/MaxMinHeuristics.h
         src/robust/optimizers/bilevel-based-branch-and-bound/DantzigWolfe.cpp
+        include/idol/robust/optimizers/bilevel-based-branch-and-bound/LagrangianCutGeneration.h
+        src/robust/optimizers/bilevel-based-branch-and-bound/LagrangianCutGeneration.cpp
         include/idol/robust/optimizers/RobustOptimizerInterface.h
         include/idol/mixed-integer/optimizers/presolve/StandardScaling.h
         src/mixed-integer/optimizers/presolve/StandardScaling.cpp

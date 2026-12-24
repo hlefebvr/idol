@@ -11,6 +11,8 @@
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/stabilization/Wentges.h"
 #include "idol/mixed-integer/optimizers/callbacks/cutting-planes/CglCutCallback.h"
 #include "idol/mixed-integer/optimizers/callbacks/heuristics/IntegerMaster.h"
+#include "idol/mixed-integer/optimizers/callbacks/heuristics/Rounding.h"
+#include "idol/mixed-integer/optimizers/callbacks/heuristics/FeasibilityPump.h"
 #include "idol/mixed-integer/optimizers/presolve/OneRowBoundTightening.h"
 #include "idol/mixed-integer/optimizers/presolve/StandardScaling.h"
 
@@ -29,9 +31,12 @@ namespace idol::Presets {
  * - Cgl cutting planes at each node when idol is compiled with USE_CGL=ON
  *   (Cover, Flow Cover, Zero Half, MIR, Residual Capacity);
  *   gracefully omitted otherwise.
- * - IntegerMaster primal heuristic (solves the master as a MIP over the
- *   currently generated columns) fired every 10 nodes down to depth 30.
- *   Each invocation is capped at 30 s to bound its share of the budget.
+ * - IntegerMaster solves the MIP over generated columns at the root and,
+ *   after a five-second warm-up, at selected nodes. Failed node calls back
+ *   off, and each call is capped at 30 s.
+ * - Rounding at every fractional node and feasibility pump at the root and
+ *   every 20th fractional node while no incumbent exists, with a five-percent
+ *   node time budget.
  *
  */
 inline BranchAndBound<NodeWithCGInfo> BranchAndPrice(
@@ -55,6 +60,11 @@ inline BranchAndBound<NodeWithCGInfo> BranchAndPrice(
                             .with_max_depth(30)
                             .with_time_limit(30.)
             )
+            .add_callback(Heuristics::Rounding())
+            .add_callback(Heuristics::FeasibilityPump<NodeWithCGInfo>()
+                .with_frequency(20)
+                .with_skip_if_incumbent(true)
+                .with_node_time_budget_fraction(.05))
             .add_presolver(Presolvers::OneRowBoundTightening())
             .add_presolver(Presolvers::StandardScaling());
 

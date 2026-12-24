@@ -29,6 +29,8 @@ class idol::Reformulators::KKT {
     const Model& m_primal;
     const QuadExpr<Var, double>& m_primal_objective;
     std::string m_prefix;
+    bool m_use_inequality_dual_constraints = true;
+    bool m_dual_exported = false;
 
     std::function<bool(const Var&)> m_primal_variable_indicator;
     std::function<bool(const Ctr&)> m_primal_constraint_indicator;
@@ -46,6 +48,9 @@ class idol::Reformulators::KKT {
     void create_dual_variables();
     [[nodiscard]] std::pair<double, double> bounds_for_dual_variable(idol::CtrType t_type) const;
     void create_dual_constraints();
+    void throw_if_inequality_dual_constraints() const;
+    void use_bound_duals();
+    [[nodiscard]] AffExpr<Var> bound_dual_expression(const Model& t_destination, const std::optional<Var>& t_bound_dual, unsigned int t_var_index) const;
 public:
     class BoundProvider;
     class BoundProviderMap;
@@ -65,6 +70,14 @@ public:
     KKT(const Model& t_high_point_relaxation, const Bilevel::Description& t_bilevel_description);
 
     void set_prefix(std::string t_prefix) { m_prefix = std::move(t_prefix); }
+
+    /**
+     * The dual constraint of each variable with exactly one finite bound is written as an inequality, without a dual
+     * variable for that bound (the default). The KKT reformulations with SOS1 or bilinear complementarity constraints,
+     * which need the bound duals as variables, switch to the form with bound duals by themselves; the big-M
+     * reformulation keeps this form and writes such a bound dual as the reduced cost of its variable.
+     */
+    void use_inequality_dual_constraints();
 
     [[nodiscard]] const QuadExpr<Var, double>& get_dual_obj_expr() const { return m_dual_objective; }
 

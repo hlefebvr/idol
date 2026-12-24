@@ -50,11 +50,9 @@ Best Bound: -22
 | Underlying solver     | MibS (shipped)  | Any MILP solver           |
 | Global optimality     | Yes             | Yes (given valid big-M)   |
 
-`idol_cl bilevel list` prints the algorithm names; `show` reports which
-algorithms apply to an instance:
+`idol_cl bilevel show` reports which algorithms apply to an instance:
 
 ```shell
-idol_cl bilevel list moore-and-bard.mps --aux moore-and-bard.aux
 idol_cl bilevel show moore-and-bard.mps --aux moore-and-bard.aux
 ```
 

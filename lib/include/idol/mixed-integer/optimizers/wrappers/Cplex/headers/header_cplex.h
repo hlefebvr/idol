@@ -22,6 +22,9 @@ typedef const cpxlp* CPXCLPptr;
 typedef int (IDOL_CPXPUBLIC *idol_cpx_heuristic_callback)(CPXCENVptr, void*, int, void*, double*, double*, int*, int*);
 typedef int (IDOL_CPXPUBLIC *idol_cpx_cut_callback)(CPXCENVptr, void*, int, void*, int*);
 typedef int (IDOL_CPXPUBLIC *idol_cpx_info_callback)(CPXCENVptr, void*, int, void*);
+typedef int (IDOL_CPXPUBLIC *idol_cpx_incumbent_callback)(CPXCENVptr, void*, int, void*, double, double*, int*, int*);
+typedef int (IDOL_CPXPUBLIC *idol_cpx_branch_callback)(CPXCENVptr, void*, int, void*, int, int, int, int, const int*, const int*, const char*, const double*, const double*, int*);
+typedef void (IDOL_CPXPUBLIC *idol_cpx_delete_node_callback)(CPXCENVptr, int, void*, int, void*);
 
 }
 
@@ -121,4 +124,12 @@ typedef int (IDOL_CPXPUBLIC *idol_cpx_info_callback)(CPXCENVptr, void*, int, voi
 #define idol_CPX_CALLBACK_MIP_INCUMBENT_MIPSTART 119
 #define idol_CPX_CALLBACK_MIP_INCUMBENT_NODESOLN 111
 #define idol_CPX_USECUT_FORCE 0
+#define idol_CPX_CALLBACK_INFO_NODE_OBJVAL 205
+#define idol_CPX_CALLBACK_INFO_NODE_USERHANDLE 210
+#define idol_CPX_TYPE_VAR '0'
+#define idol_CPXPARAM_MIP_Strategy_CallbackReducedLP 2055
+#define idol_CPXPARAM_Preprocessing_Reduce 1057
+#define idol_CPXPARAM_Preprocessing_Linear 1058
+#define idol_CPX_PREREDUCE_PRIMALONLY 1
+#define idol_CPX_MIPSTART_CHECKFEAS 1
 #endif

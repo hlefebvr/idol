@@ -6,8 +6,18 @@
 #include <cstdlib>
 #include <dlfcn.h>
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <regex>
+#include <string>
+#include <vector>
+#if defined(__APPLE__)
+#include <crt_externs.h>
+#define IDOL_ENVIRON (*_NSGetEnviron())
+#else
+extern char** environ;
+#define IDOL_ENVIRON environ
+#endif
 
 using idol::Optimizers::Cplex;
 
@@ -16,32 +26,81 @@ using idol::Optimizers::Cplex;
 
 std::unique_ptr<Cplex::DynamicLib> Cplex::m_dynamic_lib;
 
+namespace {
+
+bool is_cplex_library(const std::string& t_filename) {
+#if defined(__APPLE__)
+    static const std::regex pattern(R"(libcplex[0-9]+\.dylib)");
+#elif defined(_WIN32)
+    static const std::regex pattern(R"(cplex[0-9]+\.dll)", std::regex::icase);
+#else
+    static const std::regex pattern(R"(libcplex[0-9]+\.so)");
+#endif
+    return std::regex_match(t_filename, pattern);
+}
+
+std::filesystem::path find_library_in(const std::filesystem::path& t_directory) {
+    namespace fs = std::filesystem;
+    std::error_code error;
+    if (!fs::is_directory(t_directory, error)) return {};
+    for (fs::recursive_directory_iterator it(t_directory, error), end; !error && it != end; it.increment(error)) {
+        if (it->is_regular_file(error) && is_cplex_library(it->path().filename().string())) return it->path();
+    }
+    return {};
+}
+
+// Installation roots from CPLEX_STUDIO_DIR<version> (any version, most recent first), CPLEX_STUDIO_DIR and CPLEX_HOME.
+std::vector<std::filesystem::path> installation_roots_from_environment() {
+    std::vector<std::string> versioned;
+    for (char** entry = IDOL_ENVIRON; entry && *entry; ++entry) {
+        const std::string variable(*entry);
+        const auto equal = variable.find('=');
+        if (equal == std::string::npos) continue;
+        const auto key = variable.substr(0, equal);
+        if (std::regex_match(key, std::regex(R"(CPLEX_STUDIO_DIR[0-9]+)"))) versioned.emplace_back(key);
+    }
+    std::sort(versioned.begin(), versioned.end(), std::greater<>());
+    versioned.emplace_back("CPLEX_STUDIO_DIR");
+    versioned.emplace_back("CPLEX_HOME");
+    std::vector<std::filesystem::path> result;
+    for (const auto& key : versioned) {
+        if (const char* value = std::getenv(key.c_str())) result.emplace_back(value);
+    }
+    return result;
+}
+
+// Default installation roots CPLEX_Studio<version> (most recent first).
+std::vector<std::filesystem::path> default_installation_roots() {
+    namespace fs = std::filesystem;
+    std::vector<fs::path> parents = { "/opt/ibm/ILOG", "/Applications", "C:/Program Files/IBM/ILOG" };
+    if (const char* home = std::getenv("HOME")) parents.emplace_back(fs::path(home) / "Applications");
+    std::vector<fs::path> result;
+    for (const auto& parent : parents) {
+        std::error_code error;
+        if (!fs::is_directory(parent, error)) continue;
+        for (const auto& entry : fs::directory_iterator(parent, error)) {
+            if (entry.path().filename().string().starts_with("CPLEX_Studio")) result.emplace_back(entry.path());
+        }
+    }
+    std::sort(result.begin(), result.end(), std::greater<>());
+    return result;
+}
+
+}
+
 std::string Cplex::DynamicLib::find_library() {
     namespace fs = std::filesystem;
     if (const char* value = std::getenv("IDOL_CPLEX_PATH")) {
         if (fs::is_regular_file(value)) return value;
     }
-    std::vector<fs::path> homes;
-    for (const char* key : {"CPLEX_STUDIO_DIR2211", "CPLEX_STUDIO_DIR", "CPLEX_HOME"}) {
-        if (const char* value = std::getenv(key)) homes.emplace_back(value);
+    if (const char* value = std::getenv("CPLEX_STUDIO_BINARIES")) {
+        if (auto library = find_library_in(value); !library.empty()) return library;
     }
-    homes.emplace_back("/Users/henri/Research/Solvers/IBM/CPLEX_Studio2211");
-    homes.emplace_back("/Users/henri/Research/solvers/IBM/CPLEX_Studio2211");
-    for (const auto& home : homes) {
-        if (!fs::exists(home)) continue;
-        for (const auto& root : {home / "cplex" / "bin", home / "bin", home}) {
-            if (!fs::exists(root)) continue;
-            for (const auto& entry : fs::recursive_directory_iterator(root)) {
-                if (!entry.is_regular_file()) continue;
-                const auto name = entry.path().filename().string();
-#if defined(__APPLE__)
-                if (std::regex_match(name, std::regex(R"(libcplex[0-9]+\.dylib)"))) return entry.path();
-#elif defined(_WIN32)
-                if (std::regex_match(name, std::regex(R"(cplex[0-9]+\.dll)", std::regex::icase))) return entry.path();
-#else
-                if (std::regex_match(name, std::regex(R"(libcplex[0-9]+\.so)"))) return entry.path();
-#endif
-            }
+    auto roots = installation_roots_from_environment();
+    for (auto& root : default_installation_roots()) roots.emplace_back(std::move(root));
+    for (const auto& root : roots) {
+        for (const auto& directory : { root / "cplex" / "bin", root / "bin", root }) {
+            if (auto library = find_library_in(directory); !library.empty()) return library;
         }
     }
     return {};
@@ -74,6 +133,10 @@ Cplex::DynamicLib::DynamicLib() {
     CPLEX_LOAD(CPXsetheuristiccallbackfunc); CPLEX_LOAD(CPXsetinfocallbackfunc);
     CPLEX_LOAD(CPXgetcallbackinfo); CPLEX_LOAD(CPXgetcallbacknodex); CPLEX_LOAD(CPXcutcallbackadd);
     CPLEX_LOAD(CPXsetterminate);
+    CPLEX_LOAD(CPXsetincumbentcallbackfunc); CPLEX_LOAD(CPXsetbranchcallbackfunc); CPLEX_LOAD(CPXsetdeletenodecallbackfunc);
+    CPLEX_LOAD(CPXgetcallbacknodeinfo); CPLEX_LOAD(CPXcallbacksetuserhandle);
+    CPLEX_LOAD(CPXbranchcallbackbranchconstraints); CPLEX_LOAD(CPXbranchcallbackbranchasCPLEX);
+    CPLEX_LOAD(CPXaddmipstarts);
     CPLEX_LOAD(CPXrefineconflict); CPLEX_LOAD(CPXgetconflict);
 }
 
@@ -81,7 +144,7 @@ Cplex::DynamicLib::~DynamicLib() { if (m_handle) dlclose(m_handle); }
 
 Cplex::DynamicLib& Cplex::get_dynamic_lib(bool load) {
     if (!m_dynamic_lib) m_dynamic_lib = std::make_unique<DynamicLib>();
-    if (load && !m_dynamic_lib->is_available()) throw idol::Exception("CPLEX 22.1.1 runtime library is not available. Set IDOL_CPLEX_PATH.");
+    if (load && !m_dynamic_lib->is_available()) throw idol::Exception("The CPLEX runtime library was not found. Set IDOL_CPLEX_PATH to the CPLEX shared library (libcplex<version>.so, .dylib or cplex<version>.dll).");
     return *m_dynamic_lib;
 }
 
@@ -217,6 +280,11 @@ void Cplex::hook_optimize() {
         }
     }
     if (get_param_infeasible_or_unbounded_info()) save_infeasibility_information();
+}
+
+void Cplex::solve_as_mip() {
+    check(get_dynamic_lib().CPXchgprobtype(m_env, m_model, idol_CPXPROB_MILP));
+    m_is_mip = true;
 }
 
 void Cplex::terminate() {

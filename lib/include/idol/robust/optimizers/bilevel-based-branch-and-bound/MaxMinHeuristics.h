@@ -19,6 +19,7 @@ namespace idol::Robust::MaxMin {
     class FirstStageEvaluator;
     class ConsensusHeuristic;
     class FixedFirstStageHeuristic;
+    class RoundingHeuristic;
 }
 
 /**
@@ -254,6 +255,27 @@ public:
     BranchAndBoundCallback<NodeInfo>* operator()() override { return new Strategy(m_max_evaluations_per_node); }
 
     [[nodiscard]] BranchAndBoundCallbackFactory<NodeInfo>* clone() const override { return new FixedFirstStageHeuristic(*this); }
+};
+
+/**
+ * Evaluates, at each node, the rounding of its branching point (the average of the first-stage decisions of the cuts),
+ * as the rounding heuristic of Lefebvre, Malaguti and Monaci (2024).
+ */
+class idol::Robust::MaxMin::RoundingHeuristic : public BranchAndBoundCallbackFactory<NodeInfo> {
+public:
+    class Strategy : public FirstStageEvaluator {
+    protected:
+        void operator()(CallbackEvent t_event) override {
+            if (t_event != InvalidSolution) {
+                return;
+            }
+            evaluate(this->node().info().primal_solution());
+        }
+    };
+
+    BranchAndBoundCallback<NodeInfo>* operator()() override { return new Strategy(); }
+
+    [[nodiscard]] BranchAndBoundCallbackFactory<NodeInfo>* clone() const override { return new RoundingHeuristic(*this); }
 };
 
 #endif //IDOL_ROBUST_MAXMIN_HEURISTICS_H

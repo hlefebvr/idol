@@ -11,7 +11,9 @@ runs:
   steps:
     - name: Build coverage report
       shell: bash
-      run: lcov --directory . --capture --output-file "coverage__${{ inputs.name }}__${{ github.run_id }}.info"
+      # As when merging (scripts/merge_coverage.sh): an inconsistent function counter, e.g. in a system header, keeps
+      # the line coverage instead of failing the job.
+      run: lcov --ignore-errors inconsistent --directory . --capture --output-file "coverage__${{ inputs.name }}__${{ github.run_id }}.info"
 
     - name: Upload coverage
       uses: actions/upload-artifact@v7

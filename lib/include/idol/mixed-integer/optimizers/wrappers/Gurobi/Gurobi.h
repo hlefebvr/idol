@@ -6,6 +6,7 @@
 #define IDOL_GUROBI_H
 
 #include "idol/general/optimizers/OptimizerFactory.h"
+#include "idol/general/optimizers/OptimizerFactoryWithUniversalCallbacks.h"
 #include <list>
 #include <memory>
 #include "idol/mixed-integer/optimizers/callbacks/CallbackFactory.h"
@@ -17,7 +18,7 @@ namespace idol {
     class Gurobi;
 }
 
-class idol::Gurobi : public OptimizerFactoryWithDefaultParameters<Gurobi> {
+class idol::Gurobi : public OptimizerFactoryWithDefaultParameters<Gurobi>, public OptimizerFactoryWithUniversalCallbacks {
     std::optional<bool> m_continuous_relaxation;
     std::optional<bool> m_lazy_cuts;
     std::optional<unsigned int> m_max_n_solution_in_pool;
@@ -40,8 +41,8 @@ public:
 
     Optimizer* operator()(const Model& t_model) const override;
 
-    Gurobi& add_callback(const CallbackFactory& t_cb);
-    Gurobi& with_lazy_cut(bool t_value);
+    Gurobi& add_callback(const CallbackFactory& t_cb) override;
+    Gurobi& with_lazy_cut(bool t_value) override;
     Gurobi& with_max_n_solution_in_pool(unsigned int t_value);
     Gurobi& with_continuous_relaxation_only(bool t_value);
     Gurobi& with_external_param(const std::string& t_param, int t_value);

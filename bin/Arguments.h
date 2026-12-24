@@ -11,7 +11,7 @@
 #include "idol/mixed-integer/optimizers/branch-and-bound/logs/Info.h"
 
 enum ProblemType { MILP, RobustProblem, AdjustableRobustProblem, BilevelProblem };
-enum SubCommand { Solve, List, Show, Convert, None };
+enum SubCommand { Solve, Show, None };
 
 std::ostream& operator<<(std::ostream& t_os, ProblemType t_problem_type);
 
@@ -24,7 +24,8 @@ public:
     ProblemType problem_type = MILP;
     SubCommand sub_command = None;
     bool mute = false;
-    bool csv_report = false;
+    std::string json_output_file;
+    std::string json_include;
     std::string save_primal_file;
     double time_limit = idol::Inf;
     unsigned int n_threads = 1;
@@ -32,6 +33,10 @@ public:
     // MILPs
     std::string file;
     double tol_feasibility = -1.;
+    double tol_optimality = -1.;
+    double tol_integrality = -1.;
+    double tol_mip_relative_gap = -1.;
+    double tol_mip_absolute_gap = -1.;
     std::string julia_using;
     std::string jump_optimizer;
     std::string solver;
@@ -52,17 +57,28 @@ public:
     bool complete_recourse = false;
     bool zero_one_polytope = false;
     unsigned int n_policies = -1;
+    std::string kadaptability_optimizer;
     bool max_min_use_iis = false;
+    std::string bbbb_cut_stop = "optimal";
+    std::string bbbb_copy_penalty = "exact";
     std::string max_min_branch_diagnostics;
     std::string max_min_node_selection;
     std::string max_min_branching;
     std::string algorithm;
     std::string separation;
+
     std::string separation_type = "sequential";
     std::string heuristic = "off";
     std::string verification = "lazy";
     std::string inexact = "off";
-    double rho = -1.;
+    std::string pooled_separation;
+    std::string cut_selection;
+    std::string pool_expansion;
+    std::string violation_norm;
+    std::string elastic_rows;
+    std::string mountain_climbing;
+    std::string intermediate_scenarios;
+    std::string intermediate_cuts;
 
     static Arguments parse(int t_argc, const char** t_argv);
 };

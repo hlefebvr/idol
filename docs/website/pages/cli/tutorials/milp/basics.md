@@ -7,7 +7,7 @@ The purpose of this page is to solve a mixed-integer linear program
 (MILP) from the command line with `idol_cl`, read the output, and save
 the solution to a file.
 It describes the `.lp` and `.mps` input formats, the `idol_cl milp
-solve` and `idol_cl milp list` commands, and the options shared by
+solve` and `idol_cl milp show` commands, and the options shared by
 every MILP solve.
 
 For solver installation and environment variables, see
@@ -113,13 +113,13 @@ Best Obj.: 14
 Best Bound: 14
 ```
 
-\subsection cli_milp_basics_list Listing applicable solvers
+\subsection cli_milp_basics_show Showing applicable solvers
 
-`idol_cl milp list` reports the solvers applicable to the input
+`idol_cl milp show` reports the solvers applicable to the input
 model, together with their requirements:
 
 ```shell
-idol_cl milp list model.lp
+idol_cl milp show model.lp
 ```
 
 \subsection cli_milp_basics_save Saving the solution
@@ -146,7 +146,7 @@ The flags below apply to every `idol_cl milp solve` command.
 | `--thread-limit`     | Thread-count limit                                  | `--thread-limit 4`       |
 | `--tol-feasibility`  | Feasibility tolerance                               | `--tol-feasibility 1e-6` |
 | `--save-primal`      | Write the incumbent to a `.sol` file                | `--save-primal out.sol`  |
-| `--csv-report`       | Also print a one-line CSV summary                   | `--csv-report`           |
+| `--json-output`      | Write the result and available metrics as JSON      | `--json-output result.json` |
 
 Options can also be stored in an `.ini` file and loaded with
 `--config`:

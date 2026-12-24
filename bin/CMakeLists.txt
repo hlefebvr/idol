@@ -4,8 +4,9 @@ add_executable(idol_cl
         bilevel.h
         robust.h
         output.h
-        method-managers/MethodManager.cpp
-        method-managers/MethodManager.h
+        JsonOutput.h
+        JsonOutput.cpp
+        Tolerances.h
         VariableAnalysis.h
         ZeroOnePolytope.h
         ZeroOnePolytope.cpp
@@ -17,27 +18,6 @@ add_executable(idol_cl
         method-managers/robust/ConfiguredAlgorithm.cpp
         method-managers/robust/ConfiguredAlgorithm.h
         method-managers/AbstractMethodManager.h
-        method-managers/robust/CCG_ALD.cpp
-        method-managers/robust/CCG_ALD.h
-        method-managers/robust/CCG_Farkas.cpp
-        method-managers/robust/CCG_Farkas.h
-        method-managers/robust/CCG_KKT_SOS1.cpp
-        method-managers/robust/CCG_KKT_SOS1.h
-        method-managers/robust/CCG_KKT_BigM.cpp
-        method-managers/robust/CCG_KKT_BigM.h
-        method-managers/robust/SICG_Configuration.h
-        method-managers/robust/SICG_Dual.cpp
-        method-managers/robust/SICG_Dual.h
-        method-managers/robust/SICG_Farkas.cpp
-        method-managers/robust/SICG_Farkas.h
-        method-managers/robust/SICG_KKT_SOS1.cpp
-        method-managers/robust/SICG_KKT_SOS1.h
-        method-managers/robust/SICG_KKT_BigM.cpp
-        method-managers/robust/SICG_KKT_BigM.h
-        method-managers/robust/CCG_MibS.cpp
-        method-managers/robust/CCG_MibS.h
-        method-managers/robust/CCG_CV.cpp
-        method-managers/robust/CCG_CV.h
         method-managers/robust/CG_Indicator.cpp
         method-managers/robust/CG_Indicator.h
         method-managers/milp/MILPMethodManager.cpp
@@ -72,6 +52,8 @@ add_executable(idol_cl
         method-managers/bilevel/PADM.h
         method-managers/robust/Convexification.cpp
         method-managers/robust/Convexification.h
+        method-managers/robust/KAdaptability.cpp
+        method-managers/robust/KAdaptability.h
         method-managers/robust/BBBB.cpp
         method-managers/robust/BBBB.h
 )

@@ -1,3 +1,7 @@
+#include "idol/general/optimizers/OptimizerFactoryWithUniversalCallbacks.h"
+#include "idol/mixed-integer/optimizers/callbacks/CallbackFactory.h"
+#include <optional>
+#include <algorithm>
 //
 // Created by Henri on 19/05/2026.
 //
@@ -20,10 +24,13 @@
 
 namespace {
 
-class SelectedSolver final : public idol::OptimizerFactory {
+// Universal callbacks are passed on to the selected solver, which must support them.
+class SelectedSolver final : public idol::OptimizerFactory, public idol::OptimizerFactoryWithUniversalCallbacks {
     Arguments m_args;
     bool m_relax_integrality;
     SolverClass m_class;
+    std::vector<std::shared_ptr<const idol::CallbackFactory>> m_callbacks;
+    std::optional<bool> m_lazy_cut;
 protected:
     idol::Optimizer* create(const idol::Model& t_model) const override {
         const bool nonlinear = t_model.qctrs().size() > 0 || t_model.get_obj_expr().has_quadratic();
@@ -51,17 +58,33 @@ protected:
                                          : category == SolverClass::MILP ? m_args.milp_solver : m_args.nlp_solver;
         const std::string& name = specialized.empty() ? m_args.solver : specialized;
         MILPMethodManager manager(m_args);
-        manager.set_problem(t_model);
+        manager.set_problem(t_model, name);
         const auto& method = manager.get_method(name);
         std::cout << "-- Using " << (category == SolverClass::LP ? "LP" : category == SolverClass::MILP ? "MILP" : "NLP")
                   << " solver " << method.name() << ".\n";
         auto factory = method.get_optimizer_factory(manager, m_relax_integrality);
+        if (!m_callbacks.empty() || m_lazy_cut.has_value()) {
+            auto* with_callbacks = dynamic_cast<idol::OptimizerFactoryWithUniversalCallbacks*>(factory.get());
+            if (!with_callbacks) {
+                throw idol::Exception("The solver " + method.name() + " does not support universal callbacks.");
+            }
+            for (const auto& callback : m_callbacks) { with_callbacks->add_callback(*callback); }
+            if (m_lazy_cut.has_value()) { with_callbacks->with_lazy_cut(*m_lazy_cut); }
+        }
         return (*factory)(t_model);
     }
 public:
     SelectedSolver(const Arguments& t_args, bool t_relax_integrality, SolverClass t_class)
         : m_args(t_args), m_relax_integrality(t_relax_integrality), m_class(t_class) {}
     idol::OptimizerFactory* clone() const override { return new SelectedSolver(*this); }
+    SelectedSolver& add_callback(const idol::CallbackFactory& t_callback) override {
+        m_callbacks.emplace_back(t_callback.clone());
+        return *this;
+    }
+    SelectedSolver& with_lazy_cut(bool t_value) override {
+        m_lazy_cut = t_value;
+        return *this;
+    }
 };
 
 }
@@ -86,6 +109,29 @@ void MILPMethodManager::set_problem(const idol::Model& t_model) {
     m_problem_has_been_set = true;
 
     do_method_analysis(other_methods(), false);
+}
+
+void MILPMethodManager::set_problem(const idol::Model& t_model, const std::string& t_method) {
+
+    m_model = &t_model;
+    do_problem_analysis();
+
+    m_problem_has_been_set = true;
+
+    auto candidates = other_methods();
+    if (!t_method.empty()) {
+        std::erase_if(candidates, [&](const MILPMethod* t_candidate) { return t_candidate->name() != t_method; });
+        do_method_analysis(candidates, false);
+        return;
+    }
+
+    std::sort(candidates.begin(), candidates.end(), [](const MILPMethod* t_a, const MILPMethod* t_b) { return t_a->score() > t_b->score(); });
+    for (auto* candidate : candidates) {
+        do_method_analysis({ candidate }, false);
+        if (candidate->is_applicable()) {
+            return;
+        }
+    }
 }
 
 void MILPMethodManager::set_problem_spec(const MILPAnalysisResult& t_result) {
@@ -180,7 +226,7 @@ void MILPMethodManager::do_method_analysis(const std::vector<MILPMethod*>& metho
             }
             if (condition.requires_cplex) {
                 CHECK(
-                    false /* idol::Optimizers::Cplex::is_available(), */,
+                    idol::Optimizers::Cplex::is_available(),
                     "Requires Cplex to be installed."
                 );
             }

@@ -5,12 +5,14 @@
 #include "idol/bilevel/optimizers/wrappers/Beers/Optimizers_Beers.h"
 #include "idol/general/optimizers/logs.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/Optimizers_GLPK.h"
+#include "idol/mixed-integer/optimizers/wrappers/Cplex/Optimizers_Cplex.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Optimizers_Gurobi.h"
 #include "idol/mixed-integer/optimizers/wrappers/HiGHS/Optimizers_HiGHS.h"
 #include "idol/mixed-integer/optimizers/wrappers/SCIP/Optimizers_SCIP.h"
 #include "idol/mixed-integer/optimizers/wrappers/JuMP/Optimizers_JuMP.h"
 
 #include <CLI/CLI.hpp>
+#include <limits>
 
 void Arguments::print_splash() {
 
@@ -48,8 +50,8 @@ void Arguments::print_versions() {
     std::cout << "-- Dependencies\n";
 
     std::cout << "--\tCplex: ";
-    if (false /* || idol::Optimizers::Cplex::is_available() */) {
-        //std::cout << "available (version " << idol::Optimizers::Cplex::get_version() << ")";
+    if (idol::Optimizers::Cplex::is_available()) {
+        std::cout << "available (version " << idol::Optimizers::Cplex::get_version() << ")";
     } else {
         std::cout << "not found";
     }
@@ -140,8 +142,22 @@ std::ostream& operator<<(std::ostream& t_os, ProblemType t_problem_type) {
 void add_default_args(CLI::App* t_app, Arguments& t_result) {
     t_app->add_option("--time-limit", t_result.time_limit, "Time limit in seconds")->configurable();
     t_app->add_option("--thread-limit", t_result.n_threads, "Maximum number of threads")->configurable();
-    t_app->add_option("--tol-feasibility", t_result.tol_feasibility, "Tolerance used to check feasibility")->configurable();
-    t_app->add_flag("--csv-report", t_result.csv_report, "If set to true, additionally prints a report in csv format")->configurable();
+    const auto tolerance = CLI::Range(0., std::numeric_limits<double>::max());
+    t_app->add_option("--tol-feasibility", t_result.tol_feasibility, "Feasibility tolerance")
+        ->check(tolerance)->configurable();
+    t_app->add_option("--tol-optimality", t_result.tol_optimality, "Optimality tolerance")
+        ->check(tolerance)->configurable();
+    t_app->add_option("--tol-integrality", t_result.tol_integrality, "Integer feasibility tolerance")
+        ->check(tolerance)->configurable();
+    t_app->add_option("--tol-mip-relative-gap", t_result.tol_mip_relative_gap, "Relative MIP gap tolerance")
+        ->check(tolerance)->configurable();
+    t_app->add_option("--tol-mip-absolute-gap", t_result.tol_mip_absolute_gap, "Absolute MIP gap tolerance")
+        ->check(tolerance)->configurable();
+    t_app->add_option("--json-output", t_result.json_output_file,
+                      "Write the solve result and configuration as JSON to this file")->configurable();
+    t_app->add_option("--json-include", t_result.json_include,
+                      "Optional JSON content: solution-pool (robust CCG/Benders/SICG)")
+        ->check(CLI::IsMember({"solution-pool"}))->configurable();
 }
 
 void add_solver_args(CLI::App* t_app, Arguments& t_result) {
@@ -168,7 +184,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
 
     // Operations
     constexpr auto solve_description = "Solves a given problem.";
-    constexpr auto list_description  = "Lists available methods for a given problem.";
+    constexpr auto show_description = "Shows available methods and requirements for a problem.";
 
     /// ============================================================================
     /// Top-level problem classes
@@ -183,7 +199,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
     /// ============================================================================
 
     auto* solve_milp    = milp->add_subcommand("solve", solve_description);
-    auto* list_milp     = milp->add_subcommand("list", list_description);
+    auto* show_milp     = milp->add_subcommand("show", show_description);
 
     const auto add_args_for_milp = [&](auto* t_target) {
 
@@ -214,14 +230,13 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
 
     add_args_for_milp(solve_milp);
     solve_milp->add_option("--save-primal", result.save_primal_file, "Write the incumbent to a Gurobi SOL file")->configurable();
-    add_args_for_milp(list_milp);
+    add_args_for_milp(show_milp);
 
     /// ============================================================================
     /// Bilevel
     /// ============================================================================
 
     auto* solve_bilevel = bilevel->add_subcommand("solve", solve_description);
-    auto* list_bilevel  = bilevel->add_subcommand("list", list_description);
     auto* show_bilevel  = bilevel->add_subcommand("show", "Shows detected structure and applicable algorithms.");
 
     const auto add_args_for_bilevel = [&](auto* t_target) {
@@ -267,8 +282,7 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             "Provides a file storing big-M values for KKT-based reformulations.")
             ->configurable();
         t_target->add_option("--algorithm", result.algorithm,
-                             "Bilevel algorithm: KKT-NLP, KKT-SOS1, KKT-BigM, SD-NLP, SD-MILP, BEERS, MibS, or PADM.")
-            ->check(CLI::IsMember({"KKT-NLP", "KKT-SOS1", "KKT-BigM", "SD-NLP", "SD-MILP", "BEERS", "MibS", "PADM"}))
+                             "Bilevel algorithm (see bilevel show).")
             ->configurable();
         add_solver_args(t_target, result);
 
@@ -282,7 +296,6 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
 
     add_args_for_bilevel(solve_bilevel);
     solve_bilevel->add_option("--save-primal", result.save_primal_file, "Write the incumbent to a Gurobi SOL file")->configurable();
-    add_args_for_bilevel(list_bilevel);
     add_args_for_bilevel(show_bilevel);
 
     /// ============================================================================
@@ -290,7 +303,6 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
     /// ============================================================================
 
     auto* solve_robust  = robust->add_subcommand("solve", solve_description);
-    auto* list_robust   = robust->add_subcommand("list", list_description);
     auto* show_robust   = robust->add_subcommand("show", "Shows detected assumptions and available algorithms.");
 
     const auto add_args_for_robust = [&](auto* t_target) {
@@ -322,12 +334,11 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         t_target->add_option(
             "--bound-provider",
             result.bound_provider,
-            "A certified uniform positive bound or a file with individual KKT bounds.")
+            "A certified numerical ALD penalty or uniform KKT bound, or a file with individual KKT bounds.")
             ->configurable();
 
         t_target->add_option("--algorithm", result.algorithm,
-                             "Robust algorithm: Benders, CCG, SICG, BBBB, CG-Indicator, or Convexification.")
-            ->check(CLI::IsMember({"Benders", "CCG", "SICG", "BBBB", "CG-Indicator", "Convexification"}))
+                             "Robust algorithm (see robust show).")
             ->configurable();
         t_target->add_option("--separation", result.separation,
                              "Separation formulation; a sequential pair is feasibility,optimality.")
@@ -337,15 +348,38 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             ->check(CLI::IsMember({"unified", "sequential", "feasibility", "optimality"}))
             ->configurable();
         t_target->add_option("--heuristic", result.heuristic,
-                             "off, on, or adm,first-violated.")
+                             "off, ADM, first-violated, or ADM,first-violated.")
             ->configurable();
         t_target->add_option("--verification", result.verification,
                              "systematic, lazy, or deferred certification.")
             ->check(CLI::IsMember({"systematic", "lazy", "deferred"}))
             ->configurable();
-        t_target->add_option("--rho", result.rho,
-                             "A certified exact ALD penalty (required by ALD-BigM).")
-            ->configurable();
+        t_target->add_option("--pooled-separation", result.pooled_separation,
+                             "on or off: check Benders cuts for generated scenarios.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
+        t_target->add_option("--cut-selection", result.cut_selection,
+                             "on or off: search for a deeper cut from the current dual solution.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
+        t_target->add_option("--pool-expansion", result.pool_expansion,
+                             "on or off: retain scenarios found by cut selection.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
+        t_target->add_option("--violation-norm", result.violation_norm,
+                             "l1 or linf: norm of the constraint violation measured by feasibility separation "
+                             "and phase-one recourse problems (l1 by default).")
+            ->check(CLI::IsMember({"l1", "linf"}))->configurable();
+        t_target->add_option("--elastic-rows", result.elastic_rows,
+                             "all or linking: rows relaxed by feasibility separation and phase-one recourse problems "
+                             "(all by default); linking relaxes only the rows with first-stage variables.")
+            ->check(CLI::IsMember({"all", "linking"}))->configurable();
+        t_target->add_option("--mountain-climbing", result.mountain_climbing,
+                             "on or off: alternate scenario and dual optimization in pooled separation.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
+        t_target->add_option("--intermediate-scenarios", result.intermediate_scenarios,
+                             "on or off: retain intermediate mountain-climbing scenarios.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
+        t_target->add_option("--intermediate-cuts", result.intermediate_cuts,
+                             "on or off: retain intermediate mountain-climbing cuts.")
+            ->check(CLI::IsMember({"on", "off"}))->configurable();
 
         add_solver_args(t_target, result);
 
@@ -369,6 +403,24 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             result.max_min_use_iis,
             "Use adaptive IIS-selected centroid branching with the BBBB dantzig-wolfe oracle. Requires a master "
             "solver with IIS support, such as Gurobi; otherwise branching falls back to the all-cut centroid.")
+            ->configurable();
+
+        t_target->add_option(
+            "--bbbb-cut-stop",
+            result.bbbb_cut_stop,
+            "BBBB with the lagrangian-cut-generation oracle: optimal (default) solves each separation to optimality; "
+            "first-violated stops it at the first point whose cut is violated by the candidate (a candidate is still "
+            "certified by a separation solved to optimality).")
+            ->check(CLI::IsMember({"optimal", "first-violated"}))
+            ->configurable();
+
+        t_target->add_option(
+            "--bbbb-copy-penalty",
+            result.bbbb_copy_penalty,
+            "BBBB with the lagrangian-cut-generation oracle, when decisions are copied: exact (default) penalizes the "
+            "copies with the exact big-M at every node; adaptive uses a smaller penalty, doubled when needed, and the "
+            "exact one only when the cuts of a node agree on the first-stage decisions.")
+            ->check(CLI::IsMember({"exact", "adaptive"}))
             ->configurable();
 
         t_target->add_option(
@@ -405,6 +457,15 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             "The number of policies for K-adaptability approaches.")
             ->configurable();
 
+        t_target->add_option(
+            "--kadaptability-optimizer",
+            result.kadaptability_optimizer,
+            "How the K-adaptability formulation is solved: idol (branch-and-bound of idol with LP nodes, default),"
+            " idol-milp (branch-and-bound of idol over scenario assignments with MILP nodes) or cplex (branch-and-cut"
+            " of CPLEX with control callbacks, as the original implementation).")
+            ->check(CLI::IsMember({"idol", "idol-milp", "cplex"}))
+            ->configurable();
+
         uncertainty_set->needs(uncertainty_param);
         uncertainty_param->needs(uncertainty_set);
 
@@ -415,7 +476,6 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
 
     add_args_for_robust(solve_robust);
     solve_robust->add_option("--save-primal", result.save_primal_file, "Write the incumbent to a Gurobi SOL file")->configurable();
-    add_args_for_robust(list_robust);
     add_args_for_robust(show_robust);
 
     /* PARSE ARGUMENTS */
@@ -436,10 +496,8 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         exit(1);
     }
 
-    if (*show_robust || *show_bilevel) {
+    if (*show_milp || *show_robust || *show_bilevel) {
         result.sub_command = Show;
-    } else if (*list_bilevel || *list_robust || *list_milp) {
-        result.sub_command = List;
     } else if (*solve_bilevel || *solve_robust || *solve_milp) {
         result.sub_command = Solve;
         if (result.file.empty()) {
@@ -454,6 +512,11 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         std::cout << "-- No configuration file loaded." << std::endl;
     }
 
+    if (!result.json_include.empty() && result.json_output_file.empty()) {
+        std::cerr << "--json-include requires --json-output." << std::endl;
+        exit(1);
+    }
+
     if (*robust) {
         result.problem_type = RobustProblem;
         if (!result.aux_file.empty()) {
@@ -461,6 +524,10 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
         }
     } else if (*bilevel) {
         result.problem_type = BilevelProblem;
+    }
+    if (!result.json_include.empty() && !*robust) {
+        std::cerr << "--json-include solution-pool requires a robust solve." << std::endl;
+        exit(1);
     }
 
     std::cout << "-- Problem type is " << result.problem_type << '.' << std::endl;

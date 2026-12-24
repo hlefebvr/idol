@@ -29,6 +29,7 @@ class idol::Robust::ColumnAndConstraintGeneration : public OptimizerFactoryWithD
     // Separation
     std::list<std::unique_ptr<CCG::Separation>> m_separations;
     std::optional<bool> m_check_for_repeated_scenarios;
+    bool m_with_iteration_solution_pool = false;
 
     // Master problem
     std::unique_ptr<CCG::MasterStrategy> m_master_strategy;
@@ -54,6 +55,9 @@ public:
     ColumnAndConstraintGeneration& with_initial_scenario_by_maximization(const OptimizerFactory& t_optimizer);
 
     ColumnAndConstraintGeneration& with_check_for_repeated_scenarios(bool t_value);
+
+    /** Retain master points in the optimizer's indexed solution pool, including SICG inner solves. */
+    ColumnAndConstraintGeneration& with_iteration_solution_pool(bool t_value = true);
 
     // How the master problem is solved; Robust::CCG::Standard by default.
     ColumnAndConstraintGeneration& with_master_strategy(const Robust::CCG::MasterStrategy& t_strategy);

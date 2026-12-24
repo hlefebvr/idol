@@ -8,16 +8,8 @@
 
 namespace idol {
 
-inline void inherit_reformulation_parameters(const Optimizer& t_parent, Optimizer& t_child) {
-    if (t_parent.has_explicit_presolve() && !t_child.has_explicit_presolve()) {
-        t_child.set_param_presolve(t_parent.get_param_presolve());
-    }
-    if (t_parent.has_explicit_best_bound_stop() && !t_child.has_explicit_best_bound_stop()) {
-        t_child.set_param_best_bound_stop(t_parent.get_param_best_bound_stop());
-    }
-    if (t_parent.has_explicit_best_obj_stop() && !t_child.has_explicit_best_obj_stop()) {
-        t_child.set_param_best_obj_stop(t_parent.get_param_best_obj_stop());
-    }
+// Passes the explicit tolerances of an optimizer on to one of its sub-solvers, which keeps those set explicitly.
+inline void inherit_tolerances(const Optimizer& t_parent, Optimizer& t_child) {
     if (t_parent.has_explicit_tol_mip_relative_gap() && !t_child.has_explicit_tol_mip_relative_gap()) {
         t_child.set_tol_mip_relative_gap(t_parent.get_tol_mip_relative_gap());
     }
@@ -33,6 +25,21 @@ inline void inherit_reformulation_parameters(const Optimizer& t_parent, Optimize
     if (t_parent.has_explicit_tol_optimality() && !t_child.has_explicit_tol_optimality()) {
         t_child.set_tol_optimality(t_parent.get_tol_optimality());
     }
+}
+
+// Passes the explicit parameters of an optimizer on to the optimizer of an equivalent reformulation: its tolerances,
+// but also its presolve setting and its objective and bound stops.
+inline void inherit_reformulation_parameters(const Optimizer& t_parent, Optimizer& t_child) {
+    if (t_parent.has_explicit_presolve() && !t_child.has_explicit_presolve()) {
+        t_child.set_param_presolve(t_parent.get_param_presolve());
+    }
+    if (t_parent.has_explicit_best_bound_stop() && !t_child.has_explicit_best_bound_stop()) {
+        t_child.set_param_best_bound_stop(t_parent.get_param_best_bound_stop());
+    }
+    if (t_parent.has_explicit_best_obj_stop() && !t_child.has_explicit_best_obj_stop()) {
+        t_child.set_param_best_obj_stop(t_parent.get_param_best_obj_stop());
+    }
+    inherit_tolerances(t_parent, t_child);
 }
 
 template<class Callable>

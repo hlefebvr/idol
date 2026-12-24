@@ -49,6 +49,7 @@ class idol::Optimizers::Robust::MaxMinRelaxation : public Algorithm {
 
     void build_formulation();
     void save_first_stage_cuts();
+    [[nodiscard]] bool do_cuts_agree() const;
     void throw_unsupported_edit() const;
 public:
     MaxMinRelaxation(const Model& t_model,
