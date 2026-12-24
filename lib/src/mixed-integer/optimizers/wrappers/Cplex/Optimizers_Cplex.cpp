@@ -133,6 +133,10 @@ Cplex::DynamicLib::DynamicLib() {
     CPLEX_LOAD(CPXsetheuristiccallbackfunc); CPLEX_LOAD(CPXsetinfocallbackfunc);
     CPLEX_LOAD(CPXgetcallbackinfo); CPLEX_LOAD(CPXgetcallbacknodex); CPLEX_LOAD(CPXcutcallbackadd);
     CPLEX_LOAD(CPXsetterminate);
+    CPLEX_LOAD(CPXsetincumbentcallbackfunc); CPLEX_LOAD(CPXsetbranchcallbackfunc); CPLEX_LOAD(CPXsetdeletenodecallbackfunc);
+    CPLEX_LOAD(CPXgetcallbacknodeinfo); CPLEX_LOAD(CPXcallbacksetuserhandle);
+    CPLEX_LOAD(CPXbranchcallbackbranchconstraints); CPLEX_LOAD(CPXbranchcallbackbranchasCPLEX);
+    CPLEX_LOAD(CPXaddmipstarts);
     CPLEX_LOAD(CPXrefineconflict); CPLEX_LOAD(CPXgetconflict);
 }
 
@@ -276,6 +280,11 @@ void Cplex::hook_optimize() {
         }
     }
     if (get_param_infeasible_or_unbounded_info()) save_infeasibility_information();
+}
+
+void Cplex::solve_as_mip() {
+    check(get_dynamic_lib().CPXchgprobtype(m_env, m_model, idol_CPXPROB_MILP));
+    m_is_mip = true;
 }
 
 void Cplex::terminate() {

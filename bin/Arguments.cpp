@@ -457,6 +457,15 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             "The number of policies for K-adaptability approaches.")
             ->configurable();
 
+        t_target->add_option(
+            "--kadaptability-optimizer",
+            result.kadaptability_optimizer,
+            "How the K-adaptability formulation is solved: idol (branch-and-bound of idol with LP nodes, default),"
+            " idol-milp (branch-and-bound of idol over scenario assignments with MILP nodes) or cplex (branch-and-cut"
+            " of CPLEX with control callbacks, as the original implementation).")
+            ->check(CLI::IsMember({"idol", "idol-milp", "cplex"}))
+            ->configurable();
+
         uncertainty_set->needs(uncertainty_param);
         uncertainty_param->needs(uncertainty_set);
 

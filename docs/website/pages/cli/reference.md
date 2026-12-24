@@ -143,7 +143,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--aux` | file | — | `.aux` file marking second-stage variables and constraints. |
 | `--par`, `--uncertainty-param` | file | — | `.par` file describing where uncertainty enters the model. Required together with `--unc`. |
 | `--unc`, `--uncertainty-set` | file | — | `.mps`/`.lp` file for the uncertainty set. Required together with `--par`. |
-| `--algorithm` | `Benders`, `CCG`, `SICG`, `BBBB`, `CG-Indicator`, `Convexification` | — | Robust algorithm. Two-stage CCG/SICG/Benders also require `--separation`. |
+| `--algorithm` | `Benders`, `CCG`, `SICG`, `BBBB`, `CG-Indicator`, `Convexification`, `k-adaptability` | — | Robust algorithm. Two-stage CCG/SICG/Benders also require `--separation`. |
 | `--separation` | string | — | Adversarial formulation; `feasibility,optimality` selects a pair. `BBBB` accepts `DW` or `CVCCG`. |
 | `--separation-type` | `unified`, `sequential`, `feasibility`, `optimality` | `sequential` | `unified` solves one continuous-recourse max-min violation problem with the selected compatible bilevel optimizer. `optimality` requires `--complete-recourse`. `feasibility` requires zero second-stage objective coefficients and no objective uncertainty. |
 | `--violation-norm` | `l1`, `linf` | `l1` | Norm of the violation minimized by feasibility separation and by the phase-one problems of Benders cuts. With `linf` and `D-MILP`, the duals of the relaxed rows are bounded by one. |
@@ -162,7 +162,8 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--tol-mip-relative-gap`, `--tol-mip-absolute-gap` | nonnegative float | optimizer default | Relative and absolute MIP gap tolerances. |
 | `--complete-recourse` | flag | off | Assert that every first-stage decision and uncertainty realization has feasible recourse. Required by some separations, including `MibS`; allows CCG and SICG to omit feasibility separation where supported. |
 | `--zero-one-polytope` | flag | off | Assert that the continuous relaxation is the convex hull of binary uncertainty points. Applies only with continuous recourse, fixed objective and recourse coefficients, and uncertainty in right-hand sides or coefficients of first-stage variables. |
-| `--n-policies` | integer | — | Number of policies for K-adaptability approaches. |
+| `--n-policies` | integer | — | Number of policies for K-adaptability approaches. Required by `k-adaptability`. |
+| `--kadaptability-optimizer` | `idol`, `idol-milp`, `cplex` | `idol` | How `k-adaptability` solves its formulation: the branch-and-bound of idol with LP nodes, the branch-and-bound of idol over scenario assignments with MILP nodes, or the branch-and-cut of CPLEX with control callbacks, as the original implementation. |
 | `--iis` | flag | off | With `BBBB --separation DW`, use adaptive IIS-selected centroid branching. Requires an IIS-capable master solver (for example `--milp-solver Gurobi`); otherwise falls back to the all-cut centroid. |
 | `--bbbb-branching` | string | `centroid` | `BBBB` branching: `centroid`, `meb` (greedy exclusion using up to three binary fixings), or `mdb` (two-variable discrimination). The latter two require binary first-stage decisions and cannot be combined with `--iis`. |
 | `--bbbb-node-selection` | string | `best-bound` | `BBBB` node selection: `best-bound` or `depth-first`. |
@@ -217,7 +218,7 @@ Numerical `--bound-provider` values must be certified for the selected reformula
 | `ALD`, `ALD/L`, `ALD/D`, `ALD-BigM` | Binary | Continuous or integer | ALD timing is selected by `--verification`; `/L` is lazy, `/D` deferred; BigM uses a certified exact penalty |
 | `CVCCG` | Binary or integer | Continuous or integer | CCG needs complete recourse, integer first-stage decisions and no matrix uncertainty; BBBB uses it as node oracle |
 
-For a static robust model, `--algorithm CG-Indicator` is the default. `--algorithm Convexification` selects the convexification approach where its assumptions hold. BBBB accepts `--separation CG`, `DW`, or `CVCCG`.
+For a static robust model, `--algorithm CG-Indicator` is the default. `--algorithm Convexification` selects the convexification approach where its assumptions hold. `--algorithm k-adaptability` solves the K-adaptable problem with K = `--n-policies` by the branch-and-bound of Subramanyam, Gounaris and Wiesemann (2020), for a decision-independent and bounded uncertainty set; it gives an upper bound on the two-stage robust problem, which K-adaptability approximates. BBBB accepts `--separation CG`, `DW`, or `CVCCG`.
 
 If idol_cl was built with [CMR](https://github.com/discopt/cmr), it tests the continuous relaxation of a binary or continuous uncertainty set for total unimodularity. Integral right-hand sides and explicit 0–1 bounds are also required. With continuous recourse, fixed objective and recourse coefficients, and uncertainty only in right-hand sides or first-stage technology coefficients, a successful certificate lets each separation oracle use the binary set or its continuous hull as required. Without CMR, `--zero-one-polytope` asserts this property. A failed or timed-out test is inconclusive. The conversion does not apply to mixed-integer recourse.
 

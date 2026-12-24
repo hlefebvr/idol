@@ -103,6 +103,14 @@ public:
     static DynamicLib& get_dynamic_lib(bool = true);
     static Model read_from_file(Env&, const std::string&);
     CplexCallbackI& get_cplex_callback_interface();
+
+    // Access to the CPLEX problem, for algorithms that drive CPLEX with their own control callbacks.
+    [[nodiscard]] CPXENVptr cplex_env() const { return m_env; }
+    [[nodiscard]] CPXLPptr cplex_problem() const { return m_model; }
+    [[nodiscard]] int cplex_index(const Var& t_var) const { return lazy(t_var).impl(); }
+    void check_cplex_error(int t_error) const { check(t_error); }
+    // Solves the problem as a MIP even if it has no integer variable, so that the MIP callbacks are called.
+    void solve_as_mip();
 };
 
 class idol::Optimizers::Cplex::DynamicLib {
@@ -169,6 +177,18 @@ public:
     using cutadd_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,int,double,int,const int*,const double*,int);
     cbinfo_t CPXgetcallbackinfo=nullptr; cbx_t CPXgetcallbacknodex=nullptr; cutadd_t CPXcutcallbackadd=nullptr;
     using terminate_t=int(IDOL_CPXPUBLIC*)(CPXENVptr,volatile int*); terminate_t CPXsetterminate=nullptr;
+    using setincumbentcb_t=int(IDOL_CPXPUBLIC*)(CPXENVptr,idol_cpx_incumbent_callback,void*);
+    using setbranchcb_t=int(IDOL_CPXPUBLIC*)(CPXENVptr,idol_cpx_branch_callback,void*);
+    using setdeletenodecb_t=int(IDOL_CPXPUBLIC*)(CPXENVptr,idol_cpx_delete_node_callback,void*);
+    setincumbentcb_t CPXsetincumbentcallbackfunc=nullptr; setbranchcb_t CPXsetbranchcallbackfunc=nullptr;
+    setdeletenodecb_t CPXsetdeletenodecallbackfunc=nullptr;
+    using nodeinfo_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,int,int,void*); nodeinfo_t CPXgetcallbacknodeinfo=nullptr;
+    using setuserhandle_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,void*,void**); setuserhandle_t CPXcallbacksetuserhandle=nullptr;
+    using branchconstraints_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,int,int,const double*,const char*,const int*,const int*,const double*,double,void*,int*);
+    using branchascplex_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,void*,int,int,void*,int*);
+    branchconstraints_t CPXbranchcallbackbranchconstraints=nullptr; branchascplex_t CPXbranchcallbackbranchasCPLEX=nullptr;
+    using addmipstarts_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int,int,const int*,const int*,const double*,const int*,char**);
+    addmipstarts_t CPXaddmipstarts=nullptr;
     using refineconflict_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXLPptr,int*,int*);
     using getconflict_t=int(IDOL_CPXPUBLIC*)(CPXCENVptr,CPXCLPptr,int*,int*,int*,int*,int*,int*,int*);
     refineconflict_t CPXrefineconflict=nullptr; getconflict_t CPXgetconflict=nullptr;
