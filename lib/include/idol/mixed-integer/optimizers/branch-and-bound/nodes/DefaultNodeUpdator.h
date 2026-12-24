@@ -5,6 +5,7 @@
 #ifndef IDOL_DEFAULTNODEUPDATOR_H
 #define IDOL_DEFAULTNODEUPDATOR_H
 
+#include "idol/general/utils/Set.h"
 #include "NodeUpdator.h"
 #include "idol/mixed-integer/modeling/models/Model.h"
 #include "idol/general/utils/Map.h"
@@ -36,6 +37,8 @@ class idol::DefaultNodeUpdator : public NodeUpdator<NodeInfoT> {
                                            Map<Var, double> &t_changed_bounds);
 
     void apply_constraint_branching_decisions(const Node<NodeInfoT> &t_node);
+
+    void clear_variable_bounds();
 public:
     explicit DefaultNodeUpdator(const Model& t_parent, Model& t_relaxation);
 
@@ -57,14 +60,31 @@ template<class NodeInfoT>
 void
 idol::DefaultNodeUpdator<NodeInfoT>::apply_constraint_branching_decisions(const idol::Node<NodeInfoT> &t_node) {
 
-    if (t_node.level() == 0) {
-        return;
+    // The constraints on the path from the root to the node; those already in the relaxation, from the previous node,
+    // are kept, which saves their removal and addition and keeps their basis information.
+    std::list<std::pair<Ctr, TempCtr>> path;
+    for (const Node<NodeInfoT>* node = &t_node ; node->level() > 0 ; node = &node->parent()) {
+        for (const auto& [ctr, temporary_constraint] : node->info().constraint_branching_decisions()) {
+            path.emplace_front(ctr, temporary_constraint);
+        }
     }
 
-    apply_constraint_branching_decisions(t_node.parent());
+    Set<Ctr> on_path;
+    for (const auto& [ctr, temporary_constraint] : path) {
+        on_path.emplace(ctr);
+    }
 
-    for (const auto& [ctr, temporary_constraint] : t_node.info().constraint_branching_decisions()) {
-        m_relaxation.add(ctr, temporary_constraint);
+    for (const auto& ctr : m_added_constraints) {
+        if (!on_path.contains(ctr)) {
+            m_relaxation.remove(ctr);
+        }
+    }
+    m_added_constraints.clear();
+
+    for (const auto& [ctr, temporary_constraint] : path) {
+        if (!m_relaxation.has(ctr)) {
+            m_relaxation.add(ctr, temporary_constraint);
+        }
         m_added_constraints.emplace_back(ctr);
     }
 
@@ -77,7 +97,7 @@ idol::DefaultNodeUpdator<NodeT>::DefaultNodeUpdator(const Model& t_parent, idol:
 }
 
 template<class NodeInfoT>
-void idol::DefaultNodeUpdator<NodeInfoT>::clear() {
+void idol::DefaultNodeUpdator<NodeInfoT>::clear_variable_bounds() {
 
     // Clear LB
     for (const auto& [var, lb] : m_changed_lower_bounds) {
@@ -90,6 +110,12 @@ void idol::DefaultNodeUpdator<NodeInfoT>::clear() {
         m_relaxation.set_var_ub(var, ub);
     }
     m_changed_upper_bounds.clear();
+}
+
+template<class NodeInfoT>
+void idol::DefaultNodeUpdator<NodeInfoT>::clear() {
+
+    clear_variable_bounds();
 
     // Clear Ctr
     for (const auto& ctr : m_added_constraints) {
@@ -105,7 +131,7 @@ void idol::DefaultNodeUpdator<NodeInfoT>::prepare(const Node<NodeInfoT> &t_node)
     Map<Var, double> changed_upper_bounds;
 
     apply_variable_branching_decisions(t_node, changed_lower_bounds, changed_upper_bounds);
-    clear();
+    clear_variable_bounds();
     m_changed_lower_bounds = changed_lower_bounds;
     m_changed_upper_bounds = changed_upper_bounds;
 
