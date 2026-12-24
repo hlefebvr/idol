@@ -1,0 +1,670 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Robust::KAdaptability::Formulation Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.querySelector('#cli .terminal-code');
+        if (!terminal || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        const commands = [
+            [
+                '$ idol_cl milp solve model.mps \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60 \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-SOS1 \\',
+                '  --milp-solver SCIP \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm CCG \\',
+                '  --separation D-MILP \\',
+                '  --separation-type unified \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm MibS \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-BigM \\',
+                '  --bound-provider bounds.txt \\',
+                '  --solver HiGHS'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm SICG \\',
+                '  --separation D-KKT-SOS1 \\',
+                '  --complete-recourse \\',
+                '  --time-limit 120'
+            ].join('\n')
+        ];
+        const tokenPattern = /(\$|idol_cl|--[a-z-]+|HiGHS|SCIP|MibS|KKT-SOS1|KKT-BigM|CCG|SICG|D-MILP|D-KKT-SOS1|unified|\b(?:60|120|4)\b)/g;
+        const values = new Set(['HiGHS', 'SCIP', 'MibS', 'KKT-SOS1', 'KKT-BigM', 'CCG', 'SICG', 'D-MILP', 'D-KKT-SOS1', 'unified', '60', '120', '4']);
+        const parts = commands.map(command => command.split(tokenPattern).filter(Boolean).map(text => ({
+            text,
+            className: text === '$' ? 'term-prompt'
+                : text === 'idol_cl' ? 'term-command'
+                : text.startsWith('--') ? 'term-option'
+                : values.has(text) ? 'term-value' : ''
+        })));
+        let current = 0;
+        let visible = 0;
+        let deleting = false;
+        function render() {
+            terminal.replaceChildren();
+            let remaining = visible;
+            for (const part of parts[current]) {
+                if (remaining <= 0) break;
+                const slice = part.text.slice(0, remaining);
+                const node = part.className ? document.createElement('span') : document.createTextNode(slice);
+                if (part.className) {
+                    node.className = part.className;
+                    node.textContent = slice;
+                }
+                terminal.appendChild(node);
+                remaining -= slice.length;
+            }
+        }
+        function tick() {
+            const length = commands[current].length;
+            if (deleting) {
+                visible = Math.max(0, visible - 4);
+                render();
+                if (visible === 0) {
+                    current = (current + 1) % commands.length;
+                    deleting = false;
+                    window.setTimeout(tick, 120);
+                } else {
+                    window.setTimeout(tick, 12);
+                }
+                return;
+            }
+            visible = Math.min(length, visible + 1);
+            render();
+            if (visible === length) {
+                window.setTimeout(() => {
+                    deleting = true;
+                    tick();
+                }, 4500);
+            } else {
+                window.setTimeout(tick, 30);
+            }
+        }
+        render();
+        window.setTimeout(tick, 80);
+    });
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Robust</b></li><li class="navelem"><b>KAdaptability</b></li><li class="navelem"><a href="classidol_1_1Robust_1_1KAdaptability_1_1Formulation.html">Formulation</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="classidol_1_1Robust_1_1KAdaptability_1_1Formulation-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Robust::KAdaptability::Formulation Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html">idol/robust/optimizers/k-adaptability/Formulation.h</a>&gt;</code></p>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock"><p>The scenario-based K-adaptability problem of Subramanyam, Gounaris and Wiesemann (2020). For a two-stage robust problem min_{x in X} max_{u in U} min_{y in Y(x, u)} c(u)^T x + d(u)^T y, and K second-stage policies y^1, ..., y^K, it reads </p><pre class="fragment">min  c^T x + eta
+s.t. x in X, y^k satisfies the deterministic second-stage constraints,  k = 1, ..., K,
+     eta &gt;= c(u)^T x - c^T x + d(u)^T y^k and T(u) x + W y^k &gt;= h(u),  for every scenario u assigned to policy k.
+</pre><p>A row is a scenario constraint if one of its coefficients or its right-hand side is uncertain; every other row with a second-stage variable is copied once per policy, and the rows with first-stage variables only are copied once. The deterministic first-stage cost c^T x is in the objective; its uncertain part is in the epigraph. </p>
+
+<p class="definition">Definition at line <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html#l00032">32</a> of file <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html">Formulation.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:a1768a3f74adb8ed2301f793b2061e134" id="r_a1768a3f74adb8ed2301f793b2061e134"><td class="memItemLeft"><a id="a1768a3f74adb8ed2301f793b2061e134" name="a1768a3f74adb8ed2301f793b2061e134"></a>
+&#160;</td><td class="memItemRight"><b>Formulation</b> (const <a class="el" href="classidol_1_1Model.html">Model</a> &amp;t_parent, const <a class="el" href="classidol_1_1Robust_1_1Description.html">Description</a> &amp;t_robust_description, const <a class="el" href="classidol_1_1Bilevel_1_1Description.html">Bilevel::Description</a> &amp;t_bilevel_description, unsigned int t_n_policies)</td></tr>
+<tr class="memitem:a10347d02ba8a154d17f47ab135159a30" id="r_a10347d02ba8a154d17f47ab135159a30"><td class="memItemLeft"><a class="el" href="classidol_1_1Model.html">Model</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a10347d02ba8a154d17f47ab135159a30">model</a> ()</td></tr>
+<tr class="memitem:a0b926104c29dc0ed3529e61c26d48c4e" id="r_a0b926104c29dc0ed3529e61c26d48c4e"><td class="memItemLeft">const <a class="el" href="classidol_1_1Model.html">Model</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a0b926104c29dc0ed3529e61c26d48c4e">model</a> () const</td></tr>
+<tr class="memitem:a542c64839f3cda4b5c5977090e34927c" id="r_a542c64839f3cda4b5c5977090e34927c"><td class="memItemLeft">const <a class="el" href="classidol_1_1Model.html">Model</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a542c64839f3cda4b5c5977090e34927c">parent</a> () const</td></tr>
+<tr class="memitem:a025c5e2957c212b6ded7ecec60788559" id="r_a025c5e2957c212b6ded7ecec60788559"><td class="memItemLeft">const <a class="el" href="classidol_1_1Robust_1_1Description.html">Description</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a025c5e2957c212b6ded7ecec60788559">robust_description</a> () const</td></tr>
+<tr class="memitem:ab526ad554c833f9787d55441c7e8c252" id="r_ab526ad554c833f9787d55441c7e8c252"><td class="memItemLeft">unsigned int&#160;</td><td class="memItemRight"><a class="el" href="#ab526ad554c833f9787d55441c7e8c252">n_policies</a> () const</td></tr>
+<tr class="memitem:a8329ae6c721536c252ceafd343e927c9" id="r_a8329ae6c721536c252ceafd343e927c9"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a8329ae6c721536c252ceafd343e927c9">is_first_stage</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const</td></tr>
+<tr class="memitem:a1d746da710d041dd53cf9d4c40a436ab" id="r_a1d746da710d041dd53cf9d4c40a436ab"><td class="memItemLeft">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a1d746da710d041dd53cf9d4c40a436ab">epigraph</a> () const</td></tr>
+<tr class="memitem:a1496497c1687bf77c7ee9c9e281465b0" id="r_a1496497c1687bf77c7ee9c9e281465b0"><td class="memItemLeft">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a1496497c1687bf77c7ee9c9e281465b0">policy_variable</a> (unsigned int t_policy, const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const</td></tr>
+<tr class="memitem:a5ca0c10052ea2657e7a7fc35a7af7ca3" id="r_a5ca0c10052ea2657e7a7fc35a7af7ca3"><td class="memItemLeft">std::list&lt; <a class="el" href="classidol_1_1TempCtr.html">TempCtr</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a5ca0c10052ea2657e7a7fc35a7af7ca3">scenario_constraints</a> (unsigned int t_policy, const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_scenario) const</td></tr>
+<tr class="memitem:a838c2e888555164a3083770f740196e0" id="r_a838c2e888555164a3083770f740196e0"><td class="memItemLeft"><a id="a838c2e888555164a3083770f740196e0" name="a838c2e888555164a3083770f740196e0"></a>
+void&#160;</td><td class="memItemRight"><b>add_scenario</b> (unsigned int t_policy, const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_scenario)</td></tr>
+<tr class="memitem:a1c915bb931ae2df813a312f7e25739f1" id="r_a1c915bb931ae2df813a312f7e25739f1"><td class="memItemLeft">PrimalPoint&#160;</td><td class="memItemRight"><a class="el" href="#a1c915bb931ae2df813a312f7e25739f1">point_with_identical_policies</a> (const Formulation &amp;t_other, const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_point, double t_epigraph) const</td></tr>
+<tr class="memitem:abca0919747631075b5165ea9918d01e4" id="r_abca0919747631075b5165ea9918d01e4"><td class="memItemLeft">std::list&lt; <a class="el" href="classidol_1_1AffExpr.html">AffExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &gt;&#160;</td><td class="memItemRight"><a class="el" href="#abca0919747631075b5165ea9918d01e4">violations</a> (unsigned int t_policy, const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_point) const</td></tr>
+<tr class="memitem:a40cdfaa121335cc688a56216888b063c" id="r_a40cdfaa121335cc688a56216888b063c"><td class="memItemLeft">std::vector&lt; unsigned int &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a40cdfaa121335cc688a56216888b063c">candidate_policies</a> (unsigned int t_n_active_policies) const</td></tr>
+</table>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="a40cdfaa121335cc688a56216888b063c" name="a40cdfaa121335cc688a56216888b063c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a40cdfaa121335cc688a56216888b063c">&#9670;&#160;</a></span>candidate_policies()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt; unsigned int &gt; idol::Robust::KAdaptability::Formulation::candidate_policies </td>
+          <td>(</td>
+          <td class="paramtype">unsigned int</td>          <td class="paramname"><span class="paramname"><em>t_n_active_policies</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The policies to which a new scenario is assigned at a node in which the first t_n_active_policies policies have scenarios: the unused policies are interchangeable, so that only the first of them is a candidate. </p>
+
+</div>
+</div>
+<a id="a1d746da710d041dd53cf9d4c40a436ab" name="a1d746da710d041dd53cf9d4c40a436ab"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1d746da710d041dd53cf9d4c40a436ab">&#9670;&#160;</a></span>epigraph()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp; idol::Robust::KAdaptability::Formulation::epigraph </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html#l00060">60</a> of file <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html">Formulation.h</a>.</p>
+
+</div>
+</div>
+<a id="a8329ae6c721536c252ceafd343e927c9" name="a8329ae6c721536c252ceafd343e927c9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8329ae6c721536c252ceafd343e927c9">&#9670;&#160;</a></span>is_first_stage()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Robust::KAdaptability::Formulation::is_first_stage </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html#l00059">59</a> of file <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html">Formulation.h</a>.</p>
+
+</div>
+</div>
+<a id="a10347d02ba8a154d17f47ab135159a30" name="a10347d02ba8a154d17f47ab135159a30"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a10347d02ba8a154d17f47ab135159a30">&#9670;&#160;</a></span>model() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Model.html">Model</a> &amp; idol::Robust::KAdaptability::Formulation::model </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html#l00054">54</a> of file <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html">Formulation.h</a>.</p>
+
+</div>
+</div>
+<a id="a0b926104c29dc0ed3529e61c26d48c4e" name="a0b926104c29dc0ed3529e61c26d48c4e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0b926104c29dc0ed3529e61c26d48c4e">&#9670;&#160;</a></span>model() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Model.html">Model</a> &amp; idol::Robust::KAdaptability::Formulation::model </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html#l00055">55</a> of file <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html">Formulation.h</a>.</p>
+
+</div>
+</div>
+<a id="ab526ad554c833f9787d55441c7e8c252" name="ab526ad554c833f9787d55441c7e8c252"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab526ad554c833f9787d55441c7e8c252">&#9670;&#160;</a></span>n_policies()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">unsigned int idol::Robust::KAdaptability::Formulation::n_policies </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html#l00058">58</a> of file <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html">Formulation.h</a>.</p>
+
+</div>
+</div>
+<a id="a542c64839f3cda4b5c5977090e34927c" name="a542c64839f3cda4b5c5977090e34927c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a542c64839f3cda4b5c5977090e34927c">&#9670;&#160;</a></span>parent()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Model.html">Model</a> &amp; idol::Robust::KAdaptability::Formulation::parent </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html#l00056">56</a> of file <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html">Formulation.h</a>.</p>
+
+</div>
+</div>
+<a id="a1c915bb931ae2df813a312f7e25739f1" name="a1c915bb931ae2df813a312f7e25739f1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1c915bb931ae2df813a312f7e25739f1">&#9670;&#160;</a></span>point_with_identical_policies()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">PrimalPoint idol::Robust::KAdaptability::Formulation::point_with_identical_policies </td>
+          <td>(</td>
+          <td class="paramtype">const Formulation &amp;</td>          <td class="paramname"><span class="paramname"><em>t_other</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>t_point</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>t_epigraph</em></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The point of this formulation in which every policy is policy 0 of a point of another formulation of the same problem (e.g., a static robust solution when the other formulation has one policy), with the given epigraph value. </p>
+
+</div>
+</div>
+<a id="a1496497c1687bf77c7ee9c9e281465b0" name="a1496497c1687bf77c7ee9c9e281465b0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1496497c1687bf77c7ee9c9e281465b0">&#9670;&#160;</a></span>policy_variable()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp; idol::Robust::KAdaptability::Formulation::policy_variable </td>
+          <td>(</td>
+          <td class="paramtype">unsigned int</td>          <td class="paramname"><span class="paramname"><em>t_policy</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The copy of a second-stage variable for a policy, or the variable itself if it is first-stage. </p>
+
+<p class="definition">Definition at line <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html#l00063">63</a> of file <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html">Formulation.h</a>.</p>
+
+</div>
+</div>
+<a id="a025c5e2957c212b6ded7ecec60788559" name="a025c5e2957c212b6ded7ecec60788559"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a025c5e2957c212b6ded7ecec60788559">&#9670;&#160;</a></span>robust_description()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Robust_1_1Description.html">Description</a> &amp; idol::Robust::KAdaptability::Formulation::robust_description </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html#l00057">57</a> of file <a class="el" href="robust_2optimizers_2k-adaptability_2Formulation_8h_source.html">Formulation.h</a>.</p>
+
+</div>
+</div>
+<a id="a5ca0c10052ea2657e7a7fc35a7af7ca3" name="a5ca0c10052ea2657e7a7fc35a7af7ca3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5ca0c10052ea2657e7a7fc35a7af7ca3">&#9670;&#160;</a></span>scenario_constraints()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::list&lt; <a class="el" href="classidol_1_1TempCtr.html">TempCtr</a> &gt; idol::Robust::KAdaptability::Formulation::scenario_constraints </td>
+          <td>(</td>
+          <td class="paramtype">unsigned int</td>          <td class="paramname"><span class="paramname"><em>t_policy</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>t_scenario</em></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The constraints that make the policy feasible and cheaper than eta for the scenario. </p>
+
+</div>
+</div>
+<a id="abca0919747631075b5165ea9918d01e4" name="abca0919747631075b5165ea9918d01e4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abca0919747631075b5165ea9918d01e4">&#9670;&#160;</a></span>violations()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::list&lt; <a class="el" href="classidol_1_1AffExpr.html">AffExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &gt; idol::Robust::KAdaptability::Formulation::violations </td>
+          <td>(</td>
+          <td class="paramtype">unsigned int</td>          <td class="paramname"><span class="paramname"><em>t_policy</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Point.html">Point</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>t_point</em></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The violations of the scenario constraints of a policy at a point of the formulation, as affine functions of the uncertain parameters: the policy is feasible and cheaper than eta for a scenario u if and only if all of them are nonpositive at u. An equality gives two violations. </p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

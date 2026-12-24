@@ -1,0 +1,402 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: CCG (3/4): Solving the Master Problem Inexactly</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.querySelector('#cli .terminal-code');
+        if (!terminal || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        const commands = [
+            [
+                '$ idol_cl milp solve model.mps \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60 \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-SOS1 \\',
+                '  --milp-solver SCIP \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm CCG \\',
+                '  --separation D-MILP \\',
+                '  --separation-type unified \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm MibS \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-BigM \\',
+                '  --bound-provider bounds.txt \\',
+                '  --solver HiGHS'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm SICG \\',
+                '  --separation D-KKT-SOS1 \\',
+                '  --complete-recourse \\',
+                '  --time-limit 120'
+            ].join('\n')
+        ];
+        const tokenPattern = /(\$|idol_cl|--[a-z-]+|HiGHS|SCIP|MibS|KKT-SOS1|KKT-BigM|CCG|SICG|D-MILP|D-KKT-SOS1|unified|\b(?:60|120|4)\b)/g;
+        const values = new Set(['HiGHS', 'SCIP', 'MibS', 'KKT-SOS1', 'KKT-BigM', 'CCG', 'SICG', 'D-MILP', 'D-KKT-SOS1', 'unified', '60', '120', '4']);
+        const parts = commands.map(command => command.split(tokenPattern).filter(Boolean).map(text => ({
+            text,
+            className: text === '$' ? 'term-prompt'
+                : text === 'idol_cl' ? 'term-command'
+                : text.startsWith('--') ? 'term-option'
+                : values.has(text) ? 'term-value' : ''
+        })));
+        let current = 0;
+        let visible = 0;
+        let deleting = false;
+        function render() {
+            terminal.replaceChildren();
+            let remaining = visible;
+            for (const part of parts[current]) {
+                if (remaining <= 0) break;
+                const slice = part.text.slice(0, remaining);
+                const node = part.className ? document.createElement('span') : document.createTextNode(slice);
+                if (part.className) {
+                    node.className = part.className;
+                    node.textContent = slice;
+                }
+                terminal.appendChild(node);
+                remaining -= slice.length;
+            }
+        }
+        function tick() {
+            const length = commands[current].length;
+            if (deleting) {
+                visible = Math.max(0, visible - 4);
+                render();
+                if (visible === 0) {
+                    current = (current + 1) % commands.length;
+                    deleting = false;
+                    window.setTimeout(tick, 120);
+                } else {
+                    window.setTimeout(tick, 12);
+                }
+                return;
+            }
+            visible = Math.min(length, visible + 1);
+            render();
+            if (visible === length) {
+                window.setTimeout(() => {
+                    deleting = true;
+                    tick();
+                }, 4500);
+            } else {
+                window.setTimeout(tick, 30);
+            }
+        }
+        render();
+        window.setTimeout(tick, 80);
+    });
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">CCG (3/4): Solving the Master Problem Inexactly </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#lib_robust_ccg_master_bounds">Valid lower bounds from an inexact master problem </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_robust_ccg_master_algorithm">Exploration and exploitation </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_robust_ccg_master_deferred">Combination with deferred certification </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_robust_ccg_master_api">Configuration </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_robust_ccg_master_fidelity">Relation to the published method </a>
+  </li>
+  <li class="level1">
+    <a href="#lib_robust_ccg_master_next">Next Steps </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>The master problem of column-and-constraint generation grows with every scenario, and solving it to optimality at each iteration may dominate the solution time. This page presents the master strategies of <span class="tt">Robust::ColumnAndConstraintGeneration</span>, which decide how the master problem is solved and which lower bound it provides.</p>
+<ul>
+<li><span class="tt">Robust::CCG::Standard</span> (default) solves the master problem with the tolerances of its optimizer.</li>
+<li><span class="tt">Robust::CCG::InexactMaster</span> implements the inexact column-and-constraint generation of Tsang, Shehadeh and Curtis (2023), in which the master problem is solved to a relative gap, possibly within a time limit, which are tightened only when needed.</li>
+</ul>
+<p>M. Y. Tsang, K. S. Shehadeh and F. E. Curtis (2023). An inexact column-and-constraint generation method to solve two-stage robust optimization problems. <em>Operations Research Letters</em> 51(1), 92–98.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_robust_ccg_master_bounds"></a>
+Valid lower bounds from an inexact master problem</h1>
+<p>We write the robust problem as \(v^\star = \min_{x \in X} c^\top x + \max_{u \in U} Q(x, u)\) and, for a finite set \(\tilde U \subseteq U\), the master problem with a floor \(L\) as</p>
+<p class="formulaDsp">
+\[\min_{x \in X,\; \eta}\; c^\top x + \eta
+\qquad\text{s.t.}\qquad
+\eta \ge Q(x, u) \;\; \forall u \in \tilde U, \qquad c^\top x + \eta \ge L.
+\]
+</p>
+<p>Since the epigraph variable \(\eta\) is unbounded above, the floor neither changes feasibility nor the optimal first-stage decisions: the value of the master problem is \(\max(m, L)\), where \(m \le v^\star\) is its value without floor. The bound \(L^j\) returned by the master optimizer is therefore a valid lower bound on \(v^\star\) in two cases.</p>
+<ul>
+<li>The floor is valid, i.e., \(L\) is at most the current lower bound.</li>
+<li>The bound exceeds the floor, \(L^j &gt; L\): if \(L &gt; v^\star\), the master value would be exactly \(L\), and no bound could exceed it (Proposition 5 of the paper).</li>
+</ul>
+<p>idol requires \(L^j\) to exceed \(L\) by the absolute and relative gap tolerances of the master optimizer. Any other bound is discarded, and the lower bound reported by column-and-constraint generation is the best valid bound obtained so far. The upper bound is the certified one of the separations, so that the run terminates with <span class="tt">Optimal</span> only if it holds for the robust problem.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_robust_ccg_master_algorithm"></a>
+Exploration and exploitation</h1>
+<p>Let \(U^j\) be the value of the master solution and \(U\) the certified upper bound. After each master solve, the floor is set to \(U^j\) (aggressive floor, the default), which keeps the master optimizer from proving bounds below the value it has already reached, or to the current lower bound. After each separation, the strategy chooses between two steps.</p>
+<ul>
+<li><b>Exploration.</b> If a violated scenario is found and \(U - U^j \ge \tilde\varepsilon\, |U|\), the scenario is added and the next master problem is solved with the same accuracy.</li>
+<li><b>Exploitation.</b> If \(U - U^j &lt; \tilde\varepsilon\, |U|\), or if no violated scenario is found, the floor is reset to the current lower bound, the relative and absolute gaps are multiplied by \(\alpha\) and the time limit is increased by \(\beta\). When no violated scenario is found, the master problem is solved again with the same scenarios.</li>
+</ul>
+<p>An exploitation is performed only if it changes the next master problem: an invalid floor, a gap above its target or a master solve stopped by the time limit of the strategy. The gaps decrease down to the targets</p>
+<p class="formulaDsp">
+\[\varepsilon_{\mathrm{MP}}^{\min} = \min\left(\varepsilon_{\mathrm{MP}}, \tfrac{\varepsilon}{2}\right),
+\qquad
+a_{\mathrm{MP}}^{\min} = \min\left(a_{\mathrm{MP}}, \tfrac{a}{2}\right),
+\]
+</p>
+<p>where \(\varepsilon\) and \(a\) are the relative and absolute gap tolerances of column-and-constraint generation, and \(\varepsilon_{\mathrm{MP}}\) and \(a_{\mathrm{MP}}\) those of the master optimizer, which are restored after each solve. These targets suffice to terminate: if the master problem is solved with a valid floor, with \(U^j - L^j \le \max(\varepsilon_{\mathrm{MP}}^{\min} |U^j|, a_{\mathrm{MP}}^{\min})\), and no violated scenario is found, then \(U \le U^j + \delta\), where \(\delta\) is the optimality tolerance of the separation, and the lower bound is at least \(L^j\), so that the gap of column-and-constraint generation is closed up to \(\delta\). If it is not, e.g., because the separation is inexact, the run stops without proof.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_robust_ccg_master_deferred"></a>
+Combination with deferred certification</h1>
+<p>With a separation that returns uncertified estimates (<a class="el" href="example_robust_ccg_sub.html" title="ccg-sub">ccg-sub</a>), the absence of a violated scenario may only mean that the master problem is not accurate enough. Column-and-constraint generation then proceeds from the cheapest to the most expensive step:</p>
+<ol type="1">
+<li>it terminates if the certified bounds close the gap;</li>
+<li>it certifies the estimated incumbent if the estimated gap is closed;</li>
+<li>it exploits if the master problem can be solved more accurately;</li>
+<li>otherwise, it certifies the best estimate;</li>
+<li>otherwise, it stops without proof.</li>
+</ol>
+<p>Estimates and floors never enter the certified bounds: closing the estimated gap only triggers a certification, and a floor is used as a lower bound only through the rule of <a class="el" href="#lib_robust_ccg_master_bounds" title="Valid lower bounds from an inexact master problem">Valid lower bounds from an inexact master problem</a>.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_robust_ccg_master_api"></a>
+Configuration</h1>
+<div class="fragment"><div class="line">model.use(</div>
+<div class="line">    Robust::ColumnAndConstraintGeneration(robust, bilevel)</div>
+<div class="line">        .with_master_optimizer(Gurobi())</div>
+<div class="line">        .with_master_strategy(Robust::CCG::InexactMaster()</div>
+<div class="line">                .with_initial_relative_gap(.02)      <span class="comment">// initial relative gap of the master problem</span></div>
+<div class="line">                .with_gap_reduction(.8)              <span class="comment">// alpha</span></div>
+<div class="line">                .with_exploration_tolerance(5e-5)    <span class="comment">// epsilon tilde</span></div>
+<div class="line">                .with_aggressive_floor(<span class="keyword">true</span>)         <span class="comment">// L = U^j after each master solve</span></div>
+<div class="line">                .with_time_limit(300, 600)           <span class="comment">// initial time limit and increase beta</span></div>
+<div class="line">                .with_exploitation_frequency(10))    <span class="comment">// exploit after 10 master solves without valid bound</span></div>
+<div class="line">        .add_separation(Robust::CCG::OptimalitySeparation().with_bilevel_optimizer(kkt)));</div>
+</div><!-- fragment --><ul>
+<li>The exploration tolerance must be below \(\varepsilon / (1 + \varepsilon)\) (Theorem 4 of the paper). By default, it is \(0.75\, \varepsilon / (1 + \varepsilon)\).</li>
+<li>The initial absolute gap is that of the master optimizer.</li>
+<li>With a time limit, a master problem stopped by this limit with a solution is used like a solve to the relative gap; without a solution, it is solved again with the increased limit. Other limits, e.g., the time limit of the master optimizer or of the run, end the run.</li>
+</ul>
+<p>After a run, the strategy reports the number of exploitations and of master solves with a valid lower bound:</p>
+<div class="fragment"><div class="line"><span class="keyword">const</span> <span class="keyword">auto</span>&amp; ccg = model.optimizer().as&lt;Optimizers::Robust::ColumnAndConstraintGeneration&gt;();</div>
+<div class="line"><span class="keyword">const</span> <span class="keyword">auto</span>&amp; strategy = ccg.get_master_strategy().as&lt;Robust::CCG::InexactMaster&gt;();</div>
+<div class="line">std::cout &lt;&lt; strategy.get_n_exploitations() &lt;&lt; <span class="stringliteral">&quot; exploitations&quot;</span> &lt;&lt; std::endl;</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="lib_robust_ccg_master_fidelity"></a>
+Relation to the published method</h1>
+<p><b>Faithful.</b> The floor constraint, the validity rule for lower bounds (Proposition 1), the test between exploration and exploitation, the reduction of the relative gap, the time-limit variant and the exploitation-frequency variant follow Algorithms 2 to 4 of the paper.</p>
+<p><b>Extensions with a justification.</b></p>
+<ul>
+<li>The paper assumes \(c^\top x + Q(x, u) \ge K &gt; 0\) and uses \((U - U^j)/U\). idol uses \(|U|\) and starts without floor instead of \(L = 0\); the validity rule does not depend on the sign, and termination is argued with the targets above rather than with Proposition 2, which uses positivity.</li>
+<li>The paper lets the relative gap tend to zero; idol stops at targets that suffice to terminate, and also controls the absolute gap, without which a master optimizer may stop early near a zero objective.</li>
+<li>A violated scenario found when the strategy exploits is added, while the paper discards it. Scenarios are never repeated, since a scenario of the master problem cannot be violated, so finitely many are added.</li>
+<li>The paper assumes relatively complete recourse. The floor does not change the feasibility of the master problem, so feasibility cuts and proofs of infeasibility remain valid.</li>
+<li>An exploitation that changes nothing is skipped, and the solution returned is the certified incumbent.</li>
+</ul>
+<p><b>Assumptions.</b> Finite termination requires a finite set of scenarios that can be added (e.g., a finite uncertainty set, or a separation returning vertices of a polytope), a separation whose violation test is exact up to its optimality tolerance, master solves that end in finite time, and exact arithmetic. With an inexact separation or with deferred certification, the argument of the paper does not apply directly: the run terminates if each separation is finite and certifications are finitely many, which holds for the Lagrangian method under the assumptions of <a class="el" href="example_robust_ccg_sub.html" title="ccg-sub">ccg-sub</a>; otherwise, it stops without proof.</p>
+<p>M. Y. Tsang, K. S. Shehadeh and F. E. Curtis (2023). An inexact column-and-constraint generation method to solve two-stage robust optimization problems. <em>Operations Research Letters</em> 51(1), 92–98.</p>
+<h1 class="doxsection"><a class="anchor" id="lib_robust_ccg_master_next"></a>
+Next Steps</h1>
+<ul>
+<li><a class="el" href="lib_robust_ccg_basics.html" title="CCG (1/4): Robust Facility Location, End to End">CCG (1/4): Robust Facility Location, End to End</a> — the full CCG program and the two description objects.</li>
+<li><a class="el" href="lib_robust_ccg_separation.html" title="CCG (2/4): Solving the Adversarial Problem">CCG (2/4): Solving the Adversarial Problem</a> — the separators and their bilevel backends. </li>
+</ul>
+</div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

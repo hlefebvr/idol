@@ -1,0 +1,491 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: Member List</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.querySelector('#cli .terminal-code');
+        if (!terminal || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        const commands = [
+            [
+                '$ idol_cl milp solve model.mps \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60 \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-SOS1 \\',
+                '  --milp-solver SCIP \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm CCG \\',
+                '  --separation D-MILP \\',
+                '  --separation-type unified \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm MibS \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-BigM \\',
+                '  --bound-provider bounds.txt \\',
+                '  --solver HiGHS'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm SICG \\',
+                '  --separation D-KKT-SOS1 \\',
+                '  --complete-recourse \\',
+                '  --time-limit 120'
+            ].join('\n')
+        ];
+        const tokenPattern = /(\$|idol_cl|--[a-z-]+|HiGHS|SCIP|MibS|KKT-SOS1|KKT-BigM|CCG|SICG|D-MILP|D-KKT-SOS1|unified|\b(?:60|120|4)\b)/g;
+        const values = new Set(['HiGHS', 'SCIP', 'MibS', 'KKT-SOS1', 'KKT-BigM', 'CCG', 'SICG', 'D-MILP', 'D-KKT-SOS1', 'unified', '60', '120', '4']);
+        const parts = commands.map(command => command.split(tokenPattern).filter(Boolean).map(text => ({
+            text,
+            className: text === '$' ? 'term-prompt'
+                : text === 'idol_cl' ? 'term-command'
+                : text.startsWith('--') ? 'term-option'
+                : values.has(text) ? 'term-value' : ''
+        })));
+        let current = 0;
+        let visible = 0;
+        let deleting = false;
+        function render() {
+            terminal.replaceChildren();
+            let remaining = visible;
+            for (const part of parts[current]) {
+                if (remaining <= 0) break;
+                const slice = part.text.slice(0, remaining);
+                const node = part.className ? document.createElement('span') : document.createTextNode(slice);
+                if (part.className) {
+                    node.className = part.className;
+                    node.textContent = slice;
+                }
+                terminal.appendChild(node);
+                remaining -= slice.length;
+            }
+        }
+        function tick() {
+            const length = commands[current].length;
+            if (deleting) {
+                visible = Math.max(0, visible - 4);
+                render();
+                if (visible === 0) {
+                    current = (current + 1) % commands.length;
+                    deleting = false;
+                    window.setTimeout(tick, 120);
+                } else {
+                    window.setTimeout(tick, 12);
+                }
+                return;
+            }
+            visible = Math.min(length, visible + 1);
+            render();
+            if (visible === length) {
+                window.setTimeout(() => {
+                    deleting = true;
+                    tick();
+                }, 4500);
+            } else {
+                window.setTimeout(tick, 30);
+            }
+        }
+        render();
+        window.setTimeout(tick, 80);
+    });
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Optimizers</b></li><li class="navelem"><a href="classidol_1_1Optimizers_1_1SCIP.html">SCIP</a></li><li class="navelem"><a href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">DynamicLib</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="headertitle"><div class="title">idol::Optimizers::SCIP::DynamicLib Member List</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p>This is the complete list of members for <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>, including all inherited members.</p>
+<table class="directory">
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>DynamicLib</b>() (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>is_available</b>() const (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"><span class="mlabel">inline</span></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPaddCoefLinear</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPaddCoefLinear_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPaddCons</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPaddCons_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPaddOrigObjoffset</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPaddOrigObjoffset_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPaddVar</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPaddVar_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPaddVarLocksType</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPaddVarLocksType_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPchgCoefLinear</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPchgCoefLinear_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPchgLhsLinear</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPchgLhsLinear_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPchgRhsLinear</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPchgRhsLinear_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPchgVarLb</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPchgVarLb_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPchgVarObj</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPchgVarObj_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPchgVarType</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPchgVarType_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPchgVarUb</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPchgVarUb_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPconshdlrGetData</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPconshdlrGetData_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPcreate</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPcreate_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPcreateConsBasicLinear</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPcreateConsBasicLinear_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPcreateConsBasicQuadraticNonlinear</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPcreateConsBasicQuadraticNonlinear_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPcreateConsBasicSOS1</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPcreateConsBasicSOS1_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPcreateConsBasicSOS2</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPcreateConsBasicSOS2_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPcreateConsLinear</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPcreateConsLinear_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPcreateOrigSol</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPcreateOrigSol_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPcreateProbBasic</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPcreateProbBasic_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPcreateVarBasic</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPcreateVarBasic_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPdelCons</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPdelCons_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPdelVar</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPdelVar_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPfree</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPfree_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPfreeTransform</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPfreeTransform_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetBestSol</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetBestSol_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetDualbound</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetDualbound_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetMessagehdlr</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetMessagehdlr_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetNNodes</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetNNodes_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetNSols</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetNSols_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetNVars</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetNVars_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetOrigObjoffset</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetOrigObjoffset_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetPrimalbound</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetPrimalbound_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetPrimalRayVal</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetPrimalRayVal_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetSolOrigObj</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetSolOrigObj_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetSols</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetSols_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetSolVal</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetSolVal_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetSolvingTime</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetSolvingTime_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetStage</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetStage_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetStatus</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetStatus_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetTransformedVar</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetTransformedVar_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPgetVars</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPgetVars_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPhasPrimalRay</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPhasPrimalRay_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPincludeConshdlrBasic</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPincludeConshdlrBasic_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPincludeDefaultPlugins</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPincludeDefaultPlugins_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPincludeSepaBasic</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPincludeSepaBasic_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPinfinity</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPinfinity_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPinterruptSolve</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPinterruptSolve_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiAddCols</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiAddCols_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiAddRows</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiAddRows_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiChgBounds</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiChgBounds_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiChgCoef</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiChgCoef_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiChgObj</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiChgObj_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiChgSides</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiChgSides_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiCreate</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiCreate_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiDelCols</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiDelCols_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiDelRows</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiDelRows_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiExistsPrimalRay</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiExistsPrimalRay_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiFree</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiFree_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiGetDualfarkas</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiGetDualfarkas_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiGetNCols</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiGetNCols_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiGetNRows</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiGetNRows_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiGetPrimalRay</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiGetPrimalRay_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiGetSol</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiGetSol_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiHasDualRay</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiHasDualRay_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiHasPrimalRay</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiHasPrimalRay_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiInfinity</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiInfinity_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiIsDualInfeasible</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiIsDualInfeasible_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiIsOptimal</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiIsOptimal_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiIsPrimalFeasible</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiIsPrimalFeasible_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiIsPrimalInfeasible</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiIsPrimalInfeasible_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiIsPrimalUnbounded</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiIsPrimalUnbounded_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiIsTimelimExc</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiIsTimelimExc_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiSetIntpar</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiSetIntpar_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiSetRealpar</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiSetRealpar_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiSolveDual</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiSolveDual_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPlpiSolvePrimal</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPlpiSolvePrimal_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPmajorVersion</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPmajorVersion_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPminorVersion</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPminorVersion_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPreleaseCons</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPreleaseCons_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPreleaseVar</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPreleaseVar_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPsepaGetData</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPsepaGetData_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPsetBoolParam</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPsetBoolParam_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPsetIntParam</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPsetIntParam_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPsetLongintParam</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPsetLongintParam_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPsetMessagehdlrQuiet</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPsetMessagehdlrQuiet_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPsetObjsense</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPsetObjsense_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPsetPresolving</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPsetPresolving_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPsetRealParam</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPsetRealParam_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPsetSolVal</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPsetSolVal_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPsolve</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPsolve_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPtechVersion</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPtechVersion_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPtrySolFree</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPtrySolFree_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>SCIPwriteOrigProblem</b> (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>SCIPwriteOrigProblem_t</b> typedef (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>~DynamicLib</b>() (defined in <a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a>)</td><td class="entry"><a class="el" href="classidol_1_1Optimizers_1_1SCIP_1_1DynamicLib.html">idol::Optimizers::SCIP::DynamicLib</a></td><td class="entry"></td></tr>
+</table></div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

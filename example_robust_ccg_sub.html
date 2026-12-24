@@ -1,0 +1,591 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: ccg-sub</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.querySelector('#cli .terminal-code');
+        if (!terminal || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        const commands = [
+            [
+                '$ idol_cl milp solve model.mps \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60 \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-SOS1 \\',
+                '  --milp-solver SCIP \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm CCG \\',
+                '  --separation D-MILP \\',
+                '  --separation-type unified \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm MibS \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-BigM \\',
+                '  --bound-provider bounds.txt \\',
+                '  --solver HiGHS'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm SICG \\',
+                '  --separation D-KKT-SOS1 \\',
+                '  --complete-recourse \\',
+                '  --time-limit 120'
+            ].join('\n')
+        ];
+        const tokenPattern = /(\$|idol_cl|--[a-z-]+|HiGHS|SCIP|MibS|KKT-SOS1|KKT-BigM|CCG|SICG|D-MILP|D-KKT-SOS1|unified|\b(?:60|120|4)\b)/g;
+        const values = new Set(['HiGHS', 'SCIP', 'MibS', 'KKT-SOS1', 'KKT-BigM', 'CCG', 'SICG', 'D-MILP', 'D-KKT-SOS1', 'unified', '60', '120', '4']);
+        const parts = commands.map(command => command.split(tokenPattern).filter(Boolean).map(text => ({
+            text,
+            className: text === '$' ? 'term-prompt'
+                : text === 'idol_cl' ? 'term-command'
+                : text.startsWith('--') ? 'term-option'
+                : values.has(text) ? 'term-value' : ''
+        })));
+        let current = 0;
+        let visible = 0;
+        let deleting = false;
+        function render() {
+            terminal.replaceChildren();
+            let remaining = visible;
+            for (const part of parts[current]) {
+                if (remaining <= 0) break;
+                const slice = part.text.slice(0, remaining);
+                const node = part.className ? document.createElement('span') : document.createTextNode(slice);
+                if (part.className) {
+                    node.className = part.className;
+                    node.textContent = slice;
+                }
+                terminal.appendChild(node);
+                remaining -= slice.length;
+            }
+        }
+        function tick() {
+            const length = commands[current].length;
+            if (deleting) {
+                visible = Math.max(0, visible - 4);
+                render();
+                if (visible === 0) {
+                    current = (current + 1) % commands.length;
+                    deleting = false;
+                    window.setTimeout(tick, 120);
+                } else {
+                    window.setTimeout(tick, 12);
+                }
+                return;
+            }
+            visible = Math.min(length, visible + 1);
+            render();
+            if (visible === length) {
+                window.setTimeout(() => {
+                    deleting = true;
+                    tick();
+                }, 4500);
+            } else {
+                window.setTimeout(tick, 30);
+            }
+        }
+        render();
+        window.setTimeout(tick, 80);
+    });
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- top -->
+<div id="doc-content">
+<div><div class="header">
+  <div class="headertitle"><div class="title">ccg-sub </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="toc"><h3>Table of Contents</h3>
+<ul>
+  <li class="level1">
+    <a href="#example_robust_ccg_sub_problem">The problem </a>
+  </li>
+  <li class="level1">
+    <a href="#example_robust_ccg_sub_ccg">Column-and-constraint generation </a>
+  </li>
+  <li class="level1">
+    <a href="#example_robust_ccg_sub_method">The adversarial problems </a>
+  </li>
+  <li class="level1">
+    <a href="#example_robust_ccg_sub_modes">When the penalty is checked </a>
+    <ul>
+      <li class="level2">
+        <a href="#example_robust_ccg_sub_bounds">Certified and estimated upper bounds </a>
+      </li>
+      <li class="level2">
+        <a href="#example_robust_ccg_sub_lazy">Lazy certification </a>
+      </li>
+      <li class="level2">
+        <a href="#example_robust_ccg_sub_deferred">Deferred certification </a>
+      </li>
+      <li class="level2">
+        <a href="#example_robust_ccg_sub_convergence">Finite convergence </a>
+      </li>
+      <li class="level2">
+        <a href="#example_robust_ccg_sub_fidelity">Relation to the published method </a>
+      </li>
+      <li class="level2">
+        <a href="#example_robust_ccg_sub_master">Master problem </a>
+      </li>
+    </ul>
+  </li>
+  <li class="level1">
+    <a href="#example_robust_ccg_sub_output">Output </a>
+  </li>
+  <li class="level1">
+    <a href="#example_robust_ccg_sub_code">Code </a>
+  </li>
+</ul>
+</div>
+<div class="textblock"><p>Solves a two-stage robust problem with binary uncertainty by column-and-constraint generation, with the adversarial problems solved by the Lagrangian method of Subramanyam and its penalty checked as in the correction of Lefebvre and Subramanyam.</p>
+<p>This example solves a two-stage robust optimization problem by column-and-constraint generation, following Subramanyam (2022) and the correction of Lefebvre and Subramanyam (2025). It is written for readers who know mixed-integer linear programming but not necessarily robust or bilevel optimization.</p>
+<ul>
+<li>A. Subramanyam (2022). A Lagrangian dual method for two-stage robust optimization with binary uncertainties. <em>Optimization and Engineering</em> 23(4), 1831–1871.</li>
+<li>H. Lefebvre and A. Subramanyam (2025). Correction to: A Lagrangian dual method for two-stage robust optimization with binary uncertainties. arXiv:2411.04307.</li>
+</ul>
+<h1 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_problem"></a>
+The problem</h1>
+<p>A company places back-up equipment at three sites, at a cost of 4 per site. Later, some sites fail; at most two of them fail at the same time, but which ones is not known in advance. Each failed site must then be covered, either by its back-up or by the company's single emergency unit, at a cost of 3.</p>
+<p>This is a <em>two-stage robust</em> problem. The back-ups are decided now, before the failures are known: they are the <em>first-stage</em> decisions \(x\). The failures are the <em>uncertainty</em> \(u\), with \(u_i = 1\) if site \(i\) fails. Once the failures are known, the use of the emergency unit is decided: it is the <em>second-stage</em> decision \(y\). The company wants the smallest cost in the worst case:</p>
+<p class="formulaDsp">
+\[\min_{x \in \{0,1\}^3} \; 4 \sum_i x_i + \max_{u \in U} \; \min_{y \in \{0,1\}^3}
+\left\{ 3 \sum_i y_i \;:\; x_i + y_i \ge u_i \text{ for all } i,\; \sum_i y_i \le 1 \right\},
+\qquad
+U = \left\{ u \in \{0,1\}^3 : \sum_i u_i \le 2 \right\}.
+\]
+</p>
+<p>With a single back-up, the two other sites may fail together, and the emergency unit cannot cover both: the second stage has no solution. Such a first-stage decision is <em>robust-infeasible</em>. With two back-ups, the worst case is the failure of the third site, covered by the emergency unit. The optimal cost is \(2 \times 4 + 3 = 11\).</p>
+<h1 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_ccg"></a>
+Column-and-constraint generation</h1>
+<p>The worst case is taken over all scenarios in \(U\), which are too many to enumerate in realistic problems. Column-and-constraint generation (CCG) only considers the scenarios that matter. It alternates between two steps.</p>
+<ul>
+<li><b>Master problem.</b> The first stage is optimized against the scenarios found so far, with one copy of the second stage per scenario. Since only some scenarios are considered, its value is a lower bound on the optimal cost.</li>
+<li><b>Adversarial problems.</b> For the first-stage decision \(\hat x\) of the master problem, the worst scenario is searched for. If it reveals that \(\hat x\) is worse than the master problem predicted, it is added to the master problem and the master problem is solved again. Otherwise, \(\hat x\) is optimal.</li>
+</ul>
+<p>There are two adversarial problems, handled by two separation objects.</p>
+<ul>
+<li><span class="tt">Robust::CCG::FeasibilitySeparation</span> searches for a scenario in which the second stage has no solution. To do so, it adds a slack variable to every second-stage constraint and computes the scenario that maximizes the minimal total slack. A positive value means that \(\hat x\) is robust-infeasible for this scenario.</li>
+<li><span class="tt">Robust::CCG::OptimalitySeparation</span> searches for the scenario with the largest second-stage cost. It runs only once \(\hat x\) has passed the feasibility check.</li>
+</ul>
+<p>Each adversarial problem is a min–max problem between two players: the adversary chooses the scenario, and the company then reacts with its best second-stage decision. Here the adversary's decisions are binary and the company's reaction is a mixed-integer linear program.</p>
+<h1 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_method"></a>
+The adversarial problems</h1>
+<p>The adversarial problems are solved by <span class="tt">Bilevel::MinMax::AugmentedLagrangian</span>, presented in <a class="el" href="lib_bilevel_augmented_lagrangian.html" title="Min-Max Problems with Binary Leaders via Augmented Lagrangian Dual and CCG">Min-Max Problems with Binary Leaders via Augmented Lagrangian Dual and CCG</a>. In short, the scenario \(u\) is removed from the second-stage constraints by giving the second stage a continuous copy \(z\) of \(u\) and charging a penalty \(\rho\) for each unit of difference between \(z\) and \(u\). The resulting problem is solved by an inner column-and-constraint generation. Its value is the true worst case only if the penalty is large enough, in which case it is called <em>exact</em>.</p>
+<ul>
+<li><b>Feasibility problem.</b> Every constraint of this problem has its own slack variable, with cost 1. From this structure, idol computes an exact penalty automatically, so no check of the penalty is needed and no additional optimizer is required.</li>
+<li><b>Optimality problem.</b> No exact penalty is known. The optimizer doubles the penalty until the copy \(z\) agrees with the scenario, then checks that the penalty is exact by solving one additional problem, in which the penalty becomes a variable. This problem contains SOS1 constraints and requires an optimizer that supports them, here Gurobi, given by <span class="tt">with_verification_optimizer</span>. Since the optimality problem is only solved for robust-feasible first-stage decisions, every scenario has a second-stage solution, and the check of the bilevel optimizer for scenarios without one is disabled with <span class="tt">with_follower_feasibility_check(false)</span>.</li>
+</ul>
+<h1 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_modes"></a>
+When the penalty is checked</h1>
+<p>Checking the penalty, i.e., solving the problem with SOS1 constraints, is the most expensive step of the method. The example solves the problem with three strategies, which differ only in when this check is performed. The penalty itself is always adjusted locally, by increasing it until the copy agrees with the scenario.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Strategy  </th><th class="markdownTableHeadNone">Configuration  </th><th class="markdownTableHeadNone">The penalty is checked  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Systematic  </td><td class="markdownTableBodyNone">default  </td><td class="markdownTableBodyNone">at every optimality separation  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Lazy  </td><td class="markdownTableBodyNone"><span class="tt">OptimalitySeparation::with_lazy_certification(true)</span>  </td><td class="markdownTableBodyNone">when no violated scenario is found with the current penalty  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Deferred  </td><td class="markdownTableBodyNone"><span class="tt">AugmentedLagrangian::with_penalty_verification(false)</span> and <span class="tt">OptimalitySeparation::with_deferred_certification(true)</span>  </td><td class="markdownTableBodyNone">for the best estimated incumbent, when the estimated gap closes  </td></tr>
+</table>
+<h2 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_bounds"></a>
+Certified and estimated upper bounds</h2>
+<p>Let \(\hat v\) denote the objective value of the master solution \(\hat x\), first-stage costs included, and \(W(\hat x)\) its true worst-case second-stage value. Three quantities must be distinguished.</p>
+<ul>
+<li>The exact value of an evaluated scenario: a lower bound on \(W(\hat x)\), used to decide whether the scenario violates the master solution.</li>
+<li>The penalized optimum: an <em>estimate</em> of \(W(\hat x)\), which may be too optimistic when the penalty is not exact.</li>
+<li>A certified bound, obtained from the check of the penalty: a valid upper bound on \(W(\hat x)\).</li>
+</ul>
+<p>CCG reports <span class="tt">Optimal</span> only when its <em>certified</em> upper bound meets its lower bound. Estimates are kept separately, in the estimated upper bound and its estimated incumbent, and are never reported as certified bounds.</p>
+<h2 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_lazy"></a>
+Lazy certification</h2>
+<p>With lazy certification, <span class="tt">OptimalitySeparation</span> passes the cutoff \(-(\hat v + \varepsilon)\) to its bilevel optimizer, where \(\varepsilon\) is the optimality tolerance. A scenario whose exact value exceeds the cutoff is added without checking the penalty. Otherwise, the penalty is checked at \(\hat x\): either the check certifies the worst-case value of \(\hat x\), or the penalty is increased and the search for a violated scenario resumes. This variant never uses an estimated bound, and the check concerns the current master solution.</p>
+<h2 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_deferred"></a>
+Deferred certification</h2>
+<p>Deferred certification follows the correction of Lefebvre and Subramanyam (2025). The optimality separation returns the exact value of a scenario and an estimate, without checking the penalty; the penalty is increased, as in their Algorithm 2, as soon as the copy deviates from the scenario during the inner column-and-constraint generation. CCG keeps the best estimate and its first-stage solution, the estimated incumbent, which need not be the current master solution. When the estimated upper bound meets the lower bound, right after a master problem is solved or after a separation, the estimated incumbent is certified by checking its penalty once. If the certified value is larger than the estimate, it replaces the estimate, the penalty of the next separations is increased to the value recovered by the check, and CCG continues with its existing master problem, scenarios and lower bound.</p>
+<p>The check is problem T of the correction, built over the follower decisions enumerated when the estimate was computed, for the first-stage decision of the estimated incumbent; the penalized problem is not solved again. When no violated scenario is found while the estimated gap is open, CCG first tries to solve its master problem more accurately, if its master strategy allows it (<a class="el" href="lib_robust_ccg_master.html" title="CCG (3/4): Solving the Master Problem Inexactly">CCG (3/4): Solving the Master Problem Inexactly</a>), and checks the penalty only otherwise.</p>
+<h2 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_convergence"></a>
+Finite convergence</h2>
+<p>Assume that the uncertainty set and the integer second-stage decisions are finite, and exact arithmetic.</p>
+<ol type="1">
+<li>Each separation is finite: the inner column-and-constraint generation enumerates finitely many integer second-stage decisions, and the penalty is doubled finitely many times, since any deviation of the copy is strictly worse once the penalty exceeds an exact one.</li>
+<li>Each iteration that adds a scenario adds one that violates the master solution by more than \(\varepsilon\). A scenario already in the master problem cannot be violated, so no scenario is added twice, and finitely many scenarios are added.</li>
+<li>Lazy certification: a failed check sets the penalty to the optimal penalty of the checked problem, which is exact for the current set of integer second-stage decisions; another failure requires this set to grow.</li>
+<li>Deferred certification: each certification either certifies the estimated incumbent or increases the penalty and replaces the estimate by a certified value. An estimate is certified at most once, and new estimates arise only from new separations, so finitely many certifications occur.</li>
+</ol>
+<p>In both variants, CCG stops without claiming optimality if no violated scenario is found while the certified bounds do not close the gap, e.g., because of the tolerances of a sub-problem.</p>
+<h2 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_fidelity"></a>
+Relation to the published method</h2>
+<ul>
+<li><b>Faithful.</b> The penalized problem, its solution by an inner column-and-constraint generation, the local increase of the penalty during the inner iterations (Algorithm 2 of the correction), problem T and its bound, and the deferred check of the estimated incumbent when the estimated gap closes (Section 5.2 of the correction).</li>
+<li><b>Extensions with a justification.</b> The follower decisions \(D\) are kept across separations, since any subset of follower decisions gives a valid problem T; T uses a single free penalty with SOS1 constraints, whose optimal value equals that of problem (15) of the correction; a scenario is added only if it violates the master solution, which preserves finiteness since no scenario is repeated; the penalty of the feasibility problem is deduced from its slack variables; and the lazy variant, with its convergence argument above.</li>
+<li><b>Assumptions.</b> Binary uncertainty, discrete follower decisions with finite bounds, a follower problem bounded below, and exact arithmetic. Combined with an inexact master problem, the argument above holds as long as the master strategy performs finitely many exploitations per set of scenarios, which is the case for <span class="tt">Robust::CCG::InexactMaster</span>.</li>
+</ul>
+<h2 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_master"></a>
+Master problem</h2>
+<p>The master problem is solved by Gurobi with <span class="tt">with_infeasible_or_unbounded_info(true)</span>. Without it, Gurobi may report that the master problem is infeasible or unbounded, without telling which, once every first-stage decision has been excluded, and robust infeasibility cannot be proved.</p>
+<h1 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_output"></a>
+Output</h1>
+<p>The example prints</p>
+<div class="fragment"><div class="line">Systematic certification</div>
+<div class="line">  status: Optimal (Proved), objective: 11, bound: 11, iterations: 3, scenarios: 3, deferred certifications: 0</div>
+<div class="line">  back-ups: x_0=1 x_1=0 x_2=1</div>
+<div class="line">Lazy certification</div>
+<div class="line">  status: Optimal (Proved), objective: 11, bound: 11, iterations: 3, scenarios: 3, deferred certifications: 0</div>
+<div class="line">  back-ups: x_0=1 x_1=0 x_2=1</div>
+<div class="line">Deferred certification</div>
+<div class="line">  status: Optimal (Proved), objective: 11, bound: 11, iterations: 3, scenarios: 3, deferred certifications: 1</div>
+<div class="line">  back-ups: x_0=1 x_1=0 x_2=1</div>
+</div><!-- fragment --><p>On this small instance, the feasibility problem already finds the scenarios that determine the optimum, so the three runs perform the same iterations; the deferred run checks the penalty once.</p>
+<h1 class="doxsection"><a class="anchor" id="example_robust_ccg_sub_code"></a>
+Code</h1>
+<div class="fragment"><div class="line"><span class="comment">//</span></div>
+<div class="line"><span class="comment">// Column-and-constraint generation for two-stage robust problems with binary uncertainty, following</span></div>
+<div class="line"><span class="comment">// Subramanyam (2022) with the correction of Lefebvre and Subramanyam (2025).</span></div>
+<div class="line"><span class="comment">//</span></div>
+<div class="line"><span class="comment">// The adversarial problems of CCG are zero-sum bilevel problems in which the uncertainty is the leader. With binary</span></div>
+<div class="line"><span class="comment">// uncertainty, they are solved by Bilevel::MinMax::AugmentedLagrangian, which penalizes a copy of the uncertainty in</span></div>
+<div class="line"><span class="comment">// the second-stage problem by rho ||z - u||_1 and solves the result by a nested CCG. The penalty rho must be exact</span></div>
+<div class="line"><span class="comment">// for the adversarial value to be exact; this example verifies it in two ways:</span></div>
+<div class="line"><span class="comment">//  1. at every adversarial problem, so that every upper bound of the outer CCG is proved;</span></div>
+<div class="line"><span class="comment">//  2. only at the end of the outer CCG (lazy certification), as recommended by the correction.</span></div>
+<div class="line"><span class="comment">//</span></div>
+<div class="line"><span class="comment">// References:</span></div>
+<div class="line"><span class="comment">//  - A. Subramanyam (2022). A Lagrangian dual method for two-stage robust optimization with binary uncertainties.</span></div>
+<div class="line"><span class="comment">//    Optimization and Engineering 23(4), 1831-1871.</span></div>
+<div class="line"><span class="comment">//  - H. Lefebvre and A. Subramanyam (2025). Correction to: A Lagrangian dual method for two-stage robust</span></div>
+<div class="line"><span class="comment">//    optimization with binary uncertainties. arXiv:2411.04307.</span></div>
+<div class="line"><span class="comment">//</span></div>
+<div class="line"><span class="preprocessor">#include &lt;iostream&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;memory&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;string&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &lt;vector&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/modeling.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/bilevel/modeling/Description.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/bilevel/optimizers/MinMaxAugmentedLagrangian/MinMax_AugmentedLagrangian.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/robust/modeling/Description.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/robust/optimizers/column-and-constraint-generation/ColumnAndConstraintGeneration.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/robust/optimizers/column-and-constraint-generation/Optimizers_ColumnAndConstraintGeneration.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/robust/optimizers/column-and-constraint-generation/separation/FeasibilitySeparation.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/robust/optimizers/column-and-constraint-generation/separation/OptimalitySeparation.h&quot;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h&quot;</span></div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">using namespace </span>idol;</div>
+<div class="line"></div>
+<div class="line"><span class="keyword">struct </span>Instance {</div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Env.html">Env</a> env;</div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Model.html">Model</a> model { env };</div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Model.html">Model</a> uncertainty_set { env };</div>
+<div class="line">    std::unique_ptr&lt;Robust::Description&gt; robust;</div>
+<div class="line">    <a class="code hl_class" href="classidol_1_1Bilevel_1_1Description.html">Bilevel::Description</a> stages { env };</div>
+<div class="line">    std::vector&lt;Var&gt; x;</div>
+<div class="line"> </div>
+<div class="line">    Instance() {</div>
+<div class="line"> </div>
+<div class="line">        std::vector&lt;Var&gt; u;</div>
+<div class="line">        std::vector&lt;Ctr&gt; demand;</div>
+<div class="line">        LinExpr&lt;Var&gt; n_emergencies, n_failures;</div>
+<div class="line"> </div>
+<div class="line">        <span class="keywordflow">for</span> (<span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> i = 0 ; i &lt; 3 ; ++i) {</div>
+<div class="line">            x.push_back(model.add_var(0, 1, Binary, 4, <span class="stringliteral">&quot;x_&quot;</span> + std::to_string(i)));</div>
+<div class="line">            u.push_back(uncertainty_set.add_var(0, 1, Binary, 0, <span class="stringliteral">&quot;u_&quot;</span> + std::to_string(i)));</div>
+<div class="line">            n_failures += u[i];</div>
+<div class="line"> </div>
+<div class="line">            <span class="comment">// Second-stage variables and constraints are declared as the lower level of the description.</span></div>
+<div class="line">            <span class="keyword">const</span> <span class="keyword">auto</span> y = model.add_var(0, 1, Binary, 3, <span class="stringliteral">&quot;y_&quot;</span> + std::to_string(i));</div>
+<div class="line">            stages.make_lower_level(y);</div>
+<div class="line">            n_emergencies += y;</div>
+<div class="line"> </div>
+<div class="line">            demand.push_back(model.add_ctr(x[i] + y &gt;= 0, <span class="stringliteral">&quot;demand_&quot;</span> + std::to_string(i)));</div>
+<div class="line">            stages.make_lower_level(demand[i]);</div>
+<div class="line">        }</div>
+<div class="line"> </div>
+<div class="line">        stages.make_lower_level(model.add_ctr(n_emergencies &lt;= 1, <span class="stringliteral">&quot;emergency_capacity&quot;</span>));</div>
+<div class="line">        uncertainty_set.add_ctr(n_failures &lt;= 2);</div>
+<div class="line"> </div>
+<div class="line">        <span class="comment">// The right-hand side of demand_i is u_i.</span></div>
+<div class="line">        robust = std::make_unique&lt;Robust::Description&gt;(uncertainty_set);</div>
+<div class="line">        <span class="keywordflow">for</span> (<span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> i = 0 ; i &lt; 3 ; ++i) {</div>
+<div class="line">            robust-&gt;set_uncertain_rhs(demand[i], u[i]);</div>
+<div class="line">        }</div>
+<div class="line"> </div>
+<div class="line">    }</div>
+<div class="line">};</div>
+<div class="line"></div>
+<div class="line"><span class="keyword">enum class</span> Certification { Systematic, <a class="code hl_class" href="classidol_1_1Lazy.html">Lazy</a>, Deferred };</div>
+<div class="line"></div>
+<div class="line"><a class="code hl_class" href="classidol_1_1Robust_1_1ColumnAndConstraintGeneration.html">Robust::ColumnAndConstraintGeneration</a> make_ccg(<span class="keyword">const</span> Instance&amp; t_instance, Certification t_certification) {</div>
+<div class="line"> </div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span> feasibility_solver = <a class="code hl_class" href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html">Bilevel::MinMax::AugmentedLagrangian</a>()</div>
+<div class="line">            .<a class="code hl_function" href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a25509c566cf15e2e5c79dc5dc5efbfbf">with_master_optimizer</a>(<a class="code hl_class" href="classidol_1_1Gurobi.html">Gurobi</a>())</div>
+<div class="line">            .<a class="code hl_function" href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a1aef7938d4195d2ca71d8d8ebc86939a">with_sub_problem_optimizer</a>(<a class="code hl_class" href="classidol_1_1Gurobi.html">Gurobi</a>())</div>
+<div class="line">            .<a class="code hl_function" href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a5abb290908eedfb98375301cd62c6167">with_follower_feasibility_check</a>(<span class="keyword">false</span>);</div>
+<div class="line"> </div>
+<div class="line">    <span class="keyword">auto</span> optimality_solver = <a class="code hl_class" href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html">Bilevel::MinMax::AugmentedLagrangian</a>()</div>
+<div class="line">            .<a class="code hl_function" href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a25509c566cf15e2e5c79dc5dc5efbfbf">with_master_optimizer</a>(<a class="code hl_class" href="classidol_1_1Gurobi.html">Gurobi</a>())</div>
+<div class="line">            .<a class="code hl_function" href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a1aef7938d4195d2ca71d8d8ebc86939a">with_sub_problem_optimizer</a>(<a class="code hl_class" href="classidol_1_1Gurobi.html">Gurobi</a>())</div>
+<div class="line">            .<a class="code hl_function" href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a157201fa64eaddd0283c91c460785208">with_verification_optimizer</a>(<a class="code hl_class" href="classidol_1_1Gurobi.html">Gurobi</a>())</div>
+<div class="line">            .<a class="code hl_function" href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a5abb290908eedfb98375301cd62c6167">with_follower_feasibility_check</a>(<span class="keyword">false</span>);</div>
+<div class="line"> </div>
+<div class="line">    <span class="keyword">auto</span> optimality_separation = <a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1OptimalitySeparation.html">Robust::CCG::OptimalitySeparation</a>();</div>
+<div class="line">    <span class="keywordflow">if</span> (t_certification == Certification::Lazy) {</div>
+<div class="line">        optimality_separation.with_lazy_certification(<span class="keyword">true</span>);</div>
+<div class="line">    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (t_certification == Certification::Deferred) {</div>
+<div class="line">        optimality_solver.with_penalty_verification(<span class="keyword">false</span>);</div>
+<div class="line">        optimality_separation.with_deferred_certification(<span class="keyword">true</span>);</div>
+<div class="line">    }</div>
+<div class="line">    optimality_separation.with_bilevel_optimizer(optimality_solver);</div>
+<div class="line"> </div>
+<div class="line">    <span class="keyword">auto</span> ccg = <a class="code hl_class" href="classidol_1_1Robust_1_1ColumnAndConstraintGeneration.html">Robust::ColumnAndConstraintGeneration</a>(*t_instance.robust, t_instance.stages);</div>
+<div class="line"> </div>
+<div class="line">    <span class="comment">// The master problem must distinguish infeasibility from unboundedness to prove robust infeasibility.</span></div>
+<div class="line">    ccg.with_master_optimizer(<a class="code hl_class" href="classidol_1_1Gurobi.html">Gurobi</a>().with_infeasible_or_unbounded_info(<span class="keyword">true</span>));</div>
+<div class="line"> </div>
+<div class="line">    ccg.add_separation(<a class="code hl_class" href="classidol_1_1Robust_1_1CCG_1_1FeasibilitySeparation.html">Robust::CCG::FeasibilitySeparation</a>()</div>
+<div class="line">                               .with_bilevel_optimizer(feasibility_solver)</div>
+<div class="line">                               .with_lazy_certification(t_certification == Certification::Lazy));</div>
+<div class="line"> </div>
+<div class="line">    ccg.add_separation(optimality_separation);</div>
+<div class="line"> </div>
+<div class="line">    <span class="keywordflow">return</span> ccg;</div>
+<div class="line">}</div>
+<div class="line"> </div>
+<div class="line"><span class="keywordtype">void</span> solve_and_print(<span class="keyword">const</span> std::string&amp; t_title, Certification t_certification) {</div>
+<div class="line"> </div>
+<div class="line">    Instance instance;</div>
+<div class="line">    instance.model.use(make_ccg(instance, t_certification));</div>
+<div class="line">    instance.model.optimize();</div>
+<div class="line"> </div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span>&amp; model = instance.model;</div>
+<div class="line">    <span class="keyword">const</span> <span class="keyword">auto</span>&amp; ccg = model.optimizer().as&lt;<a class="code hl_class" href="classidol_1_1Optimizers_1_1Robust_1_1ColumnAndConstraintGeneration.html">Optimizers::Robust::ColumnAndConstraintGeneration</a>&gt;();</div>
+<div class="line"> </div>
+<div class="line">    std::cout &lt;&lt; t_title &lt;&lt; std::endl;</div>
+<div class="line">    std::cout &lt;&lt; <span class="stringliteral">&quot;  status: &quot;</span> &lt;&lt; model.get_status() &lt;&lt; <span class="stringliteral">&quot; (&quot;</span> &lt;&lt; model.get_reason() &lt;&lt; <span class="stringliteral">&quot;)&quot;</span></div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;, objective: &quot;</span> &lt;&lt; model.get_best_obj() &lt;&lt; <span class="stringliteral">&quot;, bound: &quot;</span> &lt;&lt; model.get_best_bound()</div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;, iterations: &quot;</span> &lt;&lt; ccg.get_n_iterations() &lt;&lt; <span class="stringliteral">&quot;, scenarios: &quot;</span> &lt;&lt; ccg.get_n_scenarios()</div>
+<div class="line">              &lt;&lt; <span class="stringliteral">&quot;, deferred certifications: &quot;</span> &lt;&lt; ccg.get_n_certifications() &lt;&lt; std::endl;</div>
+<div class="line">    std::cout &lt;&lt; <span class="stringliteral">&quot;  back-ups:&quot;</span>;</div>
+<div class="line">    <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; var : instance.x) {</div>
+<div class="line">        std::cout &lt;&lt; <span class="stringliteral">&quot; &quot;</span> &lt;&lt; var.name() &lt;&lt; <span class="stringliteral">&quot;=&quot;</span> &lt;&lt; model.get_var_primal(var);</div>
+<div class="line">    }</div>
+<div class="line">    std::cout &lt;&lt; std::endl;</div>
+<div class="line"> </div>
+<div class="line">}</div>
+<div class="line"> </div>
+<div class="line"><span class="keywordtype">int</span> main() {</div>
+<div class="line"> </div>
+<div class="line">    solve_and_print(<span class="stringliteral">&quot;Systematic certification&quot;</span>, Certification::Systematic);</div>
+<div class="line">    solve_and_print(<span class="stringliteral">&quot;Lazy certification&quot;</span>, Certification::Lazy);</div>
+<div class="line">    solve_and_print(<span class="stringliteral">&quot;Deferred certification&quot;</span>, Certification::Deferred);</div>
+<div class="line"> </div>
+<div class="line">    <span class="keywordflow">return</span> 0;</div>
+<div class="line">}</div>
+<div class="ttc" id="aclassidol_1_1Bilevel_1_1Description_html"><div class="ttname"><a href="classidol_1_1Bilevel_1_1Description.html">idol::Bilevel::Description</a></div><div class="ttdef"><b>Definition</b> <a href="bilevel_2modeling_2Description_8h_source.html#l00019">Description.h:19</a></div></div>
+<div class="ttc" id="aclassidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian_html"><div class="ttname"><a href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html">idol::Bilevel::MinMax::AugmentedLagrangian</a></div><div class="ttdef"><b>Definition</b> <a href="MinMax__AugmentedLagrangian_8h_source.html#l00056">MinMax_AugmentedLagrangian.h:58</a></div></div>
+<div class="ttc" id="aclassidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian_html_a157201fa64eaddd0283c91c460785208"><div class="ttname"><a href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a157201fa64eaddd0283c91c460785208">idol::Bilevel::MinMax::AugmentedLagrangian::with_verification_optimizer</a></div><div class="ttdeci">AugmentedLagrangian &amp; with_verification_optimizer(const OptimizerFactory &amp;t_optimizer)</div></div>
+<div class="ttc" id="aclassidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian_html_a1aef7938d4195d2ca71d8d8ebc86939a"><div class="ttname"><a href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a1aef7938d4195d2ca71d8d8ebc86939a">idol::Bilevel::MinMax::AugmentedLagrangian::with_sub_problem_optimizer</a></div><div class="ttdeci">AugmentedLagrangian &amp; with_sub_problem_optimizer(const OptimizerFactory &amp;t_optimizer)</div></div>
+<div class="ttc" id="aclassidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian_html_a25509c566cf15e2e5c79dc5dc5efbfbf"><div class="ttname"><a href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a25509c566cf15e2e5c79dc5dc5efbfbf">idol::Bilevel::MinMax::AugmentedLagrangian::with_master_optimizer</a></div><div class="ttdeci">AugmentedLagrangian &amp; with_master_optimizer(const OptimizerFactory &amp;t_optimizer)</div></div>
+<div class="ttc" id="aclassidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian_html_a5abb290908eedfb98375301cd62c6167"><div class="ttname"><a href="classidol_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html#a5abb290908eedfb98375301cd62c6167">idol::Bilevel::MinMax::AugmentedLagrangian::with_follower_feasibility_check</a></div><div class="ttdeci">AugmentedLagrangian &amp; with_follower_feasibility_check(bool t_value)</div></div>
+<div class="ttc" id="aclassidol_1_1Env_html"><div class="ttname"><a href="classidol_1_1Env.html">idol::Env</a></div><div class="ttdef"><b>Definition</b> <a href="Env_8h_source.html#l00217">Env.h:217</a></div></div>
+<div class="ttc" id="aclassidol_1_1Gurobi_html"><div class="ttname"><a href="classidol_1_1Gurobi.html">idol::Gurobi</a></div><div class="ttdef"><b>Definition</b> <a href="Gurobi_8h_source.html#l00021">Gurobi.h:21</a></div></div>
+<div class="ttc" id="aclassidol_1_1Lazy_html"><div class="ttname"><a href="classidol_1_1Lazy.html">idol::Lazy</a></div><div class="ttdef"><b>Definition</b> <a href="OptimizerWithLazyUpdates_8h_source.html#l00026">OptimizerWithLazyUpdates.h:26</a></div></div>
+<div class="ttc" id="aclassidol_1_1Model_html"><div class="ttname"><a href="classidol_1_1Model.html">idol::Model</a></div><div class="ttdef"><b>Definition</b> <a href="Model_8h_source.html#l00055">Model.h:55</a></div></div>
+<div class="ttc" id="aclassidol_1_1Optimizers_1_1Robust_1_1ColumnAndConstraintGeneration_html"><div class="ttname"><a href="classidol_1_1Optimizers_1_1Robust_1_1ColumnAndConstraintGeneration.html">idol::Optimizers::Robust::ColumnAndConstraintGeneration</a></div><div class="ttdef"><b>Definition</b> <a href="Optimizers__ColumnAndConstraintGeneration_8h_source.html#l00021">Optimizers_ColumnAndConstraintGeneration.h:21</a></div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1FeasibilitySeparation_html"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1FeasibilitySeparation.html">idol::Robust::CCG::FeasibilitySeparation</a></div><div class="ttdef"><b>Definition</b> <a href="FeasibilitySeparation_8h_source.html#l00017">FeasibilitySeparation.h:17</a></div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1CCG_1_1OptimalitySeparation_html"><div class="ttname"><a href="classidol_1_1Robust_1_1CCG_1_1OptimalitySeparation.html">idol::Robust::CCG::OptimalitySeparation</a></div><div class="ttdef"><b>Definition</b> <a href="OptimalitySeparation_8h_source.html#l00015">OptimalitySeparation.h:15</a></div></div>
+<div class="ttc" id="aclassidol_1_1Robust_1_1ColumnAndConstraintGeneration_html"><div class="ttname"><a href="classidol_1_1Robust_1_1ColumnAndConstraintGeneration.html">idol::Robust::ColumnAndConstraintGeneration</a></div><div class="ttdef"><b>Definition</b> <a href="ColumnAndConstraintGeneration_8h_source.html#l00019">ColumnAndConstraintGeneration.h:19</a></div></div>
+</div><!-- fragment --> </div></div><!-- contents -->
+</div><!-- PageDoc -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

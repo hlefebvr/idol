@@ -1,0 +1,744 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Robust::CCG::CVCCGSeparation Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.querySelector('#cli .terminal-code');
+        if (!terminal || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        const commands = [
+            [
+                '$ idol_cl milp solve model.mps \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60 \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-SOS1 \\',
+                '  --milp-solver SCIP \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm CCG \\',
+                '  --separation D-MILP \\',
+                '  --separation-type unified \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm MibS \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-BigM \\',
+                '  --bound-provider bounds.txt \\',
+                '  --solver HiGHS'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm SICG \\',
+                '  --separation D-KKT-SOS1 \\',
+                '  --complete-recourse \\',
+                '  --time-limit 120'
+            ].join('\n')
+        ];
+        const tokenPattern = /(\$|idol_cl|--[a-z-]+|HiGHS|SCIP|MibS|KKT-SOS1|KKT-BigM|CCG|SICG|D-MILP|D-KKT-SOS1|unified|\b(?:60|120|4)\b)/g;
+        const values = new Set(['HiGHS', 'SCIP', 'MibS', 'KKT-SOS1', 'KKT-BigM', 'CCG', 'SICG', 'D-MILP', 'D-KKT-SOS1', 'unified', '60', '120', '4']);
+        const parts = commands.map(command => command.split(tokenPattern).filter(Boolean).map(text => ({
+            text,
+            className: text === '$' ? 'term-prompt'
+                : text === 'idol_cl' ? 'term-command'
+                : text.startsWith('--') ? 'term-option'
+                : values.has(text) ? 'term-value' : ''
+        })));
+        let current = 0;
+        let visible = 0;
+        let deleting = false;
+        function render() {
+            terminal.replaceChildren();
+            let remaining = visible;
+            for (const part of parts[current]) {
+                if (remaining <= 0) break;
+                const slice = part.text.slice(0, remaining);
+                const node = part.className ? document.createElement('span') : document.createTextNode(slice);
+                if (part.className) {
+                    node.className = part.className;
+                    node.textContent = slice;
+                }
+                terminal.appendChild(node);
+                remaining -= slice.length;
+            }
+        }
+        function tick() {
+            const length = commands[current].length;
+            if (deleting) {
+                visible = Math.max(0, visible - 4);
+                render();
+                if (visible === 0) {
+                    current = (current + 1) % commands.length;
+                    deleting = false;
+                    window.setTimeout(tick, 120);
+                } else {
+                    window.setTimeout(tick, 12);
+                }
+                return;
+            }
+            visible = Math.min(length, visible + 1);
+            render();
+            if (visible === length) {
+                window.setTimeout(() => {
+                    deleting = true;
+                    tick();
+                }, 4500);
+            } else {
+                window.setTimeout(tick, 30);
+            }
+        }
+        render();
+        window.setTimeout(tick, 80);
+    });
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Robust</b></li><li class="navelem"><b>CCG</b></li><li class="navelem"><a href="classidol_1_1Robust_1_1CCG_1_1CVCCGSeparation.html">CVCCGSeparation</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="#pro-methods">Protected Methods</a> &#124;
+<a href="classidol_1_1Robust_1_1CCG_1_1CVCCGSeparation-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Robust::CCG::CVCCGSeparation Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="CVCCGSeparation_8h_source.html">idol/robust/optimizers/column-and-constraint-generation/separation/CVCCGSeparation.h</a>&gt;</code></p>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock"><p>Exact outer separation by CVCCG at the current first-stage decision. Requires complete recourse, no uncertain matrix coefficients, and integer first-stage decisions. The fixed-decision max-min relaxation equals the original worst-case recourse value. </p>
+
+<p class="definition">Definition at line <a class="el" href="CVCCGSeparation_8h_source.html#l00015">15</a> of file <a class="el" href="CVCCGSeparation_8h_source.html">CVCCGSeparation.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:a50738d3c3d5275180463faac91ef13a0" id="r_a50738d3c3d5275180463faac91ef13a0"><td class="memItemLeft"><a id="a50738d3c3d5275180463faac91ef13a0" name="a50738d3c3d5275180463faac91ef13a0"></a>
+&#160;</td><td class="memItemRight"><b>CVCCGSeparation</b> (const CVCCGSeparation &amp;t_src)</td></tr>
+<tr class="memitem:a9e6636872f0a49b6d1e58b94e1c8294f" id="r_a9e6636872f0a49b6d1e58b94e1c8294f"><td class="memItemLeft"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html">Separation</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a9e6636872f0a49b6d1e58b94e1c8294f">clone</a> () const override</td></tr>
+<tr class="memitem:aa2b5d722db5f8680bde0f935fe86eafb" id="r_aa2b5d722db5f8680bde0f935fe86eafb"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#aa2b5d722db5f8680bde0f935fe86eafb">certifies_optimality</a> () const override</td></tr>
+<tr class="memitem:a8e2ed21bcf554c434b602f7b8effd201" id="r_a8e2ed21bcf554c434b602f7b8effd201"><td class="memItemLeft"><a id="a8e2ed21bcf554c434b602f7b8effd201" name="a8e2ed21bcf554c434b602f7b8effd201"></a>
+CVCCGSeparation &amp;&#160;</td><td class="memItemRight"><b>with_master_optimizer</b> (const <a class="el" href="classidol_1_1OptimizerFactory.html">OptimizerFactory</a> &amp;t_optimizer)</td></tr>
+<tr class="memitem:af3f6d731e23a108c53b2f77aaf35e10b" id="r_af3f6d731e23a108c53b2f77aaf35e10b"><td class="memItemLeft"><a id="af3f6d731e23a108c53b2f77aaf35e10b" name="af3f6d731e23a108c53b2f77aaf35e10b"></a>
+CVCCGSeparation &amp;&#160;</td><td class="memItemRight"><b>with_deterministic_optimizer</b> (const <a class="el" href="classidol_1_1OptimizerFactory.html">OptimizerFactory</a> &amp;t_optimizer)</td></tr>
+<tr class="memitem:a0df512de396adfdabd4d937e09bc118f" id="r_a0df512de396adfdabd4d937e09bc118f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html#a0df512de396adfdabd4d937e09bc118f">with_uncertainty_var_type</a> (VarType t_type)</td></tr>
+<tr class="memitem:a6ab2d01b5a0f3f9fb4144a9a5287319c" id="r_a6ab2d01b5a0f3f9fb4144a9a5287319c"><td class="memItemLeft">auto&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html#a6ab2d01b5a0f3f9fb4144a9a5287319c">scenarios</a> () const</td></tr>
+<tr class="memitem:a94c321c9ef0baf14bd21e2c4a326f488" id="r_a94c321c9ef0baf14bd21e2c4a326f488"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html#a94c321c9ef0baf14bd21e2c4a326f488">is_inner</a> () const</td></tr>
+<tr class="memitem:a5f87cdc5e450c30a5819c3a360f67a20" id="r_a5f87cdc5e450c30a5819c3a360f67a20"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html#a5f87cdc5e450c30a5819c3a360f67a20">checks_feasibility</a> () const</td></tr>
+<tr class="memitem:a531499b84426fb4a402065622ce6a4fa" id="r_a531499b84426fb4a402065622ce6a4fa"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html#a531499b84426fb4a402065622ce6a4fa">requires_feasibility_certificate</a> () const</td></tr>
+<tr class="memitem:ad84cd5568e86024f07a5ce7c7a85d692" id="r_ad84cd5568e86024f07a5ce7c7a85d692"><td class="memItemLeft"><a id="ad84cd5568e86024f07a5ce7c7a85d692" name="ad84cd5568e86024f07a5ce7c7a85d692"></a>
+virtual std::pair&lt; <a class="el" href="classidol_1_1Model.html">idol::Model</a>, <a class="el" href="classidol_1_1Bilevel_1_1Description.html">idol::Bilevel::Description</a> &gt;&#160;</td><td class="memItemRight"><b>build_separation_problem</b> ()</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Methods</h2></td></tr>
+<tr class="memitem:a282804f5e73d56222936d670d4702d1a" id="r_a282804f5e73d56222936d670d4702d1a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a282804f5e73d56222936d670d4702d1a">operator()</a> () override</td></tr>
+<tr class="memitem:aa6cdc9b42c3cadf3ff13400357583781" id="r_aa6cdc9b42c3cadf3ff13400357583781"><td class="memItemLeft">VarType&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html#aa6cdc9b42c3cadf3ff13400357583781">uncertainty_var_type</a> (VarType t_original) const</td></tr>
+<tr class="memitem:ae0e1e07bdaf3d2360a51eb2863acb333" id="r_ae0e1e07bdaf3d2360a51eb2863acb333"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html#ae0e1e07bdaf3d2360a51eb2863acb333">initialize</a> ()</td></tr>
+<tr class="memitem:accf0a7743c685bd5240058ea079aacd0" id="r_accf0a7743c685bd5240058ea079aacd0"><td class="memItemLeft"><a id="accf0a7743c685bd5240058ea079aacd0" name="accf0a7743c685bd5240058ea079aacd0"></a>
+void&#160;</td><td class="memItemRight"><b>submit_upper_bound</b> (double t_value)</td></tr>
+<tr class="memitem:a53d7f118ef32adaed50154cea77cfb6d" id="r_a53d7f118ef32adaed50154cea77cfb6d"><td class="memItemLeft"><a id="a53d7f118ef32adaed50154cea77cfb6d" name="a53d7f118ef32adaed50154cea77cfb6d"></a>
+void&#160;</td><td class="memItemRight"><b>submit_estimated_upper_bound</b> (double t_value)</td></tr>
+<tr class="memitem:a647e55a0766849ad2786ace39a7c4640" id="r_a647e55a0766849ad2786ace39a7c4640"><td class="memItemLeft"><a id="a647e55a0766849ad2786ace39a7c4640" name="a647e55a0766849ad2786ace39a7c4640"></a>
+virtual <a class="el" href="structidol_1_1Robust_1_1CCG_1_1Separation_1_1Certification.html">Certification</a>&#160;</td><td class="memItemRight"><b>certify_best_estimate</b> ()</td></tr>
+<tr class="memitem:ac9b3fdcddcd2b7c3ef1f9e9e9a8a3941" id="r_ac9b3fdcddcd2b7c3ef1f9e9e9a8a3941"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html#ac9b3fdcddcd2b7c3ef1f9e9e9a8a3941">add_scenario</a> (PrimalPoint t_scenario)</td></tr>
+<tr class="memitem:a295c749640980153e345ee500f85aaaf" id="r_a295c749640980153e345ee500f85aaaf"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html#a295c749640980153e345ee500f85aaaf">notify_master_updated</a> ()</td></tr>
+<tr class="memitem:ae0044705b584aab630e8ea1c0c460052" id="r_ae0044705b584aab630e8ea1c0c460052"><td class="memItemLeft"><a id="ae0044705b584aab630e8ea1c0c460052" name="ae0044705b584aab630e8ea1c0c460052"></a>
+<a class="el" href="classidol_1_1Robust_1_1CCG_1_1ScenarioStrategy.html">idol::Robust::CCG::ScenarioStrategy</a> &amp;&#160;</td><td class="memItemRight"><b>get_scenario_strategy</b> () const</td></tr>
+<tr class="memitem:a5dfda459ea532756e7114a886c94bd52" id="r_a5dfda459ea532756e7114a886c94bd52"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html#a5dfda459ea532756e7114a886c94bd52">clear_scenarios</a> ()</td></tr>
+<tr class="memitem:acede98c5a94055690ff1ca1c492d5dea" id="r_acede98c5a94055690ff1ca1c492d5dea"><td class="memItemLeft"><a id="acede98c5a94055690ff1ca1c492d5dea" name="acede98c5a94055690ff1ca1c492d5dea"></a>
+void&#160;</td><td class="memItemRight"><b>terminate</b> ()</td></tr>
+<tr class="memitem:ac94a680b5dd5153dc8321480bec8ea47" id="r_ac94a680b5dd5153dc8321480bec8ea47"><td class="memItemLeft"><a id="ac94a680b5dd5153dc8321480bec8ea47" name="ac94a680b5dd5153dc8321480bec8ea47"></a>
+void&#160;</td><td class="memItemRight"><b>set_status</b> (SolutionStatus t_status, SolutionReason t_reason)</td></tr>
+<tr class="memitem:a7c7187db940b6e3652d078a21b70a45c" id="r_a7c7187db940b6e3652d078a21b70a45c"><td class="memItemLeft"><a id="a7c7187db940b6e3652d078a21b70a45c" name="a7c7187db940b6e3652d078a21b70a45c"></a>
+const PrimalPoint &amp;&#160;</td><td class="memItemRight"><b>get_master_solution</b> () const</td></tr>
+<tr class="memitem:a1a5e610e3f55e48650b2cfa7739ab5d8" id="r_a1a5e610e3f55e48650b2cfa7739ab5d8"><td class="memItemLeft"><a id="a1a5e610e3f55e48650b2cfa7739ab5d8" name="a1a5e610e3f55e48650b2cfa7739ab5d8"></a>
+<a class="el" href="classidol_1_1Env.html">Env</a> &amp;&#160;</td><td class="memItemRight"><b>get_env</b> () const</td></tr>
+<tr class="memitem:adccebc4fd8bafb1a62397f6202a892b1" id="r_adccebc4fd8bafb1a62397f6202a892b1"><td class="memItemLeft">const <a class="el" href="classidol_1_1Optimizers_1_1Robust_1_1ColumnAndConstraintGeneration.html">idol::Optimizers::Robust::ColumnAndConstraintGeneration</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html#adccebc4fd8bafb1a62397f6202a892b1">get_parent</a> () const</td></tr>
+<tr class="memitem:a755b90395d25d7644856b99d831f0fcf" id="r_a755b90395d25d7644856b99d831f0fcf"><td class="memItemLeft"><a id="a755b90395d25d7644856b99d831f0fcf" name="a755b90395d25d7644856b99d831f0fcf"></a>
+const <a class="el" href="classidol_1_1Robust_1_1Description.html">idol::Robust::Description</a> &amp;&#160;</td><td class="memItemRight"><b>get_robust_description</b> () const</td></tr>
+<tr class="memitem:a0e53ca5665c754ce1b36aeb6f969dd4e" id="r_a0e53ca5665c754ce1b36aeb6f969dd4e"><td class="memItemLeft"><a id="a0e53ca5665c754ce1b36aeb6f969dd4e" name="a0e53ca5665c754ce1b36aeb6f969dd4e"></a>
+const <a class="el" href="classidol_1_1Bilevel_1_1Description.html">idol::Bilevel::Description</a> &amp;&#160;</td><td class="memItemRight"><b>get_bilevel_description</b> () const</td></tr>
+<tr class="memitem:a311339088ff52598146a474b4f89c45a" id="r_a311339088ff52598146a474b4f89c45a"><td class="memItemLeft"><a id="a311339088ff52598146a474b4f89c45a" name="a311339088ff52598146a474b4f89c45a"></a>
+const <a class="el" href="classidol_1_1CCG_1_1Formulation.html">idol::CCG::Formulation</a> &amp;&#160;</td><td class="memItemRight"><b>get_formulation</b> () const</td></tr>
+</table>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="ac9b3fdcddcd2b7c3ef1f9e9e9a8a3941" name="ac9b3fdcddcd2b7c3ef1f9e9e9a8a3941"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac9b3fdcddcd2b7c3ef1f9e9e9a8a3941">&#9670;&#160;</a></span>add_scenario()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Robust::CCG::Separation::add_scenario </td>
+          <td>(</td>
+          <td class="paramtype">PrimalPoint</td>          <td class="paramname"><span class="paramname"><em>t_scenario</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html#l00059">59</a> of file <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html">Separation.h</a>.</p>
+
+</div>
+</div>
+<a id="aa2b5d722db5f8680bde0f935fe86eafb" name="aa2b5d722db5f8680bde0f935fe86eafb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa2b5d722db5f8680bde0f935fe86eafb">&#9670;&#160;</a></span>certifies_optimality()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Robust::CCG::CVCCGSeparation::certifies_optimality </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html">idol::Robust::CCG::Separation</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="CVCCGSeparation_8h_source.html#l00022">22</a> of file <a class="el" href="CVCCGSeparation_8h_source.html">CVCCGSeparation.h</a>.</p>
+
+</div>
+</div>
+<a id="a5f87cdc5e450c30a5819c3a360f67a20" name="a5f87cdc5e450c30a5819c3a360f67a20"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5f87cdc5e450c30a5819c3a360f67a20">&#9670;&#160;</a></span>checks_feasibility()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool idol::Robust::CCG::Separation::checks_feasibility </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html#l00092">92</a> of file <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html">Separation.h</a>.</p>
+
+</div>
+</div>
+<a id="a5dfda459ea532756e7114a886c94bd52" name="a5dfda459ea532756e7114a886c94bd52"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5dfda459ea532756e7114a886c94bd52">&#9670;&#160;</a></span>clear_scenarios()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Robust::CCG::Separation::clear_scenarios </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html#l00063">63</a> of file <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html">Separation.h</a>.</p>
+
+</div>
+</div>
+<a id="a9e6636872f0a49b6d1e58b94e1c8294f" name="a9e6636872f0a49b6d1e58b94e1c8294f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9e6636872f0a49b6d1e58b94e1c8294f">&#9670;&#160;</a></span>clone()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html">Separation</a> * idol::Robust::CCG::CVCCGSeparation::clone </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html">idol::Robust::CCG::Separation</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="CVCCGSeparation_8h_source.html#l00021">21</a> of file <a class="el" href="CVCCGSeparation_8h_source.html">CVCCGSeparation.h</a>.</p>
+
+</div>
+</div>
+<a id="adccebc4fd8bafb1a62397f6202a892b1" name="adccebc4fd8bafb1a62397f6202a892b1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adccebc4fd8bafb1a62397f6202a892b1">&#9670;&#160;</a></span>get_parent()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Optimizers_1_1Robust_1_1ColumnAndConstraintGeneration.html">idol::Optimizers::Robust::ColumnAndConstraintGeneration</a> &amp; idol::Robust::CCG::Separation::get_parent </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html#l00069">69</a> of file <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html">Separation.h</a>.</p>
+
+</div>
+</div>
+<a id="ae0e1e07bdaf3d2360a51eb2863acb333" name="ae0e1e07bdaf3d2360a51eb2863acb333"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae0e1e07bdaf3d2360a51eb2863acb333">&#9670;&#160;</a></span>initialize()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Robust::CCG::Separation::initialize </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented in <a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersSeparation.html#a87e4ffb5885e88d632cd27ca66ad9d64">idol::Robust::CCG::BendersSeparation</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html#l00047">47</a> of file <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html">Separation.h</a>.</p>
+
+</div>
+</div>
+<a id="a94c321c9ef0baf14bd21e2c4a326f488" name="a94c321c9ef0baf14bd21e2c4a326f488"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a94c321c9ef0baf14bd21e2c4a326f488">&#9670;&#160;</a></span>is_inner()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool idol::Robust::CCG::Separation::is_inner </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented in <a class="el" href="classidol_1_1Robust_1_1CCG_1_1BendersSeparation.html#a1b13fad61ec1a39809b46554867cc99b">idol::Robust::CCG::BendersSeparation</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html#l00087">87</a> of file <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html">Separation.h</a>.</p>
+
+</div>
+</div>
+<a id="a295c749640980153e345ee500f85aaaf" name="a295c749640980153e345ee500f85aaaf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a295c749640980153e345ee500f85aaaf">&#9670;&#160;</a></span>notify_master_updated()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Robust::CCG::Separation::notify_master_updated </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html#l00061">61</a> of file <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html">Separation.h</a>.</p>
+
+</div>
+</div>
+<a id="a282804f5e73d56222936d670d4702d1a" name="a282804f5e73d56222936d670d4702d1a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a282804f5e73d56222936d670d4702d1a">&#9670;&#160;</a></span>operator()()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Robust::CCG::CVCCGSeparation::operator() </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Robust_1_1CCG_1_1Separation.html">idol::Robust::CCG::Separation</a>.</p>
+
+</div>
+</div>
+<a id="a531499b84426fb4a402065622ce6a4fa" name="a531499b84426fb4a402065622ce6a4fa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a531499b84426fb4a402065622ce6a4fa">&#9670;&#160;</a></span>requires_feasibility_certificate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool idol::Robust::CCG::Separation::requires_feasibility_certificate </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html#l00095">95</a> of file <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html">Separation.h</a>.</p>
+
+</div>
+</div>
+<a id="a6ab2d01b5a0f3f9fb4144a9a5287319c" name="a6ab2d01b5a0f3f9fb4144a9a5287319c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6ab2d01b5a0f3f9fb4144a9a5287319c">&#9670;&#160;</a></span>scenarios()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">auto idol::Robust::CCG::Separation::scenarios </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html#l00080">80</a> of file <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html">Separation.h</a>.</p>
+
+</div>
+</div>
+<a id="aa6cdc9b42c3cadf3ff13400357583781" name="aa6cdc9b42c3cadf3ff13400357583781"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa6cdc9b42c3cadf3ff13400357583781">&#9670;&#160;</a></span>uncertainty_var_type()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">VarType idol::Robust::CCG::Separation::uncertainty_var_type </td>
+          <td>(</td>
+          <td class="paramtype">VarType</td>          <td class="paramname"><span class="paramname"><em>t_original</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html#l00042">42</a> of file <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html">Separation.h</a>.</p>
+
+</div>
+</div>
+<a id="a0df512de396adfdabd4d937e09bc118f" name="a0df512de396adfdabd4d937e09bc118f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0df512de396adfdabd4d937e09bc118f">&#9670;&#160;</a></span>with_uncertainty_var_type()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Robust::CCG::Separation::with_uncertainty_var_type </td>
+          <td>(</td>
+          <td class="paramtype">VarType</td>          <td class="paramname"><span class="paramname"><em>t_type</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Chooses a local uncertainty representation. The caller must certify that it preserves worst-case separation values for the problem class. </p>
+
+<p class="definition">Definition at line <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html#l00078">78</a> of file <a class="el" href="column-and-constraint-generation_2separation_2Separation_8h_source.html">Separation.h</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

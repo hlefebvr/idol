@@ -1,0 +1,1285 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.querySelector('#cli .terminal-code');
+        if (!terminal || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        const commands = [
+            [
+                '$ idol_cl milp solve model.mps \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60 \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-SOS1 \\',
+                '  --milp-solver SCIP \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm CCG \\',
+                '  --separation D-MILP \\',
+                '  --separation-type unified \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm MibS \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-BigM \\',
+                '  --bound-provider bounds.txt \\',
+                '  --solver HiGHS'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm SICG \\',
+                '  --separation D-KKT-SOS1 \\',
+                '  --complete-recourse \\',
+                '  --time-limit 120'
+            ].join('\n')
+        ];
+        const tokenPattern = /(\$|idol_cl|--[a-z-]+|HiGHS|SCIP|MibS|KKT-SOS1|KKT-BigM|CCG|SICG|D-MILP|D-KKT-SOS1|unified|\b(?:60|120|4)\b)/g;
+        const values = new Set(['HiGHS', 'SCIP', 'MibS', 'KKT-SOS1', 'KKT-BigM', 'CCG', 'SICG', 'D-MILP', 'D-KKT-SOS1', 'unified', '60', '120', '4']);
+        const parts = commands.map(command => command.split(tokenPattern).filter(Boolean).map(text => ({
+            text,
+            className: text === '$' ? 'term-prompt'
+                : text === 'idol_cl' ? 'term-command'
+                : text.startsWith('--') ? 'term-option'
+                : values.has(text) ? 'term-value' : ''
+        })));
+        let current = 0;
+        let visible = 0;
+        let deleting = false;
+        function render() {
+            terminal.replaceChildren();
+            let remaining = visible;
+            for (const part of parts[current]) {
+                if (remaining <= 0) break;
+                const slice = part.text.slice(0, remaining);
+                const node = part.className ? document.createElement('span') : document.createTextNode(slice);
+                if (part.className) {
+                    node.className = part.className;
+                    node.textContent = slice;
+                }
+                terminal.appendChild(node);
+                remaining -= slice.length;
+            }
+        }
+        function tick() {
+            const length = commands[current].length;
+            if (deleting) {
+                visible = Math.max(0, visible - 4);
+                render();
+                if (visible === 0) {
+                    current = (current + 1) % commands.length;
+                    deleting = false;
+                    window.setTimeout(tick, 120);
+                } else {
+                    window.setTimeout(tick, 12);
+                }
+                return;
+            }
+            visible = Math.min(length, visible + 1);
+            render();
+            if (visible === length) {
+                window.setTimeout(() => {
+                    deleting = true;
+                    tick();
+                }, 4500);
+            } else {
+                window.setTimeout(tick, 30);
+            }
+        }
+        render();
+        window.setTimeout(tick, 80);
+    });
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Optimizers</b></li><li class="navelem"><b>Bilevel</b></li><li class="navelem"><b>MinMax</b></li><li class="navelem"><a href="classidol_1_1Optimizers_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian.html">AugmentedLagrangian</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="#pro-methods">Protected Methods</a> &#124;
+<a href="classidol_1_1Optimizers_1_1Bilevel_1_1MinMax_1_1AugmentedLagrangian-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00025">25</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:a07c6111f61604cf3b45670c93f373506" id="r_a07c6111f61604cf3b45670c93f373506"><td class="memItemLeft"><a id="a07c6111f61604cf3b45670c93f373506" name="a07c6111f61604cf3b45670c93f373506"></a>
+&#160;</td><td class="memItemRight"><b>AugmentedLagrangian</b> (const Model &amp;t_parent, const <a class="el" href="classidol_1_1Bilevel_1_1Description.html">idol::Bilevel::Description</a> &amp;t_description, const OptimizerFactory &amp;t_master_optimizer, const OptimizerFactory &amp;t_sub_problem_optimizer, const OptimizerFactory *t_verification_optimizer, std::optional&lt; double &gt; t_initial_penalty, std::optional&lt; double &gt; t_exact_penalty, bool t_follower_feasibility_check, bool t_penalty_verification=true, bool t_configuration_reuse=false, bool t_direct_continuous_recourse=false)</td></tr>
+<tr class="memitem:abacce7b2de4763b2c71fca72b190986b" id="r_abacce7b2de4763b2c71fca72b190986b"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#abacce7b2de4763b2c71fca72b190986b">name</a> () const override</td></tr>
+<tr class="memitem:ac47356702e0d48f736034df15723bebe" id="r_ac47356702e0d48f736034df15723bebe"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#ac47356702e0d48f736034df15723bebe">get_last_penalty</a> () const</td></tr>
+<tr class="memitem:a2a9b725eed729e52566e3d555f971a46" id="r_a2a9b725eed729e52566e3d555f971a46"><td class="memItemLeft">unsigned int&#160;</td><td class="memItemRight"><a class="el" href="#a2a9b725eed729e52566e3d555f971a46">get_n_no_good_cuts</a> () const</td></tr>
+<tr class="memitem:a0a09004009991db4df6232bbc154c681" id="r_a0a09004009991db4df6232bbc154c681"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a0a09004009991db4df6232bbc154c681">uses_exact_penalty</a> () const</td></tr>
+<tr class="memitem:a24236aaf706d7ff59c4a741acba48e39" id="r_a24236aaf706d7ff59c4a741acba48e39"><td class="memItemLeft">unsigned int&#160;</td><td class="memItemRight"><a class="el" href="#a24236aaf706d7ff59c4a741acba48e39">get_n_penalty_increases</a> () const</td></tr>
+<tr class="memitem:abcb36b9b7e31f5abeada8b53b8b0037a" id="r_abcb36b9b7e31f5abeada8b53b8b0037a"><td class="memItemLeft">unsigned int&#160;</td><td class="memItemRight"><a class="el" href="#abcb36b9b7e31f5abeada8b53b8b0037a">get_n_verifications</a> () const</td></tr>
+<tr class="memitem:a833dc460e4c4a788ea8389ffdbfaf3a8" id="r_a833dc460e4c4a788ea8389ffdbfaf3a8"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a833dc460e4c4a788ea8389ffdbfaf3a8">has_estimated_bound</a> () const override</td></tr>
+<tr class="memitem:a38d63c9a16b814702445a20edf0d8f33" id="r_a38d63c9a16b814702445a20edf0d8f33"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a38d63c9a16b814702445a20edf0d8f33">get_estimated_bound</a> () const override</td></tr>
+<tr class="memitem:a199524e7c9767713afb4db57a1ac97de" id="r_a199524e7c9767713afb4db57a1ac97de"><td class="memItemLeft">std::unique_ptr&lt; <a class="el" href="classidol_1_1Bilevel_1_1DeferredCertificationContext.html">idol::Bilevel::DeferredCertificationContext</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a199524e7c9767713afb4db57a1ac97de">save_certification_context</a> () const override</td></tr>
+<tr class="memitem:aeb47e4a23fb411af48c6fc09c11aebc6" id="r_aeb47e4a23fb411af48c6fc09c11aebc6"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aeb47e4a23fb411af48c6fc09c11aebc6">update_from_certification</a> (const <a class="el" href="classidol_1_1Bilevel_1_1DeferredCertificationContext.html">idol::Bilevel::DeferredCertificationContext</a> &amp;t_context) override</td></tr>
+<tr class="memitem:a6b4f43b961af2290bf8010f9f2c49819" id="r_a6b4f43b961af2290bf8010f9f2c49819"><td class="memItemLeft">unsigned int&#160;</td><td class="memItemRight"><a class="el" href="#a6b4f43b961af2290bf8010f9f2c49819">get_n_follower_configurations</a> () const</td></tr>
+<tr class="memitem:a488c3689a4f13f1d3c561e0938e15849" id="r_a488c3689a4f13f1d3c561e0938e15849"><td class="memItemLeft"><a id="a488c3689a4f13f1d3c561e0938e15849" name="a488c3689a4f13f1d3c561e0938e15849"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_primal</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const override</td></tr>
+<tr class="memitem:a1e9ac6aed43323b79fb8337b484bc757" id="r_a1e9ac6aed43323b79fb8337b484bc757"><td class="memItemLeft"><a id="a1e9ac6aed43323b79fb8337b484bc757" name="a1e9ac6aed43323b79fb8337b484bc757"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_reduced_cost</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const override</td></tr>
+<tr class="memitem:aa05dd39a27c0ab1043ff6d0bd897e903" id="r_aa05dd39a27c0ab1043ff6d0bd897e903"><td class="memItemLeft"><a id="aa05dd39a27c0ab1043ff6d0bd897e903" name="aa05dd39a27c0ab1043ff6d0bd897e903"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_ray</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const override</td></tr>
+<tr class="memitem:abe10ada2766e07f14e60eb5875acd817" id="r_abe10ada2766e07f14e60eb5875acd817"><td class="memItemLeft"><a id="abe10ada2766e07f14e60eb5875acd817" name="abe10ada2766e07f14e60eb5875acd817"></a>
+double&#160;</td><td class="memItemRight"><b>get_ctr_dual</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) const override</td></tr>
+<tr class="memitem:a678315f11d54a00bd3c1195ef76abafe" id="r_a678315f11d54a00bd3c1195ef76abafe"><td class="memItemLeft"><a id="a678315f11d54a00bd3c1195ef76abafe" name="a678315f11d54a00bd3c1195ef76abafe"></a>
+double&#160;</td><td class="memItemRight"><b>get_ctr_farkas</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) const override</td></tr>
+<tr class="memitem:af3ae027ff68ed5b275df20feb0cb3481" id="r_af3ae027ff68ed5b275df20feb0cb3481"><td class="memItemLeft"><a id="af3ae027ff68ed5b275df20feb0cb3481" name="af3ae027ff68ed5b275df20feb0cb3481"></a>
+unsigned int&#160;</td><td class="memItemRight"><b>get_n_solutions</b> () const override</td></tr>
+<tr class="memitem:a5c7471fb96c02af70b029dc2c2556493" id="r_a5c7471fb96c02af70b029dc2c2556493"><td class="memItemLeft"><a id="a5c7471fb96c02af70b029dc2c2556493" name="a5c7471fb96c02af70b029dc2c2556493"></a>
+unsigned int&#160;</td><td class="memItemRight"><b>get_solution_index</b> () const override</td></tr>
+<tr class="memitem:aca1da2a76fe7439c2e5d990860ef4e0d" id="r_aca1da2a76fe7439c2e5d990860ef4e0d"><td class="memItemLeft"><a id="aca1da2a76fe7439c2e5d990860ef4e0d" name="aca1da2a76fe7439c2e5d990860ef4e0d"></a>
+SolutionStatus&#160;</td><td class="memItemRight"><b>get_status</b> () const override</td></tr>
+<tr class="memitem:ae7e31752554b7d0ec5f77aed4e0bc46c" id="r_ae7e31752554b7d0ec5f77aed4e0bc46c"><td class="memItemLeft"><a id="ae7e31752554b7d0ec5f77aed4e0bc46c" name="ae7e31752554b7d0ec5f77aed4e0bc46c"></a>
+SolutionReason&#160;</td><td class="memItemRight"><b>get_reason</b> () const override</td></tr>
+<tr class="memitem:a0f622ce8c74e2207050de31504c34ada" id="r_a0f622ce8c74e2207050de31504c34ada"><td class="memItemLeft"><a id="a0f622ce8c74e2207050de31504c34ada" name="a0f622ce8c74e2207050de31504c34ada"></a>
+double&#160;</td><td class="memItemRight"><b>get_best_obj</b> () const override</td></tr>
+<tr class="memitem:a4e6c0365b139516387e991f8e798e65e" id="r_a4e6c0365b139516387e991f8e798e65e"><td class="memItemLeft"><a id="a4e6c0365b139516387e991f8e798e65e" name="a4e6c0365b139516387e991f8e798e65e"></a>
+double&#160;</td><td class="memItemRight"><b>get_best_bound</b> () const override</td></tr>
+<tr class="memitem:a424a643bf34fdc305e5e14c32c60ebde" id="r_a424a643bf34fdc305e5e14c32c60ebde"><td class="memItemLeft"><a id="a424a643bf34fdc305e5e14c32c60ebde" name="a424a643bf34fdc305e5e14c32c60ebde"></a>
+double&#160;</td><td class="memItemRight"><b>get_relative_gap</b> () const override</td></tr>
+<tr class="memitem:ad65545801432ff973e15a47da2cb230e" id="r_ad65545801432ff973e15a47da2cb230e"><td class="memItemLeft"><a id="ad65545801432ff973e15a47da2cb230e" name="ad65545801432ff973e15a47da2cb230e"></a>
+double&#160;</td><td class="memItemRight"><b>get_absolute_gap</b> () const override</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Methods</h2></td></tr>
+<tr class="memitem:a1d28f5c6bce4afe17ea375aeaa53a818" id="r_a1d28f5c6bce4afe17ea375aeaa53a818"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a1d28f5c6bce4afe17ea375aeaa53a818">add</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:ac7a2148ba5ffed0be69f74e48780181b" id="r_ac7a2148ba5ffed0be69f74e48780181b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ac7a2148ba5ffed0be69f74e48780181b">add</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:ac76ee1fc3ecea72b23a3b331bf41b040" id="r_ac76ee1fc3ecea72b23a3b331bf41b040"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ac76ee1fc3ecea72b23a3b331bf41b040">add</a> (const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:ab3ff447b0675043596920491a3e833ca" id="r_ab3ff447b0675043596920491a3e833ca"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ab3ff447b0675043596920491a3e833ca">remove</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a04c8a9252966f4399a934f87b41bee91" id="r_a04c8a9252966f4399a934f87b41bee91"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a04c8a9252966f4399a934f87b41bee91">remove</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a79757f3d829cb942276ddacc854e5497" id="r_a79757f3d829cb942276ddacc854e5497"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a79757f3d829cb942276ddacc854e5497">remove</a> (const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:abf41bf39cc5bb6f34b51cb6fca9cf232" id="r_abf41bf39cc5bb6f34b51cb6fca9cf232"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#abf41bf39cc5bb6f34b51cb6fca9cf232">update</a> () override</td></tr>
+<tr class="memitem:ac884bad6fae914fbbd042fea57b3815f" id="r_ac884bad6fae914fbbd042fea57b3815f"><td class="memItemLeft"><a id="ac884bad6fae914fbbd042fea57b3815f" name="ac884bad6fae914fbbd042fea57b3815f"></a>
+void&#160;</td><td class="memItemRight"><b>write</b> (const std::string &amp;t_name) override</td></tr>
+<tr class="memitem:aec64390c93bb6d9669abdc9f262ce29d" id="r_aec64390c93bb6d9669abdc9f262ce29d"><td class="memItemLeft"><a id="aec64390c93bb6d9669abdc9f262ce29d" name="aec64390c93bb6d9669abdc9f262ce29d"></a>
+void&#160;</td><td class="memItemRight"><b>hook_before_optimize</b> () override</td></tr>
+<tr class="memitem:a9268bc4f8cc8cdf345e3914aa50dd68b" id="r_a9268bc4f8cc8cdf345e3914aa50dd68b"><td class="memItemLeft"><a id="a9268bc4f8cc8cdf345e3914aa50dd68b" name="a9268bc4f8cc8cdf345e3914aa50dd68b"></a>
+void&#160;</td><td class="memItemRight"><b>hook_optimize</b> () override</td></tr>
+<tr class="memitem:a58aa5f12dd96fe5101a97427ae6335cf" id="r_a58aa5f12dd96fe5101a97427ae6335cf"><td class="memItemLeft"><a id="a58aa5f12dd96fe5101a97427ae6335cf" name="a58aa5f12dd96fe5101a97427ae6335cf"></a>
+void&#160;</td><td class="memItemRight"><b>set_solution_index</b> (unsigned int t_index) override</td></tr>
+<tr class="memitem:a4acdce6a1e94da53135786656dabb481" id="r_a4acdce6a1e94da53135786656dabb481"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a4acdce6a1e94da53135786656dabb481">update_obj</a> () override</td></tr>
+<tr class="memitem:a4755e8a586fa553496202070852ef67f" id="r_a4755e8a586fa553496202070852ef67f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a4755e8a586fa553496202070852ef67f">update_rhs</a> () override</td></tr>
+<tr class="memitem:add220cf190f2952b4800fed9064aa6e9" id="r_add220cf190f2952b4800fed9064aa6e9"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#add220cf190f2952b4800fed9064aa6e9">update_obj_constant</a> () override</td></tr>
+<tr class="memitem:a0182672188ac1fe43b7da162a1dc0082" id="r_a0182672188ac1fe43b7da162a1dc0082"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a0182672188ac1fe43b7da162a1dc0082">update_mat_coeff</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr, const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a6407e08e924c61826263df9abb00e697" id="r_a6407e08e924c61826263df9abb00e697"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a6407e08e924c61826263df9abb00e697">update_ctr_type</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a6e392f3bd54be75894ea8195f8963195" id="r_a6e392f3bd54be75894ea8195f8963195"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a6e392f3bd54be75894ea8195f8963195">update_ctr_rhs</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:ae9a663e971d7af054fe377c70b90a28a" id="r_ae9a663e971d7af054fe377c70b90a28a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ae9a663e971d7af054fe377c70b90a28a">update_var_type</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:abe8f0f08c88a682a6646467c882e28ad" id="r_abe8f0f08c88a682a6646467c882e28ad"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#abe8f0f08c88a682a6646467c882e28ad">update_var_lb</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a4210c3dbb4d8dc6a136e79eb7861e412" id="r_a4210c3dbb4d8dc6a136e79eb7861e412"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a4210c3dbb4d8dc6a136e79eb7861e412">update_var_ub</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a6ceab8d828aaef0883f685efee954b6f" id="r_a6ceab8d828aaef0883f685efee954b6f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a6ceab8d828aaef0883f685efee954b6f">update_var_obj</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a7827fa271c95cd5bfd474af2a702c094" id="r_a7827fa271c95cd5bfd474af2a702c094"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Algorithm.html#a7827fa271c95cd5bfd474af2a702c094">build</a> () override</td></tr>
+<tr class="memitem:afa4fa983d18213614037fa92484bf24c" id="r_afa4fa983d18213614037fa92484bf24c"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Algorithm.html#afa4fa983d18213614037fa92484bf24c">set_status</a> (SolutionStatus t_status)</td></tr>
+<tr class="memitem:a82ae81a413801e3467a528d6723ef98b" id="r_a82ae81a413801e3467a528d6723ef98b"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Algorithm.html#a82ae81a413801e3467a528d6723ef98b">set_reason</a> (SolutionReason t_reason)</td></tr>
+<tr class="memitem:a1a093633b2534aaea279a13506e15b94" id="r_a1a093633b2534aaea279a13506e15b94"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Algorithm.html#a1a093633b2534aaea279a13506e15b94">set_best_bound</a> (double t_value)</td></tr>
+<tr class="memitem:a42b635afff87af2e867b53c66bf5bfc5" id="r_a42b635afff87af2e867b53c66bf5bfc5"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Algorithm.html#a42b635afff87af2e867b53c66bf5bfc5">set_best_obj</a> (double t_value)</td></tr>
+</table>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="ac7a2148ba5ffed0be69f74e48780181b" name="ac7a2148ba5ffed0be69f74e48780181b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac7a2148ba5ffed0be69f74e48780181b">&#9670;&#160;</a></span>add() <span class="overload">[1/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::add </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00126">126</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="ac76ee1fc3ecea72b23a3b331bf41b040" name="ac76ee1fc3ecea72b23a3b331bf41b040"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac76ee1fc3ecea72b23a3b331bf41b040">&#9670;&#160;</a></span>add() <span class="overload">[2/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::add </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00127">127</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a1d28f5c6bce4afe17ea375aeaa53a818" name="a1d28f5c6bce4afe17ea375aeaa53a818"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1d28f5c6bce4afe17ea375aeaa53a818">&#9670;&#160;</a></span>add() <span class="overload">[3/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::add </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00125">125</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a7827fa271c95cd5bfd474af2a702c094" name="a7827fa271c95cd5bfd474af2a702c094"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7827fa271c95cd5bfd474af2a702c094">&#9670;&#160;</a></span>build()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Algorithm::build </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Algorithm_8h_source.html#l00021">21</a> of file <a class="el" href="Algorithm_8h_source.html">Algorithm.h</a>.</p>
+
+</div>
+</div>
+<a id="a38d63c9a16b814702445a20edf0d8f33" name="a38d63c9a16b814702445a20edf0d8f33"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a38d63c9a16b814702445a20edf0d8f33">&#9670;&#160;</a></span>get_estimated_bound()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::get_estimated_bound </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>An uncertified estimate of the optimal value of the last solve, not a valid bound in general. </p>
+
+<p>Implements <a class="el" href="classidol_1_1Bilevel_1_1DeferredCertificationInterface.html#a567643649b3bc6afee70b2abe769ef5f">idol::Bilevel::DeferredCertificationInterface</a>.</p>
+
+</div>
+</div>
+<a id="ac47356702e0d48f736034df15723bebe" name="ac47356702e0d48f736034df15723bebe"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac47356702e0d48f736034df15723bebe">&#9670;&#160;</a></span>get_last_penalty()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::get_last_penalty </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The penalty used in the last fixed-penalty reformulation. </p>
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00096">96</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a6b4f43b961af2290bf8010f9f2c49819" name="a6b4f43b961af2290bf8010f9f2c49819"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6b4f43b961af2290bf8010f9f2c49819">&#9670;&#160;</a></span>get_n_follower_configurations()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">unsigned int idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::get_n_follower_configurations </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The number of discrete follower configurations kept for warm starting the next solve. </p>
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00115">115</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a2a9b725eed729e52566e3d555f971a46" name="a2a9b725eed729e52566e3d555f971a46"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2a9b725eed729e52566e3d555f971a46">&#9670;&#160;</a></span>get_n_no_good_cuts()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">unsigned int idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::get_n_no_good_cuts </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00098">98</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a24236aaf706d7ff59c4a741acba48e39" name="a24236aaf706d7ff59c4a741acba48e39"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a24236aaf706d7ff59c4a741acba48e39">&#9670;&#160;</a></span>get_n_penalty_increases()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">unsigned int idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::get_n_penalty_increases </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The number of penalty increases during the last solve. </p>
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00104">104</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="abcb36b9b7e31f5abeada8b53b8b0037a" name="abcb36b9b7e31f5abeada8b53b8b0037a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abcb36b9b7e31f5abeada8b53b8b0037a">&#9670;&#160;</a></span>get_n_verifications()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">unsigned int idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::get_n_verifications </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The number of solves of the penalty verification problem T during the last solve. </p>
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00107">107</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a833dc460e4c4a788ea8389ffdbfaf3a8" name="a833dc460e4c4a788ea8389ffdbfaf3a8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a833dc460e4c4a788ea8389ffdbfaf3a8">&#9670;&#160;</a></span>has_estimated_bound()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::has_estimated_bound </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>True if the last solve ended with an uncertified estimate. </p>
+
+<p>Implements <a class="el" href="classidol_1_1Bilevel_1_1DeferredCertificationInterface.html#a1078e3edbec773d695b524a9a33ae524">idol::Bilevel::DeferredCertificationInterface</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00109">109</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="abacce7b2de4763b2c71fca72b190986b" name="abacce7b2de4763b2c71fca72b190986b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abacce7b2de4763b2c71fca72b190986b">&#9670;&#160;</a></span>name()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::name </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00093">93</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a04c8a9252966f4399a934f87b41bee91" name="a04c8a9252966f4399a934f87b41bee91"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a04c8a9252966f4399a934f87b41bee91">&#9670;&#160;</a></span>remove() <span class="overload">[1/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::remove </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00129">129</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a79757f3d829cb942276ddacc854e5497" name="a79757f3d829cb942276ddacc854e5497"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a79757f3d829cb942276ddacc854e5497">&#9670;&#160;</a></span>remove() <span class="overload">[2/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::remove </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00130">130</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="ab3ff447b0675043596920491a3e833ca" name="ab3ff447b0675043596920491a3e833ca"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab3ff447b0675043596920491a3e833ca">&#9670;&#160;</a></span>remove() <span class="overload">[3/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::remove </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00128">128</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a199524e7c9767713afb4db57a1ac97de" name="a199524e7c9767713afb4db57a1ac97de"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a199524e7c9767713afb4db57a1ac97de">&#9670;&#160;</a></span>save_certification_context()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::unique_ptr&lt; <a class="el" href="classidol_1_1Bilevel_1_1DeferredCertificationContext.html">idol::Bilevel::DeferredCertificationContext</a> &gt; idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::save_certification_context </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Saves the context needed to certify the last solve later. </p>
+
+<p>Implements <a class="el" href="classidol_1_1Bilevel_1_1DeferredCertificationInterface.html#ab99389d234639f34e5805708fd882313">idol::Bilevel::DeferredCertificationInterface</a>.</p>
+
+</div>
+</div>
+<a id="a1a093633b2534aaea279a13506e15b94" name="a1a093633b2534aaea279a13506e15b94"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1a093633b2534aaea279a13506e15b94">&#9670;&#160;</a></span>set_best_bound()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Algorithm::set_best_bound </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>t_value</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Algorithm_8h_source.html#l00025">25</a> of file <a class="el" href="Algorithm_8h_source.html">Algorithm.h</a>.</p>
+
+</div>
+</div>
+<a id="a42b635afff87af2e867b53c66bf5bfc5" name="a42b635afff87af2e867b53c66bf5bfc5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a42b635afff87af2e867b53c66bf5bfc5">&#9670;&#160;</a></span>set_best_obj()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Algorithm::set_best_obj </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>t_value</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Algorithm_8h_source.html#l00026">26</a> of file <a class="el" href="Algorithm_8h_source.html">Algorithm.h</a>.</p>
+
+</div>
+</div>
+<a id="a82ae81a413801e3467a528d6723ef98b" name="a82ae81a413801e3467a528d6723ef98b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a82ae81a413801e3467a528d6723ef98b">&#9670;&#160;</a></span>set_reason()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Algorithm::set_reason </td>
+          <td>(</td>
+          <td class="paramtype">SolutionReason</td>          <td class="paramname"><span class="paramname"><em>t_reason</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Algorithm_8h_source.html#l00024">24</a> of file <a class="el" href="Algorithm_8h_source.html">Algorithm.h</a>.</p>
+
+</div>
+</div>
+<a id="afa4fa983d18213614037fa92484bf24c" name="afa4fa983d18213614037fa92484bf24c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afa4fa983d18213614037fa92484bf24c">&#9670;&#160;</a></span>set_status()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Algorithm::set_status </td>
+          <td>(</td>
+          <td class="paramtype">SolutionStatus</td>          <td class="paramname"><span class="paramname"><em>t_status</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Algorithm_8h_source.html#l00023">23</a> of file <a class="el" href="Algorithm_8h_source.html">Algorithm.h</a>.</p>
+
+</div>
+</div>
+<a id="abf41bf39cc5bb6f34b51cb6fca9cf232" name="abf41bf39cc5bb6f34b51cb6fca9cf232"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abf41bf39cc5bb6f34b51cb6fca9cf232">&#9670;&#160;</a></span>update()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00131">131</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a6e392f3bd54be75894ea8195f8963195" name="a6e392f3bd54be75894ea8195f8963195"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6e392f3bd54be75894ea8195f8963195">&#9670;&#160;</a></span>update_ctr_rhs()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update_ctr_rhs </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00141">141</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a6407e08e924c61826263df9abb00e697" name="a6407e08e924c61826263df9abb00e697"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6407e08e924c61826263df9abb00e697">&#9670;&#160;</a></span>update_ctr_type()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update_ctr_type </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00140">140</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="aeb47e4a23fb411af48c6fc09c11aebc6" name="aeb47e4a23fb411af48c6fc09c11aebc6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeb47e4a23fb411af48c6fc09c11aebc6">&#9670;&#160;</a></span>update_from_certification()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update_from_certification </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Bilevel_1_1DeferredCertificationContext.html">idol::Bilevel::DeferredCertificationContext</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_context</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Uses what a certification learned (e.g., algorithmic parameters) as a warm start for the next solves. </p>
+
+<p>Implements <a class="el" href="classidol_1_1Bilevel_1_1DeferredCertificationInterface.html#a2e2a279d5e971eec2fdf95be770742a2">idol::Bilevel::DeferredCertificationInterface</a>.</p>
+
+</div>
+</div>
+<a id="a0182672188ac1fe43b7da162a1dc0082" name="a0182672188ac1fe43b7da162a1dc0082"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0182672188ac1fe43b7da162a1dc0082">&#9670;&#160;</a></span>update_mat_coeff()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update_mat_coeff </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00139">139</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a4acdce6a1e94da53135786656dabb481" name="a4acdce6a1e94da53135786656dabb481"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4acdce6a1e94da53135786656dabb481">&#9670;&#160;</a></span>update_obj()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update_obj </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00136">136</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="add220cf190f2952b4800fed9064aa6e9" name="add220cf190f2952b4800fed9064aa6e9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#add220cf190f2952b4800fed9064aa6e9">&#9670;&#160;</a></span>update_obj_constant()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update_obj_constant </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00138">138</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a4755e8a586fa553496202070852ef67f" name="a4755e8a586fa553496202070852ef67f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4755e8a586fa553496202070852ef67f">&#9670;&#160;</a></span>update_rhs()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update_rhs </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00137">137</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="abe8f0f08c88a682a6646467c882e28ad" name="abe8f0f08c88a682a6646467c882e28ad"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abe8f0f08c88a682a6646467c882e28ad">&#9670;&#160;</a></span>update_var_lb()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update_var_lb </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00143">143</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a6ceab8d828aaef0883f685efee954b6f" name="a6ceab8d828aaef0883f685efee954b6f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6ceab8d828aaef0883f685efee954b6f">&#9670;&#160;</a></span>update_var_obj()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update_var_obj </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00145">145</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="ae9a663e971d7af054fe377c70b90a28a" name="ae9a663e971d7af054fe377c70b90a28a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae9a663e971d7af054fe377c70b90a28a">&#9670;&#160;</a></span>update_var_type()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update_var_type </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00142">142</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a4210c3dbb4d8dc6a136e79eb7861e412" name="a4210c3dbb4d8dc6a136e79eb7861e412"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4210c3dbb4d8dc6a136e79eb7861e412">&#9670;&#160;</a></span>update_var_ub()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::update_var_ub </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00144">144</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+<a id="a0a09004009991db4df6232bbc154c681" name="a0a09004009991db4df6232bbc154c681"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0a09004009991db4df6232bbc154c681">&#9670;&#160;</a></span>uses_exact_penalty()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Optimizers::Bilevel::MinMax::AugmentedLagrangian::uses_exact_penalty </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>True if the last solve used an exact penalty, given by the user or deduced from slack variables. </p>
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html#l00101">101</a> of file <a class="el" href="Optimizers__MinMax__AugmentedLagrangian_8h_source.html">Optimizers_MinMax_AugmentedLagrangian.h</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

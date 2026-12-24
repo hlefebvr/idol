@@ -1,0 +1,576 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Presolvers::OptimalityBoundTightening Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.querySelector('#cli .terminal-code');
+        if (!terminal || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        const commands = [
+            [
+                '$ idol_cl milp solve model.mps \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60 \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-SOS1 \\',
+                '  --milp-solver SCIP \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm CCG \\',
+                '  --separation D-MILP \\',
+                '  --separation-type unified \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm MibS \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-BigM \\',
+                '  --bound-provider bounds.txt \\',
+                '  --solver HiGHS'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm SICG \\',
+                '  --separation D-KKT-SOS1 \\',
+                '  --complete-recourse \\',
+                '  --time-limit 120'
+            ].join('\n')
+        ];
+        const tokenPattern = /(\$|idol_cl|--[a-z-]+|HiGHS|SCIP|MibS|KKT-SOS1|KKT-BigM|CCG|SICG|D-MILP|D-KKT-SOS1|unified|\b(?:60|120|4)\b)/g;
+        const values = new Set(['HiGHS', 'SCIP', 'MibS', 'KKT-SOS1', 'KKT-BigM', 'CCG', 'SICG', 'D-MILP', 'D-KKT-SOS1', 'unified', '60', '120', '4']);
+        const parts = commands.map(command => command.split(tokenPattern).filter(Boolean).map(text => ({
+            text,
+            className: text === '$' ? 'term-prompt'
+                : text === 'idol_cl' ? 'term-command'
+                : text.startsWith('--') ? 'term-option'
+                : values.has(text) ? 'term-value' : ''
+        })));
+        let current = 0;
+        let visible = 0;
+        let deleting = false;
+        function render() {
+            terminal.replaceChildren();
+            let remaining = visible;
+            for (const part of parts[current]) {
+                if (remaining <= 0) break;
+                const slice = part.text.slice(0, remaining);
+                const node = part.className ? document.createElement('span') : document.createTextNode(slice);
+                if (part.className) {
+                    node.className = part.className;
+                    node.textContent = slice;
+                }
+                terminal.appendChild(node);
+                remaining -= slice.length;
+            }
+        }
+        function tick() {
+            const length = commands[current].length;
+            if (deleting) {
+                visible = Math.max(0, visible - 4);
+                render();
+                if (visible === 0) {
+                    current = (current + 1) % commands.length;
+                    deleting = false;
+                    window.setTimeout(tick, 120);
+                } else {
+                    window.setTimeout(tick, 12);
+                }
+                return;
+            }
+            visible = Math.min(length, visible + 1);
+            render();
+            if (visible === length) {
+                window.setTimeout(() => {
+                    deleting = true;
+                    tick();
+                }, 4500);
+            } else {
+                window.setTimeout(tick, 30);
+            }
+        }
+        render();
+        window.setTimeout(tick, 80);
+    });
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Presolvers</b></li><li class="navelem"><a href="classidol_1_1Presolvers_1_1OptimalityBoundTightening.html">OptimalityBoundTightening</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="#pro-methods">Protected Methods</a> &#124;
+<a href="#pro-static-methods">Protected Static Methods</a> &#124;
+<a href="classidol_1_1Presolvers_1_1OptimalityBoundTightening-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Presolvers::OptimalityBoundTightening Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="OptimalityBoundTightening_8h_source.html">idol/mixed-integer/optimizers/presolve/OptimalityBoundTightening.h</a>&gt;</code></p>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock"><p>Bounds deduced from optimality (minimization): the reduced model keeps at least one optimal point of the original model, for every objective whose linear coefficients lie in a given range (by default, the objective of the model).</p>
+<p>Upper bounds. A variable v that relaxes each of its rows when it increases (a positive coefficient in a &gt;= row, a negative one in a &lt;= row, no equation), and whose cost is nonnegative for every objective of the range, can be decreased until one of its rows binds without losing feasibility nor increasing the objective. Some optimal point thus satisfies </p><pre class="fragment">v &lt;= max(lb(v), max over the rows of v of (rhs - least activity of the other terms) / a_v),
+</pre><p>the rows being written as &gt;= (rounded up for an integer v). Lower bounds are symmetric (v relaxes its rows when it decreases and has a nonpositive cost). For instance, an unbounded unmet demand is bounded by the demand.</p>
+<p>Unlike <a class="el" href="classidol_1_1Presolvers_1_1OneRowBoundTightening.html">OneRowBoundTightening</a>, feasible points are removed: the reduction is valid for optimization over the given range of objectives only. It is not valid if rows are added later (e.g., lazy cuts), and the reduced costs and dual values of the original model are not recovered. </p>
+
+<p class="definition">Definition at line <a class="el" href="OptimalityBoundTightening_8h_source.html#l00035">35</a> of file <a class="el" href="OptimalityBoundTightening_8h_source.html">OptimalityBoundTightening.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:ad2c1ad6e7995eb4d1b59373b1f2d8ff7" id="r_ad2c1ad6e7995eb4d1b59373b1f2d8ff7"><td class="memItemLeft"><a class="el" href="classidol_1_1Presolvers_1_1OptimalityBoundTightening.html">OptimalityBoundTightening</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#ad2c1ad6e7995eb4d1b59373b1f2d8ff7">with_cost_range</a> (<a class="el" href="classidol_1_1LinExpr.html">LinExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; t_lower, <a class="el" href="classidol_1_1LinExpr.html">LinExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; t_upper)</td></tr>
+<tr class="memitem:a8ec91f76b0fe4623aa9535b25862e20e" id="r_a8ec91f76b0fe4623aa9535b25862e20e"><td class="memItemLeft"><a class="el" href="classidol_1_1Presolvers_1_1OptimalityBoundTightening.html">OptimalityBoundTightening</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a8ec91f76b0fe4623aa9535b25862e20e">with_protected_variables</a> (std::function&lt; bool(const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;)&gt; t_is_protected)</td></tr>
+<tr class="memitem:aeaab2e49a56c2cd21ee79ece8e6fa6de" id="r_aeaab2e49a56c2cd21ee79ece8e6fa6de"><td class="memItemLeft">Status&#160;</td><td class="memItemRight"><a class="el" href="#aeaab2e49a56c2cd21ee79ece8e6fa6de">execute</a> (<a class="el" href="classidol_1_1Model.html">Model</a> &amp;t_model) override</td></tr>
+<tr class="memitem:aa24d3b1fc437185bfea444dc62cc8e06" id="r_aa24d3b1fc437185bfea444dc62cc8e06"><td class="memItemLeft">std::unique_ptr&lt; <a class="el" href="classidol_1_1Presolvers_1_1Transformation.html">Transformation</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#aa24d3b1fc437185bfea444dc62cc8e06">take_transformation</a> () override</td></tr>
+<tr class="memitem:a6f85889844dd83393fd3d79192dcff3f" id="r_a6f85889844dd83393fd3d79192dcff3f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a6f85889844dd83393fd3d79192dcff3f">reset</a> () override</td></tr>
+<tr class="memitem:acb769cd7aafce475b4e2052e7cfff838" id="r_acb769cd7aafce475b4e2052e7cfff838"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#acb769cd7aafce475b4e2052e7cfff838">log_after_termination</a> () const override</td></tr>
+<tr class="memitem:a6b1d37cfeeb0b1ad24a558ee4df84eb8" id="r_a6b1d37cfeeb0b1ad24a558ee4df84eb8"><td class="memItemLeft"><a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">AbstractPresolver</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a6b1d37cfeeb0b1ad24a558ee4df84eb8">clone</a> () const override</td></tr>
+<tr class="memitem:a445dc03f84deb60252234c2954a81b8f" id="r_a445dc03f84deb60252234c2954a81b8f"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html#a445dc03f84deb60252234c2954a81b8f">is_repeatable</a> () const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Methods</h2></td></tr>
+<tr class="memitem:a0ec8eb3889077f6df6ba40bab0d67703" id="r_a0ec8eb3889077f6df6ba40bab0d67703"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html#a0ec8eb3889077f6df6ba40bab0d67703">is_interrupted</a> () const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-static-methods" class="groupheader"><a id="pro-static-methods" name="pro-static-methods"></a>
+Protected Static Methods</h2></td></tr>
+<tr class="memitem:aa5efd6413ab03a109e9403ed60c595ff" id="r_aa5efd6413ab03a109e9403ed60c595ff"><td class="memItemLeft"><a id="aa5efd6413ab03a109e9403ed60c595ff" name="aa5efd6413ab03a109e9403ed60c595ff"></a>
+static double&#160;</td><td class="memItemRight"><b>get_min_activity</b> (const <a class="el" href="classidol_1_1Model.html">Model</a> &amp;t_model, const <a class="el" href="classidol_1_1LinExpr.html">LinExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_expr)</td></tr>
+<tr class="memitem:a4e6f2d59c149f742389ae586f80b4533" id="r_a4e6f2d59c149f742389ae586f80b4533"><td class="memItemLeft"><a id="a4e6f2d59c149f742389ae586f80b4533" name="a4e6f2d59c149f742389ae586f80b4533"></a>
+static double&#160;</td><td class="memItemRight"><b>get_max_activity</b> (const <a class="el" href="classidol_1_1Model.html">Model</a> &amp;t_model, const <a class="el" href="classidol_1_1LinExpr.html">LinExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt; &amp;t_expr)</td></tr>
+<tr class="memitem:ab146e3e9dd5306e4924f2a17c1a0f82c" id="r_ab146e3e9dd5306e4924f2a17c1a0f82c"><td class="memItemLeft"><a id="ab146e3e9dd5306e4924f2a17c1a0f82c" name="ab146e3e9dd5306e4924f2a17c1a0f82c"></a>
+static <a class="el" href="classidol_1_1Presolvers_1_1InfoAccess.html">InfoAccess</a>&#160;</td><td class="memItemRight"><b>info_access</b> ()</td></tr>
+</table>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="a6b1d37cfeeb0b1ad24a558ee4df84eb8" name="a6b1d37cfeeb0b1ad24a558ee4df84eb8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6b1d37cfeeb0b1ad24a558ee4df84eb8">&#9670;&#160;</a></span>clone()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">AbstractPresolver</a> * idol::Presolvers::OptimalityBoundTightening::clone </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">idol::Presolvers::AbstractPresolver</a>.</p>
+
+</div>
+</div>
+<a id="aeaab2e49a56c2cd21ee79ece8e6fa6de" name="aeaab2e49a56c2cd21ee79ece8e6fa6de"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeaab2e49a56c2cd21ee79ece8e6fa6de">&#9670;&#160;</a></span>execute()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Status idol::Presolvers::OptimalityBoundTightening::execute </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classidol_1_1Model.html">Model</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_model</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">idol::Presolvers::AbstractPresolver</a>.</p>
+
+</div>
+</div>
+<a id="a0ec8eb3889077f6df6ba40bab0d67703" name="a0ec8eb3889077f6df6ba40bab0d67703"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0ec8eb3889077f6df6ba40bab0d67703">&#9670;&#160;</a></span>is_interrupted()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool idol::Presolvers::AbstractPresolver::is_interrupted </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="AbstractPresolver_8h_source.html#l00030">30</a> of file <a class="el" href="AbstractPresolver_8h_source.html">AbstractPresolver.h</a>.</p>
+
+</div>
+</div>
+<a id="a445dc03f84deb60252234c2954a81b8f" name="a445dc03f84deb60252234c2954a81b8f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a445dc03f84deb60252234c2954a81b8f">&#9670;&#160;</a></span>is_repeatable()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool idol::Presolvers::AbstractPresolver::is_repeatable </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="AbstractPresolver_8h_source.html#l00037">37</a> of file <a class="el" href="AbstractPresolver_8h_source.html">AbstractPresolver.h</a>.</p>
+
+</div>
+</div>
+<a id="acb769cd7aafce475b4e2052e7cfff838" name="acb769cd7aafce475b4e2052e7cfff838"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acb769cd7aafce475b4e2052e7cfff838">&#9670;&#160;</a></span>log_after_termination()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Presolvers::OptimalityBoundTightening::log_after_termination </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">idol::Presolvers::AbstractPresolver</a>.</p>
+
+</div>
+</div>
+<a id="a6f85889844dd83393fd3d79192dcff3f" name="a6f85889844dd83393fd3d79192dcff3f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6f85889844dd83393fd3d79192dcff3f">&#9670;&#160;</a></span>reset()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Presolvers::OptimalityBoundTightening::reset </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">idol::Presolvers::AbstractPresolver</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="OptimalityBoundTightening_8h_source.html#l00057">57</a> of file <a class="el" href="OptimalityBoundTightening_8h_source.html">OptimalityBoundTightening.h</a>.</p>
+
+</div>
+</div>
+<a id="aa24d3b1fc437185bfea444dc62cc8e06" name="aa24d3b1fc437185bfea444dc62cc8e06"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa24d3b1fc437185bfea444dc62cc8e06">&#9670;&#160;</a></span>take_transformation()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::unique_ptr&lt; <a class="el" href="classidol_1_1Presolvers_1_1Transformation.html">Transformation</a> &gt; idol::Presolvers::OptimalityBoundTightening::take_transformation </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="classidol_1_1Presolvers_1_1AbstractPresolver.html">idol::Presolvers::AbstractPresolver</a>.</p>
+
+</div>
+</div>
+<a id="ad2c1ad6e7995eb4d1b59373b1f2d8ff7" name="ad2c1ad6e7995eb4d1b59373b1f2d8ff7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad2c1ad6e7995eb4d1b59373b1f2d8ff7">&#9670;&#160;</a></span>with_cost_range()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Presolvers_1_1OptimalityBoundTightening.html">OptimalityBoundTightening</a> &amp; idol::Presolvers::OptimalityBoundTightening::with_cost_range </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classidol_1_1LinExpr.html">LinExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>t_lower</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classidol_1_1LinExpr.html">LinExpr</a>&lt; <a class="el" href="classidol_1_1Var.html">Var</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>t_upper</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>The objectives for which an optimal point is kept: those whose linear coefficients lie between t_lower and t_upper (a variable absent from an expression has a zero coefficient in it). </p>
+
+</div>
+</div>
+<a id="a8ec91f76b0fe4623aa9535b25862e20e" name="a8ec91f76b0fe4623aa9535b25862e20e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8ec91f76b0fe4623aa9535b25862e20e">&#9670;&#160;</a></span>with_protected_variables()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classidol_1_1Presolvers_1_1OptimalityBoundTightening.html">OptimalityBoundTightening</a> &amp; idol::Presolvers::OptimalityBoundTightening::with_protected_variables </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; bool(const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;)&gt;</td>          <td class="paramname"><span class="paramname"><em>t_is_protected</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The variables whose bounds are left unchanged (e.g., those of another decision maker). </p>
+
+<p class="definition">Definition at line <a class="el" href="OptimalityBoundTightening_8h_source.html#l00051">51</a> of file <a class="el" href="OptimalityBoundTightening_8h_source.html">OptimalityBoundTightening.h</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

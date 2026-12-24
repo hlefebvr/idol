@@ -1,0 +1,455 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Optimizers::Bilevel::Beers Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.querySelector('#cli .terminal-code');
+        if (!terminal || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        const commands = [
+            [
+                '$ idol_cl milp solve model.mps \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60 \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-SOS1 \\',
+                '  --milp-solver SCIP \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm CCG \\',
+                '  --separation D-MILP \\',
+                '  --separation-type unified \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm MibS \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-BigM \\',
+                '  --bound-provider bounds.txt \\',
+                '  --solver HiGHS'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm SICG \\',
+                '  --separation D-KKT-SOS1 \\',
+                '  --complete-recourse \\',
+                '  --time-limit 120'
+            ].join('\n')
+        ];
+        const tokenPattern = /(\$|idol_cl|--[a-z-]+|HiGHS|SCIP|MibS|KKT-SOS1|KKT-BigM|CCG|SICG|D-MILP|D-KKT-SOS1|unified|\b(?:60|120|4)\b)/g;
+        const values = new Set(['HiGHS', 'SCIP', 'MibS', 'KKT-SOS1', 'KKT-BigM', 'CCG', 'SICG', 'D-MILP', 'D-KKT-SOS1', 'unified', '60', '120', '4']);
+        const parts = commands.map(command => command.split(tokenPattern).filter(Boolean).map(text => ({
+            text,
+            className: text === '$' ? 'term-prompt'
+                : text === 'idol_cl' ? 'term-command'
+                : text.startsWith('--') ? 'term-option'
+                : values.has(text) ? 'term-value' : ''
+        })));
+        let current = 0;
+        let visible = 0;
+        let deleting = false;
+        function render() {
+            terminal.replaceChildren();
+            let remaining = visible;
+            for (const part of parts[current]) {
+                if (remaining <= 0) break;
+                const slice = part.text.slice(0, remaining);
+                const node = part.className ? document.createElement('span') : document.createTextNode(slice);
+                if (part.className) {
+                    node.className = part.className;
+                    node.textContent = slice;
+                }
+                terminal.appendChild(node);
+                remaining -= slice.length;
+            }
+        }
+        function tick() {
+            const length = commands[current].length;
+            if (deleting) {
+                visible = Math.max(0, visible - 4);
+                render();
+                if (visible === 0) {
+                    current = (current + 1) % commands.length;
+                    deleting = false;
+                    window.setTimeout(tick, 120);
+                } else {
+                    window.setTimeout(tick, 12);
+                }
+                return;
+            }
+            visible = Math.min(length, visible + 1);
+            render();
+            if (visible === length) {
+                window.setTimeout(() => {
+                    deleting = true;
+                    tick();
+                }, 4500);
+            } else {
+                window.setTimeout(tick, 30);
+            }
+        }
+        render();
+        window.setTimeout(tick, 80);
+    });
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Optimizers</b></li><li class="navelem"><b>Bilevel</b></li><li class="navelem"><a href="classidol_1_1Optimizers_1_1Bilevel_1_1Beers.html">Beers</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="#pub-static-methods">Public Static Methods</a> &#124;
+<a href="#pro-methods">Protected Methods</a> &#124;
+<a href="classidol_1_1Optimizers_1_1Bilevel_1_1Beers-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Optimizers::Bilevel::Beers Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="Optimizers__Beers_8h_source.html">idol/bilevel/optimizers/wrappers/Beers/Optimizers_Beers.h</a>&gt;</code></p>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock"><p>The <a class="el" href="classidol_1_1Optimizers_1_1Bilevel_1_1Beers.html">Beers</a> optimizer. The problem is passed to <a class="el" href="classidol_1_1Optimizers_1_1Bilevel_1_1Beers.html">Beers</a> at each solve, through its C interface; an edit of the model discards the results of the last solve. </p>
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Beers_8h_source.html#l00023">23</a> of file <a class="el" href="Optimizers__Beers_8h_source.html">Optimizers_Beers.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:a654bcb8397484ffab544870d71c6d7c0" id="r_a654bcb8397484ffab544870d71c6d7c0"><td class="memItemLeft"><a id="a654bcb8397484ffab544870d71c6d7c0" name="a654bcb8397484ffab544870d71c6d7c0"></a>
+&#160;</td><td class="memItemRight"><b>Beers</b> (const <a class="el" href="classidol_1_1Model.html">idol::Model</a> &amp;t_parent, const <a class="el" href="classidol_1_1Bilevel_1_1Description.html">idol::Bilevel::Description</a> &amp;t_description, std::vector&lt; std::pair&lt; std::string, std::string &gt; &gt; t_external_params)</td></tr>
+<tr class="memitem:abd1f2df0800816d718ea69aea075ed9e" id="r_abd1f2df0800816d718ea69aea075ed9e"><td class="memItemLeft"><a id="abd1f2df0800816d718ea69aea075ed9e" name="abd1f2df0800816d718ea69aea075ed9e"></a>
+void&#160;</td><td class="memItemRight"><b>validate_edit</b> (ModelEdit t_edit, const <a class="el" href="classidol_1_1Var.html">Var</a> *=nullptr, const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> *=nullptr) const override</td></tr>
+<tr class="memitem:aba5e5a5d9b33648ba91046a9ce184793" id="r_aba5e5a5d9b33648ba91046a9ce184793"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#aba5e5a5d9b33648ba91046a9ce184793">name</a> () const override</td></tr>
+<tr class="memitem:a1a081c6c09a2d3a394f2ac68face8fca" id="r_a1a081c6c09a2d3a394f2ac68face8fca"><td class="memItemLeft"><a id="a1a081c6c09a2d3a394f2ac68face8fca" name="a1a081c6c09a2d3a394f2ac68face8fca"></a>
+SolutionStatus&#160;</td><td class="memItemRight"><b>get_status</b> () const override</td></tr>
+<tr class="memitem:ab8f78d961beea6b2f7077b54001b35cf" id="r_ab8f78d961beea6b2f7077b54001b35cf"><td class="memItemLeft"><a id="ab8f78d961beea6b2f7077b54001b35cf" name="ab8f78d961beea6b2f7077b54001b35cf"></a>
+SolutionReason&#160;</td><td class="memItemRight"><b>get_reason</b> () const override</td></tr>
+<tr class="memitem:a1ece0fc88e89a4ce56beb3cfd7a9631b" id="r_a1ece0fc88e89a4ce56beb3cfd7a9631b"><td class="memItemLeft"><a id="a1ece0fc88e89a4ce56beb3cfd7a9631b" name="a1ece0fc88e89a4ce56beb3cfd7a9631b"></a>
+double&#160;</td><td class="memItemRight"><b>get_best_obj</b> () const override</td></tr>
+<tr class="memitem:a71e2293c9ca5debc13117aa500911468" id="r_a71e2293c9ca5debc13117aa500911468"><td class="memItemLeft"><a id="a71e2293c9ca5debc13117aa500911468" name="a71e2293c9ca5debc13117aa500911468"></a>
+double&#160;</td><td class="memItemRight"><b>get_best_bound</b> () const override</td></tr>
+<tr class="memitem:a29ca0717b51b115b89fdaa5ebab5f977" id="r_a29ca0717b51b115b89fdaa5ebab5f977"><td class="memItemLeft"><a id="a29ca0717b51b115b89fdaa5ebab5f977" name="a29ca0717b51b115b89fdaa5ebab5f977"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_primal</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const override</td></tr>
+<tr class="memitem:afad4eef4efd2bad494b34310ff8e15a4" id="r_afad4eef4efd2bad494b34310ff8e15a4"><td class="memItemLeft"><a id="afad4eef4efd2bad494b34310ff8e15a4" name="afad4eef4efd2bad494b34310ff8e15a4"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_reduced_cost</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const override</td></tr>
+<tr class="memitem:a8d88416c7089ae2dead1ec63ed7ecdb1" id="r_a8d88416c7089ae2dead1ec63ed7ecdb1"><td class="memItemLeft"><a id="a8d88416c7089ae2dead1ec63ed7ecdb1" name="a8d88416c7089ae2dead1ec63ed7ecdb1"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_ray</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const override</td></tr>
+<tr class="memitem:a90e10937e1a824dcace592298e3f3bb6" id="r_a90e10937e1a824dcace592298e3f3bb6"><td class="memItemLeft"><a id="a90e10937e1a824dcace592298e3f3bb6" name="a90e10937e1a824dcace592298e3f3bb6"></a>
+double&#160;</td><td class="memItemRight"><b>get_ctr_dual</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) const override</td></tr>
+<tr class="memitem:a492e50ee2f8a8fa89be4690766ae8f96" id="r_a492e50ee2f8a8fa89be4690766ae8f96"><td class="memItemLeft"><a id="a492e50ee2f8a8fa89be4690766ae8f96" name="a492e50ee2f8a8fa89be4690766ae8f96"></a>
+double&#160;</td><td class="memItemRight"><b>get_ctr_farkas</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) const override</td></tr>
+<tr class="memitem:abaab23f25097751fab7f6f4628f3fc72" id="r_abaab23f25097751fab7f6f4628f3fc72"><td class="memItemLeft"><a id="abaab23f25097751fab7f6f4628f3fc72" name="abaab23f25097751fab7f6f4628f3fc72"></a>
+double&#160;</td><td class="memItemRight"><b>get_relative_gap</b> () const override</td></tr>
+<tr class="memitem:a36328cd2db4d8deadcb6c6d678cc554c" id="r_a36328cd2db4d8deadcb6c6d678cc554c"><td class="memItemLeft"><a id="a36328cd2db4d8deadcb6c6d678cc554c" name="a36328cd2db4d8deadcb6c6d678cc554c"></a>
+double&#160;</td><td class="memItemRight"><b>get_absolute_gap</b> () const override</td></tr>
+<tr class="memitem:a06fd0ae8270d515570e0b0fac19db917" id="r_a06fd0ae8270d515570e0b0fac19db917"><td class="memItemLeft"><a id="a06fd0ae8270d515570e0b0fac19db917" name="a06fd0ae8270d515570e0b0fac19db917"></a>
+unsigned int&#160;</td><td class="memItemRight"><b>get_n_solutions</b> () const override</td></tr>
+<tr class="memitem:a07d0dd6b13b4969c10fa36cff93d7a18" id="r_a07d0dd6b13b4969c10fa36cff93d7a18"><td class="memItemLeft"><a id="a07d0dd6b13b4969c10fa36cff93d7a18" name="a07d0dd6b13b4969c10fa36cff93d7a18"></a>
+unsigned int&#160;</td><td class="memItemRight"><b>get_solution_index</b> () const override</td></tr>
+<tr class="memitem:a94f6f828feeaa6efd1acb3d86f28b09f" id="r_a94f6f828feeaa6efd1acb3d86f28b09f"><td class="memItemLeft">const <a class="el" href="classidol_1_1Bilevel_1_1Description.html">idol::Bilevel::Description</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a94f6f828feeaa6efd1acb3d86f28b09f">bilevel_description</a> () const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Public Static Methods</h2></td></tr>
+<tr class="memitem:aabec0c6e36bcb469215c53a71081b12e" id="r_aabec0c6e36bcb469215c53a71081b12e"><td class="memItemLeft"><a id="aabec0c6e36bcb469215c53a71081b12e" name="aabec0c6e36bcb469215c53a71081b12e"></a>
+static DynamicLib &amp;&#160;</td><td class="memItemRight"><b>get_dynamic_lib</b> (bool t_throw_on_fail=true)</td></tr>
+<tr class="memitem:a6b55b87c4e7ddc17c86afa514a3cedc6" id="r_a6b55b87c4e7ddc17c86afa514a3cedc6"><td class="memItemLeft"><a id="a6b55b87c4e7ddc17c86afa514a3cedc6" name="a6b55b87c4e7ddc17c86afa514a3cedc6"></a>
+static bool&#160;</td><td class="memItemRight"><b>is_available</b> ()</td></tr>
+<tr class="memitem:a914e1d849ec7fe979e5a4c1aed54b703" id="r_a914e1d849ec7fe979e5a4c1aed54b703"><td class="memItemLeft"><a id="a914e1d849ec7fe979e5a4c1aed54b703" name="a914e1d849ec7fe979e5a4c1aed54b703"></a>
+static std::string&#160;</td><td class="memItemRight"><b>get_version</b> ()</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Methods</h2></td></tr>
+<tr class="memitem:a6ee11c2fcf9aba07645d71b5f3e98ee7" id="r_a6ee11c2fcf9aba07645d71b5f3e98ee7"><td class="memItemLeft"><a id="a6ee11c2fcf9aba07645d71b5f3e98ee7" name="a6ee11c2fcf9aba07645d71b5f3e98ee7"></a>
+void&#160;</td><td class="memItemRight"><b>build</b> () override</td></tr>
+<tr class="memitem:ae64abc652cac290b23f276d054493680" id="r_ae64abc652cac290b23f276d054493680"><td class="memItemLeft"><a id="ae64abc652cac290b23f276d054493680" name="ae64abc652cac290b23f276d054493680"></a>
+void&#160;</td><td class="memItemRight"><b>add</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a069e0423786b47e2bd3ac226267592b0" id="r_a069e0423786b47e2bd3ac226267592b0"><td class="memItemLeft"><a id="a069e0423786b47e2bd3ac226267592b0" name="a069e0423786b47e2bd3ac226267592b0"></a>
+void&#160;</td><td class="memItemRight"><b>add</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a1afd4d1094e8348d41bd32650c617620" id="r_a1afd4d1094e8348d41bd32650c617620"><td class="memItemLeft"><a id="a1afd4d1094e8348d41bd32650c617620" name="a1afd4d1094e8348d41bd32650c617620"></a>
+void&#160;</td><td class="memItemRight"><b>add</b> (const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a1a2af6b5f5f1231844c9b793300b8ca5" id="r_a1a2af6b5f5f1231844c9b793300b8ca5"><td class="memItemLeft"><a id="a1a2af6b5f5f1231844c9b793300b8ca5" name="a1a2af6b5f5f1231844c9b793300b8ca5"></a>
+void&#160;</td><td class="memItemRight"><b>add</b> (const <a class="el" href="classidol_1_1SOSCtr.html">SOSCtr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a8a0ff84c6377c0e9b0472da8880da55b" id="r_a8a0ff84c6377c0e9b0472da8880da55b"><td class="memItemLeft"><a id="a8a0ff84c6377c0e9b0472da8880da55b" name="a8a0ff84c6377c0e9b0472da8880da55b"></a>
+void&#160;</td><td class="memItemRight"><b>remove</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a9864a74a6fcd4998646758efadeb22cd" id="r_a9864a74a6fcd4998646758efadeb22cd"><td class="memItemLeft"><a id="a9864a74a6fcd4998646758efadeb22cd" name="a9864a74a6fcd4998646758efadeb22cd"></a>
+void&#160;</td><td class="memItemRight"><b>remove</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:ac02847ff05d0eccb4db97180c5216959" id="r_ac02847ff05d0eccb4db97180c5216959"><td class="memItemLeft"><a id="ac02847ff05d0eccb4db97180c5216959" name="ac02847ff05d0eccb4db97180c5216959"></a>
+void&#160;</td><td class="memItemRight"><b>remove</b> (const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a066e413c472f1571006540ea76c18247" id="r_a066e413c472f1571006540ea76c18247"><td class="memItemLeft"><a id="a066e413c472f1571006540ea76c18247" name="a066e413c472f1571006540ea76c18247"></a>
+void&#160;</td><td class="memItemRight"><b>remove</b> (const <a class="el" href="classidol_1_1SOSCtr.html">SOSCtr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a8649e651a113b4afee963d659dd49aab" id="r_a8649e651a113b4afee963d659dd49aab"><td class="memItemLeft"><a id="a8649e651a113b4afee963d659dd49aab" name="a8649e651a113b4afee963d659dd49aab"></a>
+void&#160;</td><td class="memItemRight"><b>update</b> () override</td></tr>
+<tr class="memitem:a5b80bd18c11e72c036a83aacb8a202cb" id="r_a5b80bd18c11e72c036a83aacb8a202cb"><td class="memItemLeft"><a id="a5b80bd18c11e72c036a83aacb8a202cb" name="a5b80bd18c11e72c036a83aacb8a202cb"></a>
+void&#160;</td><td class="memItemRight"><b>write</b> (const std::string &amp;t_name) override</td></tr>
+<tr class="memitem:a8da3531446d6e447c56e546aa6402c41" id="r_a8da3531446d6e447c56e546aa6402c41"><td class="memItemLeft"><a id="a8da3531446d6e447c56e546aa6402c41" name="a8da3531446d6e447c56e546aa6402c41"></a>
+void&#160;</td><td class="memItemRight"><b>hook_optimize</b> () override</td></tr>
+<tr class="memitem:adac083f368e66ff4f3d654733fe0935d" id="r_adac083f368e66ff4f3d654733fe0935d"><td class="memItemLeft"><a id="adac083f368e66ff4f3d654733fe0935d" name="adac083f368e66ff4f3d654733fe0935d"></a>
+void&#160;</td><td class="memItemRight"><b>set_solution_index</b> (unsigned int t_index) override</td></tr>
+<tr class="memitem:ac9b12f8fcbd839429f51cd162e236c55" id="r_ac9b12f8fcbd839429f51cd162e236c55"><td class="memItemLeft"><a id="ac9b12f8fcbd839429f51cd162e236c55" name="ac9b12f8fcbd839429f51cd162e236c55"></a>
+void&#160;</td><td class="memItemRight"><b>update_obj</b> () override</td></tr>
+<tr class="memitem:abe31be9c4080753a4ccf1ce869f58a9d" id="r_abe31be9c4080753a4ccf1ce869f58a9d"><td class="memItemLeft"><a id="abe31be9c4080753a4ccf1ce869f58a9d" name="abe31be9c4080753a4ccf1ce869f58a9d"></a>
+void&#160;</td><td class="memItemRight"><b>update_rhs</b> () override</td></tr>
+<tr class="memitem:a9414dcd50bde7a34fb3bc4199095b227" id="r_a9414dcd50bde7a34fb3bc4199095b227"><td class="memItemLeft"><a id="a9414dcd50bde7a34fb3bc4199095b227" name="a9414dcd50bde7a34fb3bc4199095b227"></a>
+void&#160;</td><td class="memItemRight"><b>update_obj_constant</b> () override</td></tr>
+<tr class="memitem:ab5ce4b903e88a0272777bfdae20b7980" id="r_ab5ce4b903e88a0272777bfdae20b7980"><td class="memItemLeft"><a id="ab5ce4b903e88a0272777bfdae20b7980" name="ab5ce4b903e88a0272777bfdae20b7980"></a>
+void&#160;</td><td class="memItemRight"><b>update_mat_coeff</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr, const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:ade51d3fd6c1949801f3aa9649ddfc06b" id="r_ade51d3fd6c1949801f3aa9649ddfc06b"><td class="memItemLeft"><a id="ade51d3fd6c1949801f3aa9649ddfc06b" name="ade51d3fd6c1949801f3aa9649ddfc06b"></a>
+void&#160;</td><td class="memItemRight"><b>update_ctr_type</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a47f4487e1316a8f705028410f39a8c66" id="r_a47f4487e1316a8f705028410f39a8c66"><td class="memItemLeft"><a id="a47f4487e1316a8f705028410f39a8c66" name="a47f4487e1316a8f705028410f39a8c66"></a>
+void&#160;</td><td class="memItemRight"><b>update_ctr_rhs</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a1245653d2c0d2b2813bd135960e031b9" id="r_a1245653d2c0d2b2813bd135960e031b9"><td class="memItemLeft"><a id="a1245653d2c0d2b2813bd135960e031b9" name="a1245653d2c0d2b2813bd135960e031b9"></a>
+void&#160;</td><td class="memItemRight"><b>update_var_type</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a8b5aca5b6bc1d98627fb288aced24647" id="r_a8b5aca5b6bc1d98627fb288aced24647"><td class="memItemLeft"><a id="a8b5aca5b6bc1d98627fb288aced24647" name="a8b5aca5b6bc1d98627fb288aced24647"></a>
+void&#160;</td><td class="memItemRight"><b>update_var_lb</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:af993ed88e2dd686c8120a008ffee61d8" id="r_af993ed88e2dd686c8120a008ffee61d8"><td class="memItemLeft"><a id="af993ed88e2dd686c8120a008ffee61d8" name="af993ed88e2dd686c8120a008ffee61d8"></a>
+void&#160;</td><td class="memItemRight"><b>update_var_ub</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:ae53d01a59c8ab4bc298fb75688be06fc" id="r_ae53d01a59c8ab4bc298fb75688be06fc"><td class="memItemLeft"><a id="ae53d01a59c8ab4bc298fb75688be06fc" name="ae53d01a59c8ab4bc298fb75688be06fc"></a>
+void&#160;</td><td class="memItemRight"><b>update_var_obj</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+</table>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="a94f6f828feeaa6efd1acb3d86f28b09f" name="a94f6f828feeaa6efd1acb3d86f28b09f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a94f6f828feeaa6efd1acb3d86f28b09f">&#9670;&#160;</a></span>bilevel_description()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Bilevel_1_1Description.html">idol::Bilevel::Description</a> &amp; idol::Optimizers::Bilevel::Beers::bilevel_description </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Beers_8h_source.html#l00065">65</a> of file <a class="el" href="Optimizers__Beers_8h_source.html">Optimizers_Beers.h</a>.</p>
+
+</div>
+</div>
+<a id="aba5e5a5d9b33648ba91046a9ce184793" name="aba5e5a5d9b33648ba91046a9ce184793"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aba5e5a5d9b33648ba91046a9ce184793">&#9670;&#160;</a></span>name()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string idol::Optimizers::Bilevel::Beers::name </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__Beers_8h_source.html#l00049">49</a> of file <a class="el" href="Optimizers__Beers_8h_source.html">Optimizers_Beers.h</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

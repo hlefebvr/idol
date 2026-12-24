@@ -1,0 +1,1101 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::Optimizers::Robust::KAdaptabilityBranchAndBound Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.querySelector('#cli .terminal-code');
+        if (!terminal || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        const commands = [
+            [
+                '$ idol_cl milp solve model.mps \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60 \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-SOS1 \\',
+                '  --milp-solver SCIP \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm CCG \\',
+                '  --separation D-MILP \\',
+                '  --separation-type unified \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm MibS \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-BigM \\',
+                '  --bound-provider bounds.txt \\',
+                '  --solver HiGHS'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm SICG \\',
+                '  --separation D-KKT-SOS1 \\',
+                '  --complete-recourse \\',
+                '  --time-limit 120'
+            ].join('\n')
+        ];
+        const tokenPattern = /(\$|idol_cl|--[a-z-]+|HiGHS|SCIP|MibS|KKT-SOS1|KKT-BigM|CCG|SICG|D-MILP|D-KKT-SOS1|unified|\b(?:60|120|4)\b)/g;
+        const values = new Set(['HiGHS', 'SCIP', 'MibS', 'KKT-SOS1', 'KKT-BigM', 'CCG', 'SICG', 'D-MILP', 'D-KKT-SOS1', 'unified', '60', '120', '4']);
+        const parts = commands.map(command => command.split(tokenPattern).filter(Boolean).map(text => ({
+            text,
+            className: text === '$' ? 'term-prompt'
+                : text === 'idol_cl' ? 'term-command'
+                : text.startsWith('--') ? 'term-option'
+                : values.has(text) ? 'term-value' : ''
+        })));
+        let current = 0;
+        let visible = 0;
+        let deleting = false;
+        function render() {
+            terminal.replaceChildren();
+            let remaining = visible;
+            for (const part of parts[current]) {
+                if (remaining <= 0) break;
+                const slice = part.text.slice(0, remaining);
+                const node = part.className ? document.createElement('span') : document.createTextNode(slice);
+                if (part.className) {
+                    node.className = part.className;
+                    node.textContent = slice;
+                }
+                terminal.appendChild(node);
+                remaining -= slice.length;
+            }
+        }
+        function tick() {
+            const length = commands[current].length;
+            if (deleting) {
+                visible = Math.max(0, visible - 4);
+                render();
+                if (visible === 0) {
+                    current = (current + 1) % commands.length;
+                    deleting = false;
+                    window.setTimeout(tick, 120);
+                } else {
+                    window.setTimeout(tick, 12);
+                }
+                return;
+            }
+            visible = Math.min(length, visible + 1);
+            render();
+            if (visible === length) {
+                window.setTimeout(() => {
+                    deleting = true;
+                    tick();
+                }, 4500);
+            } else {
+                window.setTimeout(tick, 30);
+            }
+        }
+        render();
+        window.setTimeout(tick, 80);
+    });
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><b>Optimizers</b></li><li class="navelem"><b>Robust</b></li><li class="navelem"><a href="classidol_1_1Optimizers_1_1Robust_1_1KAdaptabilityBranchAndBound.html">KAdaptabilityBranchAndBound</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="#pro-methods">Protected Methods</a> &#124;
+<a href="classidol_1_1Optimizers_1_1Robust_1_1KAdaptabilityBranchAndBound-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::Optimizers::Robust::KAdaptabilityBranchAndBound Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00020">20</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:aefed34189f688727afe0c8453b394607" id="r_aefed34189f688727afe0c8453b394607"><td class="memItemLeft"><a id="aefed34189f688727afe0c8453b394607" name="aefed34189f688727afe0c8453b394607"></a>
+&#160;</td><td class="memItemRight"><b>KAdaptabilityBranchAndBound</b> (const Model &amp;t_parent, const <a class="el" href="classidol_1_1Robust_1_1Description.html">::idol::Robust::Description</a> &amp;t_robust_description, const <a class="el" href="classidol_1_1Bilevel_1_1Description.html">::idol::Bilevel::Description</a> &amp;t_bilevel_description, unsigned int t_n_policies, const OptimizerFactory &amp;t_optimizer, const OptimizerFactory &amp;t_separation_optimizer, const <a class="el" href="classidol_1_1BranchingRuleFactory.html">BranchingRuleFactory</a>&lt;<a class="el" href="classidol_1_1Robust_1_1KAdaptability_1_1NodeInfo.html">::idol::Robust::KAdaptability::NodeInfo</a> &gt; &amp;t_branching_rule, bool t_alternate, bool t_static_warm_start, std::list&lt; PrimalPoint &gt; t_initial_scenarios)</td></tr>
+<tr class="memitem:a7645f5986bd2c64564e2bc1b517d181e" id="r_a7645f5986bd2c64564e2bc1b517d181e"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a7645f5986bd2c64564e2bc1b517d181e">name</a> () const override</td></tr>
+<tr class="memitem:a60617efe367e02d04ede32315946193b" id="r_a60617efe367e02d04ede32315946193b"><td class="memItemLeft">const <a class="el" href="classidol_1_1Robust_1_1KAdaptability_1_1Formulation.html">::idol::Robust::KAdaptability::Formulation</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a60617efe367e02d04ede32315946193b">formulation</a> () const</td></tr>
+<tr class="memitem:abc57c9508b295a4481f7153526de14bd" id="r_abc57c9508b295a4481f7153526de14bd"><td class="memItemLeft"><a id="abc57c9508b295a4481f7153526de14bd" name="abc57c9508b295a4481f7153526de14bd"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_primal</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const override</td></tr>
+<tr class="memitem:ae0c05b0c535bc9855f2671bb01c6c831" id="r_ae0c05b0c535bc9855f2671bb01c6c831"><td class="memItemLeft"><a id="ae0c05b0c535bc9855f2671bb01c6c831" name="ae0c05b0c535bc9855f2671bb01c6c831"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_reduced_cost</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const override</td></tr>
+<tr class="memitem:aeeeb64305bc4f345dce7af7fc3b36846" id="r_aeeeb64305bc4f345dce7af7fc3b36846"><td class="memItemLeft"><a id="aeeeb64305bc4f345dce7af7fc3b36846" name="aeeeb64305bc4f345dce7af7fc3b36846"></a>
+double&#160;</td><td class="memItemRight"><b>get_var_ray</b> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) const override</td></tr>
+<tr class="memitem:a4aff8288cfe6ef33e3f045e3c8a83deb" id="r_a4aff8288cfe6ef33e3f045e3c8a83deb"><td class="memItemLeft"><a id="a4aff8288cfe6ef33e3f045e3c8a83deb" name="a4aff8288cfe6ef33e3f045e3c8a83deb"></a>
+double&#160;</td><td class="memItemRight"><b>get_ctr_dual</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) const override</td></tr>
+<tr class="memitem:a3548a2959b438d2dc209919613dfce47" id="r_a3548a2959b438d2dc209919613dfce47"><td class="memItemLeft"><a id="a3548a2959b438d2dc209919613dfce47" name="a3548a2959b438d2dc209919613dfce47"></a>
+double&#160;</td><td class="memItemRight"><b>get_ctr_farkas</b> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) const override</td></tr>
+<tr class="memitem:a3f3e6a7d018b5de44434b1266d7b9fe4" id="r_a3f3e6a7d018b5de44434b1266d7b9fe4"><td class="memItemLeft"><a id="a3f3e6a7d018b5de44434b1266d7b9fe4" name="a3f3e6a7d018b5de44434b1266d7b9fe4"></a>
+unsigned int&#160;</td><td class="memItemRight"><b>get_n_solutions</b> () const override</td></tr>
+<tr class="memitem:af64c93ad7080ac4cb0d63ea4e18f6f7b" id="r_af64c93ad7080ac4cb0d63ea4e18f6f7b"><td class="memItemLeft">unsigned int&#160;</td><td class="memItemRight"><a class="el" href="#af64c93ad7080ac4cb0d63ea4e18f6f7b">get_solution_index</a> () const override</td></tr>
+<tr class="memitem:aca1da2a76fe7439c2e5d990860ef4e0d" id="r_aca1da2a76fe7439c2e5d990860ef4e0d"><td class="memItemLeft"><a id="aca1da2a76fe7439c2e5d990860ef4e0d" name="aca1da2a76fe7439c2e5d990860ef4e0d"></a>
+SolutionStatus&#160;</td><td class="memItemRight"><b>get_status</b> () const override</td></tr>
+<tr class="memitem:ae7e31752554b7d0ec5f77aed4e0bc46c" id="r_ae7e31752554b7d0ec5f77aed4e0bc46c"><td class="memItemLeft"><a id="ae7e31752554b7d0ec5f77aed4e0bc46c" name="ae7e31752554b7d0ec5f77aed4e0bc46c"></a>
+SolutionReason&#160;</td><td class="memItemRight"><b>get_reason</b> () const override</td></tr>
+<tr class="memitem:a0f622ce8c74e2207050de31504c34ada" id="r_a0f622ce8c74e2207050de31504c34ada"><td class="memItemLeft"><a id="a0f622ce8c74e2207050de31504c34ada" name="a0f622ce8c74e2207050de31504c34ada"></a>
+double&#160;</td><td class="memItemRight"><b>get_best_obj</b> () const override</td></tr>
+<tr class="memitem:a4e6c0365b139516387e991f8e798e65e" id="r_a4e6c0365b139516387e991f8e798e65e"><td class="memItemLeft"><a id="a4e6c0365b139516387e991f8e798e65e" name="a4e6c0365b139516387e991f8e798e65e"></a>
+double&#160;</td><td class="memItemRight"><b>get_best_bound</b> () const override</td></tr>
+<tr class="memitem:a424a643bf34fdc305e5e14c32c60ebde" id="r_a424a643bf34fdc305e5e14c32c60ebde"><td class="memItemLeft"><a id="a424a643bf34fdc305e5e14c32c60ebde" name="a424a643bf34fdc305e5e14c32c60ebde"></a>
+double&#160;</td><td class="memItemRight"><b>get_relative_gap</b> () const override</td></tr>
+<tr class="memitem:ad65545801432ff973e15a47da2cb230e" id="r_ad65545801432ff973e15a47da2cb230e"><td class="memItemLeft"><a id="ad65545801432ff973e15a47da2cb230e" name="ad65545801432ff973e15a47da2cb230e"></a>
+double&#160;</td><td class="memItemRight"><b>get_absolute_gap</b> () const override</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Methods</h2></td></tr>
+<tr class="memitem:af512ac7e68cbe3d7fb1d918363020e41" id="r_af512ac7e68cbe3d7fb1d918363020e41"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#af512ac7e68cbe3d7fb1d918363020e41">add</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a73b656f630b76920faf9cf4bb66e0e91" id="r_a73b656f630b76920faf9cf4bb66e0e91"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a73b656f630b76920faf9cf4bb66e0e91">add</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a9874b55e14feeb41cd0730b885b6a660" id="r_a9874b55e14feeb41cd0730b885b6a660"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a9874b55e14feeb41cd0730b885b6a660">add</a> (const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:ad70d5b599d43f51ca5b3231805d22e93" id="r_ad70d5b599d43f51ca5b3231805d22e93"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ad70d5b599d43f51ca5b3231805d22e93">add</a> (const <a class="el" href="classidol_1_1SOSCtr.html">SOSCtr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:afc5936d352ebf1c91c7be659bec5e985" id="r_afc5936d352ebf1c91c7be659bec5e985"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#afc5936d352ebf1c91c7be659bec5e985">remove</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:adec522b3f46f306275e293e3441aea1d" id="r_adec522b3f46f306275e293e3441aea1d"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#adec522b3f46f306275e293e3441aea1d">remove</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a1dac80411f09ddf5db1122ae82797db1" id="r_a1dac80411f09ddf5db1122ae82797db1"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a1dac80411f09ddf5db1122ae82797db1">remove</a> (const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a1f0faf7f18b674dd9f0f400b9d392898" id="r_a1f0faf7f18b674dd9f0f400b9d392898"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a1f0faf7f18b674dd9f0f400b9d392898">remove</a> (const <a class="el" href="classidol_1_1SOSCtr.html">SOSCtr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a7741b41c12c2063a8f931e5800fc83df" id="r_a7741b41c12c2063a8f931e5800fc83df"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a7741b41c12c2063a8f931e5800fc83df">update</a> () override</td></tr>
+<tr class="memitem:ad8fc32986b5a157ac8238f6187c3bfa2" id="r_ad8fc32986b5a157ac8238f6187c3bfa2"><td class="memItemLeft"><a id="ad8fc32986b5a157ac8238f6187c3bfa2" name="ad8fc32986b5a157ac8238f6187c3bfa2"></a>
+void&#160;</td><td class="memItemRight"><b>write</b> (const std::string &amp;t_name) override</td></tr>
+<tr class="memitem:afcfed43446310bd4b0f2ad33593a0adf" id="r_afcfed43446310bd4b0f2ad33593a0adf"><td class="memItemLeft"><a id="afcfed43446310bd4b0f2ad33593a0adf" name="afcfed43446310bd4b0f2ad33593a0adf"></a>
+void&#160;</td><td class="memItemRight"><b>hook_optimize</b> () override</td></tr>
+<tr class="memitem:a873b5fd145ba73a5db793928ea70ee8d" id="r_a873b5fd145ba73a5db793928ea70ee8d"><td class="memItemLeft"><a id="a873b5fd145ba73a5db793928ea70ee8d" name="a873b5fd145ba73a5db793928ea70ee8d"></a>
+void&#160;</td><td class="memItemRight"><b>set_solution_index</b> (unsigned int t_index) override</td></tr>
+<tr class="memitem:af00868dc30d545771cceb6245f8cb58f" id="r_af00868dc30d545771cceb6245f8cb58f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#af00868dc30d545771cceb6245f8cb58f">update_obj</a> () override</td></tr>
+<tr class="memitem:a29f695f7d631db1e72e9a51eb25547d3" id="r_a29f695f7d631db1e72e9a51eb25547d3"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a29f695f7d631db1e72e9a51eb25547d3">update_rhs</a> () override</td></tr>
+<tr class="memitem:ab1eaaab5368dafd47fcb0612af327ad9" id="r_ab1eaaab5368dafd47fcb0612af327ad9"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ab1eaaab5368dafd47fcb0612af327ad9">update_obj_constant</a> () override</td></tr>
+<tr class="memitem:a54d370810603808d9f50591ffa477ab4" id="r_a54d370810603808d9f50591ffa477ab4"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a54d370810603808d9f50591ffa477ab4">update_mat_coeff</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr, const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a4c80eba10acb842107bf7c0632638b77" id="r_a4c80eba10acb842107bf7c0632638b77"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a4c80eba10acb842107bf7c0632638b77">update_ctr_type</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a6eb8fc21d7ee543364449a35ac0e27b4" id="r_a6eb8fc21d7ee543364449a35ac0e27b4"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a6eb8fc21d7ee543364449a35ac0e27b4">update_ctr_rhs</a> (const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;t_ctr) override</td></tr>
+<tr class="memitem:a18dc90f37907a13f7a52b94b35262794" id="r_a18dc90f37907a13f7a52b94b35262794"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a18dc90f37907a13f7a52b94b35262794">update_var_type</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:adcda51dfab64de3076a60cd35e991a9d" id="r_adcda51dfab64de3076a60cd35e991a9d"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#adcda51dfab64de3076a60cd35e991a9d">update_var_lb</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:adc13224f09511b95fc51909ca475cf73" id="r_adc13224f09511b95fc51909ca475cf73"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#adc13224f09511b95fc51909ca475cf73">update_var_ub</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a15d55c59217189903f944dc5b318e5b6" id="r_a15d55c59217189903f944dc5b318e5b6"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a15d55c59217189903f944dc5b318e5b6">update_var_obj</a> (const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;t_var) override</td></tr>
+<tr class="memitem:a7827fa271c95cd5bfd474af2a702c094" id="r_a7827fa271c95cd5bfd474af2a702c094"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Algorithm.html#a7827fa271c95cd5bfd474af2a702c094">build</a> () override</td></tr>
+<tr class="memitem:afa4fa983d18213614037fa92484bf24c" id="r_afa4fa983d18213614037fa92484bf24c"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Algorithm.html#afa4fa983d18213614037fa92484bf24c">set_status</a> (SolutionStatus t_status)</td></tr>
+<tr class="memitem:a82ae81a413801e3467a528d6723ef98b" id="r_a82ae81a413801e3467a528d6723ef98b"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Algorithm.html#a82ae81a413801e3467a528d6723ef98b">set_reason</a> (SolutionReason t_reason)</td></tr>
+<tr class="memitem:a1a093633b2534aaea279a13506e15b94" id="r_a1a093633b2534aaea279a13506e15b94"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Algorithm.html#a1a093633b2534aaea279a13506e15b94">set_best_bound</a> (double t_value)</td></tr>
+<tr class="memitem:a42b635afff87af2e867b53c66bf5bfc5" id="r_a42b635afff87af2e867b53c66bf5bfc5"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1Algorithm.html#a42b635afff87af2e867b53c66bf5bfc5">set_best_obj</a> (double t_value)</td></tr>
+</table>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="a73b656f630b76920faf9cf4bb66e0e91" name="a73b656f630b76920faf9cf4bb66e0e91"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a73b656f630b76920faf9cf4bb66e0e91">&#9670;&#160;</a></span>add() <span class="overload">[1/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::add </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00066">66</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a9874b55e14feeb41cd0730b885b6a660" name="a9874b55e14feeb41cd0730b885b6a660"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9874b55e14feeb41cd0730b885b6a660">&#9670;&#160;</a></span>add() <span class="overload">[2/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::add </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00067">67</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="ad70d5b599d43f51ca5b3231805d22e93" name="ad70d5b599d43f51ca5b3231805d22e93"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad70d5b599d43f51ca5b3231805d22e93">&#9670;&#160;</a></span>add() <span class="overload">[3/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::add </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1SOSCtr.html">SOSCtr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00068">68</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="af512ac7e68cbe3d7fb1d918363020e41" name="af512ac7e68cbe3d7fb1d918363020e41"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af512ac7e68cbe3d7fb1d918363020e41">&#9670;&#160;</a></span>add() <span class="overload">[4/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::add </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00065">65</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a7827fa271c95cd5bfd474af2a702c094" name="a7827fa271c95cd5bfd474af2a702c094"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7827fa271c95cd5bfd474af2a702c094">&#9670;&#160;</a></span>build()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Algorithm::build </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Algorithm_8h_source.html#l00021">21</a> of file <a class="el" href="Algorithm_8h_source.html">Algorithm.h</a>.</p>
+
+</div>
+</div>
+<a id="a60617efe367e02d04ede32315946193b" name="a60617efe367e02d04ede32315946193b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a60617efe367e02d04ede32315946193b">&#9670;&#160;</a></span>formulation()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Robust_1_1KAdaptability_1_1Formulation.html">::idol::Robust::KAdaptability::Formulation</a> &amp; idol::Optimizers::Robust::KAdaptabilityBranchAndBound::formulation </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The formulation, whose solution gives the K policies (Formulation::policy_variable). </p>
+
+</div>
+</div>
+<a id="af64c93ad7080ac4cb0d63ea4e18f6f7b" name="af64c93ad7080ac4cb0d63ea4e18f6f7b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af64c93ad7080ac4cb0d63ea4e18f6f7b">&#9670;&#160;</a></span>get_solution_index()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">unsigned int idol::Optimizers::Robust::KAdaptabilityBranchAndBound::get_solution_index </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00063">63</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a7645f5986bd2c64564e2bc1b517d181e" name="a7645f5986bd2c64564e2bc1b517d181e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7645f5986bd2c64564e2bc1b517d181e">&#9670;&#160;</a></span>name()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string idol::Optimizers::Robust::KAdaptabilityBranchAndBound::name </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00052">52</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="adec522b3f46f306275e293e3441aea1d" name="adec522b3f46f306275e293e3441aea1d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adec522b3f46f306275e293e3441aea1d">&#9670;&#160;</a></span>remove() <span class="overload">[1/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::remove </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00070">70</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a1dac80411f09ddf5db1122ae82797db1" name="a1dac80411f09ddf5db1122ae82797db1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1dac80411f09ddf5db1122ae82797db1">&#9670;&#160;</a></span>remove() <span class="overload">[2/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::remove </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1QCtr.html">QCtr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00071">71</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a1f0faf7f18b674dd9f0f400b9d392898" name="a1f0faf7f18b674dd9f0f400b9d392898"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1f0faf7f18b674dd9f0f400b9d392898">&#9670;&#160;</a></span>remove() <span class="overload">[3/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::remove </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1SOSCtr.html">SOSCtr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00072">72</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="afc5936d352ebf1c91c7be659bec5e985" name="afc5936d352ebf1c91c7be659bec5e985"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afc5936d352ebf1c91c7be659bec5e985">&#9670;&#160;</a></span>remove() <span class="overload">[4/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::remove </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00069">69</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a1a093633b2534aaea279a13506e15b94" name="a1a093633b2534aaea279a13506e15b94"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1a093633b2534aaea279a13506e15b94">&#9670;&#160;</a></span>set_best_bound()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Algorithm::set_best_bound </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>t_value</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Algorithm_8h_source.html#l00025">25</a> of file <a class="el" href="Algorithm_8h_source.html">Algorithm.h</a>.</p>
+
+</div>
+</div>
+<a id="a42b635afff87af2e867b53c66bf5bfc5" name="a42b635afff87af2e867b53c66bf5bfc5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a42b635afff87af2e867b53c66bf5bfc5">&#9670;&#160;</a></span>set_best_obj()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Algorithm::set_best_obj </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>t_value</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Algorithm_8h_source.html#l00026">26</a> of file <a class="el" href="Algorithm_8h_source.html">Algorithm.h</a>.</p>
+
+</div>
+</div>
+<a id="a82ae81a413801e3467a528d6723ef98b" name="a82ae81a413801e3467a528d6723ef98b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a82ae81a413801e3467a528d6723ef98b">&#9670;&#160;</a></span>set_reason()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Algorithm::set_reason </td>
+          <td>(</td>
+          <td class="paramtype">SolutionReason</td>          <td class="paramname"><span class="paramname"><em>t_reason</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Algorithm_8h_source.html#l00024">24</a> of file <a class="el" href="Algorithm_8h_source.html">Algorithm.h</a>.</p>
+
+</div>
+</div>
+<a id="afa4fa983d18213614037fa92484bf24c" name="afa4fa983d18213614037fa92484bf24c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afa4fa983d18213614037fa92484bf24c">&#9670;&#160;</a></span>set_status()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void idol::Algorithm::set_status </td>
+          <td>(</td>
+          <td class="paramtype">SolutionStatus</td>          <td class="paramname"><span class="paramname"><em>t_status</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Algorithm_8h_source.html#l00023">23</a> of file <a class="el" href="Algorithm_8h_source.html">Algorithm.h</a>.</p>
+
+</div>
+</div>
+<a id="a7741b41c12c2063a8f931e5800fc83df" name="a7741b41c12c2063a8f931e5800fc83df"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7741b41c12c2063a8f931e5800fc83df">&#9670;&#160;</a></span>update()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::update </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00073">73</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a6eb8fc21d7ee543364449a35ac0e27b4" name="a6eb8fc21d7ee543364449a35ac0e27b4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6eb8fc21d7ee543364449a35ac0e27b4">&#9670;&#160;</a></span>update_ctr_rhs()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::update_ctr_rhs </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00082">82</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a4c80eba10acb842107bf7c0632638b77" name="a4c80eba10acb842107bf7c0632638b77"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4c80eba10acb842107bf7c0632638b77">&#9670;&#160;</a></span>update_ctr_type()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::update_ctr_type </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00081">81</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a54d370810603808d9f50591ffa477ab4" name="a54d370810603808d9f50591ffa477ab4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a54d370810603808d9f50591ffa477ab4">&#9670;&#160;</a></span>update_mat_coeff()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::update_mat_coeff </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Ctr.html">Ctr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_ctr</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00080">80</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="af00868dc30d545771cceb6245f8cb58f" name="af00868dc30d545771cceb6245f8cb58f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af00868dc30d545771cceb6245f8cb58f">&#9670;&#160;</a></span>update_obj()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::update_obj </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00077">77</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="ab1eaaab5368dafd47fcb0612af327ad9" name="ab1eaaab5368dafd47fcb0612af327ad9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab1eaaab5368dafd47fcb0612af327ad9">&#9670;&#160;</a></span>update_obj_constant()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::update_obj_constant </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00079">79</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a29f695f7d631db1e72e9a51eb25547d3" name="a29f695f7d631db1e72e9a51eb25547d3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a29f695f7d631db1e72e9a51eb25547d3">&#9670;&#160;</a></span>update_rhs()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::update_rhs </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00078">78</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="adcda51dfab64de3076a60cd35e991a9d" name="adcda51dfab64de3076a60cd35e991a9d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adcda51dfab64de3076a60cd35e991a9d">&#9670;&#160;</a></span>update_var_lb()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::update_var_lb </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00084">84</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a15d55c59217189903f944dc5b318e5b6" name="a15d55c59217189903f944dc5b318e5b6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a15d55c59217189903f944dc5b318e5b6">&#9670;&#160;</a></span>update_var_obj()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::update_var_obj </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00086">86</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="a18dc90f37907a13f7a52b94b35262794" name="a18dc90f37907a13f7a52b94b35262794"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a18dc90f37907a13f7a52b94b35262794">&#9670;&#160;</a></span>update_var_type()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::update_var_type </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00083">83</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+<a id="adc13224f09511b95fc51909ca475cf73" name="adc13224f09511b95fc51909ca475cf73"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adc13224f09511b95fc51909ca475cf73">&#9670;&#160;</a></span>update_var_ub()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::Optimizers::Robust::KAdaptabilityBranchAndBound::update_var_ub </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1Var.html">Var</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_var</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html#l00085">85</a> of file <a class="el" href="Optimizers__KAdaptabilityBranchAndBound_8h_source.html">Optimizers_KAdaptabilityBranchAndBound.h</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>

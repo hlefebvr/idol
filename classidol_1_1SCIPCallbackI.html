@@ -1,0 +1,727 @@
+<!-- HTML header for doxygen 1.9.1-->
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="Doxygen 1.16.1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>idol: idol::SCIPCallbackI Class Reference</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="doxygen-awesome-fragment-copy-button.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeFragmentCopyButton.init()
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const terminal = document.querySelector('#cli .terminal-code');
+        if (!terminal || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        const commands = [
+            [
+                '$ idol_cl milp solve model.mps \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60 \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-SOS1 \\',
+                '  --milp-solver SCIP \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm CCG \\',
+                '  --separation D-MILP \\',
+                '  --separation-type unified \\',
+                '  --thread-limit 4'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm MibS \\',
+                '  --milp-solver HiGHS \\',
+                '  --time-limit 60'
+            ].join('\n'),
+            [
+                '$ idol_cl bilevel solve \\',
+                '  model.mps --aux follower.aux \\',
+                '  --algorithm KKT-BigM \\',
+                '  --bound-provider bounds.txt \\',
+                '  --solver HiGHS'
+            ].join('\n'),
+            [
+                '$ idol_cl robust solve \\',
+                '  model.mps --aux stages.aux \\',
+                '  --par params.par \\',
+                '  --unc uncertainty.mps \\',
+                '  --algorithm SICG \\',
+                '  --separation D-KKT-SOS1 \\',
+                '  --complete-recourse \\',
+                '  --time-limit 120'
+            ].join('\n')
+        ];
+        const tokenPattern = /(\$|idol_cl|--[a-z-]+|HiGHS|SCIP|MibS|KKT-SOS1|KKT-BigM|CCG|SICG|D-MILP|D-KKT-SOS1|unified|\b(?:60|120|4)\b)/g;
+        const values = new Set(['HiGHS', 'SCIP', 'MibS', 'KKT-SOS1', 'KKT-BigM', 'CCG', 'SICG', 'D-MILP', 'D-KKT-SOS1', 'unified', '60', '120', '4']);
+        const parts = commands.map(command => command.split(tokenPattern).filter(Boolean).map(text => ({
+            text,
+            className: text === '$' ? 'term-prompt'
+                : text === 'idol_cl' ? 'term-command'
+                : text.startsWith('--') ? 'term-option'
+                : values.has(text) ? 'term-value' : ''
+        })));
+        let current = 0;
+        let visible = 0;
+        let deleting = false;
+        function render() {
+            terminal.replaceChildren();
+            let remaining = visible;
+            for (const part of parts[current]) {
+                if (remaining <= 0) break;
+                const slice = part.text.slice(0, remaining);
+                const node = part.className ? document.createElement('span') : document.createTextNode(slice);
+                if (part.className) {
+                    node.className = part.className;
+                    node.textContent = slice;
+                }
+                terminal.appendChild(node);
+                remaining -= slice.length;
+            }
+        }
+        function tick() {
+            const length = commands[current].length;
+            if (deleting) {
+                visible = Math.max(0, visible - 4);
+                render();
+                if (visible === 0) {
+                    current = (current + 1) % commands.length;
+                    deleting = false;
+                    window.setTimeout(tick, 120);
+                } else {
+                    window.setTimeout(tick, 12);
+                }
+                return;
+            }
+            visible = Math.min(length, visible + 1);
+            render();
+            if (visible === length) {
+                window.setTimeout(() => {
+                    deleting = true;
+                    tick();
+                }, 4500);
+            } else {
+                window.setTimeout(tick, 30);
+            }
+        }
+        render();
+        window.setTimeout(tick, 80);
+    });
+</script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<script type="text/javascript">
+  $(function() { init_search(); });
+</script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+<link href="doxygen-awesome.css" rel="stylesheet" type="text/css"/>
+<link href="doxygen-extra.css" rel="stylesheet" type="text/css"/>
+<!-- ... other metadata & script includes ... -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link href="https://cdn.jsdelivr.net/gh/firacode/fira-math@6.2.0/fira-math.css" rel="stylesheet">
+<script type="text/javascript" src="doxygen-awesome-tabs.js"></script>
+<script type="text/javascript" src="doxygen-awesome-paragraph-link.js"></script>
+<script type="text/javascript" src="doxygen-awesome-interactive-toc.js"></script>
+<script type="text/javascript">
+    DoxygenAwesomeTabs.init()
+    DoxygenAwesomeInteractiveToc.init()
+    DoxygenAwesomeParagraphLink.init()
+</script>
+<script>
+    $(document).ready(function() {
+        var $firstPara = $('.contents > .textblock > p:first-child');
+        var firstWord = $firstPara.text().trim().split(/\s+/)[0];
+        if (firstWord === 'Describes') {
+            $firstPara.prepend('<strong>Goal: </strong> ');
+        }
+        if ($("title").text() === "idol: Home") {
+            $("div.header").css("display", "none");
+        }
+    });
+    $(document).ready(function() {
+        // Toggle dropdown on click
+        $('.dropbtn').click(function(e) {
+            e.preventDefault();
+            $('.dropbtn').css("color", "")
+            $(this).attr('style', 'color: #2f42ff !important;');
+            // Close other dropdowns
+            $('.dropdown-content').not($(this).siblings('.dropdown-content')).slideUp(200);
+            // Toggle this dropdown
+            $(this).siblings('.dropdown-content').slideToggle(200);
+        });
+        // Close dropdowns if clicked outside
+        $(document).click(function(e) {
+            if(!$(e.target).closest('.dropdown').length) {
+                $('.dropbtn').css("color", "")
+                $('.dropdown-content').slideUp(200);
+            }
+        });
+    });
+</script>
+<!-- MATHJAX -->
+<script>
+window.MathJax = {
+    output: { font: 'mathjax-fira', scale: 1.1 }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="my-header">
+    <div class="header-inner">
+        <!-- Top row: logo, search, GitHub link -->
+        <div class="header-top">
+            <div class="header-left">
+                <a id="idol-logo" href="index.html">
+                    <img src="logo-icon.png" alt="" height="28">
+                    idol
+                </a>
+            </div>
+            <div class="header-center">
+                <nav>
+                    <a href="index.html">Home</a>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">Command-Line Interface</a>
+                        <ul class="dropdown-content">
+                            <li><a href="cli_installation.html">Installation</a></li>
+                            <li><a href="cli_tutorials.html">Tutorials</a></li>
+                            <li><a href="cli_reference.html">Command Reference</a></li>
+                            <li><a href="cli_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <div class="dropdown">
+                        <a href="#" class="dropbtn">C++ Library</a>
+                        <ul class="dropdown-content">
+                            <li><a href="lib_installation.html">Installation</a></li>
+                            <!-- <li><a href="#">Basics</a></li> -->
+                            <li><a href="lib_tutorials.html">Tutorials</a></li>
+                            <li><a href="examples.html">Examples</a></li>
+                            <li><a href="classes.html">API Reference</a></li>
+                            <li><a href="lib_troubleshooting.html">Troubleshooting</a></li>
+                        </ul>
+                    </div>
+                    <a href="about.html">About</a>
+                    <a href="https://github.com/hlefebvr/idol" target="_blank">
+                        GitHub
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link externalLinkIcon_usHj" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+                    </a>
+                </nav>
+            </div>
+            <div class="header-right">
+                        <div id="MSearchBox" class="MSearchBoxInactive">
+        <span class="left">
+          <span id="MSearchSelect" class="search-icon" onmouseover="return searchBox.OnSearchSelectShow()" onmouseout="return searchBox.OnSearchSelectHide()"><span class="search-icon-dropdown"></span></span>
+          <input type="text" id="MSearchField" value="" placeholder="Search" accesskey="S"
+               onfocus="searchBox.OnSearchFieldFocus(true)" 
+               onblur="searchBox.OnSearchFieldFocus(false)" 
+               onkeyup="searchBox.OnSearchFieldChange(event)"/>
+          </span><span class="right">
+            <a id="MSearchClose" href="javascript:searchBox.CloseResultsWindow()"><div id="MSearchCloseImg" class="close-icon"></div></a>
+          </span>
+        </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Generated by Doxygen 1.16.1 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Loading...</div>
+<div class="SRStatus" id="Searching">Searching...</div>
+<div class="SRStatus" id="NoMatches">No Matches</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>idol</b></li><li class="navelem"><a href="classidol_1_1SCIPCallbackI.html">SCIPCallbackI</a></li>  </ul>
+</div>
+</div><!-- top -->
+<div id="doc-content">
+<div class="header">
+  <div class="summary">
+<a href="#pub-types">Public Types</a> &#124;
+<a href="#pub-methods">Public Methods</a> &#124;
+<a href="#pub-static-methods">Public Static Methods</a> &#124;
+<a href="#pro-methods">Protected Methods</a> &#124;
+<a href="classidol_1_1SCIPCallbackI-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">idol::SCIPCallbackI Class Reference</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="SCIPCallbackI_8h_source.html">idol/mixed-integer/optimizers/wrappers/SCIP/SCIPCallbackI.h</a>&gt;</code></p>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">Description</h2>
+<div class="textblock"><p>Universal callbacks for <a class="el" href="classidol_1_1SCIP.html">SCIP</a>, through a constraint handler and a separator.</p>
+<ul>
+<li>IncumbentSolution: candidate integer solutions. The constraint handler checks every candidate (CONSCHECK): if a callback adds a cut violated by the candidate, the candidate is rejected. It enforces integral LP and pseudo solutions (CONSENFOLP, CONSENFOPS, with a priority below integrality): the cuts are added as constraints.</li>
+<li>InvalidSolution: LP solutions of the nodes, given to the separator; the cuts are added as constraints.</li>
+</ul>
+<p><a class="el" href="classidol_1_1Lazy.html">Lazy</a> cuts become globally valid constraints that are checked and enforced; user cuts become removable constraints that are only separated. Constraints cannot be added while a solution is checked: the cuts found then are added at the next enforcement or separation, and heuristic solutions submitted then are tried at the next opportunity. <a class="el" href="classidol_1_1Lazy.html">Lazy</a> cuts require the lazy-cut option (SCIP::with_lazy_cut), which disables the dual reductions they could invalidate (misc/allowstrongdualreds, misc/allowweakdualreds); otherwise, <a class="el" href="classidol_1_1SCIP.html">SCIP</a> keeps its default settings. </p>
+
+<p class="definition">Definition at line <a class="el" href="SCIPCallbackI_8h_source.html#l00035">35</a> of file <a class="el" href="SCIPCallbackI_8h_source.html">SCIPCallbackI.h</a>.</p>
+</div><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
+Public Types</h2></td></tr>
+<tr class="memitem:a088a817bf52daf34df0602289ce107f0" id="r_a088a817bf52daf34df0602289ce107f0"><td class="memItemLeft">enum class &#160;</td><td class="memItemRight"><b>Mode</b> { <b>None</b>
+, <b>Check</b>
+, <b>Enforce</b>
+, <b>Separate</b>
+ }</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Methods</h2></td></tr>
+<tr class="memitem:a6cdd1fef8192f9869aba8603faf43b48" id="r_a6cdd1fef8192f9869aba8603faf43b48"><td class="memItemLeft"><a id="a6cdd1fef8192f9869aba8603faf43b48" name="a6cdd1fef8192f9869aba8603faf43b48"></a>
+&#160;</td><td class="memItemRight"><b>SCIPCallbackI</b> (<a class="el" href="classidol_1_1Optimizers_1_1SCIP.html">Optimizers::SCIP</a> &amp;t_parent)</td></tr>
+<tr class="memitem:a08950bbd8d2ed91d4df98b1604ca1ce4" id="r_a08950bbd8d2ed91d4df98b1604ca1ce4"><td class="memItemLeft"><a id="a08950bbd8d2ed91d4df98b1604ca1ce4" name="a08950bbd8d2ed91d4df98b1604ca1ce4"></a>
+void&#160;</td><td class="memItemRight"><b>add_callback</b> (Callback *t_callback)</td></tr>
+<tr class="memitem:ae1bc441371a339b67fd2053b6330b842" id="r_ae1bc441371a339b67fd2053b6330b842"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ae1bc441371a339b67fd2053b6330b842">include</a> ()</td></tr>
+<tr class="memitem:a211043eb29ccbe366a8b5514b50ec429" id="r_a211043eb29ccbe366a8b5514b50ec429"><td class="memItemLeft">SCIP_RESULT&#160;</td><td class="memItemRight"><a class="el" href="#a211043eb29ccbe366a8b5514b50ec429">run</a> (CallbackEvent t_event, Mode t_mode, SCIP_SOL *t_solution)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Public Static Methods</h2></td></tr>
+<tr class="memitem:ac732143a63ef7e117c547e3be6326288" id="r_ac732143a63ef7e117c547e3be6326288"><td class="memItemLeft"><a id="ac732143a63ef7e117c547e3be6326288" name="ac732143a63ef7e117c547e3be6326288"></a>
+static&#160;</td><td class="memItemRight"><b>SCIP_DECL_CONSENFOLP</b> (enforce_lp)</td></tr>
+<tr class="memitem:afeef7a2176e46b5a5ad8621f128b3548" id="r_afeef7a2176e46b5a5ad8621f128b3548"><td class="memItemLeft"><a id="afeef7a2176e46b5a5ad8621f128b3548" name="afeef7a2176e46b5a5ad8621f128b3548"></a>
+static&#160;</td><td class="memItemRight"><b>SCIP_DECL_CONSENFOPS</b> (enforce_pseudo)</td></tr>
+<tr class="memitem:a60be04b901ba9f2ea8735171a666951b" id="r_a60be04b901ba9f2ea8735171a666951b"><td class="memItemLeft"><a id="a60be04b901ba9f2ea8735171a666951b" name="a60be04b901ba9f2ea8735171a666951b"></a>
+static&#160;</td><td class="memItemRight"><b>SCIP_DECL_CONSCHECK</b> (check)</td></tr>
+<tr class="memitem:a8aa40d3cd667ab7fae4328d53e5d4bbd" id="r_a8aa40d3cd667ab7fae4328d53e5d4bbd"><td class="memItemLeft"><a id="a8aa40d3cd667ab7fae4328d53e5d4bbd" name="a8aa40d3cd667ab7fae4328d53e5d4bbd"></a>
+static&#160;</td><td class="memItemRight"><b>SCIP_DECL_CONSLOCK</b> (lock)</td></tr>
+<tr class="memitem:acd20af05952d0e112d9704709514c3d9" id="r_acd20af05952d0e112d9704709514c3d9"><td class="memItemLeft"><a id="acd20af05952d0e112d9704709514c3d9" name="acd20af05952d0e112d9704709514c3d9"></a>
+static&#160;</td><td class="memItemRight"><b>SCIP_DECL_SEPAEXECLP</b> (separate_lp)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Methods</h2></td></tr>
+<tr class="memitem:a435b8385583d75047de8742f5763b802" id="r_a435b8385583d75047de8742f5763b802"><td class="memItemLeft">const <a class="el" href="classidol_1_1Model.html">Model</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a435b8385583d75047de8742f5763b802">original_model</a> () const override</td></tr>
+<tr class="memitem:ae822aada9b4ee43babdc2a25263528ed" id="r_ae822aada9b4ee43babdc2a25263528ed"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ae822aada9b4ee43babdc2a25263528ed">add_lazy_cut</a> (const <a class="el" href="classidol_1_1TempCtr.html">TempCtr</a> &amp;t_lazy_cut) override</td></tr>
+<tr class="memitem:a35345cf928c336b88b93d8ae32e4f764" id="r_a35345cf928c336b88b93d8ae32e4f764"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a35345cf928c336b88b93d8ae32e4f764">add_user_cut</a> (const <a class="el" href="classidol_1_1TempCtr.html">TempCtr</a> &amp;t_user_cut) override</td></tr>
+<tr class="memitem:ac25cc141b39b79d54151b3b619edd359" id="r_ac25cc141b39b79d54151b3b619edd359"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ac25cc141b39b79d54151b3b619edd359">submit_heuristic_solution</a> (PrimalPoint t_solution) override</td></tr>
+<tr class="memitem:a6a9e82866c1b641c5ae8ae4226e7e3a5" id="r_a6a9e82866c1b641c5ae8ae4226e7e3a5"><td class="memItemLeft">PrimalPoint&#160;</td><td class="memItemRight"><a class="el" href="#a6a9e82866c1b641c5ae8ae4226e7e3a5">primal_solution</a> () const override</td></tr>
+<tr class="memitem:ab49c9338187a0a6d0ee4b9e9933a27a0" id="r_ab49c9338187a0a6d0ee4b9e9933a27a0"><td class="memItemLeft">const <a class="el" href="classidol_1_1Timer.html">Timer</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#ab49c9338187a0a6d0ee4b9e9933a27a0">time</a> () const override</td></tr>
+<tr class="memitem:af301e01d66537a821b5e966bc9602c5e" id="r_af301e01d66537a821b5e966bc9602c5e"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#af301e01d66537a821b5e966bc9602c5e">best_obj</a> () const override</td></tr>
+<tr class="memitem:a3276d7879d56d1e30a9a1148871fced3" id="r_a3276d7879d56d1e30a9a1148871fced3"><td class="memItemLeft">double&#160;</td><td class="memItemRight"><a class="el" href="#a3276d7879d56d1e30a9a1148871fced3">best_bound</a> () const override</td></tr>
+<tr class="memitem:ad49a8419d6a47909cad1bf9f709a0e6e" id="r_ad49a8419d6a47909cad1bf9f709a0e6e"><td class="memItemLeft">unsigned int&#160;</td><td class="memItemRight"><a class="el" href="#ad49a8419d6a47909cad1bf9f709a0e6e">node_count</a> () const override</td></tr>
+<tr class="memitem:a51b53ed207518aaa0e34b5ba771629be" id="r_a51b53ed207518aaa0e34b5ba771629be"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a51b53ed207518aaa0e34b5ba771629be">terminate</a> () override</td></tr>
+<tr class="memitem:a4e50b799821dcb90bf23753ef1f0664e" id="r_a4e50b799821dcb90bf23753ef1f0664e"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="classidol_1_1CallbackI.html#a4e50b799821dcb90bf23753ef1f0664e">is_temporary_point</a> () const</td></tr>
+<tr class="memitem:a42d298c022dd831e5956c5a84f5b5266" id="r_a42d298c022dd831e5956c5a84f5b5266"><td class="memItemLeft"><a id="a42d298c022dd831e5956c5a84f5b5266" name="a42d298c022dd831e5956c5a84f5b5266"></a>
+void&#160;</td><td class="memItemRight"><b>execute</b> (Callback &amp;t_cb, CallbackEvent t_event)</td></tr>
+</table>
+<a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
+<a id="a088a817bf52daf34df0602289ce107f0" name="a088a817bf52daf34df0602289ce107f0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a088a817bf52daf34df0602289ce107f0">&#9670;&#160;</a></span>Mode</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum class idol::SCIPCallbackI::Mode</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel strong">strong</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="SCIPCallbackI_8h_source.html#l00037">37</a> of file <a class="el" href="SCIPCallbackI_8h_source.html">SCIPCallbackI.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Methods Documentation</h2>
+<a id="ae822aada9b4ee43babdc2a25263528ed" name="ae822aada9b4ee43babdc2a25263528ed"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae822aada9b4ee43babdc2a25263528ed">&#9670;&#160;</a></span>add_lazy_cut()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::SCIPCallbackI::add_lazy_cut </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1TempCtr.html">TempCtr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_lazy_cut</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1CallbackI.html">idol::CallbackI</a>.</p>
+
+</div>
+</div>
+<a id="a35345cf928c336b88b93d8ae32e4f764" name="a35345cf928c336b88b93d8ae32e4f764"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a35345cf928c336b88b93d8ae32e4f764">&#9670;&#160;</a></span>add_user_cut()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::SCIPCallbackI::add_user_cut </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classidol_1_1TempCtr.html">TempCtr</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>t_user_cut</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1CallbackI.html">idol::CallbackI</a>.</p>
+
+</div>
+</div>
+<a id="a3276d7879d56d1e30a9a1148871fced3" name="a3276d7879d56d1e30a9a1148871fced3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3276d7879d56d1e30a9a1148871fced3">&#9670;&#160;</a></span>best_bound()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::SCIPCallbackI::best_bound </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1CallbackI.html">idol::CallbackI</a>.</p>
+
+</div>
+</div>
+<a id="af301e01d66537a821b5e966bc9602c5e" name="af301e01d66537a821b5e966bc9602c5e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af301e01d66537a821b5e966bc9602c5e">&#9670;&#160;</a></span>best_obj()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double idol::SCIPCallbackI::best_obj </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1CallbackI.html">idol::CallbackI</a>.</p>
+
+</div>
+</div>
+<a id="ae1bc441371a339b67fd2053b6330b842" name="ae1bc441371a339b67fd2053b6330b842"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae1bc441371a339b67fd2053b6330b842">&#9670;&#160;</a></span>include()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::SCIPCallbackI::include </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Includes the constraint handler and the separator in <a class="el" href="classidol_1_1SCIP.html">SCIP</a>, once. </p>
+
+</div>
+</div>
+<a id="a4e50b799821dcb90bf23753ef1f0664e" name="a4e50b799821dcb90bf23753ef1f0664e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4e50b799821dcb90bf23753ef1f0664e">&#9670;&#160;</a></span>is_temporary_point()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool idol::CallbackI::is_temporary_point </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel nodiscard">nodiscard</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span><span class="mlabel inherited">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="Callback_8h_source.html#l00066">66</a> of file <a class="el" href="Callback_8h_source.html">Callback.h</a>.</p>
+
+</div>
+</div>
+<a id="ad49a8419d6a47909cad1bf9f709a0e6e" name="ad49a8419d6a47909cad1bf9f709a0e6e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad49a8419d6a47909cad1bf9f709a0e6e">&#9670;&#160;</a></span>node_count()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">unsigned int idol::SCIPCallbackI::node_count </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1CallbackI.html">idol::CallbackI</a>.</p>
+
+</div>
+</div>
+<a id="a435b8385583d75047de8742f5763b802" name="a435b8385583d75047de8742f5763b802"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a435b8385583d75047de8742f5763b802">&#9670;&#160;</a></span>original_model()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Model.html">Model</a> &amp; idol::SCIPCallbackI::original_model </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1CallbackI.html">idol::CallbackI</a>.</p>
+
+</div>
+</div>
+<a id="a6a9e82866c1b641c5ae8ae4226e7e3a5" name="a6a9e82866c1b641c5ae8ae4226e7e3a5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6a9e82866c1b641c5ae8ae4226e7e3a5">&#9670;&#160;</a></span>primal_solution()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">PrimalPoint idol::SCIPCallbackI::primal_solution </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1CallbackI.html">idol::CallbackI</a>.</p>
+
+</div>
+</div>
+<a id="a211043eb29ccbe366a8b5514b50ec429" name="a211043eb29ccbe366a8b5514b50ec429"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a211043eb29ccbe366a8b5514b50ec429">&#9670;&#160;</a></span>run()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">SCIP_RESULT idol::SCIPCallbackI::run </td>
+          <td>(</td>
+          <td class="paramtype">CallbackEvent</td>          <td class="paramname"><span class="paramname"><em>t_event</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Mode</td>          <td class="paramname"><span class="paramname"><em>t_mode</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">SCIP_SOL *</td>          <td class="paramname"><span class="paramname"><em>t_solution</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Runs the callbacks for an event and acts on their cuts according to the mode. </p>
+
+</div>
+</div>
+<a id="ac25cc141b39b79d54151b3b619edd359" name="ac25cc141b39b79d54151b3b619edd359"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac25cc141b39b79d54151b3b619edd359">&#9670;&#160;</a></span>submit_heuristic_solution()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::SCIPCallbackI::submit_heuristic_solution </td>
+          <td>(</td>
+          <td class="paramtype">PrimalPoint</td>          <td class="paramname"><span class="paramname"><em>t_solution</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1CallbackI.html">idol::CallbackI</a>.</p>
+
+</div>
+</div>
+<a id="a51b53ed207518aaa0e34b5ba771629be" name="a51b53ed207518aaa0e34b5ba771629be"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a51b53ed207518aaa0e34b5ba771629be">&#9670;&#160;</a></span>terminate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void idol::SCIPCallbackI::terminate </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1CallbackI.html">idol::CallbackI</a>.</p>
+
+</div>
+</div>
+<a id="ab49c9338187a0a6d0ee4b9e9933a27a0" name="ab49c9338187a0a6d0ee4b9e9933a27a0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab49c9338187a0a6d0ee4b9e9933a27a0">&#9670;&#160;</a></span>time()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classidol_1_1Timer.html">Timer</a> &amp; idol::SCIPCallbackI::time </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel nodiscard">nodiscard</span><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="classidol_1_1CallbackI.html">idol::CallbackI</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.16.1
+</small></address>
+</div><!-- doc-content -->
+</body>
+</html>
