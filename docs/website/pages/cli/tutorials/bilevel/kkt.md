@@ -221,6 +221,15 @@ Each inequality row needs one bound on the dual variable
 less-or-equal rows the big-M values are non-positive; for
 greater-or-equal rows they are non-negative.
 
+The bound duals \f$\pi^\le_j, \pi^\ge_j\f$ are bounded by `@UB_DUAL` and
+`@LB_DUAL` whatever the form of the reformulation. When \f$y_j\f$ has a
+single finite bound, its dual constraint determines the bound dual: it is
+the reduced cost
+\f$f_j - \big((D^=)^\top \lambda^= + (D^\le)^\top \lambda^\le + (D^\ge)^\top \lambda^\ge\big)_j\f$.
+`KKT-BigM` then writes the dual constraint as an inequality and the
+complementarity rows on this expression, with no variable for
+\f$\pi_j\f$; the bound given for \f$\pi_j\f$ is a bound on this reduced cost.
+
 \section cli_bilevel_kkt_milp Changing the Underlying MILP Solver
 
 `--milp-solver` selects the solver for a MILP reformulation. `--solver`

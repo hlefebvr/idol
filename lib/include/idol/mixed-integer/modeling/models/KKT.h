@@ -50,6 +50,7 @@ class idol::Reformulators::KKT {
     void create_dual_constraints();
     void throw_if_inequality_dual_constraints() const;
     void use_bound_duals();
+    [[nodiscard]] AffExpr<Var> bound_dual_expression(const Model& t_destination, const std::optional<Var>& t_bound_dual, unsigned int t_var_index) const;
 public:
     class BoundProvider;
     class BoundProviderMap;
@@ -72,8 +73,9 @@ public:
 
     /**
      * The dual constraint of each variable with exactly one finite bound is written as an inequality, without a dual
-     * variable for that bound (the default). The KKT reformulations, whose complementarity constraints need the bound
-     * duals, switch to the form with bound duals by themselves.
+     * variable for that bound (the default). The KKT reformulations with SOS1 or bilinear complementarity constraints,
+     * which need the bound duals as variables, switch to the form with bound duals by themselves; the big-M
+     * reformulation keeps this form and writes such a bound dual as the reduced cost of its variable.
      */
     void use_inequality_dual_constraints();
 
