@@ -1,6 +1,7 @@
 #include "idol/mixed-integer/optimizers/wrappers/Cplex/CplexCallbackI.h"
 #include "idol/mixed-integer/optimizers/wrappers/Cplex/Optimizers_Cplex.h"
 #include <algorithm>
+#include "idol/general/utils/ModelingLock.h"
 
 using idol::CplexCallbackI;
 
@@ -24,18 +25,21 @@ void CplexCallbackI::register_callbacks() {
 void CplexCallbackI::rethrow_exception() { if (m_exception) std::rethrow_exception(m_exception); }
 
 int CplexCallbackI::user_cut(CPXCENVptr, void* data, int where, void* handle, int* action) {
+    ModelingLock::Hold hold;
     auto& self = *static_cast<CplexCallbackI*>(handle);
     try { self.set_context(data, where, InvalidSolution); self.call(InvalidSolution); self.clear_context(); }
     catch (...) { self.m_exception = std::current_exception(); return 1; }
     *action = self.m_added_cut ? idol_CPX_CALLBACK_SET : idol_CPX_CALLBACK_DEFAULT; self.m_added_cut = false; return 0;
 }
 int CplexCallbackI::lazy_cut(CPXCENVptr, void* data, int where, void* handle, int* action) {
+    ModelingLock::Hold hold;
     auto& self = *static_cast<CplexCallbackI*>(handle);
     try { self.set_context(data, where, IncumbentSolution); self.call(IncumbentSolution); self.clear_context(); }
     catch (...) { self.m_exception = std::current_exception(); return 1; }
     *action = self.m_added_cut ? idol_CPX_CALLBACK_SET : idol_CPX_CALLBACK_DEFAULT; self.m_added_cut = false; return 0;
 }
 int CplexCallbackI::heuristic(CPXCENVptr, void*, int, void* handle, double* obj, double* x, int* check, int* action) {
+    ModelingLock::Hold hold;
     auto& self = *static_cast<CplexCallbackI*>(handle);
     if (!self.m_heuristic_solution) { *action = idol_CPX_CALLBACK_DEFAULT; return 0; }
     const auto& point = *self.m_heuristic_solution;

@@ -18,6 +18,7 @@
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/mixed-integer/optimizers/wrappers/GLPK/GLPK.h"
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Gurobi.h"
+#include "idol/mixed-integer/optimizers/wrappers/Cplex/Cplex.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/BranchAndBound.h"
 #include "idol/mixed-integer/optimizers/branch-and-bound/node-selection-rules/factories/BestBound.h"
 #include "idol/robust/modeling/Description.h"
@@ -288,23 +289,25 @@ namespace {
     }
 
     // The node optimizer: critical-value column-and-constraint generation, or Dantzig-Wolfe.
-    void solve_with_centroid(DemandProblem& t_problem, bool t_dantzig_wolfe, bool t_consensus = false) {
+    void solve_with_centroid(DemandProblem& t_problem, bool t_dantzig_wolfe, bool t_consensus = false,
+                             const OptimizerFactory& t_solver = GLPK(), unsigned int t_n_threads = 1) {
         auto branch_and_bound = BranchAndBound<Robust::MaxMin::NodeInfo>()
                 .with_branching_rule(Robust::MaxMin::Centroid())
-                .with_node_selection_rule(BestBound());
+                .with_node_selection_rule(BestBound())
+                .with_n_threads(t_n_threads);
         if (t_consensus) {
-            branch_and_bound.add_callback(Robust::MaxMin::ConsensusHeuristic().with_optimizer(GLPK()));
+            branch_and_bound.add_callback(Robust::MaxMin::ConsensusHeuristic().with_optimizer(t_solver));
         }
         auto relaxation = Robust::MaxMinRelaxation(*t_problem.description, t_problem.stages);
         if (t_dantzig_wolfe) {
             Robust::MaxMin::DantzigWolfe node_optimizer;
-            node_optimizer.with_master_optimizer(GLPK());
-            node_optimizer.with_sub_problem_optimizer(GLPK());
+            node_optimizer.with_master_optimizer(t_solver);
+            node_optimizer.with_sub_problem_optimizer(t_solver);
             relaxation.with_node_optimizer(node_optimizer);
         } else {
             Robust::CriticalValueColumnAndConstraintGeneration node_optimizer;
-            node_optimizer.with_master_optimizer(GLPK());
-            node_optimizer.with_deterministic_optimizer(GLPK());
+            node_optimizer.with_master_optimizer(t_solver);
+            node_optimizer.with_deterministic_optimizer(t_solver);
             relaxation.with_node_optimizer(node_optimizer);
         }
         t_problem.model.use(branch_and_bound + relaxation);
@@ -330,6 +333,28 @@ TEST_CASE("Branching on the centroid solves a problem with binary uncertainty in
     CHECK(problem.model.get_best_obj() == Approx(expected));
     CHECK(robust_value(instance, problem.open()) == Approx(expected));
 }
+
+#ifdef IDOL_TEST_WITH_CPLEX
+TEST_CASE("Branching on the centroid in parallel solves a problem with binary uncertainty in the constraints", "[parallel]") {
+    const unsigned int seed = GENERATE(range(0u, 10u));
+    INFO("seed " << seed);
+    const auto instance = random_demand(seed, true);
+    const double expected = enumerate_demand(instance);
+
+    const bool dantzig_wolfe = GENERATE(false, true);
+    const bool consensus = GENERATE(false, true);
+    const unsigned int n_threads = GENERATE(2u, 4u);
+    INFO((dantzig_wolfe ? "Dantzig-Wolfe" : "critical-value CCG") << (consensus ? ", consensus heuristic" : "")
+         << ", " << n_threads << " threads");
+
+    DemandProblem problem(instance);
+    solve_with_centroid(problem, dantzig_wolfe, consensus, Cplex(), n_threads);
+
+    REQUIRE(problem.model.get_status() == Optimal);
+    CHECK(problem.model.get_best_obj() == Approx(expected));
+    CHECK(robust_value(instance, problem.open()) == Approx(expected));
+}
+#endif
 
 TEST_CASE("The max-min relaxation proves a problem with binary uncertainty in the constraints robust infeasible", "[robust][max-min]") {
     const unsigned int seed = GENERATE(range(0u, 5u));

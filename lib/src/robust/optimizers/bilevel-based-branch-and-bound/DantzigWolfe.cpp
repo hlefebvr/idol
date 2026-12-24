@@ -234,6 +234,51 @@ bool idol::Optimizers::Robust::MaxMin::DantzigWolfe::satisfies_bounds(const Prim
     return true;
 }
 
+void idol::Optimizers::Robust::MaxMin::DantzigWolfe::share_information(SharedInformation& t_information) {
+    m_shared_information = &t_information;
+    m_shared_points.reset();
+}
+
+bool idol::Optimizers::Robust::MaxMin::DantzigWolfe::is_known(const PrimalPoint& t_point) const {
+    const double tolerance = get_tol_feasibility();
+    for (const auto& cut : m_cuts) {
+        bool same = true;
+        for (const auto& var : m_pricing->vars()) {
+            if (std::abs(cut.point.get(var) - t_point.get(var)) > tolerance) { same = false; break; }
+        }
+        if (same) { return true; }
+    }
+    return false;
+}
+
+void idol::Optimizers::Robust::MaxMin::DantzigWolfe::receive_shared_points() {
+
+    if (!m_shared_information) { return; }
+
+    // A point is a point of the pricing problem: it is only understood by the optimizers with the same variables.
+    if (!m_shared_points) {
+        std::string name = "Dantzig-Wolfe max-min points";
+        for (const auto& var : m_pricing->vars()) { name += ' ' + std::to_string(var.id()); }
+        m_shared_points = m_shared_information->channel<PrimalPoint>(name).connect();
+    }
+
+    for (auto& point : m_shared_points->receive()) {
+        if (!is_known(point)) {
+            const double value = evaluate(m_value, point);
+            m_cuts.push_back({ std::move(point), value, std::nullopt, true });
+        }
+    }
+
+}
+
+void idol::Optimizers::Robust::MaxMin::DantzigWolfe::publish_new_points() {
+    if (!m_shared_points) { return; }
+    for (const unsigned int n = m_cuts.size() ; m_n_published_cuts < n ; ++m_n_published_cuts) {
+        const auto& cut = m_cuts[m_n_published_cuts];
+        if (!cut.is_received) { m_shared_points->publish(cut.point); }
+    }
+}
+
 void idol::Optimizers::Robust::MaxMin::DantzigWolfe::synchronize_cuts() {
     // A generated point is a valid cut while it satisfies the current bounds: it is a point of the restricted set.
     for (auto& cut : m_cuts) {
@@ -249,7 +294,8 @@ void idol::Optimizers::Robust::MaxMin::DantzigWolfe::synchronize_cuts() {
 
 void idol::Optimizers::Robust::MaxMin::DantzigWolfe::set_uncertainty_var_bounds(const Var& t_var, double t_lb, double t_ub) {
     if (!m_pricing) {
-        throw Exception("The bounds of the uncertainty set can only be changed after a first optimization.");
+        m_pending_uncertainty_var_bounds.emplace_back(t_var, t_lb, t_ub);
+        return;
     }
     m_pricing->set_var_lb(t_var, t_lb);
     m_pricing->set_var_ub(t_var, t_ub);
@@ -261,6 +307,7 @@ void idol::Optimizers::Robust::MaxMin::DantzigWolfe::set_uncertainty_var_bounds(
 void idol::Optimizers::Robust::MaxMin::DantzigWolfe::report(SolutionStatus t_status, SolutionReason t_reason,
                                                             double t_lower_bound_on_B, double t_upper_bound_on_B) {
     // The problem minimizes -B.
+    publish_new_points();
     set_status(t_status);
     set_reason(t_reason);
     set_best_obj(-t_lower_bound_on_B);
@@ -276,7 +323,11 @@ void idol::Optimizers::Robust::MaxMin::DantzigWolfe::hook_optimize() {
     if (!m_pricing) {
         build_pricing();
         build_master();
+        for (const auto& [var, lb, ub] : m_pending_uncertainty_var_bounds) { set_uncertainty_var_bounds(var, lb, ub); }
+        m_pending_uncertainty_var_bounds.clear();
     }
+    publish_new_points();
+    receive_shared_points();
     synchronize_cuts();
 
     bool has_cut = false;

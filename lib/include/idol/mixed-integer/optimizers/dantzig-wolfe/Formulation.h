@@ -88,6 +88,11 @@ public:
 
     void generate_ray(unsigned int t_sub_problem_id, PrimalPoint t_ray);
 
+    /** Stores a point or ray of the sub-problem in its pool, unless it is there already, without adding its column to
+     * the master: the column enters the master when it is feasible for the sub-problem and improves the master (see
+     * activate_improving_columns). Returns true if the generator is new. */
+    bool add_generator_to_pool(unsigned int t_sub_problem_id, PrimalPoint t_generator);
+
     double compute_reduced_cost(unsigned int t_sub_problem_id, const DualPoint& t_master_dual, const PrimalPoint& t_generator);
 
     unsigned int activate_improving_columns(unsigned int t_sub_problem_id, const DualPoint& t_master_dual,

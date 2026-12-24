@@ -44,8 +44,10 @@ public:
     virtual ~CutGenerationInterface() = default;
 
     /**
-     * Restricts the uncertainty set by new bounds on one of its variables, between two optimizations. The generated
-     * scenarios outside the bounds stop giving cuts and are kept: they give cuts again when the bounds contain them.
+     * Restricts the uncertainty set by new bounds on one of its variables, before or between optimizations. The models
+     * are built on the uncertainty set of the model (e.g., big-M values derived from its bounds) and then restricted:
+     * the bounds may be widened again, up to those of the model. The generated scenarios outside the bounds stop giving
+     * cuts and are kept: they give cuts again when the bounds contain them.
      */
     virtual void set_uncertainty_var_bounds(const Var& t_var, double t_lb, double t_ub) = 0;
 

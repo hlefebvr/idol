@@ -321,6 +321,19 @@ void idol::DantzigWolfe::Formulation::generate_column(unsigned int t_sub_problem
 
 }
 
+bool idol::DantzigWolfe::Formulation::add_generator_to_pool(unsigned int t_sub_problem_id, idol::PrimalPoint t_generator) {
+
+    if (find_matching_generator(t_sub_problem_id, t_generator)) {
+        return false;
+    }
+
+    auto& pool = m_pools[t_sub_problem_id];
+    pool.add(Var(m_master.env(), 0., Inf, Continuous, 0.), std::move(t_generator));
+    m_generator_fingerprints[t_sub_problem_id].insert(generator_fingerprint(pool.last_inserted()));
+
+    return true;
+}
+
 void idol::DantzigWolfe::Formulation::generate_ray(unsigned int t_sub_problem_id, idol::PrimalPoint t_ray) {
 
     if (t_ray.status() != Unbounded) {

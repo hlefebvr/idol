@@ -12,13 +12,22 @@
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/infeasibility-strategies/DantzigWolfeInfeasibilityStrategy.h"
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/stabilization/DualPriceSmoothingStabilization.h"
 #include "idol/mixed-integer/optimizers/dantzig-wolfe/logs/Factory.h"
+#include "idol/general/utils/SharedInformation.h"
 
 namespace idol::Optimizers {
     class DantzigWolfeDecomposition;
 }
 
-class idol::Optimizers::DantzigWolfeDecomposition : public Algorithm {
+/**
+ * With shared information (see SharesInformation), e.g., as the relaxation of a branch-and-price with several threads,
+ * the generated points and rays of each sub-problem are published; those published by the other optimizers enter the
+ * pool of the sub-problem with the same variables, from which a column enters the master when it is feasible for the
+ * sub-problem and improves the master.
+ */
+class idol::Optimizers::DantzigWolfeDecomposition : public Algorithm, public SharesInformation {
     idol::DantzigWolfe::Formulation m_formulation;
+    SharedInformation* m_shared_information = nullptr;
+    std::vector<std::optional<SharedChannel<PrimalPoint>::Endpoint>> m_shared_generators; // for each sub-problem
     std::unique_ptr<OptimizerFactory> m_master_optimizer_factory;
     std::unique_ptr<DantzigWolfe::InfeasibilityStrategyFactory::Strategy> m_strategy;
     std::unique_ptr<DantzigWolfe::DualPriceSmoothingStabilization::Strategy> m_stabilization;
@@ -63,11 +72,16 @@ public:
 
     void set_master_optimizer_factory(const OptimizerFactory& t_factory);
 
+    void share_information(SharedInformation& t_information) override;
+
     class ColumnGeneration;
 protected:
     void build() override;
     void hook_before_optimize() override;
     void hook_optimize() override;
+
+    void receive_shared_generators();
+    void publish_last_generator(unsigned int t_sub_problem_id);
     void hook_after_optimize() override;
 
     void validate_objective(const QuadExpr<Var>& t_objective) const override;

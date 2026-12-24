@@ -5,6 +5,7 @@
 #include "idol/mixed-integer/optimizers/wrappers/Gurobi/Optimizers_Gurobi.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 #include "idol/general/utils/SilentMode.h"
+#include "idol/general/utils/ModelingLock.h"
 
 #include <dlfcn.h>
 #include <filesystem>
@@ -616,10 +617,13 @@ void idol::Optimizers::Gurobi::hook_optimize() {
     set_solution_index(0);
 
     auto& lib = get_dynamic_lib();
-    GUROBI_CATCH(
-        m_model,
-        GRBoptimize(m_model)
-    )
+    const int error = [&] {
+        ModelingLock::Release release; // Gurobi only works on its own data; the callbacks hold the lock again
+        return lib.GRBoptimize(m_model);
+    }();
+    if (error) {
+        throw Exception("Gurobi exception [" + std::to_string(error) + "] " + lib.GRBgeterrormsg(lib.GRBgetenv(m_model)));
+    }
 
 }
 
@@ -723,6 +727,7 @@ void idol::Optimizers::Gurobi::set_param_infeasible_or_unbounded_info(bool t_val
 
 int idol::impl::grb_callback(GRBmodel *t_model, void *t_cbdata, int t_where, void *t_usrdata) {
 
+    ModelingLock::Hold hold;
     auto* cb = static_cast<idol::GurobiCallbackI*>(t_usrdata);
 
     cb->m_where = t_where;

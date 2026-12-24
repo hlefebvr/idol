@@ -7,11 +7,14 @@
 
 #include <list>
 #include <memory>
+#include <optional>
+#include <vector>
 #include "idol/bilevel/modeling/Description.h"
 #include "idol/general/optimizers/Algorithm.h"
 #include "idol/general/optimizers/OptimizerFactory.h"
 #include "idol/robust/modeling/Description.h"
 #include "idol/robust/optimizers/RobustOptimizerInterface.h"
+#include "idol/general/utils/SharedInformation.h"
 
 namespace idol::Optimizers::Robust {
     class MaxMinRelaxation;
@@ -28,9 +31,12 @@ namespace idol::Optimizers::Robust {
  * decisions of the active cuts weighted by their duals, if the node optimizer provides them, or their average; when a
  * node is certified (see MaxMinBranching.h), the cuts considered share one first-stage decision x̂, and this point is x̂.
  * The recourse variables have no value: they depend on the uncertainty.
+ *
+ * Information shared with the relaxations of the other threads (see SharesInformation) is passed on to the node optimizer.
  */
-class idol::Optimizers::Robust::MaxMinRelaxation : public Algorithm {
+class idol::Optimizers::Robust::MaxMinRelaxation : public Algorithm, public SharesInformation {
     const idol::Robust::Description& m_description;
+    SharedInformation* m_shared_information = nullptr;
     const idol::Bilevel::Description& m_bilevel_description;
     std::unique_ptr<OptimizerFactory> m_node_optimizer_factory;
     const std::list<PrimalPoint> m_initial_scenarios;
@@ -42,12 +48,15 @@ class idol::Optimizers::Robust::MaxMinRelaxation : public Algorithm {
     };
     std::unique_ptr<Formulation> m_formulation;
     bool m_node_optimizer_has_solved = false;
+    std::optional<bool> m_node_optimizer_is_cut_generation;
 
     std::list<Var> m_first_stage_variables;
+    // The bounds of the first-stage variables at the root node, i.e., in the model when the relaxation is created
+    std::vector<std::pair<double, double>> m_root_bounds;
     std::vector<CutGenerationInterface::ActiveCut> m_first_stage_cuts;
     PrimalPoint m_branching_point;
 
-    void build_formulation();
+    void build_formulation(bool t_with_root_bounds);
     void save_first_stage_cuts();
     [[nodiscard]] bool do_cuts_agree() const;
     void throw_unsupported_edit() const;
@@ -69,6 +78,8 @@ public:
     [[nodiscard]] const idol::Robust::Description& description() const { return m_description; }
     [[nodiscard]] const idol::Bilevel::Description& bilevel_description() const { return m_bilevel_description; }
     [[nodiscard]] const std::list<Var>& first_stage_variables() const { return m_first_stage_variables; }
+
+    void share_information(SharedInformation& t_information) override { m_shared_information = &t_information; }
 
     /** See CutGenerationInterface::compute_iis_of_cuts: indices in first_stage_cuts. */
     [[nodiscard]] std::optional<std::vector<unsigned int>> compute_iis_of_cuts(double t_time_limit) const;

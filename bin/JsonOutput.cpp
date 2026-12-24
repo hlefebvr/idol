@@ -157,6 +157,7 @@ void write_json_output(idol::Model& t_model, const Arguments& t_args,
     json.field("intermediate_cuts", t_args.intermediate_cuts);
     json.field("bbbb_branching", t_args.max_min_branching);
     json.field("bbbb_node_selection", t_args.max_min_node_selection);
+    json.field("bbbb_threads", t_args.bbbb_threads);
     json.field("bbbb_branch_diagnostics", t_args.max_min_branch_diagnostics);
     json.field("iis", t_args.max_min_use_iis);
     json.field("bbbb_cut_stop", t_args.bbbb_cut_stop);

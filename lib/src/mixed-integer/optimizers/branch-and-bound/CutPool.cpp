@@ -32,12 +32,11 @@ bool idol::CutPool::add_existing_cut_to_relaxation(const Ctr& t_cut, Model& t_re
     return true;
 }
 
-bool idol::CutPool::add_cut(const TempCtr& t_cut, Model& t_relaxation) {
+const idol::Ctr& idol::CutPool::add_cut_to_pool(const TempCtr& t_cut, Model& t_relaxation) {
 
     Ctr cut(t_relaxation.env(), t_cut);
-    m_all_cuts.emplace_back(cut);
 
-    for (auto it = m_all_cuts.begin(), end = m_all_cuts.end() ; it != end && m_all_cuts.size() > m_max_pool_size ; ) {
+    for (auto it = m_all_cuts.begin(), end = m_all_cuts.end() ; it != end && m_all_cuts.size() >= m_max_pool_size ; ) {
 
         if (t_relaxation.has(*it)) {
             ++it;
@@ -47,6 +46,11 @@ bool idol::CutPool::add_cut(const TempCtr& t_cut, Model& t_relaxation) {
 
     }
 
+    return m_all_cuts.emplace_back(std::move(cut));
+}
+
+bool idol::CutPool::add_cut(const TempCtr& t_cut, Model& t_relaxation) {
+    const Ctr cut = add_cut_to_pool(t_cut, t_relaxation);
     return add_existing_cut_to_relaxation(cut, t_relaxation);
 }
 

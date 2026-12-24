@@ -82,6 +82,15 @@ foreach (OPTIMIZER ${IDOL_TEST_SOLVERS})
             "branch-and-bound;milp;${solver_labels}"
     )
 
+    if (NOT OPTIMIZER STREQUAL "GLPK") # GLPK keeps its memory per thread
+        set(parallel_target test_bab_parallel_${OPTIMIZER})
+        idol_add_catch_executable(${parallel_target} parallel.test.cpp)
+        target_compile_definitions(${parallel_target} PRIVATE OPTIMIZER=${OPTIMIZER})
+        idol_register_catch_test(bab.${OPTIMIZER}.parallel ${parallel_target} "[parallel]"
+                "branch-and-bound;milp;parallel;${solver_labels}"
+        )
+    endif ()
+
     set(location_target test_bab_location_${OPTIMIZER})
     idol_add_catch_executable(${location_target} "location.cpp;../../cartesian_product.h")
     target_compile_definitions(${location_target} PRIVATE OPTIMIZER=${OPTIMIZER})

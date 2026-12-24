@@ -6,9 +6,11 @@
 #include "idol/mixed-integer/modeling/models/Model.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 #include <iostream>
+#include "idol/general/utils/ModelingLock.h"
 
 // Exceptions must not cross the C API of SCIP: they are reported and turned into an error code.
 #define SCIP_CALLBACK_GUARD(body)                                                               \
+    ModelingLock::Hold hold;                                                                    \
     try {                                                                                       \
         body                                                                                    \
     } catch (const std::exception& t_error) {                                                   \

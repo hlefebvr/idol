@@ -34,6 +34,8 @@ class idol::CutPool {
     bool add_existing_cut_to_relaxation(const Ctr& t_cut, Model& t_relaxation, bool t_force = false);
 public:
     bool add_cut(const TempCtr& t_cut, Model& t_relaxation);
+    // Stores the cut, which recycle adds to the relaxation when it is violated
+    const Ctr& add_cut_to_pool(const TempCtr& t_cut, Model& t_relaxation);
     unsigned int recycle(const PrimalPoint& t_current_point, Model& t_relaxation, double t_tol_feasibility);
     void clean_up(Model& t_relaxation);
 

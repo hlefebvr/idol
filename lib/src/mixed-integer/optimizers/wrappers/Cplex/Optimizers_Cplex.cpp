@@ -1,5 +1,6 @@
 #include "idol/mixed-integer/optimizers/wrappers/Cplex/Optimizers_Cplex.h"
 #include "idol/mixed-integer/optimizers/wrappers/Cplex/CplexCallbackI.h"
+#include "idol/general/utils/ModelingLock.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 #include "idol/mixed-integer/modeling/constraints/TempQCtr.h"
 #include <algorithm>
@@ -266,10 +267,15 @@ void Cplex::hook_optimize() {
     check(lib.CPXsetterminate(m_env, &m_terminate));
     if (m_cplex_callback) m_cplex_callback->register_callbacks();
 
-    const int error = m_is_mip ? lib.CPXmipopt(m_env, m_model)
-                      : parent().qctrs().size() ? lib.CPXbaropt(m_env, m_model)
-                      : parent().get_obj_expr().has_quadratic() ? lib.CPXqpopt(m_env, m_model)
-                      : lib.CPXlpopt(m_env, m_model);
+    const bool has_quadratic_ctrs = parent().qctrs().size() > 0;
+    const bool has_quadratic_obj = parent().get_obj_expr().has_quadratic();
+    const int error = [&] {
+        ModelingLock::Release release; // CPLEX only works on its own data; the callbacks hold the lock again
+        return m_is_mip ? lib.CPXmipopt(m_env, m_model)
+               : has_quadratic_ctrs ? lib.CPXbaropt(m_env, m_model)
+               : has_quadratic_obj ? lib.CPXqpopt(m_env, m_model)
+               : lib.CPXlpopt(m_env, m_model);
+    }();
 
     if (m_cplex_callback) m_cplex_callback->rethrow_exception();
     check(error);

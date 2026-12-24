@@ -30,6 +30,11 @@
 #include <utility>
 
 #include "idol/general/utils/Queue.h"
+#include "idol/general/utils/ModelingLock.h"
+#include "idol/general/utils/SharedInformation.h"
+#include <thread>
+#include <condition_variable>
+#include <exception>
 #include "idol/mixed-integer/optimizers/presolve/Presolve.h"
 
 namespace idol::Optimizers {
@@ -64,8 +69,20 @@ class idol::Optimizers::BranchAndBound : public Algorithm {
     // Presolve
     Presolve m_presolve;
 
-    // Cuts
-    CutPool m_user_cut_pool;
+    // Cuts: the user cuts of each relaxation, and the lazy cuts, added to each relaxation before its next solve
+    std::vector<CutPool> m_user_cut_pools;
+    std::vector<TempCtr> m_lazy_cuts;
+    std::vector<unsigned int> m_n_lazy_cuts_in_relaxation;
+    // With several relaxations, the user cuts of each relaxation, which enter the pools of the others
+    std::vector<std::pair<unsigned int, TempCtr>> m_shared_user_cuts;
+    std::vector<unsigned int> m_n_shared_user_cuts_in_pool;
+
+    // Parallel exploration: the thread of each relaxation, and the information shared by their optimizers
+    std::vector<std::thread::id> m_threads;
+    std::unique_ptr<SharedInformation> m_shared_information;
+    // The callbacks and the branching rules keep a state shared by the threads, and may solve models: they are run by one
+    // thread at a time (one section for both, as they call each other)
+    mutable ModelingLock::Section m_strategy_section;
 
     bool m_has_integer_objective = false;
     std::vector<unsigned int> m_steps = { std::numeric_limits<unsigned int>::max(), 0, 0 };
@@ -105,6 +122,9 @@ protected:
     Node<NodeInfoT> create_root_node();
     void explore(TreeNode& t_node, unsigned int t_relaxation_id, SetOfActiveNodes& t_active_nodes, unsigned int t_step);
     void explore_active_nodes(SetOfActiveNodes& t_active_nodes, unsigned int t_relaxation_id, unsigned int t_step);
+    void explore_in_parallel(SetOfActiveNodes& t_active_nodes);
+    void add_lazy_cuts_to_relaxation(unsigned int t_relaxation_id);
+    void add_shared_user_cuts_to_pool(unsigned int t_relaxation_id);
     void explore_on_selection(SetOfActiveNodes& t_active_nodes);
     void initial_plunge(TreeNode& t_root_node, std::vector<TreeNode>& t_pending);
     void append_children(const TreeNode& t_parent, std::vector<TreeNode>& t_pending, bool t_plunging_rule);
@@ -118,7 +138,7 @@ protected:
     void set_as_incumbent(const TreeNode& t_node);
     [[nodiscard]] bool gap_is_closed() const;
     void prune_nodes_by_bound(SetOfActiveNodes& t_active_nodes);
-    void update_lower_bound(const SetOfActiveNodes& t_active_nodes);
+    void update_lower_bound(const SetOfActiveNodes& t_active_nodes, double t_bound_of_nodes_in_progress = Inf);
     bool is_valid(const TreeNode& t_node) const;
     [[nodiscard]] bool is_original_feasible(const NodeInfoT& t_info) const;
 
@@ -178,6 +198,13 @@ public:
 
     virtual void set_subtree_depth(unsigned int t_depth) { m_steps.at(1) = t_depth; }
 
+    virtual void set_n_threads(unsigned int t_n_threads) {
+        if (t_n_threads == 0) { throw Exception("The number of threads must be positive."); }
+        m_n_threads = t_n_threads;
+    }
+
+    [[nodiscard]] unsigned int n_threads() const { return m_n_threads; }
+
     [[nodiscard]] unsigned int subtree_depth() const { return m_steps.at(1); }
 
     virtual void add_callback(BranchAndBoundCallback<NodeInfoT>* t_cb);
@@ -205,14 +232,23 @@ public:
 
     [[nodiscard]] bool has_relaxation() const { return !m_relaxations.empty() && m_relaxations.front(); }
 
+    /** The relaxation of the calling thread: the first one outside of the parallel exploration. */
+    [[nodiscard]] unsigned int current_relaxation_id() const {
+        const auto id = std::this_thread::get_id();
+        for (unsigned int k = 0, n = m_threads.size() ; k < n ; ++k) {
+            if (m_threads[k] == id) { return k; }
+        }
+        return 0;
+    }
+
     [[nodiscard]] const Model& relaxation() const {
         if (!has_relaxation()) throw Exception("Branch-and-bound relaxation is not available.");
-        return *m_relaxations.front();
+        return *m_relaxations[current_relaxation_id()];
     }
 
     [[nodiscard]] Model& relaxation() {
         if (!has_relaxation()) throw Exception("Branch-and-bound relaxation is not available.");
-        return *m_relaxations.front();
+        return *m_relaxations[current_relaxation_id()];
     }
 
     [[nodiscard]] double root_node_best_bound() const { return m_root_node_best_bound; }
@@ -282,15 +318,12 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::add(const idol::QCtr &t_ctr) {
 
 template<class NodeInfoT>
 bool idol::Optimizers::BranchAndBound<NodeInfoT>::is_valid(const TreeNode &t_node) const {
-    bool result;
-#pragma omp critical
-    result = m_branching_rule->is_valid(t_node);
-    return result;
+    ModelingLock::Section::Enter enter(m_strategy_section);
+    return m_branching_rule->is_valid(t_node);
 }
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::terminate() {
-#pragma omp critical
     Optimizer::terminate();
 }
 
@@ -555,18 +588,44 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::submit_lower_bound(double t_lo
 
 template <class NodeInfoT>
 bool idol::Optimizers::BranchAndBound<NodeInfoT>::add_lazy_cut(const TempCtr& t_cut) {
-    // TODO: add to lazy constraint pool
     auto cut = t_cut;
     m_presolve.forward_cut(cut);
-    m_relaxations.front()->add_ctr(std::move(cut));
+    m_lazy_cuts.emplace_back(std::move(cut));
+    add_lazy_cuts_to_relaxation(current_relaxation_id());
     return true;
+}
+
+template <class NodeInfoT>
+void idol::Optimizers::BranchAndBound<NodeInfoT>::add_lazy_cuts_to_relaxation(unsigned int t_relaxation_id) {
+    // The relaxations of the other threads may be in a solve: they receive the cut before their next one.
+    auto& relaxation = *m_relaxations[t_relaxation_id];
+    auto& n_added = m_n_lazy_cuts_in_relaxation[t_relaxation_id];
+    for (const unsigned int n = m_lazy_cuts.size() ; n_added < n ; ++n_added) {
+        relaxation.add_ctr(TempCtr(m_lazy_cuts[n_added]));
+    }
 }
 
 template <class NodeInfoT>
 bool idol::Optimizers::BranchAndBound<NodeInfoT>::add_user_cut(const TempCtr& t_cut) {
     auto cut = t_cut;
     m_presolve.forward_cut(cut);
-    return m_user_cut_pool.add_cut(cut, *m_relaxations.front());
+    const unsigned int relaxation_id = current_relaxation_id();
+    if (m_n_threads > 1) {
+        m_shared_user_cuts.emplace_back(relaxation_id, cut);
+    }
+    return m_user_cut_pools[relaxation_id].add_cut(cut, *m_relaxations[relaxation_id]);
+}
+
+template <class NodeInfoT>
+void idol::Optimizers::BranchAndBound<NodeInfoT>::add_shared_user_cuts_to_pool(unsigned int t_relaxation_id) {
+    // A user cut is valid in every node: the cuts of the other relaxations are recycled when violated.
+    auto& n_added = m_n_shared_user_cuts_in_pool[t_relaxation_id];
+    for (const unsigned int n = m_shared_user_cuts.size() ; n_added < n ; ++n_added) {
+        const auto& [relaxation_id, cut] = m_shared_user_cuts[n_added];
+        if (relaxation_id != t_relaxation_id) {
+            m_user_cut_pools[t_relaxation_id].add_cut_to_pool(cut, *m_relaxations[t_relaxation_id]);
+        }
+    }
 }
 
 template<class NodeInfoT>
@@ -623,6 +682,8 @@ idol::Optimizers::BranchAndBound<NodeInfoT>::call_callbacks(CallbackEvent t_even
         return {};
     }
 
+    ModelingLock::Section::Enter enter(m_strategy_section);
+
     Model* relaxation = nullptr;
     if (t_relaxation_id != -1) {
         relaxation = m_relaxations[t_relaxation_id].get();
@@ -674,11 +735,21 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::create_relaxations() {
     m_node_updators.clear();
     m_node_updators.reserve(m_n_threads);
 
+    m_user_cut_pools.clear();
+    m_user_cut_pools.resize(m_n_threads);
+    m_lazy_cuts.clear();
+    m_n_lazy_cuts_in_relaxation.assign(m_n_threads, 0);
+    m_shared_user_cuts.clear();
+    m_n_shared_user_cuts_in_pool.assign(m_n_threads, 0);
+
+    m_shared_information.reset(m_n_threads > 1 ? new SharedInformation() : nullptr);
+
     for (unsigned int i = 0 ; i < m_n_threads ; ++i) {
         auto* relaxation = original_model.clone();
         relaxation->use(*m_relaxation_optimizer_factory);
         m_relaxations.emplace_back(relaxation);
         m_node_updators.emplace_back(dynamic_cast<NodeUpdator<NodeInfoT>*>(NodeInfoT::create_updator(working_model(), *relaxation)));
+        SharesInformation::give_if_supported(relaxation->optimizer(), m_shared_information.get());
     }
 
 }
@@ -846,7 +917,9 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::hook_optimize() {
         set_reason(get_remaining_time() <= 0 ? TimeLimit : Interrupted);
     }
 
-    m_node_updators[0]->clear();
+    for (auto& node_updator : m_node_updators) {
+        node_updator->clear();
+    }
 
     if (get_status() == Unknown) {
         return;
@@ -925,6 +998,11 @@ template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::explore_active_nodes(
         SetOfActiveNodes& t_active_nodes, unsigned int t_relaxation_id, unsigned int t_step) {
 
+    if (m_n_threads > 1 && t_step == 0) {
+        explore_in_parallel(t_active_nodes);
+        return;
+    }
+
     const unsigned int max_levels = m_steps.at(t_step);
 
     for (unsigned int level = 0 ; level < max_levels ; ++level) {
@@ -948,29 +1026,8 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::explore_active_nodes(
 
         std::vector<SetOfActiveNodes> active_nodes(n_children);
 
-        if (m_n_threads > 1 && t_step == 0) {
-
-            std::vector<std::vector<unsigned int>> to_explore(m_n_threads);
-
-            for (unsigned int q = 0 ; q < n_children ; ++q) {
-                const unsigned int relaxation_id = q % m_n_threads;
-                to_explore[relaxation_id].emplace_back(q);
-            }
-
-#pragma omp parallel for num_threads(m_n_threads)
-            for (unsigned int k = 0 ; k < m_n_threads ; ++k) {
-                for (unsigned int j = 0, n_tasks = to_explore[k].size() ; j < n_tasks ; ++j) {
-                    const unsigned int q = to_explore[k][j];
-                    explore(children[q], k, active_nodes[q], t_step + 1);
-                }
-            }
-
-        } else {
-
-            for (unsigned int q = 0 ; q < n_children ; ++q) {
-                explore(children[q], t_relaxation_id, active_nodes[q], t_step + 1);
-            }
-
+        for (unsigned int q = 0 ; q < n_children ; ++q) {
+            explore(children[q], t_relaxation_id, active_nodes[q], t_step + 1);
         }
 
         for (unsigned int q = 0 ; q < n_children ; ++q) {
@@ -984,6 +1041,97 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::explore_active_nodes(
             break;
         }
 
+    }
+
+}
+
+template<class NodeInfoT>
+void idol::Optimizers::BranchAndBound<NodeInfoT>::explore_in_parallel(SetOfActiveNodes& t_active_nodes) {
+
+    // Each thread repeatedly takes an active node, creates its child nodes and explores their sub-trees, as in
+    // explore_active_nodes, with its own relaxation. Until they return to the active nodes, the bound of the node
+    // covers the sub-trees: it takes part in the lower bound.
+    std::vector<double> bound_of_node_in_progress(m_n_threads, Inf);
+    unsigned int n_nodes_in_progress = 0;
+    std::condition_variable has_changed;
+    std::exception_ptr error;
+
+    const auto lowest_bound_in_progress = [&] {
+        return *std::min_element(bound_of_node_in_progress.begin(), bound_of_node_in_progress.end());
+    };
+
+    const auto explore_from_thread = [&](unsigned int t_relaxation_id) {
+
+        ModelingLock::Worker worker;
+        ModelingLock::Hold hold;
+        m_threads[t_relaxation_id] = std::this_thread::get_id();
+
+        try {
+
+            while (true) {
+
+                prune_nodes_by_bound(t_active_nodes);
+                update_lower_bound(t_active_nodes, lowest_bound_in_progress());
+                m_n_active_nodes = t_active_nodes.size() + n_nodes_in_progress;
+
+                if (error || is_terminated() || gap_is_closed()) { break; }
+
+                if (t_active_nodes.empty()) {
+                    if (n_nodes_in_progress == 0) { break; }
+                    ModelingLock::wait(has_changed);
+                    continue;
+                }
+
+                auto selected_node = select_node_for_branching(t_active_nodes);
+                bound_of_node_in_progress[t_relaxation_id] = selected_node.info().best_bound();
+                ++n_nodes_in_progress;
+
+                auto children = create_child_nodes(selected_node);
+
+                for (auto& child : children) {
+                    SetOfActiveNodes active_nodes;
+                    explore(child, t_relaxation_id, active_nodes, 1);
+                    backtrack(t_active_nodes, active_nodes);
+                    has_changed.notify_all();
+                }
+
+                // As in explore_active_nodes: the parent of an unexplored child remains active.
+                if (is_terminated() || gap_is_closed()) {
+                    t_active_nodes.emplace(std::move(selected_node));
+                }
+
+                bound_of_node_in_progress[t_relaxation_id] = Inf;
+                --n_nodes_in_progress;
+                has_changed.notify_all();
+
+            }
+
+        } catch (...) {
+            if (!error) { error = std::current_exception(); }
+        }
+
+        has_changed.notify_all();
+
+    };
+
+    m_threads.assign(m_n_threads, std::thread::id());
+
+    {
+        std::vector<std::thread> threads;
+        threads.reserve(m_n_threads);
+        for (unsigned int k = 0 ; k < m_n_threads ; ++k) {
+            threads.emplace_back(explore_from_thread, k);
+        }
+        ModelingLock::Release release;
+        for (auto& thread : threads) {
+            thread.join();
+        }
+    }
+
+    m_threads.clear();
+
+    if (error) {
+        std::rethrow_exception(error);
     }
 
 }
@@ -1067,7 +1215,6 @@ bool idol::Optimizers::BranchAndBound<NodeInfoT>::evaluate_node(TreeNode& t_node
 
     } while (reoptimize_flag);
 
-#pragma omp atomic
     ++m_n_solved_nodes;
 
     return !is_terminated() && explore_children_flag;
@@ -1171,9 +1318,10 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::solve(TreeNode& t_node,
     }
     */
 
-    m_user_cut_pool.clean_up(relaxation);
+    add_lazy_cuts_to_relaxation(t_relaxation_id);
+    m_user_cut_pools[t_relaxation_id].clean_up(relaxation);
 
-    const unsigned int thread_limit = t_step == 0
+    const unsigned int thread_limit = m_threads.empty()
                                       ? get_param_thread_limit()
                                       : std::max(1u, get_param_thread_limit() / m_n_threads);
     const auto optimize_relaxation = [&] {
@@ -1257,6 +1405,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::solve(TreeNode& t_node,
 
     t_node.info().save(working_model(), relaxation);
 
+    ModelingLock::Section::Enter enter(m_strategy_section);
     m_branching_rule->on_node_solved(t_node);
     m_node_selection_rule->on_node_solved(t_node);
     if (m_plunging_in_progress && m_plunging_branching_rule) {
@@ -1355,7 +1504,8 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::analyze(const BranchAndBound::
 
     }
 
-    const unsigned int recycled_user_cuts = m_user_cut_pool.recycle(t_node.info().primal_solution(), *m_relaxations[t_relaxation_id], get_tol_feasibility());
+    add_shared_user_cuts_to_pool(t_relaxation_id);
+    const unsigned int recycled_user_cuts = m_user_cut_pools[t_relaxation_id].recycle(t_node.info().primal_solution(), *m_relaxations[t_relaxation_id], get_tol_feasibility());
     if (recycled_user_cuts > 0) {
         *t_reoptimize_flag = true;
         return;
@@ -1378,11 +1528,7 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::analyze(const BranchAndBound::
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::set_as_incumbent(const BranchAndBound::TreeNode &t_node) {
-    NodeInfoT* incumbent_info;
-#pragma omp critical
-    {
-        incumbent_info = t_node.info().clone();
-    }
+    NodeInfoT* incumbent_info = t_node.info().clone();
     m_presolve.recover_primal(incumbent_info->primal_solution());
     if (!is_original_feasible(*incumbent_info)) {
         delete incumbent_info;
@@ -1453,13 +1599,16 @@ bool idol::Optimizers::BranchAndBound<NodeInfoT>::is_original_feasible(const Nod
 }
 
 template<class NodeInfoT>
-void idol::Optimizers::BranchAndBound<NodeInfoT>::update_lower_bound(const BranchAndBound::SetOfActiveNodes &t_active_nodes) {
+void idol::Optimizers::BranchAndBound<NodeInfoT>::update_lower_bound(const BranchAndBound::SetOfActiveNodes &t_active_nodes,
+                                                                     double t_bound_of_nodes_in_progress) {
 
-    if (t_active_nodes.empty()) { return; }
+    if (t_active_nodes.empty() && is_pos_inf(t_bound_of_nodes_in_progress)) { return; }
 
-    auto& lowest_node = *t_active_nodes.by_objective_value().begin();
-    const double raw_lower_bound = lowest_node.info().best_bound();
-    const double lower_bound = m_has_integer_objective ? std::ceil(raw_lower_bound - get_tol_integer()) : raw_lower_bound;
+    const double raw_lower_bound = t_active_nodes.empty() ? t_bound_of_nodes_in_progress
+                                   : std::min(t_active_nodes.by_objective_value().begin()->info().best_bound(), t_bound_of_nodes_in_progress);
+    // A node in progress may have a bound above the best objective, found meanwhile: it is pruned when it returns.
+    const double lower_bound = std::min(get_best_obj(),
+                                        m_has_integer_objective ? std::ceil(raw_lower_bound - get_tol_integer()) : raw_lower_bound);
     if (lower_bound > get_best_bound()) {
         set_best_bound(lower_bound);
     }
@@ -1508,6 +1657,8 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::write(const std::string &t_nam
 template<class NodeInfoT>
 std::vector<idol::Node<NodeInfoT>> idol::Optimizers::BranchAndBound<NodeInfoT>::create_child_nodes(
         const BranchAndBound::TreeNode &t_node, bool t_plunging_rule) {
+
+    ModelingLock::Section::Enter enter(m_strategy_section);
 
     auto& rule = t_plunging_rule && m_plunging_branching_rule ? *m_plunging_branching_rule : *m_branching_rule;
     auto children_info = rule.create_child_nodes(t_node);
@@ -1580,27 +1731,23 @@ void idol::Optimizers::BranchAndBound<NodeInfoT>::add(const Var &t_var) {
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::set_best_obj(double t_value) {
-#pragma omp critical
     Algorithm::set_best_obj(t_value);
     //assert(get_best_bound() <= get_best_obj() + get_tol_mip_absolute_gap());
 }
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::set_best_bound(double t_value) {
-#pragma omp critical
     Algorithm::set_best_bound(t_value);
     //assert(get_best_bound() <= get_best_obj() + get_tol_mip_absolute_gap());
 }
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::set_reason(idol::SolutionReason t_reason) {
-#pragma omp critical
     Algorithm::set_reason(t_reason);
 }
 
 template<class NodeInfoT>
 void idol::Optimizers::BranchAndBound<NodeInfoT>::set_status(idol::SolutionStatus t_status) {
-#pragma omp critical
     Algorithm::set_status(t_status);
 }
 

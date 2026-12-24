@@ -172,6 +172,7 @@ std::vector<idol::NodeProbeResult> idol::BranchingRules::StrongBranching<NodeInf
         StrongBranchingPhase& t_phase, std::list<Node<NodeInfoT>>& t_nodes) {
 
     auto& branch_and_bound = const_cast<Optimizers::BranchAndBound<NodeInfoT>&>(this->parent());
+    const unsigned int relaxation_id = branch_and_bound.current_relaxation_id();
     auto& optimizer = const_cast<Optimizer&>(branch_and_bound.relaxation().optimizer());
     std::vector<NodeProbeResult> results;
     results.reserve(t_nodes.size());
@@ -181,7 +182,7 @@ std::vector<idol::NodeProbeResult> idol::BranchingRules::StrongBranching<NodeInf
         t_phase.type().build(optimizer);
 
         try {
-            branch_and_bound.solve(node, 0);
+            branch_and_bound.solve(node, relaxation_id);
             results.emplace_back(node_probe_result(branch_and_bound.relaxation()));
         } catch (...) {
             t_phase.type().clean(optimizer);

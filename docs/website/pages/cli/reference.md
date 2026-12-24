@@ -167,6 +167,7 @@ idol_cl robust solve model.mps --aux stages.aux --par params.par --unc uncertain
 | `--iis` | flag | off | With `BBBB --separation DW`, use adaptive IIS-selected centroid branching. Requires an IIS-capable master solver (for example `--milp-solver Gurobi`); otherwise falls back to the all-cut centroid. |
 | `--bbbb-branching` | string | `centroid` | `BBBB` branching: `centroid`, `meb` (greedy exclusion using up to three binary fixings), or `mdb` (two-variable discrimination). The latter two require binary first-stage decisions and cannot be combined with `--iis`. |
 | `--bbbb-node-selection` | string | `best-bound` | `BBBB` node selection: `best-bound` or `depth-first`. |
+| `--bbbb-threads` | positive integer | `1` | `BBBB`: number of threads exploring the tree after the root node. The exploration is not deterministic; the thread limit is shared by the node solves of the threads. |
 | `--bbbb-branch-diagnostics` | file | — | Write a CSV trace of centroid or multiway branches and evaluated child bounds for `BBBB --separation DW` or `CVCCG`. |
 | `--save-primal` | file | — | Write the incumbent to a `.sol` file. |
 | `--json-output` | file | — | Write the result, configuration, named solutions, and available optimizer metrics as JSON. |

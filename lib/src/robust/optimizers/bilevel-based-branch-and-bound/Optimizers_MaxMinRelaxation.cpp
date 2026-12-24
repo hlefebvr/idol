@@ -27,6 +27,7 @@ idol::Optimizers::Robust::MaxMinRelaxation::MaxMinRelaxation(const Model& t_mode
             throw Exception("The max-min relaxation requires integer first-stage variables; " + var.name() + " is continuous.");
         }
         m_first_stage_variables.emplace_back(var);
+        m_root_bounds.emplace_back(t_model.get_var_lb(var), t_model.get_var_ub(var));
     }
 
 }
@@ -46,12 +47,21 @@ void idol::Optimizers::Robust::MaxMinRelaxation::hook_optimize() {
     m_branching_point = PrimalPoint();
 
     // The node is given by the bounds of the first-stage variables. The formulation and the node optimizer are kept
-    // between nodes, so that the scenarios it generated are reused in the nodes that contain them.
+    // between nodes, so that the scenarios it generated are reused in the nodes that contain them. It is built on the
+    // bounds of the root node, whatever the first node solved (e.g., by a thread of a parallel branch-and-bound), and
+    // restricted to each node: the node optimizer may derive values from the bounds it was built on (e.g., big-M
+    // values), which must remain valid in every node.
     auto* node_optimizer = m_formulation ? dynamic_cast<CutGenerationInterface*>(&m_formulation->model.optimizer()) : nullptr;
     if (!node_optimizer || !m_node_optimizer_has_solved) {
-        build_formulation();
+        build_formulation(m_node_optimizer_is_cut_generation.value_or(true));
+        node_optimizer = dynamic_cast<CutGenerationInterface*>(&m_formulation->model.optimizer());
+        if (!m_node_optimizer_is_cut_generation) {
+            m_node_optimizer_is_cut_generation = node_optimizer != nullptr;
+            if (!node_optimizer) { build_formulation(false); } // rebuilt at each node, with its bounds
+        }
         m_node_optimizer_has_solved = false;
-    } else {
+    }
+    if (node_optimizer) {
         for (const auto& var : m_first_stage_variables) {
             node_optimizer->set_uncertainty_var_bounds(var, parent().get_var_lb(var), parent().get_var_ub(var));
         }
@@ -231,7 +241,7 @@ void idol::Optimizers::Robust::MaxMinRelaxation::write(const std::string& t_name
     throw Exception("The max-min relaxation cannot be written to a file.");
 }
 
-void idol::Optimizers::Robust::MaxMinRelaxation::build_formulation() {
+void idol::Optimizers::Robust::MaxMinRelaxation::build_formulation(bool t_with_root_bounds) {
 
     if (m_description.uncertain_mat_coeffs().size() > 0) {
         throw Exception("The max-min relaxation does not support uncertain matrix coefficients.");
@@ -246,6 +256,18 @@ void idol::Optimizers::Robust::MaxMinRelaxation::build_formulation() {
     Model uncertainty_set = original_model.copy();
     uncertainty_set.unuse();
     uncertainty_set.set_obj_expr(0.);
+
+    // The hull of the root bounds and of the current ones, in case the bounds of the model were widened since.
+    if (t_with_root_bounds) {
+        auto bounds = m_root_bounds.begin();
+        for (const auto& var : m_first_stage_variables) {
+            bounds->first = std::min(bounds->first, original_model.get_var_lb(var));
+            bounds->second = std::max(bounds->second, original_model.get_var_ub(var));
+            uncertainty_set.set_var_lb(var, bounds->first);
+            uncertainty_set.set_var_ub(var, bounds->second);
+            ++bounds;
+        }
+    }
 
     // Add all original uncertain parameters (in case of constraint uncertainty)
     for (const auto& unc_var : original_uncertainty_set.vars()) {
@@ -334,6 +356,7 @@ void idol::Optimizers::Robust::MaxMinRelaxation::build_formulation() {
     std::unique_ptr<OptimizerFactory> node_optimizer(m_node_optimizer_factory->clone());
     node_optimizer->as<idol::Robust::OptimizerInterface>().set_robust_description(m_formulation->description);
     m_formulation->model.use(*node_optimizer);
+    SharesInformation::give_if_supported(m_formulation->model.optimizer(), m_shared_information);
 
     // A node optimizer may reuse its generated scenarios in the nodes that contain their first-stage decisions.
     if (auto* cvccg = dynamic_cast<Optimizers::Robust::CriticalValueColumnAndConstraintGeneration*>(&m_formulation->model.optimizer())) {

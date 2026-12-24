@@ -5,6 +5,7 @@
 #ifndef IDOL_OPTIMIZERS_CRITICALVALUECOLUMNANDCONSTRAINTGENERATION_H
 #define IDOL_OPTIMIZERS_CRITICALVALUECOLUMNANDCONSTRAINTGENERATION_H
 
+#include <tuple>
 #include "Formulation.h"
 #include "idol/general/optimizers/Algorithm.h"
 #include "idol/general/optimizers/OptimizerFactory.h"
@@ -22,6 +23,8 @@ class idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration : pub
     const bool m_use_indicator;
 
     std::unique_ptr<CVCCG::Formulation> m_formulation;
+    // Bounds given before the first optimization, applied once the models are built
+    std::vector<std::tuple<Var, double, double>> m_pending_uncertainty_var_bounds;
     std::optional<PrimalPoint> m_last_master_primal;
     std::list<Var> m_branching_candidates;
     unsigned int m_n_iterations = 0;

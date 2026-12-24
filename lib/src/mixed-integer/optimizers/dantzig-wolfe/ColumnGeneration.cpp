@@ -110,6 +110,7 @@ void idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::execute() {
             if (check_stopping_criterion()) { break; }
 
             if (solved_master && m_master_dual_solution) {
+                m_parent.receive_shared_generators();
                 unsigned int activated = 0;
                 auto& formulation = m_parent.m_formulation;
                 for (unsigned int i = 0; i < formulation.n_sub_problems(); ++i) {
@@ -593,7 +594,10 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
                     throw NumericalException("Raw-dual pricing returned an improving ray already active in the master for sub-problem " + std::to_string(i) + ".");
                 }
                 at_least_one_column_have_been_generated = true;
-                m_n_generated_columns += formulation.column_pool(i).size() != n_stored_before;
+                if (formulation.column_pool(i).size() != n_stored_before) {
+                    ++m_n_generated_columns;
+                    m_parent.publish_last_generator(i);
+                }
                 continue;
             }
 
@@ -625,7 +629,10 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
                                              std::to_string(model.get_best_obj()) + ").");
                 }
                 at_least_one_column_have_been_generated = true;
-                m_n_generated_columns += formulation.column_pool(i).size() != n_stored_before;
+                if (formulation.column_pool(i).size() != n_stored_before) {
+                    ++m_n_generated_columns;
+                    m_parent.publish_last_generator(i);
+                }
                 continue;
 
             }
@@ -651,7 +658,10 @@ bool idol::Optimizers::DantzigWolfeDecomposition::ColumnGeneration::enrich_maste
                     throw NumericalException("Raw-dual pricing returned an improving point already active in the master for sub-problem " + std::to_string(i) + ".");
                 }
                 at_least_one_column_have_been_generated = true;
-                m_n_generated_columns += formulation.column_pool(i).size() != n_stored_before;
+                if (formulation.column_pool(i).size() != n_stored_before) {
+                    ++m_n_generated_columns;
+                    m_parent.publish_last_generator(i);
+                }
             }
 
         }

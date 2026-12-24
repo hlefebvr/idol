@@ -20,6 +20,8 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::hook_
 
     if (!m_formulation) {
         m_formulation = std::make_unique<CVCCG::Formulation>(*this);
+        for (const auto& [var, lb, ub] : m_pending_uncertainty_var_bounds) { set_uncertainty_var_bounds(var, lb, ub); }
+        m_pending_uncertainty_var_bounds.clear();
     } else {
         m_formulation->load_cut_from_pool();
     }
@@ -350,7 +352,8 @@ void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::set_u
 
 void idol::Optimizers::Robust::CriticalValueColumnAndConstraintGeneration::set_uncertainty_var_bounds(const Var& t_var, double t_lb, double t_ub) {
     if (!m_formulation) {
-        throw Exception("The bounds of the uncertainty set can only be changed after a first optimization.");
+        m_pending_uncertainty_var_bounds.emplace_back(t_var, t_lb, t_ub);
+        return;
     }
     // The cuts are removed; the next optimization reloads the generated scenarios that satisfy the bounds.
     m_formulation->set_unc_var_lb(t_var, t_lb);

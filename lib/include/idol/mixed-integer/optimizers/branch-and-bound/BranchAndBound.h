@@ -40,6 +40,7 @@ class idol::BranchAndBound : public OptimizerFactoryWithDefaultParameters<Branch
     std::list<std::unique_ptr<BranchAndBoundCallbackFactory<NodeT>>> m_callbacks;
 
     std::optional<unsigned int> m_subtree_depth;
+    std::optional<unsigned int> m_n_threads;
     NodeEvaluation m_node_evaluation = NodeEvaluation::Eager;
     unsigned int m_node_evaluation_probe_iterations = 0;
     bool m_plunging = true;
@@ -182,6 +183,27 @@ public:
      */
     BranchAndBound<NodeT>& with_subtree_depth(unsigned int t_depth);
 
+    /**
+     * Sets the number of threads exploring the tree, in parallel, after the root node.
+     *
+     * Each thread has its own copy of the relaxation. It takes an active node, creates its child nodes and explores
+     * their sub-trees (see with_subtree_depth), while the other threads do the same with other nodes. The exploration
+     * is not deterministic. idol code runs in one thread at a time (see ModelingLock): the threads work in parallel
+     * while the optimizers of their relaxations call external solvers. Relaxation optimizers that implement
+     * SharesInformation exchange information through a SharedInformation.
+     *
+     * The thread limit of each node solve is the thread limit of the branch-and-bound divided by this number.
+     *
+     * Example:
+     * ```cpp
+     * auto algorithm = BranchAndBound()
+     *                      .with_n_threads(4);
+     * ```
+     * @param t_n_threads the number of threads
+     * @return the optimizer factory itself
+     */
+    BranchAndBound<NodeT>& with_n_threads(unsigned int t_n_threads);
+
     /** Choose when child relaxations are solved. The default is Eager.
      * OnSelection inherits the parent's certified bound. A limited probe may
      * tighten that bound and supplies a separate ordering score when it finds a point. */
@@ -296,6 +318,22 @@ template<class NodeT>
 idol::BranchAndBound<NodeT> &idol::BranchAndBound<NodeT>::add_callback(const BranchAndBoundCallbackFactory<NodeT> &t_callback) {
 
     m_callbacks.emplace_back(t_callback.clone());
+
+    return *this;
+}
+
+template<class NodeT>
+idol::BranchAndBound<NodeT> &idol::BranchAndBound<NodeT>::with_n_threads(unsigned int t_n_threads) {
+
+    if (m_n_threads.has_value()) {
+        throw Exception("A number of threads has already been given");
+    }
+
+    if (t_n_threads == 0) {
+        throw Exception("The number of threads must be positive.");
+    }
+
+    m_n_threads = t_n_threads;
 
     return *this;
 }
@@ -430,6 +468,7 @@ idol::BranchAndBound<NodeT>::BranchAndBound(const BranchAndBound &t_rhs)
           m_plunging_branching_rule_factory(t_rhs.m_plunging_branching_rule_factory ? t_rhs.m_plunging_branching_rule_factory->clone() : nullptr),
           m_node_selection_rule_factory(t_rhs.m_node_selection_rule_factory ? t_rhs.m_node_selection_rule_factory->clone() : nullptr),
           m_subtree_depth(t_rhs.m_subtree_depth),
+          m_n_threads(t_rhs.m_n_threads),
           m_node_evaluation(t_rhs.m_node_evaluation),
           m_node_evaluation_probe_iterations(t_rhs.m_node_evaluation_probe_iterations),
           m_plunging(t_rhs.m_plunging),
@@ -453,6 +492,10 @@ idol::Optimizer *idol::BranchAndBound<NodeT>::create(const Model &t_model) const
 
     if (m_node_evaluation == NodeEvaluation::OnSelection && m_subtree_depth.value_or(0) > 0) {
         throw Exception("Deferred node evaluation does not support subtree depth.");
+    }
+
+    if (m_node_evaluation == NodeEvaluation::OnSelection && m_n_threads.value_or(1) > 1) {
+        throw Exception("Deferred node evaluation does not support several threads.");
     }
 
     if (!m_relaxation_optimizer_factory) {
@@ -491,6 +534,10 @@ idol::Optimizer *idol::BranchAndBound<NodeT>::create(const Model &t_model) const
 
     if (m_subtree_depth) {
         result->set_subtree_depth(m_subtree_depth.value());
+    }
+
+    if (m_n_threads) {
+        result->set_n_threads(m_n_threads.value());
     }
 
     if (m_root_checkpoint) {

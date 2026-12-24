@@ -437,6 +437,14 @@ Arguments Arguments::parse(int t_argc, const char** t_argv) {
             ->configurable();
 
         t_target->add_option(
+            "--bbbb-threads",
+            result.bbbb_threads,
+            "BBBB: number of threads exploring the tree after the root node (default 1). The exploration is not "
+            "deterministic; the thread limit is shared by the node solves of the threads.")
+            ->check(CLI::PositiveNumber)
+            ->configurable();
+
+        t_target->add_option(
             "--bbbb-branching",
             result.max_min_branching,
             "BBBB branching: centroid (default), meb (up to three fixings), or mdb (two variables)."

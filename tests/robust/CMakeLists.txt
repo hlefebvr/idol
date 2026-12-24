@@ -27,6 +27,12 @@ add_test(NAME robust.max_min_relaxation COMMAND test_robust_max_min_relaxation "
 set_tests_properties(robust.max_min_relaxation PROPERTIES LABELS "robust;GLPK;free-solver" TIMEOUT 120)
 add_test(NAME robust.max_min_relaxation.Gurobi COMMAND test_robust_max_min_relaxation "[iis-gurobi]")
 set_tests_properties(robust.max_min_relaxation.Gurobi PROPERTIES LABELS "robust;Gurobi;commercial-solver" TIMEOUT 120)
+# The same branch-and-bound with several threads (GLPK keeps its memory per thread).
+add_executable(test_robust_max_min_relaxation_parallel max-min-relaxation.cpp)
+target_link_libraries(test_robust_max_min_relaxation_parallel PRIVATE idol Catch2::Catch2WithMain)
+target_compile_definitions(test_robust_max_min_relaxation_parallel PRIVATE IDOL_TEST_WITH_CPLEX)
+add_test(NAME robust.max_min_relaxation.parallel.Cplex COMMAND test_robust_max_min_relaxation_parallel "[parallel]")
+set_tests_properties(robust.max_min_relaxation.parallel.Cplex PROPERTIES LABELS "robust;parallel;Cplex;commercial-solver" TIMEOUT 120)
 
 # K-adaptability with the branch-and-bound of idol (GLPK) and with the branch-and-cut of CPLEX.
 add_executable(test_robust_k_adaptability k-adaptability.cpp)

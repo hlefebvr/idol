@@ -63,6 +63,7 @@ public:
     std::string bbbb_copy_penalty = "exact";
     std::string max_min_branch_diagnostics;
     std::string max_min_node_selection;
+    unsigned int bbbb_threads = 1;
     std::string max_min_branching;
     std::string algorithm;
     std::string separation;

@@ -5,6 +5,7 @@
 #include "idol/mixed-integer/optimizers/wrappers/SCIP/SCIPCallbackI.h"
 #include "idol/mixed-integer/modeling/models/Model.h"
 #include "idol/general/numericals.h"
+#include "idol/general/utils/ModelingLock.h"
 #include <dlfcn.h>
 #include <filesystem>
 #include <iostream>
@@ -844,13 +845,19 @@ void idol::Optimizers::SCIP::hook_optimize() {
         m_callback->include();
     }
 
-    SCIP_CHECK(lib.SCIPsolve(m_scip));
+    // SCIP only works on its own data; the callbacks hold the lock again.
+    const auto solve = [&] {
+        ModelingLock::Release release;
+        return lib.SCIPsolve(m_scip);
+    };
+
+    SCIP_CHECK(solve());
 
     // Without presolve, SCIP distinguishes infeasibility from unboundedness.
     if (lib.SCIPgetStatus(m_scip) == SCIP_STATUS_INFORUNBD && get_param_infeasible_or_unbounded_info() && get_param_presolve()) {
         SCIP_CHECK(lib.SCIPfreeTransform(m_scip));
         SCIP_CHECK(lib.SCIPsetPresolving(m_scip, SCIP_PARAMSETTING_OFF, true));
-        SCIP_CHECK(lib.SCIPsolve(m_scip));
+        SCIP_CHECK(solve());
         SCIP_CHECK(lib.SCIPsetPresolving(m_scip, SCIP_PARAMSETTING_DEFAULT, true));
     }
 

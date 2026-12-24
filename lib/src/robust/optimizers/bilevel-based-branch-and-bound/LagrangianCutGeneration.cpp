@@ -555,6 +555,38 @@ void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::add_row(Cut& t_c
     t_cut.row = m_master->add_ctr(*m_eta - cut_expression(t_cut.point) >= 0.);
 }
 
+void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::share_information(SharedInformation& t_information) {
+    m_shared_information = &t_information;
+    m_shared_points.reset();
+}
+
+void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::receive_shared_points() {
+
+    if (!m_shared_information) { return; }
+
+    // A point is a point of the separation problem: it is only understood by the optimizers with the same variables.
+    if (!m_shared_points) {
+        std::string name = "Lagrangian cut generation points";
+        for (const auto& var : m_separation->vars()) { name += ' ' + std::to_string(var.id()); }
+        m_shared_points = m_shared_information->channel<PrimalPoint>(name).connect();
+    }
+
+    for (auto& point : m_shared_points->receive()) {
+        if (!is_known(point)) {
+            m_cuts.push_back({ std::move(point), std::nullopt, true });
+        }
+    }
+
+}
+
+void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::publish_new_points() {
+    if (!m_shared_points) { return; }
+    for (const unsigned int n = m_cuts.size() ; m_n_published_cuts < n ; ++m_n_published_cuts) {
+        const auto& cut = m_cuts[m_n_published_cuts];
+        if (!cut.is_received) { m_shared_points->publish(cut.point); }
+    }
+}
+
 void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::synchronize_cuts() {
     for (auto& cut : m_cuts) {
         const bool is_valid = satisfies_bounds(cut.point);
@@ -569,7 +601,8 @@ void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::synchronize_cuts
 
 void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::set_uncertainty_var_bounds(const Var& t_var, double t_lb, double t_ub) {
     if (!m_separation) {
-        throw Exception("The bounds of the uncertainty set can only be changed after a first optimization.");
+        m_pending_uncertainty_var_bounds.emplace_back(t_var, t_lb, t_ub);
+        return;
     }
     m_separation->set_var_lb(t_var, t_lb);
     m_separation->set_var_ub(t_var, t_ub);
@@ -708,6 +741,7 @@ bool idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::initialize() {
 
 void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::report(SolutionStatus t_status, SolutionReason t_reason,
                                                                        double t_best_obj, double t_best_bound) {
+    publish_new_points();
     set_status(t_status);
     set_reason(t_reason);
     set_best_obj(t_best_obj);
@@ -727,13 +761,18 @@ void idol::Optimizers::Robust::MaxMin::LagrangianCutGeneration::hook_optimize() 
     // The models and the generated points are kept between optimizations.
     // The penalty of the copies: the cuts are rows written with it, so that the master is rebuilt when it changes.
     const bool is_built = m_separation != nullptr;
-    if (!is_built) { build_reformulation(); }
+    if (!is_built) {
+        build_reformulation();
+        for (const auto& [var, lb, ub] : m_pending_uncertainty_var_bounds) { set_uncertainty_var_bounds(var, lb, ub); }
+        m_pending_uncertainty_var_bounds.clear();
+    }
     const double penalty = m_adaptive_copy_penalty && !m_is_exact_required ? std::min(m_node_penalty, m_big_M) : m_big_M;
     if (!is_built || m_is_master_stale || penalty != m_penalty) {
         m_penalty = penalty;
         build_master(); // its cuts become rows again in synchronize_cuts
     }
     m_is_master_stale = false;
+    receive_shared_points();
     synchronize_cuts();
 
     auto& master = m_master->optimizer();

@@ -14,6 +14,15 @@ foreach (OPTIMIZER ${IDOL_TEST_SOLVERS})
             )
         endforeach ()
     endforeach ()
+    if (NOT OPTIMIZER STREQUAL "GLPK") # GLPK keeps its memory per thread
+        set(target_name test_bap_parallel_${OPTIMIZER})
+        idol_add_catch_executable(${target_name} parallel.cpp)
+        target_compile_definitions(${target_name} PRIVATE OPTIMIZER=${OPTIMIZER})
+        idol_register_catch_test(bap.${OPTIMIZER}.parallel ${target_name} "[parallel]"
+                "branch-and-price;milp;parallel;${solver_labels}"
+        )
+        set_tests_properties(bap.${OPTIMIZER}.parallel PROPERTIES TIMEOUT 300) # about 20 s alone
+    endif ()
 endforeach ()
 
 idol_add_catch_executable(test_bap_preset preset.cpp)

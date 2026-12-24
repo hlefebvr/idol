@@ -5,6 +5,7 @@
 #include "idol/general/optimizers/Algorithm.h"
 #include "idol/mixed-integer/modeling/expressions/operations/operators.h"
 #include "idol/general/utils/Finally.h"
+#include "idol/general/utils/ModelingLock.h"
 #include "idol/mixed-integer/optimizers/callbacks/Callback.h"
 #include "idol/mixed-integer/modeling/models/Model.h"
 #include "idol/mixed-integer/modeling/constraints/TempCtr.h"
@@ -677,6 +678,12 @@ void idol::Optimizers::GLPK::hook_remove(const Ctr &t_ctr) {
 }
 
 void idol::Optimizers::GLPK::hook_optimize() {
+
+    // GLPK keeps its memory per thread: a block allocated in one thread and freed in another makes it abort, as
+    // happens when the threads of a parallel branch-and-bound share the models they modify.
+    if (ModelingLock::is_worker()) {
+        throw Exception("GLPK cannot be used by the threads of a branch-and-bound with several threads.");
+    }
 
     auto& lib = get_dynamic_lib();
     m_callback_error = nullptr;

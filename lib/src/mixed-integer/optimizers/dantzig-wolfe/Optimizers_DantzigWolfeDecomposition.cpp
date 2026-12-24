@@ -64,6 +64,41 @@ void idol::Optimizers::DantzigWolfeDecomposition::hook_before_optimize() {
 
 }
 
+void idol::Optimizers::DantzigWolfeDecomposition::share_information(SharedInformation& t_information) {
+    m_shared_information = &t_information;
+    m_shared_generators.clear();
+}
+
+void idol::Optimizers::DantzigWolfeDecomposition::receive_shared_generators() {
+
+    if (!m_shared_information) { return; }
+
+    const unsigned int n_sub_problems = m_formulation.n_sub_problems();
+    m_shared_generators.resize(n_sub_problems);
+
+    for (unsigned int i = 0 ; i < n_sub_problems ; ++i) {
+
+        // A generator is a point of a sub-problem: it is only understood by the sub-problems with the same variables.
+        auto& endpoint = m_shared_generators[i];
+        if (!endpoint) {
+            std::string name = "Dantzig-Wolfe generators";
+            for (const auto& var : m_formulation.sub_problem(i).vars()) { name += ' ' + std::to_string(var.id()); }
+            endpoint = m_shared_information->channel<PrimalPoint>(name).connect();
+        }
+
+        for (auto& generator : endpoint->receive()) {
+            m_formulation.add_generator_to_pool(i, std::move(generator));
+        }
+
+    }
+
+}
+
+void idol::Optimizers::DantzigWolfeDecomposition::publish_last_generator(unsigned int t_sub_problem_id) {
+    if (t_sub_problem_id >= m_shared_generators.size() || !m_shared_generators[t_sub_problem_id]) { return; }
+    m_shared_generators[t_sub_problem_id]->publish(m_formulation.column_pool(t_sub_problem_id).last_inserted());
+}
+
 void idol::Optimizers::DantzigWolfeDecomposition::hook_optimize() {
     m_strategy->execute(*this);
 

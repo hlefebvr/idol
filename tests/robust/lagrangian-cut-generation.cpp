@@ -210,13 +210,14 @@ namespace {
             return result;
         }
 
-        void solve(bool t_rounding, bool t_iis = false) {
+        void solve(bool t_rounding, bool t_iis = false, unsigned int t_n_threads = 1) {
             Robust::MaxMin::LagrangianCutGeneration node_optimizer;
             node_optimizer.with_master_optimizer(OPTIMIZER());
             node_optimizer.with_separation_optimizer(OPTIMIZER());
             auto branch_and_bound = BranchAndBound<Robust::MaxMin::NodeInfo>()
                     .with_branching_rule(Robust::MaxMin::Centroid().with_iis(t_iis))
-                    .with_node_selection_rule(BestBound());
+                    .with_node_selection_rule(BestBound())
+                    .with_n_threads(t_n_threads);
             if (t_rounding) {
                 branch_and_bound.add_callback(Robust::MaxMin::RoundingHeuristic());
             }
@@ -254,6 +255,28 @@ TEST_CASE("The Lagrangian cut generation solves facility problems with binary un
     CHECK(problem.model.get_best_obj() == Approx(expected));
     CHECK(robust_value(instance, problem.open()) == Approx(expected));
 }
+
+#ifndef OPTIMIZER_IS_GLPK // GLPK keeps its memory per thread
+TEST_CASE("The Lagrangian cut generation solves facility problems with binary uncertainty in parallel", "[robust][max-min][lagrangian][parallel]") {
+    const auto variant = GENERATE(Variant::Disruption, Variant::Loss, Variant::Objective);
+    const unsigned int seed = GENERATE(range(0u, 5u));
+    const unsigned int n_threads = GENERATE(2u, 4u);
+    const bool rounding = GENERATE(false, true);
+    const bool iis = GENERATE(false, true);
+    INFO(name(variant) << ", seed " << seed << ", " << n_threads << " threads" << (rounding ? ", rounding heuristic" : "") << (iis ? ", IIS" : ""));
+
+    const auto instance = random_instance(seed, variant);
+    const double expected = enumerate(instance);
+    REQUIRE(!is_pos_inf(expected));
+
+    Problem problem(instance);
+    problem.solve(rounding, iis, n_threads);
+
+    REQUIRE(problem.model.get_status() == Optimal);
+    CHECK(problem.model.get_best_obj() == Approx(expected));
+    CHECK(robust_value(instance, problem.open()) == Approx(expected));
+}
+#endif
 
 TEST_CASE("The Lagrangian cut generation proves facility problems robust infeasible", "[robust][max-min][lagrangian]") {
     const auto variant = GENERATE(Variant::Disruption, Variant::Loss, Variant::Objective);

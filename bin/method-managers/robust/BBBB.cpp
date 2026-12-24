@@ -191,6 +191,7 @@ void RobustMethods::BBBB::set_optimizer(idol::Model& t_model, const RobustMethod
     } else {
         branch_and_bound.with_node_selection_rule(idol::BestBound());
     }
+    branch_and_bound.with_n_threads(args.bbbb_threads);
     branch_and_bound.with_logs(true);
     branch_and_bound.with_logger(idol::Logs::BranchAndBound::Info<idol::Robust::MaxMin::NodeInfo>().with_frequency_in_seconds(0).with_node_logs(false));
 
